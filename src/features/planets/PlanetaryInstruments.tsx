@@ -18,12 +18,7 @@ export function PlanetaryInstruments({
   const approach = planet.phase === 'flying';
   const finalApproach = planet.phase !== 'taking-off' && planet.approachStage === 'FINAL APPROACH';
   const brake = approach && planet.brakeNow;
-  const handling =
-    planet.travelMode === 'surface'
-      ? 'Coast'
-      : planet.flightMode === 'travel'
-        ? 'Sublight'
-        : 'Combat';
+  const coasting = approach && planet.travelMode === 'surface';
   const verticalSpeed = planet.verticalSpeed;
   const tape = descentTape(verticalSpeed, planet.descentLimit);
   const reference = planet.referenceAltitude;
@@ -49,10 +44,10 @@ export function PlanetaryInstruments({
             {formatDistance(planet.weather.visibility)}
           </p>
         )}
-        {(approach || finalApproach) && (
+        {(coasting || (finalApproach && !approach)) && (
           <p className="border-l border-line pl-2">
             {approach && <span className="sr-only">Handling </span>}
-            {approach ? handling : planet.phase === 'landing' ? 'Touchdown' : 'Landed'}
+            {coasting ? 'Coast' : planet.phase === 'landing' ? 'Touchdown' : 'Landed'}
           </p>
         )}
       </div>

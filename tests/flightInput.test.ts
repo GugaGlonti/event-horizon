@@ -8,9 +8,7 @@ describe('flight input lifecycle', () => {
   let target: HTMLElement;
   const onActiveChange = vi.fn();
   const onCamera = vi.fn();
-  const onFlightMode = vi.fn();
   const onWeapon = vi.fn();
-  const isSublight = vi.fn(() => true);
 
   function key(type: string, code: string, repeat = false, timeStamp?: number) {
     const event = Object.assign(new Event(type, { cancelable: true }), { code, repeat });
@@ -26,19 +24,48 @@ describe('flight input lifecycle', () => {
     target = { focus: vi.fn() } as unknown as HTMLElement;
     vi.stubGlobal('window', windowTarget);
     vi.stubGlobal('document', doc);
-    isSublight.mockReturnValue(true);
     manager = new FlightInputManager(target, {
       onActiveChange,
       onCamera,
-      onFlightMode,
       onWeapon,
-      isSublight,
+      canReverse: () => false,
     });
   });
 
   afterEach(() => {
     manager.dispose();
     vi.unstubAllGlobals();
+  });
+
+  it('keeps trial taps independent and only requests reverse on a fresh S at rest', () => {
+    manager.dispose();
+    const canReverse = vi.fn(() => false);
+    manager = new FlightInputManager(target, {
+      onActiveChange,
+      onCamera,
+      onWeapon,
+      canReverse,
+    });
+    manager.startKeyboard();
+    key('keydown', 'KeyG');
+    key('keydown', 'ShiftLeft');
+    key('keydown', 'KeyW', false, 0);
+    key('keyup', 'KeyW');
+    key('keydown', 'KeyW', false, 100);
+    expect(manager.sample()).toMatchObject({ throttlePreset: null, boost: false });
+    key('keyup', 'KeyW');
+    key('keydown', 'KeyS', false, 400);
+    canReverse.mockReturnValue(true);
+    expect(manager.sample().reverse).toBe(false);
+    key('keyup', 'KeyS');
+    key('keydown', 'KeyS', false, 500);
+    expect(manager.sample()).toMatchObject({ throttlePreset: 'min', reverse: false });
+    expect(manager.sample().throttleAdjust).toBe(0);
+    key('keyup', 'KeyS');
+    key('keydown', 'KeyS', false, 1200);
+    expect(manager.sample().reverse).toBe(true);
+    manager.pause();
+    expect(manager.sample().reverse).toBe(false);
   });
 
   it('ignores flight keys before launch and after pause', () => {
@@ -89,15 +116,15 @@ describe('flight input lifecycle', () => {
     });
     key('keydown', 'KeyW');
     key('keydown', 'ShiftLeft');
-    expect(manager.sample()).toMatchObject({ throttleAdjust: 0, boost: true });
+    expect(manager.sample()).toMatchObject({ throttleAdjust: 0, boost: false });
     key('keyup', 'KeyS');
-    expect(manager.sample()).toMatchObject({ throttleAdjust: 1, boost: true });
+    expect(manager.sample()).toMatchObject({ throttleAdjust: 1, boost: false });
     key('keyup', 'KeyW');
-    expect(manager.sample()).toMatchObject({ throttleAdjust: 0, boost: true });
+    expect(manager.sample()).toMatchObject({ throttleAdjust: 0, boost: false });
   });
 
   it.each([
-    ['KeyW', 'max'],
+    ['KeyW', null],
     ['KeyS', 'min'],
   ])('samples a released double-tap of %s exactly once', (code, preset) => {
     manager.startKeyboard();
@@ -112,7 +139,7 @@ describe('flight input lifecycle', () => {
     expect(manager.sample().throttlePreset).toBeNull();
   });
 
-  it('discards slow taps, taps during Combat and tap history across pause', () => {
+  it('discards slow taps, repeated W presses and tap history across pause', () => {
     manager.startKeyboard();
     key('keydown', 'KeyW', false, 100);
     key('keyup', 'KeyW');
@@ -124,18 +151,20 @@ describe('flight input lifecycle', () => {
     key('keydown', 'KeyW', false, 600);
     key('keyup', 'KeyW');
     expect(manager.sample().throttlePreset).toBeNull();
-    isSublight.mockReturnValue(false);
     key('keydown', 'KeyW', false, 650);
     key('keyup', 'KeyW');
     key('keydown', 'KeyW', false, 700);
     expect(manager.sample()).toMatchObject({ throttleAdjust: 1, throttlePreset: null });
   });
 
-  it.each(['KeyY', 'KeyZ'])('leaves %s unbound instead of engaging reverse', (code) => {
-    manager.startKeyboard();
-    expect(key('keydown', code).defaultPrevented).toBe(false);
-    expect(manager.sample().reverse).toBe(false);
-  });
+  it.each(['KeyY', 'KeyZ', 'KeyG', 'ShiftLeft', 'ShiftRight'])(
+    'leaves %s unbound instead of engaging reverse',
+    (code) => {
+      manager.startKeyboard();
+      expect(key('keydown', code).defaultPrevented).toBe(false);
+      expect(manager.sample().reverse).toBe(false);
+    },
+  );
 
   it('reads primary fire only while actively piloting and prevents active-flight scrolling', () => {
     expect(key('keydown', 'Space').defaultPrevented).toBe(false);
@@ -187,7 +216,7 @@ describe('flight input lifecycle', () => {
     expect(manager.firing).toBe(false);
   });
 
-  it('handles simultaneous controls and does not repeat camera/flight-mode toggles', () => {
+  it('handles simultaneous controls and does not repeat camera changes', () => {
     manager.startKeyboard();
     key('keydown', 'KeyW');
     key('keydown', 'ArrowUp');
@@ -199,16 +228,14 @@ describe('flight input lifecycle', () => {
       pitch: -1,
       yaw: 1,
       roll: -1,
-      boost: true,
+      boost: false,
     });
     key('keydown', 'KeyC');
     key('keydown', 'KeyC', true);
     key('keydown', 'KeyF');
-    expect(onFlightMode).not.toHaveBeenCalled();
     key('keydown', 'KeyG');
     key('keydown', 'KeyG', true);
     expect(onCamera).toHaveBeenCalledTimes(1);
-    expect(onFlightMode).toHaveBeenCalledTimes(1);
     key('keyup', 'KeyW');
     expect(manager.sample().throttle).toBe(0);
   });

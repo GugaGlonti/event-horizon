@@ -101,10 +101,6 @@ export class FlightController {
     this.planetary = planetaryConfig;
   }
 
-  get continuousThrottle() {
-    return this.config.continuousThrottle === true;
-  }
-
   get travelMaxSpeed() {
     return travelLimit(this.config);
   }

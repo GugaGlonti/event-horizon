@@ -3,7 +3,6 @@ import { useRef, useState } from 'react';
 import { Quaternion, Vector3 } from 'three';
 import { validTarget } from '@/engine/combat/targeting';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import { useFlightStore } from '@/stores/flightStore';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { RemoteFrame } from './remoteFrame';
 
@@ -23,7 +22,7 @@ export function RemotePilotProjection({ session }: { session: FlightSession }) {
     }
     const markers = [];
     const snapshot = session.multiplayer.network.latest;
-    const combat = !session.visit?.access.away && useFlightStore.getState().flightMode === 'combat';
+    const combat = !session.visit?.access.away;
     const simulation = session.combat.simulation;
     for (const ship of simulation.ships.values()) {
       if (

@@ -4,11 +4,9 @@ import { createFlightInput, type SublightThrottlePreset } from '@/engine/simulat
 interface InputCallbacks {
   onActiveChange: (active: boolean) => void;
   onCamera: () => void;
-  onFlightMode: () => void;
   onWeapon: (slot: WeaponSlot) => void;
-  isSublight: () => boolean;
-  /** Present only for direct speed control. Reverse requires a fresh press at rest. */
-  canReverse?: (() => boolean) | undefined;
+  /** Reverse requires a fresh press at rest. */
+  canReverse: () => boolean;
   onStop?: () => void;
   onResume?: () => boolean;
   onManualSteering?: () => void;
@@ -43,10 +41,7 @@ const FLIGHT_KEYS = new Set([
   'KeyW',
   'KeyS',
   'KeyC',
-  'KeyG',
   'Space',
-  'ShiftLeft',
-  'ShiftRight',
 ]);
 
 /** Browser adapter. Only active piloting installs flight key listeners. */
@@ -111,36 +106,31 @@ export class FlightInputManager {
       (element?.tagName === 'BUTTON' && event.code === 'Space')
     )
       return;
-    const continuous = this.callbacks.canReverse;
-    if (continuous && ['KeyG', 'ShiftLeft', 'ShiftRight'].includes(event.code)) return;
     event.preventDefault();
     if (event.repeat) return;
-    if ((event.code === 'KeyW' || event.code === 'KeyS') && this.callbacks.isSublight()) {
+    if (event.code === 'KeyW' || event.code === 'KeyS') {
       const { code, timeStamp } = event;
       if (this.keys.has(code)) return;
       // The first W after a hold restores cruise without adjusting the saved throttle.
       if (code === 'KeyW' && this.callbacks.onResume?.()) return;
       const opposite = code === 'KeyW' ? 'KeyS' : 'KeyW';
-      if (continuous)
-        this.input.reverse = code === 'KeyS' && !this.keys.has(opposite) && continuous();
-      if (this.keys.has(opposite) || (continuous && code === 'KeyW')) this.lastThrottleTap = null;
+      this.input.reverse =
+        code === 'KeyS' && !this.keys.has(opposite) && this.callbacks.canReverse();
+      if (this.keys.has(opposite) || code === 'KeyW') this.lastThrottleTap = null;
       else if (
         this.lastThrottleTap?.code === code &&
         timeStamp - this.lastThrottleTap.time <= THROTTLE_DOUBLE_TAP_MS
       ) {
-        this.throttlePreset = code === 'KeyW' ? 'max' : 'min';
-        if (code === 'KeyS') this.callbacks.onStop?.();
+        this.throttlePreset = 'min';
+        this.callbacks.onStop?.();
         this.lastThrottleTap = null;
-        if (continuous) {
-          this.input.reverse = false;
-          return;
-        }
+        this.input.reverse = false;
+        return;
       } else this.lastThrottleTap = { code, time: timeStamp };
     }
     this.keys.add(event.code);
     if (STEERING_KEYS.includes(event.code)) this.callbacks.onManualSteering?.();
     if (event.code === 'KeyC') this.callbacks.onCamera();
-    if (event.code === 'KeyG') this.callbacks.onFlightMode();
     const weapon = WEAPON_KEYS.get(event.code);
     if (weapon) this.callbacks.onWeapon(weapon);
   };
@@ -169,8 +159,6 @@ export class FlightInputManager {
     this.input.reverse = false;
     this.keys.delete('KeyW');
     this.keys.delete('KeyS');
-    this.keys.delete('ShiftLeft');
-    this.keys.delete('ShiftRight');
     this.clearThrottleShortcut();
   }
 
@@ -187,7 +175,6 @@ export class FlightInputManager {
     this.input.throttleAdjust = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
     this.input.throttlePreset = this.throttlePreset;
     this.throttlePreset = null;
-    this.input.boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
     this.input.strafe = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
     this.input.lift = Number(keys.has('KeyR')) - Number(keys.has('KeyV'));
     return this.input;

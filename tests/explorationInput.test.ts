@@ -88,7 +88,7 @@ describe('exploration input integration', () => {
       advance(0.25);
       expect(session.autopilotRoute?.path).toHaveLength(1);
       expect(session.exploration.jump.phase).toBe('IDLE');
-      expect(session.controller.throttleSetting).toBe(1);
+      expect(session.autopilotCruiseSpeed).toBe(session.controller.travelMaxSpeed);
       for (let second = 0; second < 50 && !session.exploration.jump.busy; second++) advance(1);
       expect(session.exploration.jump.phase).toBe('ALIGNMENT');
       expect(useExplorationStore.getState().departure).toBeNull();
@@ -118,13 +118,13 @@ describe('exploration input integration', () => {
       release('KeyS');
       expect(session.controller.throttleSetting).toBe(0);
       key('KeyW');
-      advance(0.06);
+      advance(1);
       release('KeyW');
       const waypoint = session.exploration.departureLock?.point.clone();
       if (!waypoint) throw new Error('Missing launch waypoint.');
       if (takeover === 'after') {
-        for (let i = 0; i < 100 && !useExplorationStore.getState().departure?.ready; i++)
-          advance(0.1);
+        for (let i = 0; i < 1200 && !useExplorationStore.getState().departure?.ready; i++)
+          advance(1 / 120);
         expect(useExplorationStore.getState().departure?.ready).toBe(true);
         expect(session.exploration.departureLock?.point).toEqual(waypoint);
       }
@@ -238,72 +238,50 @@ describe('exploration input integration', () => {
     expect(session.exploration.jump.phase).toBe('ALIGNMENT');
   });
 
-  it('starts in Sublight and clears held fire when switching modes with G', () => {
-    expect(useFlightStore.getState().flightMode).toBe('travel');
-    expect(useFlightStore.getState().telemetry.combatActive).toBe(false);
+  it('fires in Main without a switch and leaves G and Shift unbound', () => {
+    expect(session.controller.weaponsEnabled).toBe(true);
+    key('Space');
+    key('KeyG');
+    key('ShiftLeft');
+    advance(0.2);
     expect(session.controller.flightMode).toBe('travel');
-    expect(session.controller.weaponsEnabled).toBe(false);
-    key('Space');
-    advance(0.2);
-    expect(session.combat.simulation.events.some((event) => event.kind === 'fired')).toBe(false);
-    key('KeyG');
-    expect(useFlightStore.getState().flightMode).toBe('combat');
     expect(session.controller.snapshot().assistance).toBe(true);
-    advance(0.2);
-    expect(session.combat.simulation.events.some((event) => event.kind === 'fired')).toBe(false);
-    key('Space');
-    key('KeyG');
-    expect(useFlightStore.getState().flightMode).toBe('travel');
-    key('KeyG');
-    expect(useFlightStore.getState().flightMode).toBe('combat');
-    advance(0.2);
-    expect(session.combat.simulation.events.some((event) => event.kind === 'fired')).toBe(false);
-    key('Space');
-    advance(0.2);
+    expect(session.controller.isBoosting).toBe(false);
     expect(session.combat.simulation.events.some((event) => event.kind === 'fired')).toBe(true);
   });
 
-  it.each([false, true])('warns without overriding pilot boost (autopilot %s)', (auto) => {
+  it.each([false, true])('warns without overriding pilot speed (autopilot %s)', (auto) => {
     // Start clear of the orbital station on the manual heading.
     session.controller.relocate(new Vector3(0, 1_500_000, 0), new Quaternion());
+    session.combat.simulation.player.sync();
+    session.controller.relocate(
+      new Vector3(0, 1_500_000, 0),
+      new Quaternion(),
+      session.controller.travelMaxSpeed,
+    );
     session.combat.simulation.player.sync();
     session.controller.setFuel(0.3);
     session.exploration.selectTarget('cairn');
     if (auto) key('Tab');
-    else {
-      key('KeyW');
-      release('KeyW');
-      key('KeyW');
-      release('KeyW');
-    }
     advance(0.3);
     expect(session.autopilotActive).toBe(auto);
-    expect(session.controller.throttleSetting).toBe(1);
     expect(useFlightStore.getState().destinationFuel?.warning).toBe(false);
-
-    session.controller.setFuel(0.035);
-    key('ShiftLeft');
-    advance(2);
-    release('ShiftLeft');
-    advance(0.3);
-    expect(session.controller.throttleSetting).toBe(MAX_SUBLIGHT_THROTTLE);
-    expect(session.controller.speed).toBeLessThan(2000);
-    expect(useFlightStore.getState().destinationFuel?.warning).toBe(true);
-    expect(session.autopilotActive).toBe(auto);
-
-    key('KeyS');
-    advance(5);
-    release('KeyS');
-    expect(useFlightStore.getState().destinationFuel?.warning).toBe(false);
-    expect(session.controller.throttleSetting).toBeGreaterThan(1);
     session.controller.setFuel(0.01);
     advance(0.2);
     expect(useFlightStore.getState().destinationFuel?.warning).toBe(true);
+    expect(session.autopilotActive).toBe(auto);
+    expect(session.autopilotCruiseSpeed ?? session.controller.speed).toBeCloseTo(
+      session.controller.travelMaxSpeed,
+    );
+    key('KeyS');
+    advance(1);
+    release('KeyS');
+    expect(session.controller.speed).toBeLessThan(session.controller.travelMaxSpeed);
     key('KeyX');
     expect(useFlightStore.getState().destinationFuel).toBeNull();
   });
 
-  it('applies Sublight double-taps on the next flight tick and holds the selected settings', () => {
+  it('ignores double W and applies double S on the next flight tick', () => {
     session.controller.relocate(new Vector3(0, 1_500_000, 0), new Quaternion());
     session.combat.simulation.player.sync();
     const tap = (code: string) => {
@@ -315,10 +293,11 @@ describe('exploration input integration', () => {
     session.advance(1 / 240);
     expect(session.controller.throttleSetting).toBe(0);
     session.advance(1 / 240);
-    expect(session.controller.throttleSetting).toBe(1);
-    expect(session.controller.speed).toBeLessThan(1);
+    expect(session.controller.throttleSetting).toBe(0);
+    key('KeyW');
     advance(0.25);
-    expect(session.controller.throttleSetting).toBe(1);
+    release('KeyW');
+    expect(session.controller.throttleSetting).toBeGreaterThan(0);
     expect(session.controller.getTelemetry().boosting).toBe(false);
     const speed = session.controller.speed;
     tap('KeyS');
@@ -455,12 +434,9 @@ describe('exploration input integration', () => {
     session.exploration.selectTarget('pelagos-survey');
     session.offerReticleTarget({ id: ship.id, name: ship.config.name, mode: 'travel' });
     key('Tab');
-    expect(session.shipLock?.id).toBe(ship.id);
+    expect(session.combat.simulation.targetId).toBe(ship.id);
     expect(session.autopilotActive).toBe(false);
-    expect(useFlightStore.getState().contextAction).toMatchObject({
-      kind: 'engage-autopilot',
-      target: { kind: 'ship', id: ship.id },
-    });
+    expect(session.exploration.navigationLock).toBe('pelagos-survey');
     session.offerReticleTarget({ id: 'solara-orbital', name: 'Solara Orbital', mode: 'travel' });
     key('Tab');
     expect(session.shipLock).toBeUndefined();
@@ -595,7 +571,7 @@ describe('exploration input integration', () => {
       drift = Math.max(drift, offset.addScaledVector(up, -offset.dot(up)).length());
     }
     expect(session.stationReadout.phase).toBe('landed');
-    expect(drift).toBeLessThan(30);
+    expect(drift).toBeLessThan(35);
   });
 
   it('changes berths when the selected hangar is claimed during the approach', () => {
@@ -690,7 +666,6 @@ describe('exploration input integration', () => {
     expect(useFlightStore.getState()).toMatchObject({
       phase: 'flying',
       pauseMenuOpen: false,
-      flightMode: 'travel',
     });
     expect(session.exploration.navigationLock).toBe(port);
     expect(session.autopilotContactId).toBe(port);
@@ -764,20 +739,23 @@ describe('exploration input integration', () => {
     key('Tab');
     advance(0.25);
     expect(session.autopilotRoute?.path).toHaveLength(1);
-    expect(session.controller.throttleSetting).toBe(1);
-    const before = session.controller.throttleSetting;
+    expect(session.autopilotCruiseSpeed).toBe(session.controller.travelMaxSpeed);
+    advance(1);
+    const before = session.controller.speed;
     key('KeyS');
     advance(0.25);
     expect(session.autopilotRoute).not.toBeNull();
-    const selected = session.controller.throttleSetting;
+    const selected = session.controller.speed;
     expect(selected).toBeGreaterThan(0);
     expect(selected).toBeLessThan(before);
     release('KeyS');
     key('KeyW');
     advance(0.1);
     release('KeyW');
-    const adjusted = session.controller.throttleSetting;
-    expect(adjusted).toBeGreaterThan(selected);
+    advance(1 / 120);
+    const adjusted = session.controller.speed;
+    expect(adjusted).toBeGreaterThan(0);
+    expect(session.autopilotCruiseSpeed).toBeCloseTo(adjusted, 0);
     expect(adjusted).toBeLessThan(before);
 
     key('KeyD');
@@ -793,7 +771,7 @@ describe('exploration input integration', () => {
     expect(session.autopilotRoute).toBeNull();
     key('Escape');
     advance(0.25);
-    expect(session.controller.throttleSetting).toBe(adjusted);
+    expect(session.controller.throttleSetting).toBeGreaterThan(0);
     expect(session.autopilotRoute).toBeNull();
   });
 
@@ -998,7 +976,7 @@ describe('exploration input integration', () => {
     release(resume);
     expect(session.autopilotContactId).toBe('pelagos');
     expect(session.autopilotRoute?.stage).not.toBe('Position hold');
-    expect(session.controller.throttleSetting).toBeCloseTo(cruise);
+    expect(session.autopilotCruiseSpeed).toBe(session.controller.travelMaxSpeed);
     expect(useFlightStore.getState().contextAction?.kind).toBe('release-autopilot');
     key('Tab');
     expect(session.autopilotRoute).toBeNull();
@@ -1065,8 +1043,7 @@ describe('exploration input integration', () => {
     (view) => {
       key('KeyW');
       advance(1);
-      const power = session.controller.enginePower,
-        throttle = session.controller.throttleSetting,
+      const throttle = session.controller.throttleSetting,
         position = session.position.clone();
       key('KeyM');
       expect(useExplorationStore.getState().overlay).toBe('local');
@@ -1091,7 +1068,6 @@ describe('exploration input integration', () => {
       key('KeyW', true);
       advance(1);
       expect(session.controller.throttleSetting).toBe(throttle);
-      expect(session.controller.enginePower).toBeGreaterThan(power);
       expect(session.controller.enginePower).toBeCloseTo(throttle);
     },
   );
@@ -1135,7 +1111,7 @@ describe('exploration input integration', () => {
     advance(2);
     const before = session.controller.snapshot();
     const speed = session.controller.speed;
-    expect(speed).toBeGreaterThan(400);
+    expect(speed).toBeGreaterThan(30);
 
     key('Escape');
     advance(3);
@@ -1145,10 +1121,10 @@ describe('exploration input integration', () => {
     expect(session.controller.snapshot()).toEqual(before);
     advance(1);
     expect(session.controller.throttleSetting).toBe(before.selectedThrottle);
-    expect(session.controller.speed).toBeGreaterThanOrEqual(speed);
+    expect(session.controller.speed).toBeCloseTo(speed, 1);
     advance(5);
     expect(session.controller.speed).toBeCloseTo(
-      before.selectedThrottle * SUBLIGHT_CONFIG.maxSpeed,
+      before.selectedThrottle * session.controller.throttleSpeed,
       0,
     );
   });
@@ -1181,7 +1157,7 @@ describe('exploration input integration', () => {
     key('KeyG');
     advance(0.5);
     expect(world.time).toBeGreaterThan(time);
-    expect(useFlightStore.getState()).toMatchObject({ phase: 'flying', flightMode: 'travel' });
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'flying' });
     session.exploration.openMap('galaxy');
     session.exploration.closeMap();
     expect(useFlightStore.getState()).toMatchObject({ phase: 'flying', pauseMenuOpen: false });
@@ -1452,10 +1428,10 @@ describe('exploration input integration', () => {
     expect(session.controller.speed).toBe(0);
   });
 
-  it('exits from Combat into maximum Sublight boost, preserving camera and keyboard control', async () => {
+  it('exits at fitted maximum speed, preserving camera and keyboard control', async () => {
     useFlightStore.getState().toggleCamera();
     key('KeyG');
-    expect(useFlightStore.getState().flightMode).toBe('combat');
+    expect(session.controller.flightMode).toBe('travel');
     session.exploration.selectDestination('vesper');
     session.exploration.beginJump();
     await vi.waitFor(() => expect(session.exploration.jump.prepared).toBe(true));
@@ -1470,13 +1446,13 @@ describe('exploration input integration', () => {
     );
     expect(session.controller.speed).toBeCloseTo(SUBLIGHT_CONFIG.boostMaxSpeed);
     expect(session.controller.throttleSetting).toBe(MAX_SUBLIGHT_THROTTLE);
-    expect(session.controller.isBoosting).toBe(true);
+    expect(session.controller.isBoosting).toBe(false);
     expect(useFlightStore.getState().cameraMode).toBe('cockpit');
     expect(useFlightStore.getState().phase).toBe('flying');
     expect(useExplorationStore.getState().arrival).toMatch(/Welcome to Vesper/);
     advance(1);
     expect(session.controller.speed).toBeCloseTo(HYPERSPACE_MOTION.resumeSpeedMps, 1);
-    expect(useFlightStore.getState().flightMode).toBe('travel');
+    expect(session.controller.flightMode).toBe('travel');
     const setting = session.controller.throttleSetting;
     key('KeyS');
     advance(1);

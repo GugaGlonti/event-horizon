@@ -54,7 +54,6 @@ export function PlanetMarkersProjection({
     // FlightWorld has already updated the rendered camera and origin for this frame.
     const inset = view.getInstrumentInset();
     const origin = session.origin.position;
-    const mode = flight.flightMode;
     const { departure } = exploration;
     if (departure) {
       reticle.reset();
@@ -66,7 +65,7 @@ export function PlanetMarkersProjection({
         view.hide();
         return;
       }
-      const role = locked || autopiloted ? 'selected' : mode === 'travel' ? 'suggested' : 'nearby';
+      const role = locked || autopiloted ? 'selected' : 'suggested';
       const waypoint = projector.sample(world, session.position, camera, origin, size, {
         selectedId: null,
         suggestedId: null,
@@ -85,18 +84,16 @@ export function PlanetMarkersProjection({
 
     const simulation = session.combat.simulation;
     reticle.begin(camera, origin);
-    if (mode === 'travel') {
-      if (catalogue.definition !== world.definition) {
-        reticle.reset();
-        catalogue.definition = world.definition;
-        catalogue.contacts = navigationContacts(world.definition);
-      }
-      for (const contact of catalogue.contacts) {
-        const position = world.positions.get(contact.id);
-        if (!position) continue;
-        const distance = Math.max(0, session.position.distanceTo(position) - contact.radius);
-        reticle.add(contact, position, world, camera, origin, size, inset, distance);
-      }
+    if (catalogue.definition !== world.definition) {
+      reticle.reset();
+      catalogue.definition = world.definition;
+      catalogue.contacts = navigationContacts(world.definition);
+    }
+    for (const contact of catalogue.contacts) {
+      const position = world.positions.get(contact.id);
+      if (!position) continue;
+      const distance = Math.max(0, session.position.distanceTo(position) - contact.radius);
+      reticle.add(contact, position, world, camera, origin, size, inset, distance);
     }
     for (const ship of simulation.ships.values()) {
       if (!validTarget(ship, simulation.player, simulation.targetRange)) continue;
@@ -114,31 +111,35 @@ export function PlanetMarkersProjection({
       );
     }
     const locked =
-      mode === 'travel'
-        ? (session.shipLock?.id ?? session.exploration.navigationLock)
-        : simulation.targetId;
+      session.shipLock?.id ?? session.exploration.navigationLock ?? simulation.targetId;
     const projected = reticle.finish(size, locked);
     const canLock =
       !session.controller.flightLocked &&
       session.controller.surface.phase === 'flying' &&
       (simulation.stations?.state('player').phase ?? 'none') === 'none';
     const candidate = canLock ? projected.candidate : null;
-    session.offerReticleTarget(candidate ? { id: candidate.id, name: candidate.name, mode } : null);
+    session.offerReticleTarget(
+      candidate
+        ? {
+            id: candidate.id,
+            name: candidate.name,
+            mode: simulation.ships.get(candidate.id)?.team === 'hostile' ? 'combat' : 'travel',
+          }
+        : null,
+    );
     markers.length = 0;
     if (candidate) markers.push(candidate);
-    if (mode === 'travel') {
-      const id = navigation.targetId;
-      const lead = id && id === session.storyPin?.site.station ? world.positions.get(id) : null;
-      const occluded = lead && id && !reticle.visible(id, lead, world);
-      markers.push(
-        ...projector.sample(world, session.position, camera, origin, size, {
-          selectedId: occluded || candidate?.id === id ? null : id,
-          suggestedId: null,
-          showNearby: false,
-          instrumentInset: inset,
-        }),
-      );
-    }
+    const id = navigation.targetId;
+    const lead = id && id === session.storyPin?.site.station ? world.positions.get(id) : null;
+    const occluded = lead && id && !reticle.visible(id, lead, world);
+    markers.push(
+      ...projector.sample(world, session.position, camera, origin, size, {
+        selectedId: occluded || candidate?.id === id ? null : id,
+        suggestedId: null,
+        showNearby: false,
+        instrumentInset: inset,
+      }),
+    );
     view.present(markers, exploration.chart.bodies, size, session.autopilotContactId, {
       dots: projected.dots,
       candidate: !!candidate,

@@ -10,12 +10,10 @@ import {
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { InstrumentHeading } from '@/components/ui/InstrumentHeading';
 import { SegmentReadout } from '@/components/ui/SegmentReadout';
-import { PLAYER_SHIP } from '@/engine/combat/config';
 import { MANUFACTURERS } from '@/engine/fleet/definitions';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { smoothRamp } from '@/engine/navigation/HyperspaceController';
 import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
-import { SUBLIGHT_CONFIG, sublightBoostFraction } from '@/engine/simulation/config';
 import { BoardingHud } from '@/features/characters/BoardingHud';
 import { CrewRadioHud } from '@/features/characters/CrewRadioHud';
 import { SpokenCaption } from '@/features/characters/SpokenCaption';
@@ -39,11 +37,7 @@ import { FpsCounter } from '@/features/flight/components/FpsCounter';
 import { ShipSchematic } from '@/features/flight/components/ShipSchematic';
 import { SpeedTrendIndicator } from '@/features/flight/components/SpeedTrendIndicator';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import {
-  getCombatEntryProgress,
-  getFuelRange,
-  type SpeedTrend,
-} from '@/features/flight/flightInstruments';
+import { getFuelRange, type SpeedTrend } from '@/features/flight/flightInstruments';
 import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { useFlightCursor } from '@/features/flight/useFlightCursor';
 import { PlanetaryHud } from '@/features/planets/PlanetaryHud';
@@ -121,62 +115,6 @@ function FuelWarning() {
   );
 }
 
-function ThrottleBar({ label, value }: { label: 'Throttle' | 'Boost'; value: number }) {
-  const throttle = label === 'Throttle';
-  const color = throttle
-    ? 'border-engine-blue/60 text-sky-100'
-    : 'border-engine-amber/45 text-amber-100';
-  const fill = throttle
-    ? 'from-engine-blue via-engine-blue to-engine-core'
-    : 'from-engine-amber to-engine-crimson';
-  const percent = value > 0 && value < 0.01 ? '<1' : Math.floor(value * 100);
-  return (
-    <div className={`relative overflow-hidden border bg-space/85 ${color}`}>
-      <meter aria-label={label} min={0} max={1} value={value} className="sr-only" />
-      {/* Reveal the fixed gradient so low boost stays amber and only full boost reaches crimson. */}
-      <div
-        aria-hidden="true"
-        className={`absolute inset-0 bg-linear-to-r motion-safe:transition-[clip-path] motion-safe:duration-150 ${fill}`}
-        style={{ clipPath: `inset(0 ${(1 - value) * 100}% 0 0)` }}
-      >
-        <div className="absolute inset-x-0 top-0 bottom-0.5 bg-space/55" />
-      </div>
-      <div
-        aria-hidden="true"
-        className="relative flex justify-between px-2 py-0.5 text-[11px] leading-4 tracking-wider tabular-nums"
-      >
-        <span>{label}</span>
-        <span>{percent}%</span>
-      </div>
-    </div>
-  );
-}
-
-function CombatEntryProgress({ speed, startSpeed }: { speed: number; startSpeed: number }) {
-  const targetSpeed = PLAYER_SHIP.flight.boostMaxSpeed;
-  const progress = getCombatEntryProgress(startSpeed, speed, targetSpeed);
-  return (
-    <div className="space-y-1 text-[10px] tracking-wide text-instrument">
-      <progress
-        aria-label="Combat entry progress"
-        aria-valuetext={`${Math.round(speed)} m/s, target ${targetSpeed} m/s`}
-        value={progress}
-        max={1}
-        className="sr-only"
-      />
-      <div aria-hidden="true" className="relative h-2 border border-instrument/50 bg-console/90">
-        <div
-          className="h-full origin-left bg-instrument motion-safe:transition-transform motion-safe:duration-100 motion-safe:ease-linear"
-          style={{ transform: `scaleX(${progress})` }}
-        />
-        <span className="absolute -inset-y-0.5 right-0 w-px bg-instrument" />
-      </div>
-      <p className="text-right tabular-nums">Engage at {targetSpeed} m/s</p>
-      <p>Weapons &amp; shields offline</p>
-    </div>
-  );
-}
-
 // The parent samples session state at HUD cadence. Pass the displayed scalars
 // so unrelated guidance updates do not rebuild unchanged instrument trees.
 const Orientation = memo(function Orientation({
@@ -235,8 +173,6 @@ const Velocity = memo(function Velocity({
   displaySpeed,
   speedMode,
   speedTrend,
-  brakingFrom,
-  speed,
   limit,
   stop,
 }: {
@@ -246,8 +182,6 @@ const Velocity = memo(function Velocity({
   displaySpeed: string;
   speedMode: string;
   speedTrend: SpeedTrend;
-  brakingFrom: number | null;
-  speed: number;
   limit: string | null;
   stop: string;
 }) {
@@ -267,11 +201,7 @@ const Velocity = memo(function Velocity({
           className={`h-1/2 shrink-0 origin-left scale-x-90 ${readoutColor}`}
         />
       </div>
-      {brakingFrom !== null ? (
-        <CombatEntryProgress speed={speed} startSpeed={brakingFrom} />
-      ) : (
-        <p className="text-[10px] text-phosphor-dim">{speedMode}</p>
-      )}
+      <p className="text-[10px] text-phosphor-dim">{speedMode}</p>
       {limit && (
         <dl className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] tabular-nums text-phosphor-dim">
           <div className="flex gap-1">
@@ -289,27 +219,46 @@ const Velocity = memo(function Velocity({
   );
 });
 
-function SpeedScale({ speed, acceleration }: { speed: number; acceleration: number }) {
+function SpeedScale({
+  speed,
+  acceleration,
+  maximum,
+}: {
+  speed: number;
+  acceleration: number;
+  maximum: number;
+}) {
   // Equal spacing for each decade keeps small docking adjustments visible.
-  const fraction = Math.log10(1 + speed / 10) / Math.log10(1 + SUBLIGHT_CONFIG.boostMaxSpeed / 10);
+  const fraction = Math.log10(1 + speed / 10) / Math.log10(1 + maximum / 10);
   return (
     <div className="space-y-1 text-[10px] tabular-nums">
       <div className="flex justify-between">
         <span>Drive</span>
         <span className="text-instrument">
-          {acceleration > 0 ? '+' : ''}
+          {Math.round(acceleration) > 0 ? '+' : ''}
           {Math.round(acceleration)} m/s²
         </span>
       </div>
       <div className="h-1.5 bg-phosphor/15" aria-hidden="true">
         <div className="h-full bg-phosphor" style={{ width: `${Math.min(1, fraction) * 100}%` }} />
       </div>
-      <div className="flex justify-between text-phosphor-dim">
+      <div className="relative flex justify-between text-phosphor-dim">
         <span>0</span>
-        <span>100</span>
-        <span>1k</span>
-        <span>10k</span>
-        <span>100k</span>
+        {[100, 1000, 10000].map(
+          (tick) =>
+            tick < maximum / 3 && (
+              <span
+                key={tick}
+                className="absolute -translate-x-1/2"
+                style={{
+                  left: `${(100 * Math.log10(1 + tick / 10)) / Math.log10(1 + maximum / 10)}%`,
+                }}
+              >
+                {tick >= 1000 ? `${tick / 1000}k` : tick}
+              </span>
+            ),
+        )}
+        <span>{maximum >= 1000 ? `${Math.round(maximum / 100) / 10}k` : Math.round(maximum)}</span>
       </div>
     </div>
   );
@@ -318,10 +267,8 @@ function SpeedScale({ speed, acceleration }: { speed: number; acceleration: numb
 const Propulsion = memo(function Propulsion({
   hidden,
   active,
-  boosting,
   fuel,
-  throttle,
-  boostThrottle,
+  maximum,
   speed,
   acceleration,
   fuelWarning,
@@ -331,10 +278,8 @@ const Propulsion = memo(function Propulsion({
 }: {
   hidden: boolean;
   active: boolean;
-  boosting: boolean;
   fuel: number;
-  throttle: number;
-  boostThrottle: number;
+  maximum: number;
   speed: number;
   acceleration: number | undefined;
   fuelWarning: boolean;
@@ -346,19 +291,12 @@ const Propulsion = memo(function Propulsion({
     <section hidden={hidden} aria-label="Ship systems" className="min-w-0 max-w-72">
       <InstrumentHeading>Propulsion</InstrumentHeading>
       <div className="space-y-3">
-        {acceleration !== undefined ? (
-          <SpeedScale speed={speed} acceleration={acceleration} />
-        ) : (
-          <div className="space-y-1">
-            <ThrottleBar label="Throttle" value={Math.min(throttle, 1)} />
-            <ThrottleBar label="Boost" value={boostThrottle} />
-          </div>
-        )}
+        <SpeedScale maximum={maximum} speed={speed} acceleration={acceleration ?? 0} />
         <div>
           <Meter
             label={fuel <= 0 ? 'FUEL EMPTY' : 'FUEL'}
             value={fuel}
-            amber={fuelWarning || boosting || fuel < 0.15}
+            amber={fuelWarning || fuel < 0.15}
           />
           <dl className="mt-2 grid grid-cols-2 gap-x-2 text-[10px] tracking-wide tabular-nums">
             <div>
@@ -368,7 +306,7 @@ const Propulsion = memo(function Propulsion({
             <div
               title={
                 destinationFuel
-                  ? 'Estimated range at the selected throttle and boost'
+                  ? 'Estimated range at the selected speed'
                   : 'Remaining distance at the current speed and burn rate'
               }
             >
@@ -388,15 +326,13 @@ const Airframe = memo(function Airframe({
   registration,
   modelClass,
   assistance,
-  boosting,
-  modeLabel,
+  enginePower,
 }: {
   hidden: boolean;
   registration: string;
   modelClass: string | undefined;
   assistance: boolean;
-  boosting: boolean;
-  modeLabel: string;
+  enginePower: number;
 }) {
   return (
     <section hidden={hidden} aria-label="Airframe configuration" className="min-w-0">
@@ -413,8 +349,8 @@ const Airframe = memo(function Airframe({
             <dd>{assistance ? 'ENGAGED' : 'OFF'}</dd>
           </div>
           <div>
-            <dt className="text-phosphor-dim">FLIGHT MODE</dt>
-            <dd className={boosting ? 'text-instrument' : 'text-phosphor'}>{modeLabel}</dd>
+            <dt className="text-phosphor-dim">ENGINE POWER</dt>
+            <dd className="text-phosphor">{Math.round(enginePower * 100)}%</dd>
           </div>
         </dl>
       </div>
@@ -477,13 +413,11 @@ function FlightInstruments({
   const telemetry = useFlightStore((state) => state.telemetry);
   const destinationFuel = useFlightStore((state) => state.destinationFuel);
   const fuelWarning = destinationFuel?.warning;
-  const combatEntryStartSpeed = useFlightStore((state) => state.combatEntryStartSpeed);
   const speedTrend = useFlightStore((state) => state.speedTrend);
   const phase = useFlightStore((state) => state.phase);
   const notice = useFlightStore((state) => state.notice);
   const pauseMenuOpen = useFlightStore((state) => state.pauseMenuOpen);
   const cameraMode = useFlightStore((state) => state.cameraMode);
-  const flightMode = useFlightStore((state) => state.flightMode);
   const toggleCamera = useFlightStore((state) => state.toggleCamera);
   const ready = useFlightStore((state) => state.rendererReady);
   const systemId = useExplorationStore((state) => state.systemId);
@@ -633,33 +567,28 @@ function FlightInstruments({
   }
 
   const travelMode = planet?.travelMode ?? 'normal';
-  const continuous = session.controller.continuousThrottle;
-  const drive = continuous ? telemetry.continuousDrive : undefined;
-  const modeLabel = continuous
-    ? 'Single throttle'
-    : flightMode === 'travel'
-      ? 'Sublight'
-      : 'Combat';
-  const sublight = flightMode === 'travel' && travelMode !== 'surface';
-  const throttle = flightMode === 'travel' ? telemetry.selectedThrottle : telemetry.throttle;
-  const boostThrottle =
-    flightMode === 'travel' ? sublightBoostFraction(throttle) : Number(telemetry.boosting);
-  const speedMode =
-    travelMode === 'surface'
-      ? 'Surface coast'
-      : drive?.reversing
-        ? 'Reverse'
-        : continuous && planet && planet.altitude < SURFACE_FLIGHT_CONFIG.liftMaxAltitude
-          ? planet.density > 0
-            ? 'Air · suggested 100–300 m/s'
-            : 'Orbit · suggested 1–3 km/s'
-          : modeLabel;
-  const displaySpeed = Math.round(aligning ? session.journey.departureSpeed : telemetry.speed)
+  const drive = telemetry.continuousDrive;
+  const sublight = travelMode !== 'surface';
+  const landed = planet?.phase === 'landed';
+  let speedMode = 'Manual flight';
+  if (landed) speedMode = 'Landed · ground speed';
+  else if (travelMode === 'surface') speedMode = 'Surface coast';
+  else if (session.autopilotActive) speedMode = 'Autopilot';
+  else if (drive?.reversing) speedMode = 'Reverse';
+  else if (planet && planet.altitude < SURFACE_FLIGHT_CONFIG.liftMaxAltitude) {
+    if (planet.clearance < 500) speedMode = 'Low altitude';
+    else
+      speedMode =
+        planet.density > 0
+          ? `Air · suggested ${formatSpeed(session.controller.planetaryConfig.handlingSpeed)}`
+          : `Orbit · suggested ${formatSpeed(session.controller.orbitalSpeed)}`;
+  }
+  const speed = landed ? planet.groundSpeed : telemetry.speed;
+  const displaySpeed = Math.round(aligning ? session.journey.departureSpeed : speed)
     .toString()
     .padStart(3, '0');
 
   const active = phase === 'flying' && !busy;
-  const brakingToCombat = active && combatEntryStartSpeed !== null;
   const fuelBurnRate = active ? telemetry.fuelBurnRate : null;
   const fuelRange =
     destinationFuel?.range ?? getFuelRange(telemetry.speed, telemetry.fuel, fuelBurnRate);
@@ -694,9 +623,7 @@ function FlightInstruments({
   const readoutColor = combatLighting ? 'text-combat' : 'text-instrument';
   const statusLamp = combatLighting
     ? 'bg-combat shadow-[0_0_8px_var(--color-combat)]'
-    : brakingToCombat
-      ? 'bg-instrument'
-      : `bg-phosphor ${active ? 'hud-heartbeat' : ''}`;
+    : `bg-phosphor ${active ? 'hud-heartbeat' : ''}`;
 
   const flightHud = (
     <div
@@ -763,7 +690,7 @@ function FlightInstruments({
               disabled={!session.canUseRadio}
               onMouseDown={(event) => event.preventDefault()}
               onClick={session.toggleRadio}
-              title="Crew radio · available in Sublight and on foot"
+              title="Crew radio"
             >
               <kbd className="text-instrument">Y</kbd> Radio
             </InstrumentButton>
@@ -779,17 +706,9 @@ function FlightInstruments({
                 <span aria-hidden="true" className={`size-1.5 shrink-0 ${statusLamp}`} />
                 <span
                   role="status"
-                  className={
-                    combatLighting || brakingToCombat ? `font-bold ${readoutColor}` : undefined
-                  }
+                  className={combatLighting ? `font-bold ${readoutColor}` : undefined}
                 >
-                  {combatLighting
-                    ? 'Combat Active'
-                    : brakingToCombat
-                      ? 'Braking to Combat'
-                      : active
-                        ? 'Flight active'
-                        : 'Standby'}
+                  {combatLighting ? 'Combat Active' : active ? 'Flight active' : 'Standby'}
                 </span>
               </p>
               <div className="pointer-events-auto flex gap-2">
@@ -801,23 +720,9 @@ function FlightInstruments({
                 >
                   <kbd className="text-instrument">C</kbd> / {cameraLabel}
                 </button>
-                {continuous ? (
-                  <span className="border-l border-line px-2 py-2 text-instrument">
-                    W / S · Speed
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    aria-label="Switch Sublight or Combat mode"
-                    title="Sublight cruises between bodies. Combat enables weapons, shields and fuel-burning boost."
-                    aria-pressed={flightMode === 'combat'}
-                    onClick={session.toggleFlightMode}
-                    disabled={!active}
-                    className={`cursor-pointer border-l px-2 py-2 hover:text-instrument focus-visible:outline-2 focus-visible:outline-focus ${combatLighting ? 'border-combat/60 bg-combat/10 text-combat' : 'border-line'}`}
-                  >
-                    <kbd className="text-instrument">G</kbd> / {modeLabel}
-                  </button>
-                )}
+                <span className="border-l border-line px-2 py-2 text-instrument">
+                  W / S · Speed
+                </span>
               </div>
             </div>
           )}
@@ -858,7 +763,6 @@ function FlightInstruments({
               <div className="min-w-0">
                 <div className="flex items-center gap-5 bg-space/80 px-3 py-1 text-xs">
                   <span>{displaySpeed} m/s</span>
-                  <span>Throttle {Math.round(throttle * 100)}%</span>
                   <span>Fuel {Math.round(telemetry.fuel * 100)}%</span>
                   {fuelWarning && <FuelWarning />}
                 </div>
@@ -872,9 +776,7 @@ function FlightInstruments({
               displaySpeed={displaySpeed}
               speedMode={speedMode}
               speedTrend={speedTrend}
-              brakingFrom={brakingToCombat ? combatEntryStartSpeed : null}
-              speed={brakingToCombat ? telemetry.speed : 0}
-              limit={sublight ? formatSpeed(telemetry.sublightLimit) : null}
+              limit={sublight && !landed ? formatSpeed(telemetry.sublightLimit) : null}
               stop={
                 drive
                   ? `≈ ${formatDistance(telemetry.brakingDistance)} · ${drive.stopSeconds.toFixed(1)} s`
@@ -886,11 +788,9 @@ function FlightInstruments({
             <Propulsion
               hidden={!!radio}
               active={active}
-              boosting={telemetry.boosting}
               fuel={telemetry.fuel}
-              throttle={throttle}
-              boostThrottle={boostThrottle}
-              speed={continuous ? telemetry.speed : 0}
+              maximum={session.controller.travelMaxSpeed}
+              speed={speed}
               acceleration={drive?.acceleration}
               fuelWarning={!!fuelWarning}
               destinationFuel={!!destinationFuel}
@@ -900,11 +800,12 @@ function FlightInstruments({
             <NavigationHud session={session} compact={!sublight} controls={showGuidance} />
             <Airframe
               hidden={!!radio}
-              registration={deployed?.registration || deployed?.name || 'KST-01'}
+              registration={
+                deployed?.registration || deployed?.name || deployedModel?.name || 'KST-01'
+              }
               modelClass={deployedModel?.class}
               assistance={telemetry.assistance}
-              boosting={telemetry.boosting}
-              modeLabel={modeLabel}
+              enginePower={telemetry.throttle}
             />
           </div>
           <NavigationMarkers session={session} ref={markersRef} instruments={instruments} />
@@ -928,29 +829,12 @@ function FlightInstruments({
       )}
       <p id="scene-instructions" className="sr-only">
         Up arrow pitches the nose down and Down arrow pitches the nose up. Left and Right arrows
-        roll left and right. Q and E yaw left and right.{' '}
-        {continuous ? (
-          <>
-            W accelerates and S brakes. Release to hold speed. Double-tap S to stop. Hold S from
-            rest to reverse. A and D strafe. R and V lift and descend. Space fires. C changes
-            camera. Escape opens the flight menu.
-          </>
-        ) : (
-          <>
-            W and S adjust Sublight throttle. Double-tap W for full normal throttle or S for zero.
-            In Combat, hold W to accelerate or S to brake and then reverse. Release both keys to
-            slow to a stop. Space fires in Combat. A/D strafe and R/V raise or lower the ship. Tab
-            confirms the displayed action, including takeoff. Double-tap S to hold position on
-            autopilot. Press Tab or W to resume. Aim at a contact and press Tab to lock it. Press
-            Tab again in Sublight to engage autopilot, including landing at ports and marked zones.
-            In Sublight, hold Shift at full normal throttle to raise the boost setting, release to
-            hold it, and press S to lower it. In Combat, hold Shift with W to boost. Boost burns
-            extra fuel. C cycles views, G requests Sublight or Combat, L cycles the lane display
-            during a jump, and Escape opens or closes the flight menu. M opens or closes the
-            navigation map. Select a world under Local to survey it under Planet. In realms with
-            hyperspace travel, select a system under Galaxy to plot a jump.
-          </>
-        )}
+        roll left and right. Q and E yaw left and right. W accelerates and S brakes. Release to hold
+        speed. Double-tap S to stop. Hold S from rest to reverse. A and D strafe. R and V lift and
+        descend. Space fires. C changes camera. Escape opens the flight menu. Tab confirms the
+        displayed action, including takeoff, target lock, autopilot or landing. Double-tap S to hold
+        position on autopilot. Press Tab or W to resume. M opens or closes the navigation map. L
+        cycles jump displays.
       </p>
       {!away && <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />}
     </div>

@@ -50,7 +50,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
   ref: Ref<NavigationMarkerView>;
   instruments: RefObject<HTMLDivElement | null>;
 }) {
-  const combat = useFlightStore((state) => state.flightMode === 'combat');
+  const combat = useFlightStore((state) => state.contextAction?.kind === 'combat-target');
   const markerColors = combat
     ? 'text-marker-combat-ready data-[lock=manual]:text-marker-combat-locked'
     : 'text-marker-travel-ready data-[lock=manual]:text-marker-travel-locked';

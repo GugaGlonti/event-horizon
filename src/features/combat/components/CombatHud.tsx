@@ -21,9 +21,6 @@ export function CombatHud({ session }: { session: FlightSession }) {
   const respawnReady = useCombatStore((state) => state.respawnReady);
   const marker = useCombatStore((state) => state.marker);
   const phase = useFlightStore((state) => state.phase);
-  const combat =
-    useFlightStore((state) => state.flightMode === 'combat') ||
-    session.controller.continuousThrottle;
   const rearView = useFlightStore((state) => state.cameraMode === 'rear');
   const overlay = useExplorationStore((state) => state.overlay);
   const jump = useExplorationStore((state) => state.jump.phase);
@@ -68,48 +65,46 @@ export function CombatHud({ session }: { session: FlightSession }) {
         className="pointer-events-auto absolute top-36 left-8 w-56 max-h-[calc(100svh-390px)] overflow-y-auto overscroll-contain text-xs tracking-wider [@media(max-height:650px)]:top-28"
       >
         {fleet.profile && <OperationsHud session={session} career={fleet.profile.career} />}
-        {combat && (
-          <section
-            aria-label="Combat target and weapon status"
-            className="mb-2 border-y border-line bg-linear-to-r from-console/90 to-console/55 px-2.5 py-2"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <p className="min-w-0 truncate text-sm text-instrument" title={readout.target?.name}>
-                {readout.target?.name ?? 'No target'}
-              </p>
-              {readout.target && (
-                <p className="shrink-0 text-[10px] tabular-nums text-phosphor-dim">
-                  {Math.round(readout.target.distance)} m
-                </p>
-              )}
-            </div>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[10px]">
-              <p className="text-phosphor-dim">
-                {readout.target?.state ?? `${readout.hostiles} hostile contacts`}
-              </p>
-              {readout.weapon === 2 && (
-                <p className={missileLock ? 'text-instrument' : 'text-phosphor-dim'}>
-                  {missileLock ? 'Missile locked' : 'Missile unguided'}
-                </p>
-              )}
-            </div>
-            <p className="mt-1 text-[10px] text-instrument">
-              {readout.weaponsEnabled
-                ? weaponWarning
-                  ? weaponWarning
-                  : readout.weaponCooldown > 0
-                    ? 'Weapon cycling'
-                    : 'Weapon ready'
-                : 'Weapons / standby'}
+        <section
+          aria-label="Combat target and weapon status"
+          className="mb-2 border-y border-line bg-linear-to-r from-console/90 to-console/55 px-2.5 py-2"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="min-w-0 truncate text-sm text-instrument" title={readout.target?.name}>
+              {readout.target?.name ?? 'No target'}
             </p>
             {readout.target && (
-              <div className="grid grid-cols-2 gap-3 text-[10px] text-phosphor-dim">
-                <DefenseGauge label="TGT shield" value={readout.target.shields} />
-                <DefenseGauge label="TGT hull" value={readout.target.hull} />
-              </div>
+              <p className="shrink-0 text-[10px] tabular-nums text-phosphor-dim">
+                {Math.round(readout.target.distance)} m
+              </p>
             )}
-          </section>
-        )}
+          </div>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[10px]">
+            <p className="text-phosphor-dim">
+              {readout.target?.state ?? `${readout.hostiles} hostile contacts`}
+            </p>
+            {readout.weapon === 2 && (
+              <p className={missileLock ? 'text-instrument' : 'text-phosphor-dim'}>
+                {missileLock ? 'Missile locked' : 'Missile unguided'}
+              </p>
+            )}
+          </div>
+          <p className="mt-1 text-[10px] text-instrument">
+            {readout.weaponsEnabled
+              ? weaponWarning
+                ? weaponWarning
+                : readout.weaponCooldown > 0
+                  ? 'Weapon cycling'
+                  : 'Weapon ready'
+              : 'Weapons / standby'}
+          </p>
+          {readout.target && (
+            <div className="grid grid-cols-2 gap-3 text-[10px] text-phosphor-dim">
+              <DefenseGauge label="TGT shield" value={readout.target.shields} />
+              <DefenseGauge label="TGT hull" value={readout.target.hull} />
+            </div>
+          )}
+        </section>
         <p
           className={`mb-2 [@media(max-height:650px)]:mb-1 ${readout.damage > 0 ? 'text-instrument' : 'text-phosphor-dim'}`}
         >
@@ -120,7 +115,7 @@ export function CombatHud({ session }: { session: FlightSession }) {
               ? '/ Protected'
               : '/ Live'}
         </p>
-        <div className={combat ? 'grid grid-cols-2 items-center gap-3' : ''}>
+        <div className="grid grid-cols-2 items-center gap-3">
           {readout.shieldsEnabled ? (
             <DefenseGauge label="Shield" value={readout.shields} />
           ) : (
@@ -128,104 +123,85 @@ export function CombatHud({ session }: { session: FlightSession }) {
           )}
           <DefenseGauge label="Hull" value={readout.hull} />
         </div>
-        {!combat ? (
-          <div className="mt-3 text-phosphor-dim">
-            <p>
-              SUBLIGHT / WEAPONS OFFLINE
-              <br />G / Combat systems
-            </p>
-            {readout.hostiles > 0 && (
-              <p className="mt-2 text-instrument">{readout.hostiles} HOSTILE CONTACTS</p>
-            )}
-          </div>
-        ) : (
-          <>
-            <p className="mt-3 text-[10px] text-phosphor-dim [@media(max-height:650px)]:mt-1">
-              WEAPON /{' '}
-              {readout.weapon === 1 && readout.systems
-                ? readout.systems.primary
-                : WEAPON_CHOICES.find((choice) => choice.slot === readout.weapon)?.label}
-            </p>
-            <fieldset
-              aria-label="Weapon selection"
-              className="pointer-events-auto mt-1 flex items-center gap-1"
+        <p className="mt-3 text-[10px] text-phosphor-dim [@media(max-height:650px)]:mt-1">
+          WEAPON /{' '}
+          {readout.weapon === 1 && readout.systems
+            ? readout.systems.primary
+            : WEAPON_CHOICES.find((choice) => choice.slot === readout.weapon)?.label}
+        </p>
+        <fieldset
+          aria-label="Weapon selection"
+          className="pointer-events-auto mt-1 flex items-center gap-1"
+        >
+          {WEAPON_CHOICES.map(({ slot, label }) => (
+            <InstrumentButton
+              key={slot}
+              variant="hud"
+              aria-label={`Select ${label} (${slot})`}
+              aria-pressed={readout.weapon === slot}
+              onClick={() => session.combat.selectWeapon(slot)}
+              className="min-h-7 px-1.5 py-1 text-[11px]"
             >
-              {WEAPON_CHOICES.map(({ slot, label }) => (
-                <InstrumentButton
-                  key={slot}
-                  variant="hud"
-                  aria-label={`Select ${label} (${slot})`}
-                  aria-pressed={readout.weapon === slot}
-                  onClick={() => session.combat.selectWeapon(slot)}
-                  className="min-h-7 px-1.5 py-1 text-[11px]"
-                >
-                  {slot}
-                </InstrumentButton>
-              ))}
-              <span className="ml-1 text-[10px] text-instrument">
-                {readout.weaponsEnabled
-                  ? (weaponWarning ??
-                    (readout.weaponCooldown > 0
-                      ? `${(Math.ceil(readout.weaponCooldown * 10) / 10).toFixed(1)}S`
-                      : 'READY'))
-                  : 'OFFLINE'}
-              </span>
-            </fieldset>
-            {readout.systems && (
-              <section
-                aria-label="Spacecraft systems"
-                className="mt-1 text-[10px] text-phosphor-dim"
-              >
-                <p>
-                  Heat {Math.ceil(readout.systems.heat)}% · {readout.systems.power}
-                </p>
-                <p>
-                  {readout.systems.missiles} missiles · {readout.systems.flak} flak
-                </p>
-                {readout.systems.condition < 100 && (
-                  <p className="text-instrument">
-                    Component condition {readout.systems.condition}%
-                  </p>
-                )}
-              </section>
-            )}
-            {readout.weapon === 3 && readout.weaponsEnabled && (
-              <div className="mt-1 text-[10px] text-instrument">
-                <p>
-                  {readout.weaponCharge > 0
-                    ? `CHARGING ${Math.round(readout.weaponCharge * 100)}%`
-                    : readout.weaponCooldown > 0
-                      ? 'RELOADING'
-                      : 'HOLD SPACE / CHARGE'}
-                </p>
-                <meter
-                  className="sr-only"
-                  aria-label="Railgun charge"
-                  value={readout.weaponCharge}
-                  min={0}
-                  max={1}
-                />
-                <div aria-hidden="true" className="mt-1 h-1 bg-instrument/15">
-                  <div
-                    className="h-full bg-instrument"
-                    style={{ width: `${readout.weaponCharge * 100}%` }}
-                  />
-                </div>
-              </div>
-            )}
-            {readout.weapon === 4 && (
-              <p className="mt-1 text-[10px] text-instrument">CLOSE RANGE / 325 M</p>
-            )}
-            <p className="mt-2 max-w-56 text-[10px] leading-4 text-phosphor-dim [@media(max-height:650px)]:hidden">
-              {readout.status} / {readout.kills} kills
+              {slot}
+            </InstrumentButton>
+          ))}
+          <span className="ml-1 text-[10px] text-instrument">
+            {readout.weaponsEnabled
+              ? (weaponWarning ??
+                (readout.weaponCooldown > 0
+                  ? `${(Math.ceil(readout.weaponCooldown * 10) / 10).toFixed(1)}S`
+                  : 'READY'))
+              : 'OFFLINE'}
+          </span>
+        </fieldset>
+        {readout.systems && (
+          <section aria-label="Spacecraft systems" className="mt-1 text-[10px] text-phosphor-dim">
+            <p>
+              Heat {Math.ceil(readout.systems.heat)}% · {readout.systems.power}
             </p>
-            <p className="mt-2 text-[10px] text-phosphor-dim [@media(max-height:650px)]:hidden">
-              {readout.weaponsEnabled && 'SPACE / FIRE · '}N / NEXT · X / CLEAR
+            <p>
+              {readout.systems.missiles} missiles · {readout.systems.flak} flak
             </p>
-          </>
+            {readout.systems.condition < 100 && (
+              <p className="text-instrument">Component condition {readout.systems.condition}%</p>
+            )}
+          </section>
         )}
+        {readout.weapon === 3 && readout.weaponsEnabled && (
+          <div className="mt-1 text-[10px] text-instrument">
+            <p>
+              {readout.weaponCharge > 0
+                ? `CHARGING ${Math.round(readout.weaponCharge * 100)}%`
+                : readout.weaponCooldown > 0
+                  ? 'RELOADING'
+                  : 'HOLD SPACE / CHARGE'}
+            </p>
+            <meter
+              className="sr-only"
+              aria-label="Railgun charge"
+              value={readout.weaponCharge}
+              min={0}
+              max={1}
+            />
+            <div aria-hidden="true" className="mt-1 h-1 bg-instrument/15">
+              <div
+                className="h-full bg-instrument"
+                style={{ width: `${readout.weaponCharge * 100}%` }}
+              />
+            </div>
+          </div>
+        )}
+        {readout.weapon === 4 && (
+          <p className="mt-1 text-[10px] text-instrument">CLOSE RANGE / 325 M</p>
+        )}
+        <p className="mt-2 max-w-56 text-[10px] leading-4 text-phosphor-dim [@media(max-height:650px)]:hidden">
+          {readout.status} / {readout.kills} kills
+        </p>
+        <p className="mt-2 text-[10px] text-phosphor-dim [@media(max-height:650px)]:hidden">
+          {readout.weaponsEnabled && 'SPACE / FIRE · '}N / NEXT · X / CLEAR
+        </p>
       </section>
-      {combat && marker && (
+      {marker && (
         <>
           <div
             aria-hidden="true"

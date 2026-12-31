@@ -70,7 +70,7 @@ function shortcuts(session: FlightSession): Binding[] {
       return [
         ['B', `Start a ${ENCOUNTER_CONFIG.enemies}-ship patrol`],
         ['N / X', 'Cycle targets or clear the lock'],
-        ['1–4 / Space', 'Select a weapon and fire in Combat'],
+        ['1–4 / Space', 'Select a weapon and fire'],
       ];
     case 'character-lab':
       if (!visit) return approach;
@@ -80,20 +80,25 @@ function shortcuts(session: FlightSession): Binding[] {
         ['O', visit.obstructed ? 'Raise the boarding gate' : 'Lower the boarding gate'],
       ];
     case 'flight-range':
-      if (session.controller.continuousThrottle)
+      if (scenario?.inspection)
         return [
-          ['W / S', 'Accelerate or brake · release to hold speed'],
-          ['S twice', 'Stop · hold S from rest to reverse'],
-          ['A / D · R / V', 'Strafe · lift or descend'],
-          ['1–4 / Space', 'Select weapon and fire · N cycles targets'],
-          ['C', 'Cycle cameras'],
+          ['Drag', 'Orbit in chase view'],
+          ['C', 'Cycle flight cameras'],
         ];
-      return scenario?.inspection
-        ? [
-            ['Drag', 'Orbit in chase view'],
-            ['C', 'Cycle flight cameras'],
-          ]
-        : [...flight, ['Shift', 'Boost at full throttle'], ['S twice', 'Set throttle to zero']];
+      return [
+        ['W / S', 'Accelerate or brake · release to hold speed'],
+        ['S twice', 'Stop · hold S from rest to reverse'],
+        ['A / D · R / V', 'Strafe · lift or descend'],
+        ['1–4 / Space', 'Select weapon and fire · N cycles targets'],
+        ['C', 'Cycle cameras'],
+        ...(session.exploration.canOpenMap()
+          ? ([
+              ['M', 'Local map and landing sites'],
+              ['Tab', 'Engage or release autopilot · confirm takeoff'],
+              ['Tab / W', 'Resume after a double-S hold'],
+            ] as const)
+          : []),
+      ];
     case 'transition-range':
       return [
         ['M', 'Choose a system on the galaxy map'],
@@ -101,7 +106,7 @@ function shortcuts(session: FlightSession): Binding[] {
         ['L', 'Cycle the lane display during a jump'],
       ];
     case 'fleet-lab':
-      return [...approach, ['G', 'Switch Sublight and Combat'], ['Space', 'Fire in Combat']];
+      return [...approach, ['Space', 'Fire the selected weapon']];
     case 'docking-lab':
       return [...approach, ['M', 'Select a destination'], ['X', 'Clear the target']];
     case 'capital-lab':
@@ -119,7 +124,6 @@ function shortcuts(session: FlightSession): Binding[] {
 function FlightActions({ session }: { session: FlightSession }) {
   const action = useFlightStore((state) => state.contextAction);
   const toggleCamera = useFlightStore((state) => state.toggleCamera);
-  const mode = useFlightStore((state) => state.flightMode);
   if (session.combat.manualEncounters) return <ArenaActions session={session} />;
   if (session.scenario?.inspection) return <InspectionControls session={session} compact />;
   const visit = session.visit;
@@ -146,15 +150,9 @@ function FlightActions({ session }: { session: FlightSession }) {
           {action.label}
         </InstrumentButton>
       )}
-      {session.realm.metadata.id === 'fleet-lab' ? (
-        <InstrumentButton className="flex-1" onClick={session.toggleFlightMode}>
-          Switch to {mode === 'travel' ? 'Combat' : 'Sublight'}
-        </InstrumentButton>
-      ) : (
-        <InstrumentButton className="flex-1" onClick={toggleCamera}>
-          Cycle camera
-        </InstrumentButton>
-      )}
+      <InstrumentButton className="flex-1" onClick={toggleCamera}>
+        Cycle camera
+      </InstrumentButton>
     </div>
   );
 }
@@ -175,8 +173,8 @@ export function FlightTestPanel({
       info={
         destroyed
           ? 'Reset to repeat this scenario or choose another starting point.'
-          : session.controller.continuousThrottle
-            ? `Active · ${session.scenario.name}. Hold W all the way to 100,000 m/s.`
+          : session.realm.metadata.id === 'flight-range'
+            ? `Active · ${session.scenario.name}. ${session.exploration.canOpenMap() ? 'M selects a destination. W/S adjust autopilot cruise.' : 'Hold W to reach full speed.'}`
             : session.combat.manualEncounters
               ? `Patrol ships return after ${ENCOUNTER_CONFIG.respawnDelay} seconds. The practice drone stays still and does not respawn.`
               : `Active · ${session.scenario.name}`

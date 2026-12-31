@@ -30,14 +30,12 @@ const ShipyardPanel = lazy(async () => ({
 }));
 
 const controls = [
-  ['W / S', 'Sublight throttle up/down • Combat thrust / brake and reverse'],
-  ['WW', 'Full normal throttle in Sublight'],
-  ['SS', 'Zero throttle in Sublight. Hold autopilot position until Tab or W.'],
+  ['W / S', 'Accelerate / brake. Release to hold speed. Hold S from rest to reverse.'],
+  ['SS', 'Brake to a stop. On autopilot, hold position until Tab or W.'],
   ['↑ / ↓', 'Nose down / up'],
   ['← / →', 'Roll left / right'],
   ['Q / E', 'Yaw left / right'],
-  ['SHIFT', 'Raise the Sublight boost setting or boost with W in Combat'],
-  ['SPACE', 'Fire selected weapon in Combat'],
+  ['SPACE', 'Fire the selected weapon'],
   ['1 / 2 / 3 / 4', 'Gun / missiles / railgun / flak'],
   ['A / D', 'Strafe left / right'],
   ['N', 'Cycle hostile targets'],
@@ -45,28 +43,17 @@ const controls = [
   ['TAB', 'Confirm the HUD action, including autopilot or takeoff.'],
   ['C', 'Cycle Chase, Cockpit, Rear and Cinematic. Press C again to exit Cinematic.'],
   ['Left drag', 'Orbit the ship in Chase. Release to return after 2 seconds.'],
-  ['G', 'Request Sublight or Combat'],
   ['F', 'Exit a parked ship or board from nearby'],
   ['E', 'On foot, talk, inspect or operate a door or terminal'],
   [
     'Y',
-    'Crew radio in Sublight or on foot. Use 5–8 to call, reply, replay or end. Press 0 to show the full line.',
+    'Crew radio in flight or on foot. Use 5–8 to call, reply, replay or end. Press 0 to show the full line.',
   ],
   ['M', 'Open or close the navigation map'],
   ['L', 'During a jump, cycle compact, cinematic and expanded lane displays'],
   ['X', 'Clear navigation and combat targets'],
   ['ALT+ENTER', 'Enter or exit fullscreen'],
   ['ESC', 'Open / close flight menu'],
-] as const;
-
-const trialControls = [
-  ['W / S', 'Accelerate / brake. Release to hold speed. Hold S from rest to reverse.'],
-  ['SS', 'Brake to a stop. On autopilot, hold position until Tab or W.'],
-  ['SPACE', 'Fire the selected weapon'],
-  ['B', 'Start a patrol in clear space'],
-  ...controls.filter(
-    ([key]) => !['W / S', 'WW', 'SS', 'SHIFT', 'SPACE', 'G', 'F', 'E', 'Y', 'L'].includes(key),
-  ),
 ] as const;
 
 const menuTabs = [
@@ -111,7 +98,9 @@ function OpenFlightMenu({
     session.fleet.getSnapshot,
     session.fleet.getSnapshot,
   );
-  const playerName = fleet.profile ? activeShip(fleet.profile).name : 'Kestrel';
+  const playerName = fleet.profile
+    ? activeShip(fleet.profile).name
+    : (session.currentModel?.name ?? 'Kestrel');
   const tabs = menuTabs.filter(([id]) =>
     id === 'multiplayer'
       ? session.realm.metadata.multiplayer &&
@@ -127,7 +116,6 @@ function OpenFlightMenu({
   const pauseWhenUnfocused = useFlightStore((state) => state.pauseWhenUnfocused);
   const ready = useFlightStore((state) => state.rendererReady);
   const notice = useFlightStore((state) => state.notice);
-  const flightMode = useFlightStore((state) => state.flightMode);
   const speechEnabled = useFlightStore((state) => state.speechEnabled);
   const speechVolume = useFlightStore((state) => state.speechVolume);
   const engineSound = useFlightStore((state) => state.engineSound);
@@ -186,8 +174,8 @@ function OpenFlightMenu({
               <dd>{system?.name}</dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt className="text-phosphor-dim">FLIGHT MODE</dt>
-              <dd>{flightMode === 'travel' ? 'SUBLIGHT' : 'COMBAT'}</dd>
+              <dt className="text-phosphor-dim">SPEED LIMIT</dt>
+              <dd>{Math.round(session.controller.travelMaxSpeed).toLocaleString('en-US')} m/s</dd>
             </div>
             <div className="flex justify-between gap-2">
               <dt className="text-phosphor-dim">HYPERDRIVE</dt>
@@ -262,37 +250,24 @@ function OpenFlightMenu({
     controls: (
       <>
         <dl className="grid gap-x-5 sm:grid-cols-2">
-          {(session.controller.continuousThrottle ? trialControls : controls).map(
-            ([key, action]) => (
-              <div
-                key={key}
-                className="flex items-start gap-3 border-b border-line/55 py-2 text-[11px]"
-              >
-                <dt className="w-19 shrink-0 font-bold text-instrument">
-                  <kbd>{key}</kbd>
-                </dt>
-                <dd className="normal-case text-phosphor-dim">{action}</dd>
-              </div>
-            ),
-          )}
+          {controls.map(([key, action]) => (
+            <div
+              key={key}
+              className="flex items-start gap-3 border-b border-line/55 py-2 text-[11px]"
+            >
+              <dt className="w-19 shrink-0 font-bold text-instrument">
+                <kbd>{key}</kbd>
+              </dt>
+              <dd className="normal-case text-phosphor-dim">{action}</dd>
+            </div>
+          ))}
         </dl>
         <p className="mt-4 border-l-2 border-instrument/70 pl-3 text-[11px] leading-5 normal-case text-phosphor-dim">
-          {session.controller.continuousThrottle ? (
-            <>
-              Hold W through the full range up to 100,000 m/s. Air resistance increases with density
-              and airspeed. Stop estimates assume straight flight in vacuum. Choose the original
-              course in Laboratory to compare controls.
-            </>
-          ) : (
-            <>
-              In solo Main, F exits any landed ship on safe ground or at a supported berth. H cycles
-              suits. Use WASD to walk, hold Shift to run and press Space to jump. Arrows look
-              around. F boards your ship and E interacts. Autopilot starts cruising from rest. In
-              Sublight, release W and S to hold the selected throttle. In Combat, hold W to
-              accelerate and S to brake, then reverse. Release both to slow to a stop. Thrust burns
-              fuel, and boost burns it faster. Refuel at a port.
-            </>
-          )}
+          Tab engages autopilot on a locked destination. W and S adjust its cruise limit. Steer or
+          press Tab to take over. Stop estimates assume straight flight in vacuum. Refuel at a port.
+          In solo Main, F exits a landed ship on safe ground or at a supported berth. H cycles
+          suits. Use WASD to walk, hold Shift to run and press Space to jump. Arrows look around. F
+          boards your ship and E interacts.
         </p>
       </>
     ),

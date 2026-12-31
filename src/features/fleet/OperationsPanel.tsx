@@ -253,8 +253,8 @@ function Contracts({ session, profile }: Props) {
         )}
         {selected === 'defense' || selected === 'assault' ? (
           <p>
-            Open Task force in clear space. Switch to Combat with G, hit a raider and stay within 3
-            km of Daybreak. {selected === 'assault' && 'Requires one fleet victory.'}
+            Open Task force in clear space. Hit a raider and stay within 3 km of Daybreak.{' '}
+            {selected === 'assault' && 'Requires one fleet victory.'}
           </p>
         ) : null}
         {active ? (
@@ -459,9 +459,9 @@ function TaskForce({ session, profile }: Props) {
           silence its generator or strike the stern to stop the engines.
         </p>
         <p>
-          Launch beyond station and atmosphere limits with no hostiles nearby. Switch to Combat with
-          G. Aim at Halberd, press N to lock and hold Space to fire. After victory, Tab requests
-          landing clearance. Depart 800 m before calling another force.
+          Launch beyond station and atmosphere limits with no hostiles nearby. Aim at Halberd, press
+          N to lock and hold Space to fire. After victory, Tab requests landing clearance. Depart
+          800 m before calling another force.
         </p>
         <label className="block">
           Enemy screen · {count} fighters

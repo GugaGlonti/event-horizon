@@ -1,6 +1,5 @@
 import { InstrumentHeading } from '@/components/ui/InstrumentHeading';
 import { navigationContacts } from '@/engine/navigation/contacts';
-import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { formatBearing, formatDistance } from '@/features/exploration/components/LocalSystemMap';
 import { isNavigationContextAction } from '@/features/flight/contextAction';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -25,9 +24,7 @@ export function NavigationHud({
 
   const contextAction = useFlightStore((state) => state.contextAction);
   const contextFeedback = useFlightStore((state) => state.contextFeedback);
-  const cruiseSpeed = useFlightStore(({ telemetry }) =>
-    telemetry.fuel > 0 ? telemetry.selectedThrottle * SUBLIGHT_CONFIG.maxSpeed : 0,
-  );
+  const cruiseSpeed = session.autopilotCruiseSpeed ?? 0;
   const action = controls && isNavigationContextAction(contextAction) ? contextAction : null;
   const resume = action?.kind === 'resume-autopilot';
   const feedback = controls && contextFeedback?.navigation ? contextFeedback : null;

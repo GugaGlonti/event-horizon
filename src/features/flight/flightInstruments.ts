@@ -1,12 +1,13 @@
-import { fuelBurnRate, SUBLIGHT_CONFIG, sublightBoostFraction } from '@/engine/simulation/config';
-import type { FlightConfig, FlightMode } from '@/engine/simulation/flightTypes';
+import {
+  fuelBurnRate,
+  MAX_SUBLIGHT_THROTTLE,
+  sublightBoostFraction,
+  travelLimit,
+} from '@/engine/simulation/config';
+import type { FlightConfig } from '@/engine/simulation/flightTypes';
 import type { Position3 } from '@/engine/world/worldTypes';
 
 export type SpeedTrend = 'accelerating' | 'decelerating' | 'steady';
-
-export function getCombatEntryProgress(startSpeed: number, speed: number, targetSpeed: number) {
-  return Math.max(0, Math.min(1, (startSpeed - speed) / (startSpeed - targetSpeed)));
-}
 
 /** Metres remaining if speed and fuel use hold at their current values. */
 export function getFuelRange(speed: number, fuel: number, burnRate: number | null) {
@@ -16,20 +17,13 @@ export function getFuelRange(speed: number, fuel: number, burnRate: number | nul
 }
 
 // Use the selected speed even during acceleration, turns and braking. Instantaneous
-// burn can be zero or far below the cost of sustaining the requested boost.
-export function fuelRangeAtSetting(
-  mode: FlightMode,
-  fuel: number,
-  throttle: number,
-  flight: FlightConfig,
-  combatBoost: boolean,
-) {
-  const sublight = mode === 'travel';
-  const power = Math.min(1, throttle);
-  const combatSpeed = combatBoost ? flight.boostMaxSpeed : flight.maxSpeed;
-  const speed = sublight ? throttle * SUBLIGHT_CONFIG.maxSpeed : power * combatSpeed;
-  const boost = sublight ? sublightBoostFraction(throttle) : Number(combatBoost);
-  return getFuelRange(speed, fuel, fuelBurnRate(mode, power, 0, boost, speed));
+// burn can be zero or far below the cost of sustaining the selected speed.
+export function fuelRangeAtSetting(fuel: number, throttle: number, flight: FlightConfig) {
+  const power = Math.min(1, Math.abs(throttle));
+  const maximum = travelLimit(flight);
+  const speed = Math.abs(throttle) * (maximum / MAX_SUBLIGHT_THROTTLE);
+  const burn = fuelBurnRate('travel', power, 0, sublightBoostFraction(throttle), speed, maximum);
+  return getFuelRange(speed, fuel, burn);
 }
 
 /** The bounded guidance path includes bends and the final approach or hold point. */

@@ -49,17 +49,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function flyRealm(id: string = COMBAT_ARENA_ID) {
+function flyRealm(id: string = COMBAT_ARENA_ID, start?: string) {
   const realm = resolveRealm(id, true);
   if (!realm) throw new Error('Missing realm');
   detach();
-  session = new FlightSession(realm, realm.scenarios[0]);
+  const scenario = start ? realm.scenarios.find((s) => s.id === start) : realm.scenarios[0];
+  if (start && !scenario) throw new Error('Missing scenario');
+  session = new FlightSession(realm, scenario);
   detach = session.attach({ focus: vi.fn() } as unknown as HTMLElement);
   session.markReady();
 }
 
 describe('integrated combat lifecycle', () => {
-  it.each(['event-horizon', 'fleet-lab', 'transition-range', 'sandbox', 'flight-range'])(
+  it.each(['event-horizon', 'fleet-lab', 'transition-range', 'sandbox'])(
     'blocks manual patrols and practice without changing modes in %s',
     (id) => {
       if (id !== 'event-horizon') flyRealm(id);
@@ -77,6 +79,56 @@ describe('integrated combat lifecycle', () => {
     },
   );
 
+  it('allows normal weapons and practice without a mode switch in the flight trial', () => {
+    flyRealm('flight-range');
+    expect(session.startEncounter(true)).toBe(true);
+    key('KeyG');
+    key('Digit2');
+    expect(session.combat.requestedWeapon).toBe(2);
+    key('Digit1');
+    key('Space');
+    advance(0.1);
+    expect(session.combat.simulation.projectiles.length).toBeGreaterThan(0);
+    expect(session.controller.flightMode).toBe('travel');
+    expect(session.controller.shieldsEnabled).toBe(true);
+    flyRealm('flight-range', 'inspection');
+    expect(session.controller.flightMode).toBe('travel');
+    expect(session.controller.weaponsEnabled).toBe(true);
+  });
+
+  it('uses the same manual planet advisory in Main and the range and clears it on target change', () => {
+    const cue = () => useFlightStore.getState().planetBraking;
+    advance(0.2);
+    expect(cue()).toMatchObject({ bodyId: 'pelagos', path: 'stationary', brakeIn: null });
+    key('KeyW');
+    advance(1);
+    expect(cue()).toMatchObject({ bodyId: 'pelagos', path: 'approach' });
+    expect(cue()?.stopDistance).toBe(useFlightStore.getState().telemetry.brakingDistance);
+    expect(cue()?.brakeIn).toBeGreaterThan(0);
+    key('KeyW', 'keyup');
+    session.exploration.selectTarget('lyra');
+    expect(cue()).toBeNull();
+    advance(0.2);
+    expect(cue()).toBeNull();
+    flyRealm('flight-range', 'solara-approach');
+    advance(0.2);
+    expect(cue()).toMatchObject({ bodyId: 'pelagos', path: 'flyby', brakeIn: null });
+    expect(cue()?.stopDistance).toBeCloseTo(601636, -1);
+    expect(session.controller.speed).toBeCloseTo(100000, 1);
+    session.exploration.selectTarget(null);
+    expect(cue()).toBeNull();
+    advance(0.2);
+    expect(cue()).toBeNull();
+    flyRealm('flight-range', 'solara');
+    key('KeyW');
+    advance(1);
+    expect(cue()).toMatchObject({ bodyId: 'cairn', path: 'approach' });
+    expect(cue()?.brakeIn).toBeGreaterThan(10);
+    flyRealm('flight-range', 'course');
+    advance(0.2);
+    expect(cue()).toBeNull();
+  });
+
   it('starts a patrol with B in the arena and clears it on reset', () => {
     flyRealm();
     const simulation = session.combat.simulation;
@@ -87,7 +139,7 @@ describe('integrated combat lifecycle', () => {
     key('KeyB');
     expect(simulation.ships.size).toBe(6);
     expect(rocks()).toHaveLength(8);
-    expect(session.controller.flightMode).toBe('combat');
+    expect(session.controller.flightMode).toBe('travel');
     session.reset();
     session.markReady();
     advance(10);
@@ -112,7 +164,7 @@ describe('integrated combat lifecycle', () => {
     expect(rocks()).toHaveLength(8);
   });
 
-  it('shows powered-down target shields as offline while preserving their stored charge', () => {
+  it('preserves shield charge while an AI contact changes its steering command', () => {
     flyRealm();
     session.startEncounter(true);
     const simulation = session.combat.simulation;
@@ -121,7 +173,7 @@ describe('integrated combat lifecycle', () => {
     const charge = contact.health.shields;
     contact.controller.setFlightMode('travel');
     session.combat.publish();
-    expect(useCombatStore.getState().readout.target?.shields).toBe(0);
+    expect(useCombatStore.getState().readout.target?.shields).toBe(1);
     expect(contact.health.shields).toBe(charge);
     contact.controller.setFlightMode('combat');
     session.combat.publish();
@@ -175,11 +227,6 @@ describe('integrated combat lifecycle', () => {
   });
 
   it('offers only the reticle contact and revalidates it against sensor range', () => {
-    key('KeyG');
-    expect(useFlightStore.getState().contextAction).toBeNull();
-    key('Tab');
-    expect(useFlightStore.getState().contextFeedback).toBeNull();
-
     flyRealm();
     session.startEncounter(true);
     const simulation = session.combat.simulation;

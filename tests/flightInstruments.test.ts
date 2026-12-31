@@ -7,7 +7,6 @@ import { createFlightInput } from '@/engine/simulation/flightTypes';
 import {
   formatRouteTime,
   fuelRangeAtSetting,
-  getCombatEntryProgress,
   getFuelRange,
   getSpeedTrend,
   remainingRouteDistance,
@@ -27,15 +26,15 @@ describe('autopilot arrival estimate', () => {
     expect(routeSeconds(start, direct, ship, 0, false, 0)).toBeNull();
     expect(routeSeconds(start, [], ship, 100, false, 0)).toBeNull();
   });
-  it('accounts for both acceleration bands on boosted departures and arrivals', () => {
+  it('integrates the drive curve on full-speed departures and arrivals', () => {
     const ship = new FlightController(FLIGHT_CONFIG);
     const start = new Vector3();
     const path = [new Vector3(0, 0, -2_000_000)];
-    // From rest the ramp takes 17.86 s to cruise, then 33.93 s to full boost.
-    expect(routeSeconds(start, path, ship, 100_000, true, 0)).toBeCloseTo(53.53, 1);
-    const arrival = routeSeconds(start, path, ship, 100_000, false, 0);
+    const outbound = routeSeconds(start, path, ship, ship.travelMaxSpeed, true, 0);
+    expect(outbound).toBeCloseTo(57.28, 1);
+    const arrival = routeSeconds(start, path, ship, ship.travelMaxSpeed, false, 0);
     expect(arrival).toBeGreaterThan(60);
-    expect(arrival).toBeLessThan(70);
+    expect(arrival).toBeLessThan(95);
   });
 
   it('rounds up short legs, handles hours and withholds an unavailable estimate', () => {
@@ -47,15 +46,13 @@ describe('autopilot arrival estimate', () => {
 
 describe('fuel instruments', () => {
   it('projects steady consumption at the selected power, including intermediate boost', () => {
-    const range = (setting: number) =>
-      fuelRangeAtSetting('travel', 0.3, setting, FLIGHT_CONFIG, false);
+    const range = (setting: number) => fuelRangeAtSetting(0.3, setting, FLIGHT_CONFIG);
     expect(range(0)).toBeNull();
     expect(range(0.5)).toBeCloseTo(60_000_000);
     expect(range(1)).toBeCloseTo(60_000_000);
     expect(range(10.5)).toBeCloseTo((0.3 * 52_500) / 0.0002809375);
     expect(range(MAX_SUBLIGHT_THROTTLE)).toBeCloseTo(30_000_000);
-    expect(fuelRangeAtSetting('combat', 1, 1, FLIGHT_CONFIG, true)).toBeCloseTo(260 / 0.0000995);
-    expect(fuelRangeAtSetting('combat', 0, 0, FLIGHT_CONFIG, false)).toBe(0);
+    expect(fuelRangeAtSetting(0, 0, FLIGHT_CONFIG)).toBe(0);
   });
 
   it('counts each leg from the ship to the approach point, including detours', () => {
@@ -95,13 +92,6 @@ describe('fuel instruments', () => {
 describe('flight speed indicators', () => {
   beforeEach(() => {
     useFlightStore.setState(useFlightStore.getInitialState(), true);
-  });
-
-  it('fills Combat entry progress with speed lost and backs up if speed increases', () => {
-    expect(getCombatEntryProgress(600, 430, 260)).toBe(0.5);
-    expect(getCombatEntryProgress(600, 515, 260)).toBe(0.25);
-    expect(getCombatEntryProgress(600, 620, 260)).toBe(0);
-    expect(getCombatEntryProgress(600, 250, 260)).toBe(1);
   });
 
   it('uses speed change instead of held throttle, and settles at cruise or a stop', () => {

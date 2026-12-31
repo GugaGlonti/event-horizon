@@ -217,13 +217,11 @@ export class FlightSession {
     if (!distance) return null;
 
     const range = fuelRangeAtSetting(
-      ship.flightMode,
       ship.fuelFraction,
-      ship.flightMode === 'travel'
+      this.autopilotCruiseSpeed === undefined
         ? ship.throttleSetting
-        : Math.max(0, this.input.throttleAdjust ?? 0),
+        : this.autopilotCruiseSpeed / ship.throttleSpeed,
       player.config.flight,
-      ship.isBoosting,
     );
     return range === null ? null : { range, warning: distance > range };
   }
@@ -608,6 +606,10 @@ export class FlightSession {
     return this.landingGear.down(this.combat.simulation.player);
   }
 
+  get autopilotCruiseSpeed() {
+    return this.autopilotActive ? this.autopilot.continuousCruise : undefined;
+  }
+
   get autopilotRoute(): AutopilotReadout | null {
     if (!this.autopilotRequest) return null;
     const authority = this.multiplayer.network.latest?.autopilot;
@@ -912,7 +914,6 @@ export class FlightSession {
           if (this.networkArrival && contactId) this.networkArrival.contactId = contactId;
           if (snapshot) this.restoreNetworkPilot(snapshot, false);
           else {
-            useFlightStore.getState().setFlightMode(this.controller.flightMode);
             this.snapPose(false);
             if (
               !this.multiplayer.enabled &&
@@ -1070,7 +1071,6 @@ export class FlightSession {
     if (own) {
       if (own.transferring) this.multiplayer.restoreArrival();
       else this.controller.restore(own.flight);
-      useFlightStore.getState().setFlightMode(own.flight.flightMode);
     }
     this.snapPose(resetCamera);
     if (resuming && pending.contactId && this.exploration.navigationLock === pending.contactId)
@@ -1420,11 +1420,7 @@ export class FlightSession {
       this.exploration.world.definition.id !== active.site.system
     )
       return;
-    if (
-      m.entry?.kind === 'activity' &&
-      (!this.transmitterReady || this.controller.flightMode === 'combat')
-    )
-      return;
+    if (m.entry?.kind === 'activity' && !this.transmitterReady) return;
     const step = objectiveAt(m, story, active.step);
     if (
       step?.kind !== 'drive' ||
@@ -1628,12 +1624,8 @@ export class FlightSession {
         this.syncPilotKeys();
       },
       onCamera: store.toggleCamera,
-      onFlightMode: this.toggleFlightMode,
-      canReverse: this.controller.continuousThrottle
-        ? () => this.controller.speed < 0.1 || this.controller.throttleSetting < 0
-        : undefined,
+      canReverse: () => this.controller.speed < 0.1 || this.controller.throttleSetting < 0,
       onWeapon: (slot) => this.combat.selectWeapon(slot),
-      isSublight: () => useFlightStore.getState().flightMode === 'travel',
       onStop: () => this.setAutopilotHold(true),
       onResume: () => this.setAutopilotHold(false),
       onManualSteering: () => this.manualAutopilotOverride(),
@@ -1792,7 +1784,6 @@ export class FlightSession {
       !player.transferring &&
       !this.visit?.focus &&
       !this.visit?.access.traversing &&
-      (!!this.visit?.access.away || this.controller.flightMode !== 'combat') &&
       (!this.multiplayer.enabled || this.multiplayer.network.active)
     );
   }
@@ -2276,7 +2267,6 @@ export class FlightSession {
       event.preventDefault();
       if (event.code === 'KeyB') this.startEncounter();
       else {
-        if (!this.controller.continuousThrottle && this.controller.flightMode !== 'combat') return;
         this.combat.simulation.cycleTarget();
         this.combat.publish();
         this.publishPlanetary();
@@ -2511,7 +2501,7 @@ export class FlightSession {
     this.exploration.cancelJump();
     this.exploration.closeMap();
     this.controller.reset();
-    this.controller.setFlightMode(useFlightStore.getState().flightMode);
+    this.controller.setFlightMode('travel');
     if (this.developerTools && this.scenario?.systemId === this.exploration.world.definition.id)
       this.exploration.synchronizeTime(this.scenarioTime ?? 0);
     this.arrive(this.exploration.world);
@@ -2619,7 +2609,6 @@ export class FlightSession {
             comms.danger ||
             comms.notice()?.kind === 'warning' ||
             this.combatActivity > 0 ||
-            this.controller.flightMode === 'combat' ||
             this.controller.flightLocked ||
             this.controller.surface.phase !== 'flying' ||
             this.combat.simulation.stations?.state('player').phase !== 'none',
@@ -2666,7 +2655,6 @@ export class FlightSession {
   }
   private contextSuggestion(context = this.landingContext()) {
     if (context.surfacePhase === 'landing') return suggestLandingAction(context);
-    const mode = useFlightStore.getState().flightMode;
     const departure = useExplorationStore.getState().departure;
     if (this.autopilotRequest?.hold)
       return { kind: 'resume-autopilot', label: 'Resume' } satisfies ContextAction;
@@ -2676,7 +2664,7 @@ export class FlightSession {
         label: this.autopilotRoute?.stage === 'Landing' ? 'Abort landing' : 'Disengage',
       } satisfies ContextAction;
     const waypoint = this.exploration.departureLock;
-    if (mode === 'travel' && departure && !this.exploration.awaitingJumpClearance) {
+    if (departure && !this.exploration.awaitingJumpClearance) {
       const detail =
         this.exploration.systems.find((system) => system.id === departure.destinationId)?.name ??
         departure.destinationId;
@@ -2694,12 +2682,11 @@ export class FlightSession {
           detail,
         } satisfies ContextAction;
     }
-    const candidate = this.reticleTarget?.mode === mode ? this.reticleTarget : null;
+    const candidate = this.reticleTarget;
     const combat = this.combat.simulation;
     const selected = this.exploration.navigationLock;
     const lockedShip = this.shipLock;
     const reticleContact =
-      mode === 'travel' &&
       !departure &&
       candidate &&
       candidate.id !== selected &&
@@ -2707,13 +2694,10 @@ export class FlightSession {
       (this.exploration.world.positions.has(candidate.id) || combat.ships.has(candidate.id))
         ? candidate
         : null;
-    const ship =
-      (mode === 'combat' || this.controller.continuousThrottle) && candidate
-        ? combat.ships.get(candidate.id)
-        : null;
+    const ship = candidate ? combat.ships.get(candidate.id) : null;
     const suggestion = suggestContextAction({
       ...context,
-      mode: this.controller.continuousThrottle && ship?.team === 'hostile' ? 'combat' : mode,
+      mode: ship?.team === 'hostile' ? 'combat' : 'travel',
       contact: reticleContact,
       combatTarget:
         ship && ship.id !== combat.targetId && validTarget(ship, combat.player, combat.targetRange)
@@ -2721,8 +2705,9 @@ export class FlightSession {
           : null,
     });
     // Only an aimed contact can replace a lock. Nearby stations are fallback suggestions.
-    if (reticleContact && suggestion?.kind === 'target') return suggestion;
-    if (mode === 'travel' && !departure && lockedShip)
+    if (suggestion?.kind === 'combat-target' || (reticleContact && suggestion?.kind === 'target'))
+      return suggestion;
+    if (!departure && lockedShip)
       return {
         kind: 'engage-autopilot',
         label: 'Follow ship',
@@ -2730,12 +2715,19 @@ export class FlightSession {
         target: { kind: 'ship', id: lockedShip.id },
       } satisfies ContextAction;
     if (
-      mode === 'travel' &&
       !departure &&
       selected &&
       (context.surfacePhase === 'flying' || context.surfacePhase === 'landed') &&
       (context.pad.phase === 'none' || context.pad.phase === 'landed')
     ) {
+      // A completed manual landing can leave the destination zone locked.
+      if (
+        context.surfacePhase === 'landed' &&
+        context.pad.phase === 'none' &&
+        this.planetaryReadout.zoneGroundDistance < 50 &&
+        selected === this.planetaryReadout.zoneId
+      )
+        return suggestLandingAction(context);
       const contact = navigationContacts(this.exploration.world.definition).find(
         (entry) => entry.id === selected,
       );
@@ -2844,28 +2836,6 @@ export class FlightSession {
     }
     this.publishPlanetary();
   };
-  toggleFlightMode = () => {
-    if (this.controller.continuousThrottle) return;
-    if (this.visit?.access.away) return;
-    if (this.exploration.jump.busy || this.combat.simulation.player.health.destroyed) return;
-    this.disengageAutopilot();
-    this.trackedShip = null;
-    this.reticleTarget = null;
-    this.cancelPadApproach();
-    const store = useFlightStore.getState();
-    const mode = store.flightMode === 'combat' ? 'travel' : 'combat';
-    store.setFlightMode(mode);
-    if (!this.multiplayer.enabled) {
-      this.controller.setFlightMode(mode);
-      store.publishTelemetry(this.controller.getTelemetry());
-    }
-    this.manager?.clearFire();
-    this.manager?.clearThrottleShortcut();
-    this.combat.cancelWeaponCharge();
-    if (mode === 'travel') this.combat.simulation.clearTarget();
-    this.combat.publish();
-    this.publishPlanetary();
-  };
   startEncounter = (practice = false, testCount?: number) => {
     if (
       !this.combat.manualEncounters ||
@@ -2875,7 +2845,7 @@ export class FlightSession {
       !this.combat.startEncounter(practice, testCount)
     )
       return false;
-    if (useFlightStore.getState().flightMode !== 'combat') this.toggleFlightMode();
+    this.disengageAutopilot();
     this.publishPlanetary();
     return true;
   };
@@ -2998,7 +2968,6 @@ export class FlightSession {
       exploration.selectDestination(systemId);
       this.disengageAutopilot();
       this.trackedShip = null;
-      if (flight.flightMode !== 'travel') this.toggleFlightMode();
       exploration.prepareDeparture(systemId, target?.contact);
       this.engageAutopilot({ kind: 'departure', id: systemId }, true);
       return;
@@ -3016,7 +2985,6 @@ export class FlightSession {
       this.setAutopilotHold(false);
       return;
     }
-    if (flight.flightMode !== 'travel') this.toggleFlightMode();
     const suggestion = this.contextSuggestion();
     if (suggestion?.kind === 'engage-autopilot' && suggestion.target.id === contactId)
       this.engageAutopilot(suggestion.target);
@@ -3086,7 +3054,6 @@ export class FlightSession {
         input.throttleAdjust ||
         input.throttlePreset ||
         input.boost ||
-        this.controller.flightMode !== 'travel' ||
         this.exploration.world.definition.id !== this.scenario?.systemId
       )
         this.labHold = undefined;
@@ -3169,7 +3136,7 @@ export class FlightSession {
     }
     this.previousPosition.copy(this.currentPosition);
     this.previousOrientation.copy(this.currentOrientation);
-    this.controller.setFlightMode(useFlightStore.getState().flightMode);
+    this.controller.setFlightMode('travel');
     this.presentation.beginStep(this.exploration.world.time);
     this.exploration.advanceWorld(dt);
     const input = this.sampleFlight();

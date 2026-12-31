@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import type { CollisionWarning } from '@/engine/simulation/collisionForecast';
-import { DEFAULT_PLAYER_FLIGHT_MODE } from '@/engine/simulation/config';
-import type { FlightMode, FlightTelemetry } from '@/engine/simulation/flightTypes';
+import type { FlightTelemetry } from '@/engine/simulation/flightTypes';
 import type { ContextAction } from '@/features/flight/contextAction';
 import { getSpeedTrend, type SpeedTrend } from '@/features/flight/flightInstruments';
 
@@ -39,7 +38,6 @@ interface FlightState {
   pauseMenuOpen: boolean;
   pauseWhenUnfocused: boolean;
   cameraMode: CameraMode;
-  flightMode: FlightMode;
   engineSound: boolean;
   collisionSound: boolean;
   speechEnabled: boolean;
@@ -52,11 +50,9 @@ interface FlightState {
   contextAction: ContextAction | null;
   contextFeedback: ContextFeedback | null;
   telemetry: FlightTelemetry;
-  combatEntryStartSpeed: number | null;
   speedTrend: SpeedTrend;
   setFlightActive: (active: boolean) => void;
   toggleCamera: () => void;
-  setFlightMode: (mode: FlightMode) => void;
   setRendererReady: (ready: boolean) => void;
   setNotice: (notice: string) => void;
   publishTelemetry: (telemetry: FlightTelemetry, seconds?: number) => void;
@@ -67,7 +63,6 @@ export const useFlightStore = create<FlightState>()((set) => ({
   pauseMenuOpen: false,
   pauseWhenUnfocused: false,
   cameraMode: 'chase',
-  flightMode: DEFAULT_PLAYER_FLIGHT_MODE,
   engineSound: true,
   collisionSound: true,
   speechEnabled: true,
@@ -97,7 +92,6 @@ export const useFlightStore = create<FlightState>()((set) => ({
     assistance: true,
     distance: 0,
   },
-  combatEntryStartSpeed: null,
   setFlightActive: (active) =>
     set((state) => ({
       speedTrend: 'steady',
@@ -109,19 +103,11 @@ export const useFlightStore = create<FlightState>()((set) => ({
       ...(active ? { notice: null, pauseMenuOpen: false } : {}),
     })),
   toggleCamera: () => set((state) => ({ cameraMode: nextCameraMode[state.cameraMode] })),
-  setFlightMode: (flightMode) =>
-    set((state) =>
-      flightMode === state.flightMode ? state : { flightMode, combatEntryStartSpeed: null },
-    ),
   setRendererReady: (rendererReady) => set({ rendererReady }),
   setNotice: (notice) => set({ notice }),
   publishTelemetry: (telemetry, seconds = 0) =>
     set((state) => ({
       telemetry,
-      combatEntryStartSpeed:
-        state.flightMode === 'combat' && telemetry.brakingForCombat
-          ? (state.combatEntryStartSpeed ?? telemetry.speed)
-          : null,
       speedTrend:
         state.phase === 'flying'
           ? getSpeedTrend(state.telemetry.speed, telemetry.speed, seconds)

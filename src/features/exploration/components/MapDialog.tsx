@@ -8,7 +8,6 @@ import { MapSearch } from './MapSearch';
 
 function MapFlightStatus({ session }: { session: FlightSession }) {
   const phase = useFlightStore((state) => state.phase);
-  const mode = useFlightStore((state) => state.flightMode);
   const { speed, distance } = useFlightStore((state) => state.telemetry);
   const [startDistance] = useState(distance);
   const flown = Math.max(0, Math.round(distance - startDistance));
@@ -22,7 +21,7 @@ function MapFlightStatus({ session }: { session: FlightSession }) {
       className="ml-auto flex items-baseline gap-3 whitespace-nowrap text-sm tracking-wider"
     >
       <span className={guided ? 'text-phosphor' : 'text-phosphor-dim'}>
-        {guided ? 'Autopilot' : mode === 'combat' ? 'Combat' : 'Sublight'}
+        {guided ? 'Autopilot' : 'Manual'}
       </span>
       <span className="min-w-[9ch] text-right text-instrument">{Math.round(speed)} m/s</span>
       <span
