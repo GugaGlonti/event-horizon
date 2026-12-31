@@ -34,13 +34,16 @@ export class ShipAi {
     const distance = ship.position.distanceTo(target.position);
     let next: AiState = ship.aiState;
     const homeDistance = ship.position.distanceTo(ship.home);
-    if (ship.health.hull / ship.config.defense.hull <= config.retreatHull) next = 'retreat';
-    else if (next === 'disengage') next = homeDistance < 160 ? 'patrol' : 'disengage';
+    if (homeDistance > config.disengageRange) next = 'disengage';
+    // A ship circling home can miss the 160 m return point. React to a new
+    // approach inside the inner half of the leash, without chasing past its edge.
     else if (
-      target.health.destroyed ||
-      distance > config.disengageRange ||
-      homeDistance > config.disengageRange
+      next === 'disengage' &&
+      (distance > config.detectionRange || homeDistance > config.disengageRange / 2)
     )
+      next = homeDistance < 160 ? 'patrol' : 'disengage';
+    else if (ship.health.hull / ship.config.defense.hull <= config.retreatHull) next = 'retreat';
+    else if (target.health.destroyed || (next !== 'patrol' && distance > config.disengageRange))
       next = 'disengage';
     else if (next === 'evade' && ship.aiElapsed < config.evadeDuration) next = 'evade';
     else if (distance < config.evadeDistance || (config.evadeOnHit && ship.hitFlash > 0.16))

@@ -54,6 +54,37 @@ describe('simulation-time encounter schedule', () => {
     expect(ships.size).toBe(1);
   });
 
+  it('waits for blocked wave members and cancels the next wave on departure', () => {
+    const encounter = new Encounter(config);
+    const ships = new Map<string, boolean>();
+    encounter.reset('arena');
+    encounter.schedule({ kind: 'waves', sizes: [2, 3] });
+    encounter.advance(0, ships, ({ id, index }) => {
+      if (index) return false;
+      ships.set(id, true);
+      return true;
+    });
+    ships.clear();
+    encounter.advance(0.1, ships, () => false);
+    expect(encounter.wave).toBe(1);
+    expect(encounter.nextRespawn).toBeCloseTo(0.4);
+    encounter.advance(0.4, ships, ({ id }) => {
+      ships.set(id, true);
+      return true;
+    });
+    expect(ships.size).toBe(1);
+    ships.clear();
+    encounter.advance(0, ships, () => false);
+    expect(encounter.wave).toBe(2);
+    expect(encounter.nextRespawn).toBe(config.arrivalDelay);
+    encounter.clear();
+    encounter.advance(10, ships, () => {
+      throw Error('Late wave');
+    });
+    expect(encounter.wave).toBe(0);
+    expect(encounter.nextRespawn).toBeNull();
+  });
+
   it('keeps practice finite, and cancels all pending reinforcement work on departure', () => {
     const encounter = new Encounter(config),
       ships = new Map<string, boolean>();

@@ -358,6 +358,26 @@ describe('AI commands and fixed-step replay', () => {
     update(2000);
     expect(ship.aiState).toBe('patrol');
   });
+  it('returns fleeing ships and lets a returning patrol intercept a new approach near home', () => {
+    const simulation = world();
+    const ai = new ShipAi();
+    const ship = simulation.spawn(ENEMY_SHIP, new Vector3(), new Quaternion());
+    if (!ship) throw new Error('Expected hostile');
+    const decide = (x: number) => {
+      ship.position.x = x;
+      simulation.player.position.set(x, 0, -500);
+      ship.aiReaction = 0;
+      ai.step(ship, simulation.player, [], AI_CONFIG, dt);
+      return ship.aiState;
+    };
+    ship.health.hull = 1;
+    expect(decide(100)).toBe('retreat');
+    expect(decide(3000)).toBe('disengage');
+    ship.health.hull = 55;
+    expect(decide(2000)).toBe('disengage');
+    expect(decide(320)).toBe('attack');
+  });
+
   it('enemies fly within configured limits, fire, and can kill the player', () => {
     const simulation = world();
     for (let i = 0; i < 5; i++)

@@ -100,6 +100,8 @@ export const ENCOUNTER_CONFIG = {
   enemies: 5,
   maximumEnemies: 10,
   asteroids: 8,
+  patrolRadius: 240,
+  safeStartRadius: 900,
   spawnDistance: 600,
   spawnSpacing: 100,
   spawnRadius: 170,
