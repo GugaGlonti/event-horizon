@@ -211,17 +211,21 @@ export function BoardingHud({ session }: { session: FlightSession }) {
     return (
       <div className="pointer-events-auto grid justify-items-center gap-1 text-center font-mono">
         {local && <Conditions session={session} visit={visit} />}
-        <RepairShip session={session} />
-        <InstrumentButton
-          onClick={() => session.visit === visit && !access.away && session.requestAccess()}
-          disabled={visit.rig === 'loading'}
-        >
-          {visit.rig === 'failed'
-            ? 'F · Retry model load'
-            : visit.rig === 'ready'
-              ? 'F · Exit ship'
-              : 'Preparing pilot…'}
-        </InstrumentButton>
+        <div className="flex flex-wrap items-center justify-center gap-2 border-l-2 border-phosphor bg-space/90 px-2">
+          <InstrumentButton
+            variant="hud"
+            className="rounded bg-phosphor/10 normal-case! text-sm!"
+            onClick={() => session.visit === visit && !access.away && session.requestAccess()}
+            disabled={visit.rig === 'loading'}
+          >
+            {visit.rig === 'failed'
+              ? 'F · Retry model load'
+              : visit.rig === 'ready'
+                ? 'F · Exit ship'
+                : 'Preparing pilot…'}
+          </InstrumentButton>
+          <RepairShip session={session} />
+        </div>
         {status && <p className="bg-space/90 px-2 py-1 text-xs text-instrument">{status}</p>}
       </div>
     );
@@ -229,7 +233,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
   return (
     <section
       aria-label={visit.room}
-      className="pointer-events-none absolute inset-0 font-mono text-phosphor"
+      className="pointer-events-none absolute inset-0 font-mono text-copy"
     >
       <div className="absolute inset-x-6 top-6 flex items-start justify-between gap-4 text-xs uppercase tracking-widest">
         <div className="border-l-2 border-phosphor bg-space/85 px-4 py-2 leading-5">
@@ -240,7 +244,9 @@ export function BoardingHud({ session }: { session: FlightSession }) {
                 : 'Pelagos / Field 01'
               : visit.station?.berthLabel}
           </p>
-          <p>{visit.room}</p>
+          <p className="my-1 font-sans text-lg font-semibold normal-case tracking-tight">
+            {visit.room}
+          </p>
           <p className="text-instrument">
             {access.layout.name} ·{' '}
             {walking ? 'Parked' : access.mode === 'exiting' ? 'Exiting' : 'Boarding'}
@@ -248,7 +254,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
           {local && <Conditions session={session} visit={visit} />}
         </div>
         {walking ? (
-          <div className="bg-space/85 px-4 py-2 text-right leading-5">
+          <div className="border-r-2 border-phosphor bg-space/90 px-4 py-2 text-right leading-5">
             <WalkingMinimap session={session} visit={visit} />
             <p>{visit.destination ? route(visit) : hint}</p>
             {visit.destination && (

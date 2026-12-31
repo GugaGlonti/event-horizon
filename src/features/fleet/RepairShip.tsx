@@ -23,6 +23,8 @@ function RepairOrder({ session }: { session: FlightSession }) {
   if (!offer || !profile)
     return (
       <InstrumentButton
+        variant="hud"
+        className="normal-case! text-sm!"
         disabled={!!pending}
         onClick={() => {
           if (profile) show(session.requestRepair());

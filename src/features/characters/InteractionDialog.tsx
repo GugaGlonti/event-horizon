@@ -54,12 +54,16 @@ export function InteractionDialog({
         event.preventDefault();
         session.dismissInteraction(focus);
       }}
-      className={`pointer-events-auto fixed has-[dialog]:invisible max-h-[94vh] overflow-y-auto border border-phosphor/60 bg-console/95 p-5 font-mono text-phosphor shadow-xl backdrop:bg-space/10 ${dialogue || resident ? 'inset-x-0 top-auto bottom-6 mx-auto w-[min(42rem,90vw)]' : 'inset-0 m-auto w-[min(32rem,50vw)]'}`}
+      className={`pointer-events-auto fixed has-[dialog]:invisible max-h-[94vh] overflow-y-auto border border-line border-t-2 border-t-phosphor bg-console/98 p-5 font-sans text-copy shadow-xl backdrop:bg-space/10 ${dialogue || resident ? 'inset-x-0 top-auto bottom-6 mx-auto w-[min(42rem,90vw)]' : 'inset-0 m-auto w-[min(32rem,50vw)]'}`}
     >
-      <header className="mb-3 flex items-baseline justify-between gap-5 border-b border-line pb-2 uppercase tracking-[0.16em]">
+      <header className="mb-3 flex items-baseline justify-between gap-5 border-b border-line pb-2 font-mono uppercase tracking-[0.16em]">
         <h2
           id={dialogue ? undefined : 'interaction-title'}
-          className={dialogue ? 'text-xs text-instrument' : 'text-xl'}
+          className={
+            dialogue
+              ? 'text-xs text-phosphor'
+              : 'font-sans text-xl font-semibold normal-case tracking-tight'
+          }
         >
           {item?.title ?? terminal?.label ?? resident?.name ?? 'In person'}
         </h2>

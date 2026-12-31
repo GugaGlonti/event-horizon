@@ -11,8 +11,8 @@ import type { FlightSession } from '@/features/flight/FlightSession';
 import { HeliosCrewMap } from './HeliosCrewMap';
 import type { HangarVisit } from './hangarVisit';
 
-const amber = '#ffc673',
-  mint = '#85ffce',
+const amber = '#ffc46b',
+  mint = '#68f4d0',
   cyan = '#77d7ff';
 const width = 240,
   height = 152,
@@ -57,7 +57,7 @@ function draw(
   const station = outdoors?.roaming ? null : visit.station;
   const scale = station ? stationScale : 8;
   ctx.setTransform(2, 0, 0, 2, 0, 0);
-  ctx.fillStyle = '#071319';
+  ctx.fillStyle = '#07151b';
   ctx.fillRect(0, 0, width, height);
   ctx.translate(width / 2, height / 2);
   ctx.scale(scale, scale);
@@ -153,7 +153,7 @@ function draw(
   ctx.lineTo(0, 3);
   ctx.lineTo(-6, 6);
   ctx.closePath();
-  ctx.strokeStyle = '#071319';
+  ctx.strokeStyle = '#07151b';
   ctx.lineWidth = 3;
   ctx.stroke();
   ctx.fill();
@@ -209,7 +209,7 @@ export function WalkingMinimap({ session, visit }: { session: FlightSession; vis
   });
   return (
     <section aria-label="Walking minimap" className="ml-auto w-60 bg-space text-xs text-phosphor">
-      <div className="relative border border-phosphor/40">
+      <div className="relative border border-line">
         <canvas
           ref={canvas}
           width={width * 2}
