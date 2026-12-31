@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useDeferredValue, useState, useSyncExternalStore } from 'react';
 import { GalaxyMap } from '@/features/exploration/components/GalaxyMap';
 import { LocalSystemMap } from '@/features/exploration/components/LocalSystemMap';
 import { MapCourse } from '@/features/exploration/components/MapCourse';
@@ -17,6 +17,11 @@ export function ExplorationOverlay({ session }: { session: FlightSession }) {
 }
 
 function MapCharts({ session, view }: { session: FlightSession; view: MapView }) {
+  // Focus the search field and install the dialog controls immediately. Build
+  // the chart grid (including the second WebGL canvas) at interruptible priority,
+  // outside the key event's synchronous focus/layout pass. Only defer mounting,
+  // never a target, a course selection or a subsequent chart update.
+  const chartsReady = useDeferredValue(true, false);
   const { exploration } = session;
   useSyncExternalStore(session.fleet.subscribe, session.fleet.getSnapshot);
   useStationStore((s) => s.readout?.phase);
@@ -52,20 +57,22 @@ function MapCharts({ session, view }: { session: FlightSession; view: MapView })
     <MapDialog session={session} onSelect={selectDestination}>
       <MapLeads.Provider value={leads}>
         <ContactStrip session={session} />
-        <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
-          <div
-            className={`grid h-full min-h-[490px] grid-rows-[auto_minmax(200px,1fr)_auto_clamp(156px,25svh,248px)] py-3 ${galaxy ? 'min-w-[900px] grid-cols-[1fr_1fr_1.12fr]' : 'grid-cols-2'}`}
-          >
-            {galaxy && (
-              <GalaxyMap
-                session={session}
-                selected={selected}
-                onSelect={(systemId) => selectDestination({ systemId, contactId: null })}
-              />
-            )}
-            <LocalSystemMap key={system.id} {...chart} />
-            <PlanetaryMap session={session} {...chart} followShip={!selection} />
-          </div>
+        <div className="min-h-0 flex-1 overflow-auto overscroll-contain [contain:layout]">
+          {chartsReady && (
+            <div
+              className={`grid h-full min-h-[490px] grid-rows-[auto_minmax(200px,1fr)_auto_clamp(156px,25svh,248px)] py-3 ${galaxy ? 'min-w-[900px] grid-cols-[1fr_1fr_1.12fr]' : 'grid-cols-2'}`}
+            >
+              {galaxy && (
+                <GalaxyMap
+                  session={session}
+                  selected={selected}
+                  onSelect={(systemId) => selectDestination({ systemId, contactId: null })}
+                />
+              )}
+              <LocalSystemMap key={system.id} {...chart} />
+              <PlanetaryMap session={session} {...chart} followShip={!selection} />
+            </div>
+          )}
         </div>
       </MapLeads.Provider>
       <MapCourse session={session} system={system} preview={preview} targetId={chart.targetId} />

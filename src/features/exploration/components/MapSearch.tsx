@@ -22,12 +22,12 @@ export function MapSearch({
   const [expanded, setExpanded] = useState(false);
   const { systems, world } = exploration;
   const galaxy = exploration.canOpenMap('galaxy');
+  const open = !!query.trim();
   const entries = useMemo(
-    () => mapDestinations(systems, world.definition, galaxy),
-    [systems, world.definition, galaxy],
+    () => (open ? mapDestinations(systems, world.definition, galaxy) : []),
+    [open, systems, world.definition, galaxy],
   );
   const results = useMemo(() => searchDestinations(entries, query), [entries, query]);
-  const open = !!query.trim();
   const active = results[index];
   // Debounce only offscreen rows. Keyboard selection always uses the current query.
   const rows = expanded || index >= initialRows ? results : results.slice(0, initialRows);

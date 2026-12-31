@@ -29,7 +29,8 @@ function MapFlightStatus({ session }: { session: FlightSession }) {
         className="min-w-[15ch] text-right text-phosphor-dim"
         title="Distance since opening the map"
       >
-        {flown.toLocaleString('en-US')} m flown
+        {/* Whole metres always use comma grouping. Avoid loading locale data on the first chart. */}
+        {String(flown).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} m flown
       </span>
     </section>
   );

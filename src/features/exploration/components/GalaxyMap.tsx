@@ -12,11 +12,14 @@ import { crewLocation } from '../mapContacts';
 import { CapitalName } from './CapitalName';
 import { crewDescription, MapCrew, SystemCrew } from './MapCrew';
 
-const chartStars = Array.from({ length: 90 }, (_, index) => ({
-  x: (index * 137 + 59) % 1000,
-  y: (index * 197 + 37) % 600,
-  r: index % 7 === 0 ? 1.4 : 0.6,
-}));
+// The chart background is static. A single SVG path keeps the exact circles
+// without mounting a separate React element for every star on first use.
+const chartStars = Array.from({ length: 90 }, (_, index) => {
+  const x = (index * 137 + 59) % 1000;
+  const y = (index * 197 + 37) % 600;
+  const r = index % 7 === 0 ? 1.4 : 0.6;
+  return `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+}).join('');
 
 export function GalaxyMap({
   session,
@@ -100,9 +103,7 @@ export function GalaxyMap({
             strokeOpacity="0.22"
             strokeDasharray="3 10"
           />
-          {chartStars.map((star) => (
-            <circle key={star.x} cx={star.x} cy={star.y} r={star.r} fill="#73f59b" opacity="0.45" />
-          ))}
+          <path d={chartStars} fill="#73f59b" opacity="0.45" />
           <path
             d={`M${systems.map((system) => `${system.chartPosition[0] * 10} ${system.chartPosition[1] * 6}`).join('L')}`}
             fill="none"
