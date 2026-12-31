@@ -152,6 +152,7 @@ export async function playExcursions({
     if (crewMap) {
       await key('m');
       await button(page, 'Target Pelagos').click();
+      await button(page, 'Planet').click();
       const chart = page.getByRole('complementary', { name: 'Planetary destinations' });
       const port = chart.getByRole('button', {
         name: /Port Helios.*Crew in Arrivals.*Pip.*Socket.*Juniper/i,

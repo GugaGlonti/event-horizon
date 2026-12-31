@@ -218,6 +218,7 @@ try {
     await result(p, /accepted/);
     await key(p, 'Escape');
     await key(p, 'm');
+    await click(p, 'Galaxy');
     await click(p, 'Select Vesper');
     await click(p, 'GO');
     await p.getByRole('region', { name: 'Hyperspace lane map' }).waitFor({ timeout: 38000 });
@@ -283,6 +284,7 @@ try {
       await p.getByText(/^LANDED /).waitFor({ state: 'hidden' });
       await p.waitForTimeout(6500);
       await key(p, 'm');
+      await click(p, 'Galaxy');
       await click(p, 'Select Vesper');
       await click(p, 'GO');
       await p.getByRole('region', { name: 'Hyperspace lane map' }).waitFor({ timeout: 38000 });

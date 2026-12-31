@@ -3,6 +3,7 @@ export async function engageDocking(page, target = 'Solara Orbital') {
   await page.keyboard.press('m');
   if (target === 'Port Helios') {
     await page.getByRole('button', { name: 'Target Pelagos', exact: true }).click();
+    await page.getByRole('button', { name: 'Planet', exact: true }).click();
     await page
       .getByRole('complementary', { name: 'Planetary destinations' })
       .getByRole('button', { name: /Port Helios/i })

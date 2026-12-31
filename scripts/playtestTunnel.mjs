@@ -163,6 +163,7 @@ try {
   await page.waitForTimeout(1400);
   assert.equal(await page.evaluate(() => window.eventHorizonLab.status().camera), camera);
   await page.keyboard.press('m');
+  await button('Galaxy').click();
   await button('Select Vesper').click();
   await page.waitForTimeout(700);
   if (bench) await page.evaluate(measure, mode === 'gpu');

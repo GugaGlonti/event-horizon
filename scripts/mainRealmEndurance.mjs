@@ -151,6 +151,7 @@ export async function playMainEndurance(page, output, report) {
     }
     const source = await system();
     await page.keyboard.press('m');
+    await page.getByRole('button', { name: 'Galaxy', exact: true }).click();
     const destination = page.getByRole('button', { name: `Select ${name}`, exact: true });
     await destination.waitFor({ timeout: 10000 });
     await destination.click();

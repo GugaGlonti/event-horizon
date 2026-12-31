@@ -87,6 +87,7 @@ export async function playStoryActivities(browser, base, out) {
     await press('Escape');
     await lab.waitFor();
     await press('m');
+    await button('Galaxy').click();
     await button('Select Vesper').click();
     await button('GO').click();
     await page.waitForFunction(

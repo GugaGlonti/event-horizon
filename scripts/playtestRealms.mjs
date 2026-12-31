@@ -288,6 +288,7 @@ async function selectRimeSurvey(page) {
 
 async function jump(page, destination) {
   await page.keyboard.press('m');
+  await button(page, 'Galaxy').click();
   await button(page, `Select ${destination}`).click();
   await button(page, 'GO').click();
 }
@@ -1186,11 +1187,15 @@ try {
     if (regional) {
       await press('m');
       if (site === 'Rime Survey') {
+        await button(page, 'Galaxy').click();
         await button(page, 'Select Vesper').click();
+        await button(page, 'Local system').click();
         await button(page, 'Preview Rime').click();
+        await button(page, 'Planet').click();
         await selectRimeSurvey(page);
       } else {
         await button(page, 'Target Pelagos').click();
+        await button(page, 'Planet').click();
         await page
           .getByRole('complementary', { name: 'Planetary destinations' })
           .getByRole('button', { name: /Pelagos Haven/i })
@@ -2509,9 +2514,14 @@ try {
         () => document.getElementById('flight-menu-panel-controls').scrollTop > 0,
       );
       await menu(page, 'Flight');
+      await button(page, 'Map').click();
+      await page.getByRole('dialog', { name: 'Navigation map' }).waitFor();
+      await close.click();
+      await page.getByRole('region', { name: 'Ship configuration' }).waitFor();
       if (active && (await exit.isVisible())) await exit.click();
       await fullscreen(false);
-      await press('Escape');
+      if (active) await button(page, 'Resume').click();
+      else await press('Escape');
       assert(await focused());
       report.checks.push({ fullscreen: active, flightFocus: true, mapAndMenu: true });
     }
@@ -2824,6 +2834,49 @@ try {
   } else if (suite === 'main-flight') {
     await enter(page, mainId);
     assert.equal(await from(page), undefined);
+    await page.keyboard.press('m');
+    const overview = button(page, 'Overview');
+    const columns = ['Galaxy chart', 'Local system chart', 'Planet survey'].map((name) =>
+      page.getByRole('region', { name, exact: true }),
+    );
+    const checkOverview = async () => {
+      assert.equal(await overview.getAttribute('aria-pressed'), 'true');
+      let edge = 0;
+      for (const column of columns) {
+        const bounds = await column.boundingBox();
+        assert(bounds && bounds.x >= edge - 1 && bounds.width > 0);
+        edge = bounds.x + bounds.width;
+      }
+    };
+    await button(page, 'Select Vesper').waitFor();
+    await checkOverview();
+    await button(page, 'Select Vesper').click();
+    await button(page, 'Preview Rime').click();
+    await selectRimeSurvey(page);
+    assert.equal(await button(page, 'Preview Rime').getAttribute('aria-pressed'), 'true');
+    await page.screenshot({ path: join(output, 'route-overview.jpg') });
+    for (const [index, label] of ['Galaxy', 'Local system', 'Planet'].entries()) {
+      const expand = button(page, `Expand ${label}`);
+      await expand.focus();
+      await page.keyboard.press('Enter');
+      const restore = button(page, 'Restore overview');
+      await restore.waitFor();
+      assert(await restore.evaluate((node) => node === document.activeElement));
+      for (const [i, column] of columns.entries())
+        assert.equal(await column.isVisible(), i === index);
+      assert.equal(await button(page, 'GO').count(), 1);
+      await page.keyboard.press('Space');
+      await expand.waitFor();
+      await checkOverview();
+      await page.getByText('Vesper → Rime → Rime Survey', { exact: true }).waitFor();
+    }
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('m');
+    await button(page, 'Target Pelagos').waitFor();
+    assert.equal(await button(page, 'Target Pelagos').getAttribute('aria-pressed'), 'true');
+    await checkOverview();
+    await page.keyboard.press('Escape');
+    report.checks.push({ overview: true, expandAndRestore: 3, remotePreview: 'Rime Survey' });
     await page.getByText('W / S · Speed', { exact: true }).waitFor();
     assert.equal(await button(page, 'Switch Sublight or Combat mode').count(), 0);
     const speed = page.locator('output[aria-label="Speed"]');
@@ -3129,18 +3182,25 @@ try {
     const localCrew = button(page, 'Chart target Pelagos');
     const listCrew = button(page, 'Target Pelagos');
     const roster = page.getByRole('region', { name: 'Crew in system' });
-    for (const group of [galaxyCrew, localCrew, listCrew, roster]) {
+    const checkCrew = async (group) => {
       const names = await group.locator('img').evaluateAll(async (images) => {
         await Promise.all(images.map((image) => image.decode()));
         return images.map((image) => image.alt);
       });
       assert.deepEqual(names, ['Pip', 'Socket', 'Juniper']);
-    }
+    };
+    await checkCrew(localCrew);
+    await checkCrew(listCrew);
     await listCrew.getByRole('img', { name: 'Pip' }).click();
+    await button(page, 'Galaxy').click();
+    await checkCrew(galaxyCrew);
+    await checkCrew(roster);
     await galaxyCrew.getByRole('img', { name: 'Socket' }).click();
+    await button(page, 'Local system').click();
     assert.equal(await listCrew.getAttribute('aria-pressed'), 'false');
     await localCrew.getByRole('img', { name: 'Juniper' }).click();
     assert.equal(await listCrew.getAttribute('aria-pressed'), 'true');
+    await button(page, 'Galaxy').click();
     await galaxyCrew.click();
     const go = button(page, 'GO');
     assert.equal(await go.count(), 1);
@@ -3149,15 +3209,17 @@ try {
     await button(page, 'Select Vesper').focus();
     await page.keyboard.press('Space');
     assert.equal(await roster.count(), 0);
+    await button(page, 'Local system').click();
+    await button(page, 'Preview Rime').waitFor();
     assert.equal(
       await page.getByRole('region', { name: 'Local system chart' }).locator('img').count(),
       0,
     );
     assert(await go.isEnabled());
     await page.getByText('Hyperspace → Manual flight', { exact: true }).waitFor();
-    const emptySurvey = page.getByText('No planet selected', { exact: true });
-    await emptySurvey.waitFor();
+    assert(await button(page, 'Planet').isDisabled());
     await button(page, 'Preview Rime').click();
+    await button(page, 'Planet').click();
     await page.getByRole('button', { name: /^Rotate Rime/ }).waitFor();
     await page.getByText('Hyperspace → Land', { exact: true }).waitFor();
     await selectRimeSurvey(page);
@@ -3165,8 +3227,10 @@ try {
       await page.getByRole('button', { name: /^(Target|Autopilot to) spaceport/ }).count(),
       0,
     );
+    await button(page, 'Galaxy').click();
+    await page.getByText('Vesper → Rime → Rime Survey', { exact: true }).waitFor();
     await button(page, 'Select Aether').click();
-    await emptySurvey.waitFor();
+    assert(await button(page, 'Planet').isDisabled());
     await page.keyboard.press('Escape');
     await page.keyboard.press('m');
     assert.equal(await button(page, 'Target Pelagos').getAttribute('aria-pressed'), 'true');
@@ -3489,8 +3553,11 @@ try {
     await alpha.bringToFront();
     await alpha.getByText(/1 pilots/).waitFor();
     await alpha.keyboard.press('m');
+    await button(alpha, 'Galaxy').click();
     await button(alpha, 'Select Vesper').click();
+    await button(alpha, 'Local system').click();
     await button(alpha, 'Preview Rime').click();
+    await button(alpha, 'Planet').click();
     await selectRimeSurvey(alpha);
     await alpha.keyboard.press('Enter');
     await alpha.waitForFunction(
