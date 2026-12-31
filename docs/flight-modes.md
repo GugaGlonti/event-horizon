@@ -1,4 +1,11 @@
-# Hyperspace, Sublight and Combat
+# Historical flight modes and verification
+
+> [Milestone 13.13](milestones/milestone-13.13.md) replaced these controls in Main
+> and multiplayer. See the [flight manual](flight-manual.md#speed-and-autopilot)
+> for the current throttle, fuel and autopilot behavior. The following record describes
+> the earlier two-mode implementation and its benchmarks.
+
+## Hyperspace, Sublight and Combat
 
 | Mode       | Purpose                                    | Speed and handling                                                                        |
 | ---------- | ------------------------------------------ | ----------------------------------------------------------------------------------------- |

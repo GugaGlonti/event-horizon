@@ -13,31 +13,29 @@
 
 ## Controls
 
-| Input         | Action                                                         |
-| ------------- | -------------------------------------------------------------- |
-| ↑ / ↓         | Nose down/up (inverted pitch)                                  |
-| ← / →         | Roll left/right                                                |
-| Q / E         | Yaw left/right                                                 |
-| W / S         | Sublight throttle up/down or Combat thrust / brake and reverse |
-| W W / S S     | Double-tap for full normal / zero throttle in Sublight         |
-| Shift         | Raise the Sublight boost setting or boost with W in Combat     |
-| A / D         | Strafe left/right in the ship’s local frame                    |
-| Space         | Hold to fire the selected weapon in Combat                     |
-| 1 / 2 / 3 / 4 | Select gun / homing missiles / railgun / flak scattergun       |
-| R / V         | Raise / lower the ship                                         |
-| Tab or W      | Resume a held autopilot route                                  |
-| N             | Cycle nearby hostile targets in Combat                         |
-| Tab           | Confirm HUD action, engage autopilot or take off               |
-| L             | Cycle the lane display during a jump                           |
-| C             | Cycle Chase → Cockpit → Rear → Cinematic → Chase               |
-| Left drag     | Orbit the ship in Chase view                                   |
-| G             | Request Sublight or Combat                                     |
-| M             | Open the navigation map or close it outside search             |
-| /             | Focus destination search in the map                            |
-| Enter         | Select a search result or start the displayed route            |
-| X             | Clear navigation and combat targets                            |
-| Alt + Enter   | Enter or exit fullscreen                                       |
-| Esc           | Open or close the flight menu, or close a map                  |
+| Input         | Action                                                   |
+| ------------- | -------------------------------------------------------- |
+| ↑ / ↓         | Nose down/up (inverted pitch)                            |
+| ← / →         | Roll left/right                                          |
+| Q / E         | Yaw left/right                                           |
+| W / S         | Accelerate / brake. Press S again from rest to reverse   |
+| S S           | Double-tap to stop or hold position on autopilot         |
+| A / D         | Strafe left/right in the ship’s local frame              |
+| Space         | Hold to fire the selected weapon                         |
+| 1 / 2 / 3 / 4 | Select gun / homing missiles / railgun / flak scattergun |
+| R / V         | Raise / lower the ship                                   |
+| Tab or W      | Resume a held autopilot route                            |
+| N             | Cycle nearby hostile targets                             |
+| Tab           | Confirm HUD action, engage autopilot or take off         |
+| L             | Cycle the lane display during a jump                     |
+| C             | Cycle Chase → Cockpit → Rear → Cinematic → Chase         |
+| Left drag     | Orbit the ship in Chase view                             |
+| M             | Open the navigation map or close it outside search       |
+| /             | Focus destination search in the map                      |
+| Enter         | Select a search result or start the displayed route      |
+| X             | Clear navigation and combat targets                      |
+| Alt + Enter   | Enter or exit fullscreen                                 |
+| Esc           | Open or close the flight menu, or close a map            |
 
 ### Fullscreen and keyboard focus
 
@@ -46,8 +44,7 @@ change realms. Press **Alt + Enter** (Option + Return on Mac) to toggle it durin
 Some browsers reserve **Esc** to exit fullscreen. If that happens, press **Esc** again to
 open the flight menu.
 
-In both modes, flight ignores **Shift + Tab** and repeated **Tab** events so you can keep
-boosting without moving focus or confirming a second action. Release Shift and press Tab
+Flight ignores **Shift + Tab** and repeated **Tab** events. Press **Tab**
 once to confirm. Tab and Shift + Tab cycle through focused HUD controls, maps and menus.
 Your browser and operating system can still handle shortcuts such as switching apps.
 
@@ -98,8 +95,8 @@ target or autopilot route. The bottom of the map shows your destination and flig
 Click **GO** or press **Enter** outside search to start the route. With the keyboard,
 use **Tab** to move between controls and **Space** to select the focused item.
 
-With only a distant system selected, you arrive near its default world and take control in
-Sublight. Ship markers and ranges are available in your current system. Realms without
+With only a distant system selected, you arrive near its default world and take control at
+your fitted speed limit. Ship markers and ranges are available in your current system. Realms without
 galaxy travel show only **Local** and **Planet**.
 
 To fly to a specific place, pick **Vesper → Rime → Rime Survey** across the three panels,
@@ -111,11 +108,11 @@ The jump ETA excludes the local flight.
 
 Outside search, **M** or **Esc** closes the map and returns to flight or the pause menu.
 Opening the map during flight clears held controls and keeps keyboard focus
-inside the map. Your ship keeps its selected Sublight throttle and any active autopilot route.
-The header shows flight mode or autopilot, speed and distance flown since opening the map.
+inside the map. Your ship keeps its selected throttle and any active autopilot route.
+The header shows manual flight or autopilot, speed and distance flown since opening the map.
 Collision warnings and chimes continue while you browse. The header shows the hazard and
 countdown. Press **M** or **Esc** to close the map before steering or braking.
-In Combat, released thrust slows your ship. Orbits and combat continue, so you can still take
+Orbits and combat continue, so you can still take
 damage. Opening the map from the pause menu keeps offline play paused.
 
 In **Local**, select a planet or moon on the chart or in the contact list to show
@@ -135,10 +132,10 @@ beside the **Port Helios** star to highlight the port and see who’s in Arrival
 
 The local chart displays every celestial body, approximate player position, and surface distances.
 Moon orbits are enlarged for legibility. The flight HUD shows the target's name/type, surface distance, course alignment, and
-camera-relative markers. Put a contact inside the shared reticle in Travel or Combat and press
+camera-relative markers. Put a contact inside the shared reticle and press
 **Tab** when its marker displays the **TAB** cue. The reticle picks the closest eligible marker to
 its centre. Mint side chevrons identify a Travel candidate, turquoise chevrons with a centre square
-identify a lock, and lime chevrons with an upward route cue mark **AUTO**. Combat uses amber
+identify a lock, and lime chevrons with an upward route cue mark **AUTO**. Hostile ships use amber
 candidate chevrons and a coral lock with a centre square. **X** clears the selected target.
 
 Visible contacts have small dots. The HUD labels the reticle candidate and the current lock.
@@ -153,8 +150,8 @@ in its current system with replenished fuel. Camera and local flight-mode prefer
 
 ### Background flight
 
-Switching tabs or windows releases held keys and mutes audio. Sublight keeps your selected
-throttle and Combat slows the ship as usual when thrust is released. Autopilot, landing and
+Switching tabs or windows releases held keys and mutes audio. The ship keeps your selected
+throttle. Autopilot, landing and
 hyperspace continue. You can still take damage and burn fuel. A browser that freezes or discards
 the tab can interrupt the trip.
 
@@ -162,42 +159,33 @@ Enable **Esc → Flight → Pause when unfocused** to pause solo flight automati
 resumes when the game is visible and focused again. The browser saves this setting separately
 for each realm. Multiplayer keeps running either way.
 
-### Flight modes and autopilot
+### Speed and autopilot
 
-- **Hyperspace** takes you between systems. Plot and confirm a jump on the galaxy map. Keyboard
-  control resumes at maximum Sublight boost (100,000 m/s).
-- **Sublight** is the default for new offline and multiplayer pilots. With fuel, the selected
-  throttle commands up to 5,000 m/s throughout the system. At full normal throttle, hold Shift to
-  raise the setting through the boost range up to 100,000 m/s. Release Shift to hold the setting
-  and use S to reduce it. The Kestrel brakes at up to 14,000 m/s² in boost and 1,400 m/s²
-  at or below 5,000 m/s. In clear space, double-tap S to stop in about 5.5 seconds from full
-  normal throttle or 11 seconds from full boost.
-- **Combat** gives you quicker pitch, yaw and roll, up to 120 m/s strafe, and
-  active weapons and shields. Cruise tops out at 180 m/s. Shift boosts to 260 m/s and burns fuel faster.
-  Active Combat shifts the HUD and Kestrel lights to red.
+Hold **W** to accelerate and release to keep the speed you reached in clear space.
+Tap **W** for small changes close to a pad. **S** brakes immediately. Release it to
+hold a lower speed or double-tap it to stop. Press and hold **S** again from rest
+to reverse. The same controls work in combat. **G** and **Shift** have no flight action.
 
-In Sublight, W and S adjust the selected throttle. The upper **Throttle** bar reaches 100% at
-5,000 m/s and stays full as you increase **Boost** on the bar below. At 50% boost the selected
-speed is 52,500 m/s. In Combat the bars show live thrust and boost engagement.
-In Combat, hold W to accelerate. Releasing W and S slows the ship to a stop. Holding S brakes faster
-and then reverses at up to 60 m/s. G switches modes at the current speed. Entering Sublight matches
-the throttle to the current forward speed. Entering Combat at travel speed uses Sublight braking.
-The HUD shows **Braking to Combat**, with live progress toward 260 m/s and weapons and shields
-offline. The HUD turns red and shows **Combat Active** when those systems come online.
+The speed scale spans the full range of your fitted ship. **Engine power** shows
+drive output. Keep holding **W** to accelerate even after power reaches 100%. A starter Kestrel reaches
+100,000 m/s. Other hulls, engine upgrades and wear change the limit. Turning and
+strafing become less effective as speed rises. You choose how fast to fly around
+a planet. Air resistance can slow you down. Check **Stop** before an approach.
+A Kestrel at top speed needs about 602 km and 25 seconds to stop in clear space.
 
 Engine power builds and tapers as speed changes. Weapons follow their cooldowns, and the railgun
 charges before firing. Shields regenerate after a delay following damage.
-Thrust and manual jets burn fuel. Boost fuel use rises with actual forward speed. An empty tank
+Thrust and manual jets burn fuel. Fuel use rises with actual forward speed. An empty tank
 cuts thrust and the ship coasts gradually to a stop. Refuel at a port. Press Tab or click
 the action shown in the HUD. Ship procedures, combat targeting and a cleared manual jump use the
-top-center control. In Sublight, the Navigation instrument shows autopilot controls and status
-alongside the target. In manual Sublight flight, aim at a different contact and press **Tab** to
+top-center control. The Navigation instrument shows autopilot controls and status
+alongside the target. In manual flight, aim at a different contact and press **Tab** to
 replace the current lock. Press **Tab** again to engage autopilot. A map selection is already
 locked, so one press engages autopilot if no other contact is highlighted in the reticle.
 
-- Press **Tab** when Navigation offers **Engage autopilot**. Autopilot takes off if needed. With zero throttle it automatically selects normal cruise. If you've
+- Press **Tab** when Navigation offers **Engage autopilot**. Autopilot takes off if needed. With zero throttle it selects your fitted top speed as its cruise limit. If you've
   already set a speed, autopilot keeps that setting as your cruise limit.
-- **W** and **S** adjust cruise speed. At full normal throttle, hold **Shift** to increase boost.
+- **W** and **S** adjust cruise speed. Release to set the new limit.
   Autopilot keeps your selected speed as a limit and slows for turns and arrival.
   Double-tap **S** to brake and hold position. Press **Tab** or **W** to resume.
 - Autopilot looks up to 1.5 seconds ahead, eases into a bank and slows before tight
@@ -211,18 +199,18 @@ locked, so one press engages autopilot if no other contact is highlighted in the
   approach or holding point on a direct leg.
 - Port routes end with a pad landing. Autopilot waits and retries
   when compatible berths are occupied. Select a landable planet or moon to land beneath
-  your starting position, or choose a marked landing zone for a specific site. Lock a ship
-  in Sublight to follow it within sensor range.
+  your starting position, or choose a marked landing zone for a specific site. Lock a friendly ship
+  to follow it within sensor range.
 - Press **Tab** to disengage during active guidance, even if a different marker crosses the reticle.
   Steering, strafing and manual lift immediately return control and keep the target. Changing
-  targets or modes and opening the pause menu release autopilot.
+  targets and opening the pause menu release autopilot.
 - Autopilot brakes for crossing traffic and retries. If no safe route exists it reports the
   obstruction and disengages. Braking needs room and existing collisions still apply.
 
-In Combat, Tab requires a ship contact inside the reticle and within sensor range.
+To lock a hostile with Tab, keep it inside the reticle and within sensor range.
 Confirmations and flight-side rejections appear beneath the current action.
 Multiplayer ship actions show when the request was sent. Tab keeps ordinary focus navigation
-inside maps and from focused controls. See [flight modes, fuel and verification](flight-modes.md).
+inside maps and from focused controls. See [flight measurements](milestones/milestone-13.13.md).
 
 ## Instruments and collision warnings
 
@@ -242,10 +230,22 @@ Share Tech Mono font is distributed under the SIL Open Font License; see
 
 With a destination selected and forward thrust set, **Set range** estimates how far the tank
 will take you at that setting. **Insufficient fuel** and a low double chime warn when the route
-exceeds that range. Reduce boost with **S** to extend your range. The warning works in manual
+exceeds that range. Reduce speed with **S** to extend your range. The warning works in manual
 flight and on autopilot. It clears when the target is back in range or you clear it with **X**.
 The estimate covers the current local leg and assumes steady flight. Turns and maneuvers can
 change actual consumption.
+
+For a manual approach, select a planet. **Surface** is the radial distance to the
+ground. **Stop** estimates how far the ship would travel while braking in vacuum.
+**Brake in** estimates how long you can coast before starting that stop, using the
+projected path of the ship. A clear flyby or opening range has no brake countdown.
+
+**Prepare to brake** appears at five seconds. At two seconds **Brake now** prompts
+you to press S. A separate timer shows time to impact. If you have too little
+room to stop, turn away while you still can. Clearing the target with **X** leaves
+impact warnings active. The guidance never operates the controls. Leave a margin
+for reaction time, steering, gravity and atmospheric drag. **Vertical stop** refers
+only to the descent controls.
 
 In offline and multiplayer flight, narrowing gates mark your projected path up to eight seconds
 ahead in chase and cockpit views. A bracket marks the first predicted impact. The top-center flight
@@ -404,7 +404,7 @@ the local area and depart at its edge. Pelagos and the other inhabited worlds ro
 In the development [Story & Missions lab](playtesting/README.md#carrier-noise),
 Socket may hail you near Solara Orbital. **Accept activity** takes the job.
 **Decline** or keep flying to leave it for later. Find the signal again in
-manual Sublight flight and choose **Review signal**.
+manual flight and choose **Review signal**.
 City architecture is stylized, roads are selective, and weather/scattering are approximate. See the
 [expansion guide and explicit verification limits](galaxy-expansion.md). Guests remain in memory.
 
@@ -535,7 +535,7 @@ and keep walking. Your berth stays reserved.
 
 ### Crew radio
 
-Press **Y** in Sublight or on foot. You can also click **Radio** in the flight
+Press **Y** in flight or on foot. You can also click **Radio** in the flight
 header. Use **5** for Pip, **6** for Socket, **7** for Miso or **8** for Juniper.
 You can keep steering or walking during a call.
 
@@ -571,7 +571,7 @@ A missing recording still shows the dialogue.
 
 The subtitle stays visible after the portrait finishes speaking. Reduced motion
 shows the whole line immediately. The radio closes when you open the map, pause,
-start a transfer, switch to Combat or begin an in-person conversation.
+start a transfer or begin an in-person conversation.
 These are private NPC calls. Player messages remain under **Operations → Squadron**.
 
 ### Walking minimap
@@ -624,7 +624,7 @@ jump time. Current-system, overlapping and cooldown requests remain unavailable.
 | ACCELERATING | 3 s                       | Build charge during the last 1.0 s of the turn, then surge ahead   |
 | HYPERSPACE   | 3.4 s + 0.12 s/light year | Distance-scaled transit under the opaque blue corridor             |
 | EXITING      | 3.42 s                    | Mirrored beam contraction and fading white; braking follows reveal |
-| COOLDOWN     | 4 s                       | Resume at maximum Sublight boost while the hyperdrive recharges    |
+| COOLDOWN     | 4 s                       | Resume at fitted top speed while the hyperdrive recharges          |
 | IDLE         | —                         | Ready for another course                                           |
 
 Facing the departure lane shortens alignment. A larger turn or a ship with slower steering
@@ -643,7 +643,7 @@ flight menu open.
 
 For a remote destination, **GO** starts departure guidance, including takeoff. Autopilot seeks a clear launch lane and starts the jump once the lane is safe.
 If you take over during a blocked departure, the HUD marks the launch waypoint with its distance.
-The waypoint uses the shared Travel marker. In Sublight, press **Tab** to lock the mint cue while
+The waypoint uses the shared Travel marker. Press **Tab** to lock the mint cue while
 the course is blocked, then press **Tab** again to engage autopilot. Turquoise indicates the lock
 and lime indicates autopilot. Engaged departure guidance rechecks the full launch lane
 and starts the jump as soon as it clears, even before reaching the marker. Taking manual control cancels the automatic jump and
@@ -681,7 +681,7 @@ before heavy braking and a return to the configured normal-flight speed. Initial
 derived from distance, timing and easing. The incoming path ends near the destination planet, so bodies grow and
 sweep past as the ship slows. `HYPERSPACE_MOTION` exposes `entryDistanceM`, `exitDistanceM`, a shared
 `easeExponent`, and `resumeSpeedMps`; changing the easing preserves both chosen distances. The
-handoff speed comes from the shared 100,000 m/s boost limit.
+handoff speed comes from your fitted ship's top speed.
 
 The persistent 12,000-star field produces soft white beams with pale cyan edges. Each beam starts
 at its original star and extends only toward the viewer, outward from the vanishing point. The
@@ -692,12 +692,12 @@ trails retract on exit. The lines lengthen fastest during the lunge and broaden 
 Planets and moons occlude the stretched stars until the crossing flash overexposes the scene.
 The tunnel mask closes over 2.82–3 seconds.
 
-The exhaust builds from its current thrust and keeps its boost color. Contrails continue into
+The exhaust builds from its current thrust and keeps its current color. Contrails continue into
 early acceleration as the nozzles heat through amber and crimson to white-hot cyan, with a stretching wake
 and a surge of sparks before the crossing flash. The nozzles stay white-hot in the tunnel, with a bright
 blue-white wake and active sparks. After the destination is visible,
 braking sends one spray of sparks aft and outward and briefly lights the cockpit. The glow cools
-to normal Sublight blue, and the world-space contrail starts fresh at the flight handoff.
+toward the fitted cruise color, and the world-space contrail starts fresh at the flight handoff.
 
 As the flash fades over the first 0.42 seconds of transit, blue clouds spiral around a bright
 core. The brightest bank sweeps light across the wings and cockpit as it turns.
@@ -721,8 +721,8 @@ suppress trails, turbulence, recoil, animated clouds/light, exposure and dynamic
 ### Arrival and cancellation
 
 Arrival preserves damage, fuel, trip distance and camera preference, then restores
-keyboard flight at 100,000 m/s with full boost selected. Autopilot brakes for a plotted
-approach. In manual flight, double-tap W for normal cruise or double-tap S to stop.
+keyboard flight at fitted top speed with matching throttle. Autopilot brakes for a plotted
+approach. In manual flight, hold S to slow down or double-tap S to stop.
 The flight menu's **Abort jump** action cancels safely. Before destination admission or activation,
 the source remains active. After multiplayer admission or offline commit, the destination remains
 active. Reset and unmount invalidate asynchronous work so late results cannot revive a cancelled
@@ -768,7 +768,7 @@ and the server's persistent multiplayer pilots are separate. **Squadron** requir
 fleet pilot. Select another pilot to invite, save as a contact or send a direct message.
 
 For a short sortie select **Spacecraft & Shipyard Laboratory → Daybreak**, accept **Daybreak
-escort** under Contracts, then **Task force → Answer fleet call**. Resume, press **G**, aim at
+escort** under Contracts, then **Task force → Answer fleet call**. Resume, aim at
 Halberd, press **N** and hold **Space**. Stay near Daybreak, contribute fire and survive.
 Use **Tab** to request a free recovery deck once the carrier stops. Claim the reward in
 Contracts. See [operations, persistence and verification](operations.md).
@@ -776,7 +776,7 @@ Contracts. See [operations, persistence and verification](operations.md).
 ## Combat sandbox
 
 Main Universe arrivals and resets leave the area clear of automatic patrols and asteroid fields.
-To start a manual encounter, enter the solo **Combat & Debris Arena** in a development build.
+To start a manual encounter, enter **Combat & Debris Arena** or **Flight & Ship** in solo development play.
 Expand **Test controls** at the top of the screen and choose **Practice target** for one stationary
 shielded contact 260 m ahead. Choose **Start patrol** or press **B** for five ships. To set a
 different patrol size, use **Esc → Laboratory**. Both exercises add a small asteroid field.
@@ -788,7 +788,7 @@ after two seconds. These timers keep running in maps and freeze on pause. B can 
 wave immediately.
 Offline reset, player respawn and departure cancel all pending reinforcements.
 
-In Combat, Tab locks the ship marked inside the reticle within sensor range. N cycles nearby
+Tab locks the hostile ship marked inside the reticle within sensor range. N cycles nearby
 hostiles and X clears both targets.
 The combat HUD groups the target, weapon readiness and missile lock above the defense gauges.
 Secondary planetary readouts dim in combat with active contacts, and descent and terrain warnings
@@ -839,7 +839,7 @@ AI patrols, detects the player, pursues, leads its shots, attacks while aligned,
 range or when hit, retreats below 25% hull, avoids nearby obstacles, and returns home after
 disengaging. Decisions run every 0.15 s; ID-seeded aim error, aggression, preferred distance and
 steering response are configurable. The flight controller still bounds acceleration, speed and turns.
-Enemies use the same flight controller, collision solver, weapon and damage rules as the player. Strafe, brake and boost
+Enemies use the same flight controller, collision solver, weapon and damage rules as the player. Strafe, brake and accelerate
 to spoil their aim. Destroyed enemies are removed immediately. Player destruction releases flight
 controls and frames the wreck for 2.3 seconds of visible playback. The **DESTROYED** screen then
 desaturates the wreck view and reveals **Respawn**. Reduced motion keeps the reveal static. Offline
@@ -870,14 +870,14 @@ opposite ports fire as the ship steadies. The jets also show strafing, lift, bra
 reverse thrust. Each burst casts a brief blue glow on the surrounding panels. Reduced motion
 keeps the light steady during a burn.
 
-At idle, a faint blue glow reveals the recessed rings and segmented baffles. Ignition and boost
+At idle, a faint blue glow reveals the recessed rings and segmented baffles. Ignition and acceleration
 throw a brief spray of sparks. In cruise, a bright core runs through a softer, turbulent plume.
-Boost lengthens the jet and adds bands of compression. The exhaust lights nearby hull panels
+Higher power lengthens the jet and adds bands of compression. The exhaust lights nearby hull panels
 and engine housings. When you cut thrust, the jet collapses and the hot rings fade back to blue.
-Sublight boost shifts the flame, nozzle glow and newly emitted exhaust from amber at minimum
-boost to crimson at maximum. Combat boost tops out at amber. Fresh trail particles get a stronger
+The flame, nozzle glow and fresh exhaust change from blue through amber to crimson
+as the ship approaches its fitted top speed. Fresh trail particles get a stronger
 rearward kick at high speed. They keep drifting as you bank or brake, retaining their original
-color while the bright core fades into wisps. Boost leaves a wider, brighter trail. In dense air
+color while the bright core fades into wisps. High speed leaves a wider, brighter trail. In dense air
 the trail spreads and drifts with the wind. Exhaust can linger for up to three seconds.
 Faster ships leave more closely spaced trail samples to smooth sharp turns. Nose, wing and dorsal running lights, colored light spill and a restrained
 hull rim keep ships visible against dark space. Player lamps are cyan and enemy lamps are amber.
@@ -1133,7 +1133,7 @@ and exact regeneration timing are covered by headless tests. See the
 - Rapier was evaluated for CCD and deterministic rigid-body support. This milestone extends the
   existing double-precision movement model with an analytical sphere solver instead of adding a
   second integrator and WASM dependency. See the architecture notes for the tradeoff.
-- Manual patrols and practice targets are exclusive to the Combat & Debris Arena.
+- Manual patrols and practice targets are available in the solo Combat & Debris Arena and Flight & Ship.
   Practice ends when the target is destroyed. AI uses simple steering and obstacle avoidance.
   It has no tactical planning or pathfinding. Aim leading assumes constant target velocity.
 - Bundled procedural systems are prepared in memory. The Main Universe remembers the last settled

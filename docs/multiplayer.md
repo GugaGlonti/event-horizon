@@ -19,11 +19,10 @@ npm run dev
 
 Open `http://127.0.0.1:43170` in two tabs or windows. The authority listens at
 `ws://127.0.0.1:43172`. Enter the Main Universe, press **Esc**, enter different callsigns, and choose
-**Connect multiplayer**. Press **Esc** again to fly. Pilots join the public Solara instance in
-Sublight. Main can use a persistent server fleet or a guest deployment. Manual patrols
-and practice targets are available only in the solo Combat & Debris Arena.
+**Connect multiplayer**. Press **Esc** again to fly. Pilots join the public Solara instance. Main can use a persistent server fleet or a guest deployment. Manual patrols
+and practice targets are available in the solo Combat & Debris Arena and Flight & Ship.
 Only the Hyperspace & Multiplayer Range starts a patrol after eight seconds of engaged controls.
-Press G for Combat, Space to fire, 1–4 to select weapons,
+Use W/S to accelerate and brake, Space to fire, 1–4 to select weapons,
 N or Tab to select hostile ships, and C for cameras. Remote pilot markers include names and distance.
 PvP is enabled between guests. Hostiles do not damage other hostiles. The server runs all four
 weapons, sphere collisions and shield/hull rules.
@@ -218,7 +217,7 @@ A source ship becomes
 noncombatant while transferring, and a request starts a 13-second server cooldown, including aborted
 requests, to prevent invulnerability toggling. The destination computes a clear route/spawn, carries
 health, fuel, flight distance and statistics. It removes the source ship and its
-projectiles and holds the arriving ship at maximum Sublight boost (100,000 m/s) until ready.
+projectiles and holds the arriving ship at the fitted speed limit with matching throttle until ready.
 Safe arrival checks include other ships and revalidate occupancy at release. Swept
 clearance includes the backwards cinematic lead-in, spawn offsets, terrain, atmosphere, rings and
 moving bodies/facilities. The receiver's time window includes the client's remaining distance-scaled
@@ -336,8 +335,11 @@ cannot assign that automatic handling or send pose mutations. The input carries 
 `flightMode` intention (`travel` or `combat`), which always enables stabilization. G selects that intention.
 Full snapshots include the selected throttle and fuel.
 Prediction replays thrust and fuel burn. Weapons, shields and fuel services are authoritative.
-Paused pilots keep the selected Sublight throttle while the server advances. Combat slows with
-thrust released. An expired active command or a disconnected pilot cuts thrust.
+Run matching client and server builds. Protocol 34 retains the legacy mode fields.
+Authority and prediction use the same persistent throttle for pilots and ignore mode
+and boost requests. Signed selected throttle supports reverse. Both sides derive
+speed and braking from the replicated fit. Paused pilots keep the selected throttle
+while the server advances. An expired active command or a disconnected pilot cuts thrust.
 Docking remains guided by the shared authority.
 See [approach verification](planetary-approach.md).
 

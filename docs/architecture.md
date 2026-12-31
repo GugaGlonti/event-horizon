@@ -43,12 +43,13 @@ terrain LOD, landing and station operations. See [planetary architecture and con
 for scale, deterministic terrain, coordinates, pad clearance, ownership and extension recipes, and
 [multiplayer architecture](multiplayer.md) for transport lifecycle and authority boundaries.
 The [approach tuning record](planetary-approach.md) describes earlier pacing and verification.
-G selects stabilized Sublight or Combat. R/V provide manual vertical control, using the planetary
-frame near landable surfaces. Combat enables shields and weapons at lower speeds. Complete flight
-snapshots include mode and fuel for flight-only reconciliation. Internal `travelMode` distinguishes
-normal Combat flight, Sublight transit and surface coasting. Autopilot handles landing and powered takeoff.
+Main, missions, multiplayer and Test Realms use a single persistent pilot throttle.
+R/V provide manual vertical control in the planetary frame near landable surfaces.
+Protocol 34 keeps its legacy labels. All pilots use `travel`. AI can issue direct
+thrust commands with `combat`. Flight snapshots include signed throttle and fuel
+for reconciliation. Autopilot handles landing and powered takeoff.
 W/S leave coasting; reset, arrival, landing clear surface handling. Tab confirms a
-pure contextual suggestion, published with existing HUD telemetry. See [flight modes](flight-modes.md).
+pure contextual suggestion, published with existing HUD telemetry. See [speed and autopilot](flight-manual.md#speed-and-autopilot).
 
 ## Fleet ownership and fitting
 
@@ -503,14 +504,11 @@ real controls for all flight and capture actions. See the [playtesting guide](pl
 Metres, seconds and radians; local forward -Z, up +Y, right +X. Positive input pitch raises the nose,
 yaw turns right, roll banks right. Combined body rates integrate a normalized quaternion. Keyboard
 Up/Down are inverted pitch, Left/Right roll, and Q/E yaw.
-Holding W gradually raises stored throttle from 0 to 100%. Releasing W gradually returns throttle to
-zero and slows the full velocity vector at normal deceleration. S lowers throttle and applies stronger
-braking, taking priority over thrust/boost. Holding S engages bounded reverse thrust once requested
-and stored throttle reach zero. Both slow the ship with or without assistance. Boost needs W held.
-Braking caps stored throttle at the remaining forward cruise speed. A/D command local lateral
-velocity and R/V command manual vertical movement. Translation jets use configurable speed and acceleration. Braking takes
-priority over every axis until the reverse command engages at zero throttle.
-Space fires in Combat, N cycles hostile contacts, and X clears combat/navigation targets. A shared HUD reticle projects visible contacts through the rendered camera and offers the nearest eligible screen-space marker for Tab to lock.
+W accelerates and S brakes. Releasing either holds the achieved forward speed.
+A double tap of S selects zero, and a fresh press from rest permits reverse.
+A/D command lateral velocity. R/V command manual vertical movement. Steering
+and lateral authority decrease progressively with speed.
+Space fires during unlocked flight, N cycles hostile contacts, and X clears combat/navigation targets. A shared HUD reticle projects visible contacts through the rendered camera and offers the nearest eligible screen-space marker for Tab to lock.
 Tab confirms takeoff when landed. Double-tap S to hold the route and press Tab or W
 to resume. The shared navigation
 autopilot plans a bounded route to a catalogue contact or a departure waypoint, checks the projected
@@ -519,8 +517,8 @@ by the horizon, `PlanetaryArc` fits a circle to the incoming course and both rad
 It retains the circle offset and entry profile across 0.2-second replans. When there is room
 for a high approach, a radial leg feeds a 27 km quarter turn into cruise up to 5.5 km above
 the padded terrain envelope. Remaining altitude determines progress through the turn.
-Guidance budgets boost braking on the straight leg and estimates the remaining arc at
-normal cruise or below. Both legs share the 18-point limit and clearance checks. A descent tied to
+Guidance budgets fitted braking on the straight leg and estimates the remaining arc at
+orbital cruise or below. Both legs share the 18-point limit and clearance checks. A descent tied to
 remaining distance can round onto the local vertical when a shallow approach is obstructed.
 The controller follows the tangent, limits speed for upcoming curvature and rolls into the
 turn according to lateral acceleration. Bank fades before berth alignment.
@@ -541,12 +539,13 @@ the resulting vertices. A new request revision immediately replaces the displaye
 The planner sweeps subdivided chords with padding for the maximum curve deviation. If the
 arc is unsafe, the existing planner checks other detours, including two horizons between
 a planet and moon. Quadratic curves join local obstacle detours. Stopping distance
-integrates the normal and boost braking bands with the fitted brake scale and allows for drive
+integrates the continuous braking curve with the fitted brake scale and allows for drive
 response. The inverse curve sets a speed ceiling for bends and final approach. An explicitly
 engaged departure uses the first clear lane. Manual navigation still requires confirmation.
 
-Autopilot can select full normal cruise. Only the pilot can select boost, even when
-following a faster ship. The Sublight controller applies the resolved velocity through its
+Autopilot uses the selected forward speed or the fitted ceiling from rest.
+Its cruise target around a planet starts at 3% of fitted speed. Manual flight
+has no orbital cap. The controller applies guided velocity through its
 existing acceleration, fuel and collision paths. Contact routes level against the local radial vector on every leg.
 The planner samples terrain and water beneath the ship and updates altitude against that
 surface radius each tick. Leveling increases from 16 km to 400 m above the surface.
@@ -583,8 +582,34 @@ regardless of focused HUD controls.
 assistance. It does not read clocks, stores or input devices. `copyTransform` copies into scratch
 objects; scalar telemetry is detached. `relocate` validates a finite pose and optional bounded forward
 speed, setting matching throttle while preserving fuel, assistance and trip distance. Its default
-stops momentum. Jump completion enters Sublight at maximum boost. Full reset restores
+stops momentum. Jump completion restores the fitted top speed. Full reset restores
 fuel separately.
+
+[Milestone 13.13](milestones/milestone-13.13.md) uses `deriveShip` for the
+pilot's drive and maneuvering limits. The Flight Range configures the initial
+pose, factory fit and optional navigation lock. Three starts reuse the complete
+Solara definition. Signed speed selection uses the achieved forward velocity, with a
+zero target for a latched stop. The input adapter requires a fresh S press for reverse.
+Manual and guided motion use the same drive rates, steering, drag and fitted
+speed ceiling. `Autopilot` keeps its cruise limit separate from the achieved
+forward speed used for manual takeover. `continuousProfile` integrates the drive
+curve into a bounded lookup table for route speed, stopping range and ETA. It
+extends the final constant rate above the last knot. Planning adds a response
+allowance before the existing approach margin. The live stop instrument uses the
+actual drive load. Near-surface lift and station capture retain their shared
+owners. A transfer hold preserves the fitted arrival speed and selected throttle until release.
+
+During manual flight, `FlightSession` publishes `planetBraking` with
+the 10 Hz instruments. The longitudinal vacuum estimate uses the drive curve, current
+brake load and fixed-step response. The velocity ray first tests the selected planet’s
+outer sphere. Short rotating terrain sweeps start at that boundary, with up to 40 seconds
+of terrain probing and a reference sphere estimate for distant approaches. Both the
+advisory and collision forecast require a sampled hit on shallow terrain passes.
+The movement solver keeps its conservative iteration limit. A clear short maneuver
+preview can still end in a collision beyond the preview. For fixed planets and
+stationary asteroids the brake hint also requires room for a full stop. Clearing the
+navigation target removes its braking cue and leaves independent impact warnings
+active. No advisory writes controls.
 
 `FlightSession` runs physics at 120 Hz, caps catch-up to 0.1 seconds/12 ticks, and discards suspension
 backlog. Previous/current endpoints interpolate the presented logical pose. Reset replaces both
@@ -636,8 +661,8 @@ passed into the engine, including mass/radius, handling, shield/hull, gun/missil
 The fixed tick advances analytical celestial positions, prepares environment velocities, integrates
 ship orientation/velocity with the shared controller, resolves swept movement, sweeps existing shots,
 and emits new shots at end-of-tick muzzles. Collision-adjusted position/velocity return through
-`FlightController.resolveMotion`, preserving orientation, throttle, boost and trip state. Live player
-flight-mode intentions do not change NPC controllers; NPCs use stabilized Combat. Health/regeneration/cooldowns and all entity
+`FlightController.resolveMotion`, preserving orientation, throttle, boost and trip state. AI controllers can issue
+direct thrust commands. Health/regeneration/cooldowns and all entity
 lifetimes use fixed simulation time. Presentation interpolates ship and projectile endpoints.
 
 Ship and asteroid shapes are conservative spheres. Non-landable celestial bodies use surface radii;
@@ -739,7 +764,7 @@ private to gameplay and are not sent to stores. These are export contracts, not 
 schema migration or reconciliation.
 
 `Encounter` owns pure simulation-time scheduling; `CombatSession` adapts it to analytical world
-colliders. Main arrivals leave the schedule dormant. Only the solo Combat & Debris Arena accepts
+colliders. Main arrivals leave the schedule dormant. The solo Combat & Debris Arena and Flight & Ship accept
 manual encounters from B, Test controls or the Laboratory menu. The server rejects legacy
 encounter requests. The multiplayer transition range schedules a five-slot patrol after eight
 active seconds. A destroyed slot waits
@@ -803,7 +828,7 @@ world time continues. Combat rewind remains future work. See [the complete netwo
 ## Logical coordinates and render origin
 
 Each system has its own logical coordinate frame. Positions and radii are gameplay metres with 138–405 km planets
-and 25.5–54 km moons. Combat cruises at 180 m/s and boosts to 260 m/s. Sublight covers longer distances under a shared braking envelope. Definitions use parent-relative tuples or circular
+and 25.5–54 km moons. Pilots use a fitted cruising limit and a shared braking curve. Definitions use parent-relative tuples or circular
 orbital parameters. `SystemRuntime` validates/sorts parents once and reuses CPU `Vector3` positions.
 A moon inherits its parent's translated position, without inheriting the parent's axial spin.
 
@@ -909,7 +934,7 @@ adds analytically integrated remaining distance backward, preserving endpoint pr
 very long paths. Offline and multiplayer both check the complete configured exit lead-in behind a
 final pose and reserve the fitted ship's stopping distance ahead of it. Plotted contacts get
 another 300 km before the destination's swept boundary. Relocation matches velocity and
-selected throttle to the shared boost limit. Normal physics never integrates hyperspeed. Offline abort adopts the
+selected throttle to the fitted speed limit. Normal physics never integrates hyperspeed. Offline abort adopts the
 currently displayed safe pose with zero speed; network cancellation follows authoritative recovery.
 
 System-only arrival preserves the existing twenty-four preferred holding-point candidates. If their extended
@@ -976,7 +1001,7 @@ coverage clears. Lens widening holds through reveal before settling; chase-camer
 follows the analytical braking path without accumulating a speed-dependent gap. Optical visibility
 never changes world-mask coverage or destination readiness.
 `FlightCamera` retains the pre-jump speed/FOV contribution through masked relocation, then blends
-it toward the Sublight speed contribution during braking. Cockpit's immediate lens updates and
+it toward the fitted speed contribution during braking. Cockpit's immediate lens updates and
 chase's damped updates preserve FOV at both system commit and the normal-flight handoff.
 The analytical distance integral exactly matches the final pose and handoff velocity. Gameplay
 motion values live in engine/navigation/HyperspaceController.ts and the full swept corridor uses those same bounds. Celestial assets use
@@ -984,8 +1009,8 @@ procedural geometry/shaders. The shared spacecraft GLB library stays mounted
 across handoffs. The old keyed SystemScene releases its owned resources.
 
 On cooldown entry, normal keyboard flight can resume when the flight menu is closed.
-Camera mode and fuel survive. Both authority and offline arrivals resume in
-Sublight at full boost. The arrival notice lasts three seconds.
+Camera mode and fuel survive. Both authority and offline arrivals resume at
+the fitted speed limit. The arrival notice lasts three seconds.
 Screen readers announce each journey phase. A held journey shows HOLD on the lane map. The flight
 menu provides the abort control. `HyperdriveAudio` owns the gesture-resumed context
 and master compressor.
@@ -1109,9 +1134,9 @@ Suspended tabs accumulate no simulation debt.
 `MapCharts` keeps the preview system and contact in the open dialog. Picking a system clears
 the survey selection. The local chart uses live telemetry for the ship's system and catalogue
 positions at time zero for distant systems. The map footer shows the route and arrival action.
-**GO** and **Enter** both call `FlightSession.goToMapDestination`. Local contacts use Sublight.
+**GO** and **Enter** both call `FlightSession.goToMapDestination`. Local contacts use normal flight.
 A remote system starts a jump with an optional contact. The shared arrival planner resolves
-its planet or moon. At the Sublight handoff the session locks the original contact and starts
+its planet or moon. At the flight handoff the session locks the original contact and starts
 local guidance only if the jump was automatic. Cancellation and failure discard the pending leg.
 `SystemScene` shares its terrain workers with one remote survey at a time. Changing the survey
 or closing the map releases its surface textures and cancels outstanding work.
@@ -1474,10 +1499,10 @@ largest hull uses at most 890 quads. Each plume integrates its ellipsoid in at m
 and uses the first luminous sample for logarithmic depth. Mounted shader uniforms consume engine
 power, speed, CSS viewport height and explicit world time through refs. Sparks start just beyond
 each nozzle lip. Seeded bursts vary their timing and strength, and each spark has its own size,
-lifetime and curved path. A small subset remains active in cruise. Ignition, boost and the
+lifetime and curved path. A small subset remains active in cruise. Ignition, high power and the
 two jump bursts use more of the same pool. Distant nozzles render fewer sparks.
 The plume samples a narrow core and a turbulent outer layer together, with compression bands
-under boost. Its length stays below 4.1 m even during a jump.
+at high power. Its length stays below 4.1 m even during a jump.
 
 Each `Starfighter` shares one `EngineLighting` instance between the exhaust and its production
 hull and equipment materials. It follows engine power on the effect clock, holding the last
@@ -1493,9 +1518,9 @@ clock. Resetting the sample history prevents bursts across relocations. Each aut
 uses a cached set of up to 16 ray intersections on LOD0. The instanced exhaust pass and the
 hull shader share the same port positions and pulse strengths. No forces feed back into flight.
 
-Speed scales the plume, ember streaks and the spread of the wider bursts. The eased boost blend
-shifts blue flames and glow to amber in Combat. Sublight uses the selected boost setting and
-continues from amber at minimum boost to crimson at maximum.
+Speed scales the plume, ember streaks and the spread of the wider bursts. For pilots, the fitted
+speed fraction shifts blue flames and glow through amber to crimson. Engine power
+controls how brightly the jets burn during acceleration and braking.
 A minimum screen footprint keeps distant engine and running lights readable, capped at an 8 m
 optical radius and faded beyond combat ranges.
 
@@ -1527,7 +1552,7 @@ Each player nozzle uses eight instanced strips to curve the wake toward the
 earlier flight path. A single straight quad handles the crossings. Both bursts reuse existing
 spark slots. These local effects stay inside the tunnel's foreground
 depth boundary. The wake grows and heats through entry, stays white-hot in transit and recedes at the
-Sublight handoff. The destination commit clears source particles through the existing world key.
+normal flight handoff. The destination commit clears source particles through the existing world key.
 
 The [10.2 tunnel](milestones/milestone-10.2.md) projects a polar grid along two chart samples in
 `tunnelPass`. Its angular UVs span a continuous turn with a duplicated seam. The wall shader
@@ -1887,7 +1912,7 @@ the same pose and lens through the masked handoff and any readiness delay. At th
 it frames the destination using the bearing from the final arrival position, then holds the
 wide shot through cooldown. All jump offsets stay within 60 m of the hull.
 
-Engine visuals consume actual throttle (0..1) and a distinct boost range. Axial flame ribbons
+Engine visuals consume actual power and speed relative to the fitted ceiling. Axial flame ribbons
 face the view around the engine axis. Procedural tongues and narrow hot cores give the fire shape
 without animated textures. See the ship effects section above for the current contrail behavior.
 

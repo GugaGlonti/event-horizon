@@ -25,7 +25,7 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
 | ------------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | Event Horizon — Main Universe  | Compatibility, full-distance travel, normal flight, landing and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |
 | Story & Missions Laboratory    | [Start a chapter or find a contact](#story-and-missions-laboratory), fly and inspect the journal       | Continue the tab's trial or start fresh at Manta Pad 01                                             |
-| Flight & Ship Laboratory       | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | Marked inertial course and Kestrel orbit-camera inspection                                          |
+| Flight & Ship Laboratory       | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | [Single throttle](#flight-range), original course, braking, Pelagos and Kestrel inspection          |
 | Assets Realm                   | Inspect architecture, characters, production models and usage                                          | Construction scenes, character stage, walking scenarios, 3D showroom and statistics                 |
 | Planetary Laboratory           | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Eight Pelagos starts, a Lyra → Pelagos handoff, Concord, Cairn, Serein, Rime, Pyra and Nacre        |
 | Capital & Weather Laboratory   | City generation, district streaming, approach and weather                                              | Port Helios high approach, low flyover and active weather, plus Serein at day, dawn, dusk and night |
@@ -37,6 +37,59 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
 
 The `panels` browser suite exercises scenario selectors and resets in flight realms.
 The `controls` suite checks the Main HUD, arena encounters, on-foot controls and chamber shortcuts.
+
+## Flight Range
+
+Choose **Flight & Ship** in development. Open **Test controls** at the top or
+**Esc → Laboratory**, select a scenario, then choose **Start scenario**.
+**Reset scenario** repeats the active start. These links use the default Vite port.
+Speeds below assume the reference Kestrel. Choose **Ship · factory fit** to compare
+the same start in any fleet hull. Full-speed starts use that ship's own limit.
+
+| Start                                                                                             | What to try                                                                                     |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| [Single throttle · marked course](http://127.0.0.1:43170/?realm=flight-range&scenario=continuous) | Tap W to approach the first gate, release to hold speed, then hold W past 5,000 m/s.            |
+| [Full-speed braking](http://127.0.0.1:43170/?realm=flight-range&scenario=braking)                 | Start at 100,000 m/s. Hold S briefly, release, then double-tap S and compare the stop estimate. |
+| [Pelagos orbital pass](http://127.0.0.1:43170/?realm=flight-range&scenario=orbital)               | Start at 2,000 m/s. Steer around the limb and pick your own speed.                              |
+| [Pelagos atmospheric pass](http://127.0.0.1:43170/?realm=flight-range&scenario=atmosphere)        | Start at 300 m/s above the coast. Compare drag and steering as you climb.                       |
+| [Solara · free flight to Cairn](http://127.0.0.1:43170/?realm=flight-range&scenario=solara)       | Start 30 km over Pelagos facing Cairn. Hold W to 100,000 m/s and release.                       |
+| [Solara · Pelagos flyby](http://127.0.0.1:43170/?realm=flight-range&scenario=solara-approach)     | Start at 100,000 m/s. Keep your heading to skim the limb or brake early to approach.            |
+| [Solara · Survey landing](http://127.0.0.1:43170/?realm=flight-range&scenario=solara-landing)     | Hold V from 250 m above Pelagos Survey Base to touch down. Press Tab for takeoff.               |
+| [Original course](http://127.0.0.1:43170/?realm=flight-range&scenario=course)                     | Repeat the original gate layout with the same controls as Main.                                 |
+
+All three Solara starts use the full system. Press **M** to select another destination.
+Close the chart with **Esc** to fly manually. **GO** engages autopilot. The initial
+target gives you a bearing and leaves you in control.
+
+For an automated run, open [Cairn with the Swift](http://127.0.0.1:43170/?realm=flight-range&scenario=solara&trialShip=swift)
+or [Cairn with the Mule](http://127.0.0.1:43170/?realm=flight-range&scenario=solara&trialShip=mule)
+and press **Tab** from rest. Compare the maximum speed, ETA to approach and braking point.
+Starting with a forward speed already set keeps it as the cruise limit.
+Hold **W** or **S** and release to set a new limit. The planner slows for bends
+and arrival. Double-tap **S** for position hold, then press **Tab** or **W** to
+resume. Steer or press **Tab** during active guidance to take over.
+
+On the manual Kestrel run to Cairn, watch **Surface**, **Stop** and **Brake in** under Navigation.
+The countdown estimates how long you can coast before starting a straight stop.
+**Prepare to brake** appears at five seconds. Double-tap **S** on **Brake now**
+at two seconds, about **800 km** out at full speed. You cover 100 km each second
+and need about 602 km to stop in clear space. The cue never brakes or limits speed.
+
+On the Pelagos flyby, keep your heading. **Clear flyby** should change to
+**Range opening** without a braking warning, even when the surface is closer
+than the stop distance. **Vertical stop** is separate and applies to descent.
+
+In Main and every Flight Range start, **W** accelerates and **S** brakes. Release to hold speed.
+Double-tap **S** for a full stop, then hold **S** from rest to reverse. **A/D** strafe,
+**R/V** lift or descend. **G**, **Shift** and double-tapping **W** have no special action.
+Choose **Practice target** in clear space or press **B** for a patrol. **N** cycles targets,
+**1–4** select weapons and **Space** fires. Shields remain available throughout flight.
+Near-surface lift and station pad capture retain their shared procedures.
+
+Run the `continuous` and `autopilot` browser suites for the configured starts.
+Use `main-flight` in Main to check throttle hold, braking, route hold, resume and docking
+at Solara Orbital. Use `main-landing` for Pelagos touchdown and takeoff and `main` for a jump.
+See [13.13](../milestones/milestone-13.13.md) for measurements and open tuning questions.
 
 ## Performance
 
@@ -173,9 +226,9 @@ and walking courses the selector switches directly between the stage, drills and
    Hold **V** from _Low orbit · descent_ to reach Pelagos Survey Base. Press **Tab** to take off from
    the landed state. **R** provides manual lift. Use **W/S** to adjust the speed setting during
    a flyover. Select a port and press **Enter** to land on a reserved pad.
-3. Only the solo **Combat & Debris Arena** allows manual encounters. Press **B** for five ships
+3. The solo **Combat & Debris Arena** and **Flight & Ship** allow manual encounters. Press **B** for five ships
    or choose **Practice target** in **Test controls** for a stationary drone that stays destroyed.
-   Set **Hostile count** and choose **Start patrol** for a custom patrol. **Space** fires in Combat and **N** cycles
+   Set **Hostile count** and choose **Start patrol** for a custom patrol. **Space** fires and **N** cycles
    targets. Destroyed patrol ships return after 12 seconds.
 4. Open **Rendering diagnostics** for draw calls, triangle counts, resources, frame timing, worker
    activity and floating origin. Select an overlay for terrain wireframe, terrain LOD, city LOD,
@@ -241,7 +294,7 @@ Orbital. **Fresh run** asks before replacing this tab's disposable trial. The ex
 
 1. Select **Start chapter**. Check that the ship gains one tonne. Abandon,
    confirm and accept again to test a clean retry. Escape pauses the flight.
-2. Press Tab for takeoff. Once the pad releases the ship, hold W in Sublight to reach
+2. Press Tab for takeoff. Once the pad releases the ship, hold W to reach
    10% throttle and at least 20 m/s. Socket calls while you keep flying. Stay on
    the channel to hear the exchange with Juniper. The journal keeps the instruction
    even if you miss the call.
@@ -313,7 +366,7 @@ Use **Story & Missions → Carrier noise · optional signal** or
 current trial, fly manually within 30 km of Solara Orbital instead. Clear any
 plotted contact with X and finish or abandon any current job first.
 
-1. Stay in clear Sublight flight for five seconds. Socket asks for a trace.
+1. Stay in clear flight for five seconds. Socket asks for a trace.
    Ignore the offer for 15 seconds or choose **Decline**. Keep flying.
 2. Check Esc → Operations → Story for the range and contact. **Review signal**
    brings back the offer in range. The call plays once per trial.

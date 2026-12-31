@@ -38,7 +38,7 @@ Single-player flight runs locally with bundled assets. No API keys or game serve
 You start above Pelagos in the Solara system with 12,500 credits and a P-8 Peregrine named
 **Kestrel**. To fly the jump pictured above, press <kbd>M</kbd> and choose
 **Vesper** in **Galaxy**. Click **GO** or press <kbd>Enter</kbd>. Press <kbd>L</kbd> during the jump to hide the chart.
-You'll arrive at maximum Sublight boost (100,000 m/s). Double-tap <kbd>S</kbd> to slow to a stop.
+You'll arrive at your fitted top speed (100,000 m/s in the starter Kestrel). Double-tap <kbd>S</kbd> to slow to a stop.
 
 For a trip all the way to a port, press <kbd>M</kbd> and type **Rime Survey**.
 Press <kbd>Enter</kbd> to select the result. Check the flight plan, then press
@@ -88,13 +88,13 @@ or **Rime Survey** in **Layout**, then enter **Explore on foot** to ride it.
 | Keys                        | Flying                             | Keys                      | Actions                      |
 | --------------------------- | ---------------------------------- | ------------------------- | ---------------------------- |
 | <kbd>W</kbd> / <kbd>S</kbd> | Throttle up / down                 | <kbd>M</kbd>              | Open or close the map        |
-| <kbd>Shift</kbd>            | Boost at full throttle             | <kbd>Tab</kbd>            | Confirm the displayed action |
+| <kbd>S</kbd> twice          | Stop or hold on autopilot          | <kbd>Tab</kbd>            | Confirm the displayed action |
 | <kbd>↑</kbd> / <kbd>↓</kbd> | Pitch nose down / up               | <kbd>X</kbd>              | Clear targets                |
-| <kbd>←</kbd> / <kbd>→</kbd> | Roll left / right                  | <kbd>G</kbd>              | Switch Sublight / Combat     |
+| <kbd>←</kbd> / <kbd>→</kbd> | Roll left / right                  | <kbd>Y</kbd>              | Call the crew                |
 | <kbd>Q</kbd> / <kbd>E</kbd> | Yaw left / right                   | <kbd>F</kbd>              | Exit or board a landed ship  |
 | <kbd>A</kbd> / <kbd>D</kbd> | Strafe left / right                | <kbd>N</kbd>              | Cycle hostile targets        |
 | <kbd>R</kbd> / <kbd>V</kbd> | Rise / descend                     | <kbd>1</kbd>–<kbd>4</kbd> | Select a weapon              |
-| <kbd>C</kbd>                | Chase → Cockpit → Rear → Cinematic | <kbd>Space</kbd>          | Hold to fire in Combat       |
+| <kbd>C</kbd>                | Chase → Cockpit → Rear → Cinematic | <kbd>Space</kbd>          | Hold to fire                 |
 
 In **Chase**, hold the left mouse button and drag to orbit your ship. The camera returns
 behind the ship two seconds after you release the button.
@@ -104,8 +104,9 @@ realm selector or under **Esc → Flight**. While piloting, Shift+Tab and held T
 on the ship. A fresh Tab press confirms the HUD action. In menus and maps, Tab and Shift+Tab
 move between controls.
 
-**Sublight** holds your throttle when you release the keys. In **Combat**, hold <kbd>W</kbd>
-to thrust or <kbd>S</kbd> to brake and reverse. Open **Esc → Controls** in flight or see the
+Hold <kbd>W</kbd> to accelerate, then release to hold speed. Hold <kbd>S</kbd> to brake.
+Release and press <kbd>S</kbd> again from rest to reverse. Weapons work throughout flight.
+Open **Esc → Controls** in flight or see the
 [full keyboard reference](docs/flight-manual.md#controls).
 
 Flight, autopilot and combat continue when you switch windows or tabs. The game releases held
@@ -162,8 +163,7 @@ npm run server
 1. Open the game in two desktop tabs and enter **Main Universe** in each.
 2. Open **Esc → Multiplayer**, enter different callsigns and clear **Use persistent multiplayer
    fleet** in both tabs for a guest session.
-3. Choose **Connect multiplayer** and press <kbd>Esc</kbd> to fly. Press <kbd>G</kbd> to
-   switch to Combat for PvP.
+3. Choose **Connect multiplayer** and press <kbd>Esc</kbd> to fly. Use <kbd>N</kbd> to target a hostile and <kbd>Space</kbd> to fire.
 4. To meet on foot, land near each other on dry ground or use separate pads at
    [Port Helios](docs/flight-manual.md#walking-at-a-port). Press **F** to exit.
    Follow the **On foot** marker to the other pilot. Press **F** near your ship to board.
@@ -228,7 +228,7 @@ Plans for species without a model are provisional. A present clip still needs vi
   Meet [residents](docs/milestones/milestone-13.md#resident-routines) on station decks
   and in settlements. Face a passerby and press **E** to ask about work, shifts
   and directions. Press **Esc** to let them continue their rounds.
-  Press **Y** in Sublight or on foot to [call the crew](docs/flight-manual.md#crew-radio).
+  Press **Y** in flight or on foot to [call the crew](docs/flight-manual.md#crew-radio).
   [Hear Socket on the radio and Pip in the hangar](docs/verification/milestone-13/crew-voices.mp4).
   Visit the [clinics and relay workshop](docs/milestones/milestone-13.md#stage-8-review).
   [Watch the dogs in motion](docs/verification/milestone-13/canine-motion.mp4) or
@@ -314,6 +314,10 @@ Plans for species without a model are provisional. A present clip still needs vi
   dedicated Test Realm to compare WebGL 2 and WebGPU there, at Solara Orbital and
   at Port Helios. Require matched visuals and repeatable frame-time gains before
   proposing a migration. World and mission development can proceed independently.
+- **In Main** — [13.13 · Flight Model Overhaul](docs/milestones/milestone-13.13.md).
+  One throttle covers close maneuvering and interplanetary flight. Autopilot and manual
+  braking guidance account for the fitted ship. Compare factory hulls on the same Solara
+  route in [Flight & Ship](docs/playtesting/README.md#flight-range).
 - **Integration pending** — [14 · Mission Framework & Real-Time Cinematics](docs/milestones/milestone-14.md).
   Phases 14.0 through [14.7 · Open-world activities](docs/milestones/milestone-14.md#147--open-world-activities)
   passed in the lab. [Shared simulation integration](docs/milestones/milestone-14.md#shared-simulation-integration)

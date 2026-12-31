@@ -21,16 +21,16 @@ The controls below use a desktop browser. Open **Esc → Operations**. Game time
    deploys in clear space, stands down near facilities and rejoins in the destination
    system. Loss puts the wing on a 45-second recovery timer.
 4. Take **Daybreak escort**. Take off with Tab, then use **M → Galaxy** to jump to Vesper.
-   Wait for the exit, press **G** to brake into Combat. In clear space use
+   After the exit, double-tap **S** to brake to a stop. In clear space use
    **Task force → Answer fleet call**. Choose 2–7 enemy fighters before calling.
    A system supports one battle. Existing hostiles, nearby facilities, atmosphere,
    the entity cap or a leased recovery deck can prevent launch.
 5. Aim at Halberd, press **N** and fire with **Space**. Stay within 3 km of the initial
-   carrier position. A successful defense requires Combat participation and damage to a
+   carrier position. A successful defense requires participation and damage to a
    hostile. A spectator gets no victory. The fight ends on capital loss or after 110 seconds.
    After victory, let Daybreak brake, then use Tab near it for one of two external decks.
    Use Contracts to claim the reward. A surviving contributor can then take **Lifeboat run**
-   from Patch in Exchange. Leave the carrier, return to Sublight with G if necessary, and
+   from Patch in Exchange. Leave the carrier and
    deliver the patient at a permanent port in the same system.
 6. Refit, replenish consumables or trade. A ship loss removes its freight and fails the
    active job. Insurance and the existing starter recovery remain available. Unload before

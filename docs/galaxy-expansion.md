@@ -291,11 +291,11 @@ range and targetable spaceports. Normal navigation retains direct logical range/
 zones warn below their ceiling without adding factions, policing or reputation. The HUD reports
 weather/visibility and restrictions at the existing telemetry cadence.
 
-Start in Sublight. W/S adjust throttle, the arrows pitch and roll, Q/E yaw and A/D strafe.
-G switches local flight mode, Tab confirms contextual actions, C cycles cameras and Escape pauses
-offline flight. Space fires in Combat and 1–4 select weapons. Beside a city, choose **Target**
+W/S adjust throttle, the arrows pitch and roll, Q/E yaw and A/D strafe.
+Tab confirms contextual actions, C cycles cameras and Escape pauses
+offline flight. Space fires and 1–4 select weapons. Beside a city, choose **Target**
 to lock its spaceport or **Autopilot** to fly there, request clearance and dock automatically.
-Press **Tab** to leave after using docked services. See [flight modes and fuel](flight-modes.md).
+Press **Tab** to leave after using docked services. See [speed and fuel](flight-manual.md#speed-and-autopilot).
 
 ## Configuration and extension examples
 

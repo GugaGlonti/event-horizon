@@ -207,7 +207,7 @@ Universe.
 - Pause on Escape or renderer error. On focus or visibility loss clear held flight keys and
   mute audio. Keep flight and autopilot running by default. The per-realm Pause when unfocused
   option holds solo flight and preserves its route until visibility and focus return.
-  Preserve the selected Sublight throttle and offline velocity when releasing controls. In
+  Preserve the selected throttle and offline velocity when releasing controls. In
   multiplayer, a pause supersedes queued steering and fire while server physics keeps running.
   Remove active listeners when paused and all listeners on unmount. Open the pause menu only on
   Escape outside maps, including during jumps. Maps release manual controls while flight and
@@ -255,7 +255,7 @@ Universe.
   takeoff, engaging autopilot or cancelling a landing. Autopilot handles departure
   and landing on a selected route. R/V command manual lift and descent. Double-tap S to hold position
   on autopilot. Tab or W resumes the route. T/K/U/P/I/J are unbound.
-  Space fires only during active Combat. Escape works even with a
+  Space fires during unlocked flight. Escape works even with a
   button focused, and Tab retains normal focus navigation inside maps and from focused controls.
 - Navigation shortcuts are separate discrete listeners owned by FlightSession, including while maps
   pause movement listeners. Maps contain focus. Block maps and steering during jumps. Offline jumps
@@ -281,23 +281,21 @@ Universe.
 - Shared lift commands are planet-relative near landable worlds and retain persistent surface
   coasting with an altitude-based speed envelope. R/V control vertical motion. Landing occurs at
   safe terrain contact under pilot control. Autopilot selects a validated free berth on approach.
-  New pilots start in Sublight. F requests Sublight or Combat. Both retain stabilization and gravity
-  compensation. W/S adjust a persistent throttle in Sublight. In Combat, W applies thrust,
-  S brakes before reversing, and releasing both keys slows the ship to a stop.
-  Sublight holds the selected speed up to its shared normal ceiling, currently 5,000 m/s. At full
-  normal throttle, Shift raises the setting in the boost range up to 100,000 m/s and S lowers it.
-  Keep contact collision sweeps active. Hyperspace hands off at maximum Sublight boost with
-  matching throttle. Clear the fitted ship's braking distance ahead of the exit.
-  Combat engages after braking to its speed envelope. Weapons follow their cooldowns, and the
-  railgun charges before firing. Shields regenerate after the damage delay while Combat is active.
-  Thrust and boost burn fuel. Empty tanks cut manual thrust in both modes. Tab suggests
+  All pilots use one persistent throttle. W accelerates up to the fitted limit. S brakes.
+  Release to hold speed. Double-tap S to stop, or press S again from rest to reverse.
+  Keep stabilization, gravity compensation and contact collision sweeps active. Use the
+  fitted drive, braking and steering curves for manual flight, guidance and prediction.
+  Hyperspace hands off at fitted maximum speed with matching throttle. Clear the fitted
+  ship's braking distance ahead of the exit. Weapons follow their cooldowns, and the
+  railgun charges before firing. Shields regenerate after the damage delay in flight.
+  Powered flight burns fuel. Empty tanks cut manual thrust. Tab suggests
   validated operations. Surface coasting retains radial momentum; damp tangent
   drift without erasing coasting. W/S leave surface mode; reset, relocation and landing
   clear it. Preserve ordinary space controls.
   Cancel unfinished pad approaches on manual movement, pause or disconnect. Opening the map cancels
   manual pad requests and preserves approaches under active autopilot.
   ETA is a 10 Hz estimate of continuing the shared descent profile, not guaranteed arrival time.
-- The versioned protocol transports validated local flight-mode intentions, throttle adjustment
+- The versioned protocol transports validated throttle adjustment
   and selected throttle, fuel, surface state, pad reservations and
   bounded shared occupancy. Keep
   positions as doubles; clients never assign coordinates, landing outcomes or repairs. Share seeds.
