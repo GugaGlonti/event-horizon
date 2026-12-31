@@ -28,7 +28,6 @@ import { terminalAt } from '@/engine/stations/pelagosTerminals';
 import { rime } from '@/engine/stations/rime';
 import { solaraId } from '@/engine/stations/solara';
 import { stationPose } from '@/engine/stations/stationGeometry';
-import type { StationDefinition } from '@/engine/stations/stationTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { createAnchorLighting } from '@/features/planets/rendering/stellarLighting';
 import { DockingGuide } from '@/features/stations/DockingGuide';
@@ -41,6 +40,7 @@ import { FoundryStation } from './FoundryStation';
 import { MantaStation } from './MantaStation';
 import { OrbitalOperations } from './OrbitalOperations';
 import { orbitalStructureSource, stationBoxGeometry, stationFinish } from './stationFinish';
+import { type StationResidency, stationResidency } from './stationResidency';
 
 const stationLivery = {
   orbital: '#829aac',
@@ -66,7 +66,9 @@ function stationName(name: string) {
   return new CanvasTexture(canvas);
 }
 
-function Station({ station, session }: { station: StationDefinition; session: FlightSession }) {
+function Station({ entry, session }: { entry: StationResidency; session: FlightSession }) {
+  const { station } = entry;
+  const travelProgram = useRef(false);
   const viewer = useContext(FlightLightingContext);
   const animate = useRotationEnabled();
   const anchor = useMemo(
@@ -205,9 +207,21 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
     if (surface && hull.current && resources.boxes[0]?.role === 'hangar')
       return viewer?.planetCover.mount(hull.current);
   }, [resources, surface, viewer]);
-  useFrame(({ camera, size }, dt) => {
+  useFrame(({ camera, size, gl, scene }, dt) => {
     const object = group.current;
     if (!object || !(camera instanceof PerspectiveCamera)) return;
+    // The light count changes in transit. Compile the real, mounted exterior
+    // under those lights before it first appears against the destination sky.
+    if (!session.exploration.jump.busy) travelProgram.current = false;
+    // setColorAt installs the instance colour attribute in the mount effect.
+    // Compiling earlier builds a different, unused program without USE_COLOR.
+    else if (!travelProgram.current && hull.current?.instanceColor && viewer) {
+      travelProgram.current = viewer.pacing.prepare(gl, scene, camera, hull.current);
+    }
+    if (entry.ahead) {
+      object.visible = false;
+      return;
+    }
     const pose = stationPose(session.renderWorld, station);
     object.position.copy(pose.position).sub(session.origin.position);
     object.quaternion.copy(pose.orientation);
@@ -264,7 +278,7 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
         args={[resources.geometry, resources.material, resources.boxes.length]}
         dispose={null}
       />
-      <group ref={fixtures}>{station.walkways && <BerthAccess station={station} />}</group>
+      <group ref={fixtures}>{entry.fixtures && <BerthAccess station={station} />}</group>
       {site && <OrbitalOperations stationId={station.id} session={session} />}
       <group ref={details} visible={false}>
         {solara ? (
@@ -304,26 +318,38 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
   );
 }
 export function StationScene({ session }: { session: FlightSession }) {
-  const [nearby, setNearby] = useState<StationDefinition[]>([]);
+  const [nearby, setNearby] = useState<StationResidency[]>([]);
   useEffect(() => {
-    const update = () => {
+    const update = (predict: boolean) => {
+      const world = session.renderWorld;
+      const arrival =
+        predict && session.exploration.jump.phase === 'EXITING'
+          ? session.journey.arrivalPosition
+          : null;
       setNearby((old) => {
-        const next = (session.renderWorld.definition.stations ?? []).filter(
-          (station) =>
-            stationPose(session.renderWorld, station).position.distanceTo(session.viewerPosition) <
-            (station.type === 'surface' ? 210000 : 1_600_000) * (old.includes(station) ? 1.18 : 1),
-        );
+        const next: StationResidency[] = [];
+        for (const station of world.definition.stations ?? []) {
+          const { position } = stationPose(world, station);
+          const entry = stationResidency(
+            station,
+            position.distanceTo(session.viewerPosition),
+            arrival ? position.distanceTo(arrival) : Infinity,
+            old.find((item) => item.station === station),
+          );
+          if (entry) next.push(entry);
+        }
         return old.length === next.length && old.every((s, i) => s === next[i]) ? old : next;
       });
     };
-    update();
-    const timer = setInterval(update, 250);
+    // Leave the destination's first masked frame free of speculative work.
+    update(false);
+    const timer = setInterval(() => update(true), 250);
     return () => clearInterval(timer);
   }, [session]);
   return (
     <>
-      {nearby.map((station) => (
-        <Station key={station.id} station={station} session={session} />
+      {nearby.map((entry) => (
+        <Station key={entry.station.id} entry={entry} session={session} />
       ))}
       <DockingGuide session={session} />
     </>

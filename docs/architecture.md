@@ -1145,6 +1145,12 @@ and add back terrain draws saved by batching. This preserves the existing
 shadow thresholds for the same visible scene. Each system owns the shared
 ocean proxy. Its triangles enclose the analytical surface at the poles and limb.
 
+During jump exit, station residency can use the destination position to
+prepare an orbital exterior under the current light budget. The viewer must
+cross the normal visibility boundary before it appears. Walking galleries
+mount within 140 km and stay until the station leaves residency. Simulation,
+collision, pad leases and the destination readiness gate remain independent.
+
 The flight HUD keeps the instrument DOM in React Activity while the pilot
 walks and through tunnel coverage. Hidden effects, observers and refs
 disconnect. Only the active HUD owns menus, pilot actions and radio. The
