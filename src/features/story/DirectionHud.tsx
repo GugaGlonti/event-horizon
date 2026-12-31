@@ -31,12 +31,12 @@ export function DirectionHud({ direction }: { direction: CinematicSession }) {
   return (
     <section
       aria-label={direction.name}
-      className="pointer-events-none absolute inset-0 z-30 font-mono text-white"
+      className="pointer-events-none absolute inset-0 z-30 font-mono text-copy"
     >
       {cover ? (
-        <div className="grid h-full place-content-center bg-black text-center">
-          <p className="text-sm tracking-[0.35em] text-amber-300">PELAGOS　/　PORT HELIOS</p>
-          <h2 className="mt-4 text-4xl font-bold tracking-[0.22em]">
+        <div className="grid h-full place-content-center deck-backdrop text-center">
+          <p className="text-sm tracking-[0.28em] text-phosphor">PELAGOS　/　PORT HELIOS</p>
+          <h2 className="mt-4 font-sans text-4xl font-semibold tracking-[0.08em]">
             {direction.name.toUpperCase()}
           </h2>
           <p className="mt-9 text-sm tracking-wider" role="status">
@@ -46,24 +46,24 @@ export function DirectionHud({ direction }: { direction: CinematicSession }) {
                 ? 'Preparing Arrivals'
                 : 'Enter · Begin scene'}
           </p>
-          <p className="mt-3 text-xs text-stone-400">
+          <p className="mt-3 text-xs text-phosphor-dim">
             {phase === 'failed' ? 'R · Retry    /    ' : ''}Esc · Menu
           </p>
         </div>
       ) : (
         <>
           <div className="absolute inset-x-0 top-0 h-[9%] bg-black" />
-          <div className="absolute inset-x-0 bottom-0 flex h-[9%] items-center justify-end gap-6 bg-black px-[4vw] text-xs uppercase tracking-widest text-stone-300">
+          <div className="absolute inset-x-0 bottom-0 flex h-[9%] items-center justify-end gap-6 bg-black px-[4vw] text-xs uppercase tracking-widest text-phosphor-dim">
             {!prompt && phase !== 'miss' && <span>Enter · Skip</span>}
             <span>Esc · Pause</span>
           </div>
           {title && (
-            <div className="absolute bottom-[18%] left-[7%] border-l-2 border-amber-300 bg-black/70 px-6 py-3 text-xl tracking-[0.23em]">
+            <div className="absolute bottom-[18%] left-[7%] border-l-2 border-instrument bg-black/70 px-6 py-3 text-xl tracking-[0.23em]">
               {title}
             </div>
           )}
           {caption && (
-            <p className="absolute inset-x-0 bottom-[13%] mx-auto w-fit max-w-[72vw] bg-black/80 px-5 py-3 text-center text-lg">
+            <p className="absolute inset-x-0 bottom-[13%] mx-auto w-fit max-w-[72vw] bg-space/90 px-5 py-3 text-center font-sans text-lg">
               {caption}
             </p>
           )}
@@ -72,7 +72,7 @@ export function DirectionHud({ direction }: { direction: CinematicSession }) {
               <div role="status" className="text-lg tracking-wide">
                 {prompt ? (
                   <>
-                    <kbd className="mr-4 border border-amber-300 px-2 text-amber-300">E</kbd>
+                    <kbd className="mr-4 border border-instrument px-2 text-instrument">E</kbd>
                     {direction.scene.prompt.text}
                   </>
                 ) : (
@@ -81,13 +81,13 @@ export function DirectionHud({ direction }: { direction: CinematicSession }) {
               </div>
               {prompt ? (
                 <progress
-                  className="mt-3 block h-1 w-full accent-amber-300"
+                  className="mt-3 block h-1 w-full accent-instrument"
                   aria-label="Time remaining"
                   max={direction.scene.prompt.window}
                   value={tenths * 12}
                 />
               ) : (
-                <p className="mt-2 text-amber-300">R · Retry</p>
+                <p className="mt-2 text-instrument">R · Retry</p>
               )}
             </div>
           )}

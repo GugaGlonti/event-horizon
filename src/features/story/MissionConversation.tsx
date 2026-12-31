@@ -132,7 +132,7 @@ function Conversation({ session, mission, focus, close }: Props & { close: () =>
       ref={dialog}
       aria-modal="true"
       aria-label={focus ? 'Local briefing' : 'Ship transmitter'}
-      className={`pointer-events-auto visible fixed inset-x-0 mx-auto max-h-[92svh] w-[min(45rem,90vw)] overflow-auto border border-line bg-console px-6 py-4 font-mono text-phosphor shadow-xl ${focus ? 'bottom-5 top-auto backdrop:bg-space/10 [&_img]:size-26 [&_[data-speech-caption]]:min-h-16 [&_[data-speech-caption]]:text-lg' : 'inset-y-0 my-auto backdrop:bg-black/50'}`}
+      className={`pointer-events-auto visible fixed inset-x-0 mx-auto max-h-[92svh] w-[min(45rem,90vw)] overflow-auto border border-line border-t-2 border-t-phosphor bg-console px-6 py-4 font-sans text-copy shadow-xl ${focus ? 'bottom-5 top-auto backdrop:bg-space/10 [&_img]:size-26 [&_[data-speech-caption]]:min-h-16 [&_[data-speech-caption]]:text-lg' : 'inset-y-0 my-auto backdrop:bg-black/50'}`}
       onCancel={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -160,7 +160,7 @@ function Conversation({ session, mission, focus, close }: Props & { close: () =>
         if (reply && !choice) select(reply.id);
       }}
     >
-      <header className="mb-3 flex justify-between border-b border-line pb-2 text-sm uppercase tracking-widest">
+      <header className="mb-3 flex justify-between border-b border-line pb-2 font-mono text-sm uppercase tracking-widest text-phosphor">
         <span>{mission.card.title}</span>
         <span className="text-instrument">
           {paused ? 'Paused' : focus ? 'In person' : 'Transmitter'}

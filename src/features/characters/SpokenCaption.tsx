@@ -103,7 +103,7 @@ export function SpokenCaption({
       data-speech-line={line.id}
       className="flex items-center gap-5 max-[1100px]:gap-3"
     >
-      <div className="relative shrink-0 border border-instrument/60 p-1 before:absolute before:-top-px before:-left-px before:size-4 before:border-t-2 before:border-l-2 before:border-instrument after:absolute after:-right-px after:-bottom-px after:size-4 after:border-r-2 after:border-b-2 after:border-instrument max-[1100px]:[&>img]:size-27">
+      <div className="relative shrink-0 border border-phosphor/60 p-1 before:absolute before:-top-px before:-left-px before:size-4 before:border-t-2 before:border-l-2 before:border-phosphor after:absolute after:-right-px after:-bottom-px after:size-4 after:border-r-2 after:border-b-2 after:border-phosphor max-[1100px]:[&>img]:size-27">
         <Portrait
           face={face}
           size={136}
@@ -116,7 +116,7 @@ export function SpokenCaption({
         />
         {!reduced && (
           <span aria-hidden="true" className="absolute inset-x-1 bottom-1 h-0.5 bg-black/70">
-            <span ref={cursor} className="block h-full origin-left scale-x-0 bg-instrument" />
+            <span ref={cursor} className="block h-full origin-left scale-x-0 bg-phosphor" />
           </span>
         )}
       </div>
@@ -124,11 +124,13 @@ export function SpokenCaption({
         <div className="mb-2 flex flex-wrap items-baseline gap-x-3">
           <h3
             id={radio ? undefined : 'interaction-title'}
-            className="text-2xl tracking-[0.14em] text-instrument uppercase"
+            className="font-sans text-2xl font-semibold tracking-tight text-copy normal-case"
           >
             {person.name}
           </h3>
-          <span className="text-xs tracking-widest text-phosphor-dim uppercase">{person.role}</span>
+          <span className="font-mono text-xs tracking-widest text-phosphor uppercase">
+            {person.role}
+          </span>
           {!passive && !finished && !reveal && (
             <button
               type="button"
@@ -148,11 +150,11 @@ export function SpokenCaption({
           aria-hidden="true"
           data-radio-caption={radio ? '' : undefined}
           data-speech-caption=""
-          className="min-h-20 text-xl leading-[1.3] text-[#fff1ce] normal-case max-[1100px]:text-lg"
+          className="min-h-20 font-sans text-xl leading-[1.3] text-copy normal-case max-[1100px]:text-lg"
         >
           <span ref={printed} />
           {!finished && !reveal && (
-            <span className="ml-0.5 inline-block h-[0.9em] w-2 translate-y-px bg-instrument" />
+            <span className="ml-0.5 inline-block h-[0.9em] w-2 translate-y-px bg-phosphor" />
           )}
         </p>
       </div>
