@@ -302,9 +302,13 @@ Plans for species without a model are provisional. A present clip still needs vi
   [Phase 13.11.4 verified](docs/benchmarks/rendering-13.11.4.md) on AC power.
   Terrain batching brought all seven routes under 180 draws. Peak calls fell
   from 185 to 155 during the Solara visit and from 200 to 162 during Helios
-  docking. The new paired runs reached 58.97 and 53.66 FPS respectively.
-  Frame pacing, scenery coverage and triangle budgets remain open. GPU
-  duration remains unknown.
+  docking. The batching runs reached 58.97 and 53.66 FPS respectively.
+  [Phase 13.11.5 results](docs/benchmarks/rendering-13.11.5-hitches.md). Further tuning is deferred.
+  The full AC retest recorded 192 → 121 frames over 33.4 ms across 45 minutes
+  per build. Combat had none in the three revised scored runs. Hyperspace
+  peaked at 43.6 ms. Helios docking reached 56.46 FPS at the median and one
+  Solara visit still had 16 long frames. Frame delivery, geometry, scenery
+  coverage and GPU timing remain open.
 - **Integration pending** — [14 · Mission Framework & Real-Time Cinematics](docs/milestones/milestone-14.md).
   Phases 14.0 through [14.7 · Open-world activities](docs/milestones/milestone-14.md#147--open-world-activities)
   passed in the lab. [Shared simulation integration](docs/milestones/milestone-14.md#shared-simulation-integration)

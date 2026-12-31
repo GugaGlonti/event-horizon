@@ -274,6 +274,60 @@ and interaction IDs. Check that revisiting a site does not accumulate programs.
 
 ### 13.11.5 · Frame-time stability
 
+**Further tuning deferred after the [hitch review](../benchmarks/rendering-13.11.5-hitches.md).**
+Keep the measured changes and the existing acceptance targets. All five fixed
+views passed both image comparisons. The 25 browser suites passed, including
+lifecycle and isolated multiplayer checks. The phase remains partially verified.
+
+Use this run as the baseline for future work. The highest priority is Port Helios
+surface docking, followed by intermittent Solara visit and hyperspace stalls.
+If work resumes, first isolate a slow interval with synchronized browser and GPU
+traces before repeating the full matrix.
+
+The [paired data](../benchmarks/rendering-13.11.5-hitches.json) cover 90 scored
+minutes on AC power across 15 workloads and 14 separate profile minutes.
+Frames over 33.4 ms fell from 192 to 121. Combat went from ten to zero and
+jumps from nine to three. Every revised jump still had a long frame.
+Helios docking improved from 56.00 to 56.46 FPS at the median, with a
+109.7 ms peak. The median Solara visit went from four to two long frames,
+but the third revised run had 16. All revised minutes missed the p95 target.
+Seven routes exceeded the triangle budget, five reported missing scenery and
+nine GPU timing series failed validation. Keep four of five phases verified.
+
+**Earlier [frame pacing review](../benchmarks/rendering-13.11.5-pacing.md).**
+The [AC results](../benchmarks/rendering-13.11.5-pacing.json) cover 90 fresh
+scored minutes across 15 workloads, plus 12 separate profile minutes. The
+control is the previous stability review build. All three surface pairs
+improved, with median FPS rising from 56.08 to 57.95 and long frames dropping
+from 40 to 11. Solara reboarding stayed below 33.4 ms across all six visits.
+Whole-visit long frames rose from three to four at the median.
+
+The profiled destination reveal improved from 41.5 to 24.0 ms. Two long
+intervals remained in the first second of the revised jump. The worst valid
+jump interval fell from 61.4 to 52.9 ms. A separate 553.6 ms interruption
+invalidated one pair. Both sides were rerun. Keep the four verified phases
+and leave the fifth open while the frame, geometry, coverage and GPU
+measurement targets remain unmet.
+
+**Previous stability review.** The [full retest](../benchmarks/rendering-13.11.5-finish.md)
+and [data](../benchmarks/rendering-13.11.5-finish.json) cover 15 workloads
+against the [first stability build](../benchmarks/rendering-13.11.5.md). Each
+workload has three valid minutes per build. The resumed runs reused saved
+control measurements from the identical baseline. Machine load varied.
+
+- Port Helios docking improved from 50.79 to 54.30 FPS. Long frames fell from
+  109 to 53 at the median. The worst interval rose from 87.6 to 95.0 ms.
+  Both Arrivals routes held 60 FPS.
+- Solara Orbital improved from 58.50 to 59.97 FPS for a full visit. Keeping
+  the instrument DOM mounted through the seat change brought reboarding p95
+  from 26.7 to 21.0 ms. No revised reboarding interval exceeded 33.4 ms.
+  Whole-visit long frames fell from 15 to three at the median.
+- The jump's worst valid interval fell from 157.3 to 84.6 ms. Long frames
+  fell from seven to three at the median, while p95 rose by 0.9 ms.
+
+**Keep the phase open.** Remaining interaction and travel hitches, frame
+delivery, geometry, scenery coverage and GPU timing block release.
+
 **Goal.** Remove stalls across a complete visit and a system change. Include the
 first use of each interaction in the scored route.
 
@@ -477,4 +531,4 @@ lighting preset, weather, residency, exposure and drawing buffer with each image
 | 13.11.2 | Conservative visibility tests, door and caster sequences, measured savings                          | Verified |
 | 13.11.3 | Projected error and overlap costs, matched detail and reversal captures                             | Verified |
 | 13.11.4 | Net submission savings, stable selection and power, lifetime tests                                  | Verified |
-| 13.11.5 | Final budgets, all routes and images, production smoke check, teardown and isolated network results | Planned  |
+| 13.11.5 | Final budgets, all routes and images, production smoke check, teardown and isolated network results | Partial  |
