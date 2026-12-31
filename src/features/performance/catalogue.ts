@@ -88,6 +88,8 @@ const views: Record<string, string> = {
   helios: 'Port Helios · City',
   'helios-matched': 'Port Helios · Matched city',
   arrivals: 'Port Helios · Arrivals',
+  arena: 'Combat Arena · Patrol',
+  fire: 'Combat Arena · Cannon fire',
   'arrivals-matched': 'Port Helios · Arrivals at matched time',
   powered: 'Port Helios · Powered',
   blackout: 'Port Helios · Blackout',

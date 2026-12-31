@@ -908,6 +908,18 @@ approach and retreat, then walk Arrivals in both directions. Check wing
 seams, window returns, floor markers and highlights without the overlay.
 A close view can legitimately keep all runs at full detail.
 
+For the [latest frame-time comparison](../benchmarks/rendering-13.11.5-hitches.md),
+open **13.11.5 · Hitch review** in Performance. Both builds ran fresh on AC power.
+The [frame pacing review](../benchmarks/rendering-13.11.5-pacing.md) build provides
+the control. Check individual run times in History. Compare the first docking guide,
+seat exit and reboarding in the Solara visit. Check the first street detail,
+nearby scenery and landing wash on the Helios surface route. Separate the
+Arrivals walk from the pad approach. The seven standard routes appear in
+the viewer. The full matrix, combat and travel checks are in the report. Select
+**Frame analysis** with local profiles available for CPU times. In a live
+Test Realm, `window.eventHorizonLab.status().rendering.oldestJobMs` measures
+the oldest queued worker request. It excludes time already on a worker.
+
 For the [batching review](../benchmarks/rendering-13.11.4.md), select
 **13.11.4 · Batching** in Performance. Compare the total calls on the
 Overview with `groups.terrain` in the separate frame profiles. In a stationary
