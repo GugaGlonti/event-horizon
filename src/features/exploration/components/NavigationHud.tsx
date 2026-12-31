@@ -108,6 +108,16 @@ export function NavigationHud({
     ? status.reason
     : ((action?.kind === 'release-autopilot' ? action.detail : null) ??
       (feedback?.message === action?.label ? null : feedback?.message));
+  if (session.combat.plan || session.combat.manualEncounters)
+    return (
+      <section aria-label="Arena mode" className="col-end-[-1] self-end text-right text-copy">
+        <h2 className="font-mono text-xs uppercase tracking-widest text-phosphor">
+          Combat &amp; Debris
+        </h2>
+        <p className="text-xl font-semibold">{session.scenario?.name}</p>
+        <p className="text-xs text-phosphor-dim">Test controls to change mode</p>
+      </section>
+    );
   return (
     <section aria-label="Navigation target" className="w-full min-w-0 max-w-88">
       <InstrumentHeading>

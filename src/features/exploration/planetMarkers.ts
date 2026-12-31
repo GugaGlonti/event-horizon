@@ -41,6 +41,14 @@ interface MarkerSelection {
   readonly showNearby: boolean;
   readonly impactPoint?: Readonly<{ x: number; y: number }> | null;
   readonly instrumentInset?: number;
+  readonly beaconMinRange?: number;
+  readonly beacons?:
+    | readonly {
+        readonly id: string;
+        readonly name: string;
+        readonly position: Position3;
+      }[]
+    | undefined;
   readonly waypoint?: { readonly position: Position3; readonly role: MarkerRole };
 }
 
@@ -98,8 +106,10 @@ export class PlanetMarkerProjector {
       this.definition = world.definition;
     }
     const projection = camera.projectionMatrix.elements;
-    for (const contact of waypoint ? waypointContacts : this.contacts) {
-      const { id, kind, radius, name } = contact;
+    for (const contact of waypoint ? waypointContacts : (selection.beacons ?? this.contacts)) {
+      const { id, name } = contact;
+      const beacon = 'position' in contact;
+      const radius = beacon ? 0 : contact.radius;
       const role =
         waypoint?.role ??
         (id === selection.selectedId
@@ -109,15 +119,20 @@ export class PlanetMarkerProjector {
             : 'nearby');
       if (
         !waypoint &&
+        !beacon &&
         role === 'nearby' &&
-        (!selection.showNearby || (kind !== 'rocky' && kind !== 'gas-giant'))
+        (!selection.showNearby || (contact.kind !== 'rocky' && contact.kind !== 'gas-giant'))
       )
         continue;
       const position = waypoint
         ? this.waypointPosition.fromArray(waypoint.position)
-        : world.positions.get(id);
+        : beacon
+          ? this.waypointPosition.fromArray(contact.position)
+          : world.positions.get(id);
       if (!position) continue;
       const surfaceDistance = Math.max(0, ship.distanceTo(position) - radius);
+      // Bearings give way to the reticle and individual ships at close range.
+      if (beacon && surfaceDistance < (selection.beaconMinRange ?? 0)) continue;
       if (!waypoint && role === 'nearby' && surfaceDistance > this.config.range) continue;
 
       this.viewPosition.copy(position).sub(origin).applyMatrix4(camera.matrixWorldInverse);
@@ -131,7 +146,7 @@ export class PlanetMarkerProjector {
         Math.abs(dx) > -z * centreX ||
         dy < z * centreY ||
         dy > -z * (selection.instrumentInset ? lowerEdge - centreY : centreY);
-      if (!waypoint && role === 'nearby' && !offScreen) continue;
+      if (!waypoint && !beacon && role === 'nearby' && !offScreen) continue;
 
       const horizontal = Math.abs(dx) / edgeWidth;
       const vertical = Math.abs(dy) / (dy < 0 ? centreY - upperEdge : lowerEdge - centreY);
@@ -190,7 +205,13 @@ export class PlanetMarkerProjector {
     );
     let nearbyCount = 0;
     for (const candidate of candidates) {
-      if (!waypoint && candidate.role === 'nearby' && nearbyCount >= this.config.limit) break;
+      if (
+        !waypoint &&
+        !selection.beacons &&
+        candidate.role === 'nearby' &&
+        nearbyCount >= this.config.limit
+      )
+        break;
       const { x, y, edge } = candidate;
       const vertical = edge === 'left' || edge === 'right';
       const spacing =

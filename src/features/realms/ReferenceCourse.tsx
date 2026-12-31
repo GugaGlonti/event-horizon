@@ -9,7 +9,7 @@ export function ReferenceCourse({ session }: { session: FlightSession }) {
   useFrame(() => {
     course.current?.position.copy(session.origin.position).negate();
   });
-  if (!markers?.length) return null;
+  if (session.combat.plan || !markers?.length) return null;
   return (
     <group ref={course}>
       {markers.map((marker, index) => (

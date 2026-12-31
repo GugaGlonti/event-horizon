@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { type RefObject, useState } from 'react';
 import { PerspectiveCamera } from 'three';
+import { AI_CONFIG } from '@/engine/combat/config';
 import { validTarget } from '@/engine/combat/targeting';
 import { navigationContacts } from '@/engine/navigation/contacts';
 import type { StarSystemDefinition } from '@/engine/world/worldTypes';
@@ -30,6 +31,14 @@ export function PlanetMarkersProjection({
     contacts: [] as ReturnType<typeof navigationContacts>,
   }));
   const [markers] = useState<NavigationMarker[]>([]);
+  const [beacons] = useState(() => {
+    const plan = session.combat.plan;
+    if (plan?.kind !== 'zones') return;
+    return [
+      ...plan.zones,
+      { id: 'rally', name: 'Safe start', position: session.exploration.world.arrival().position },
+    ];
+  });
   useFrame(({ camera, size }) => {
     const view = markersRef.current;
     const exploration = useExplorationStore.getState();
@@ -134,6 +143,8 @@ export function PlanetMarkersProjection({
     const occluded = lead && id && !reticle.visible(id, lead, world);
     markers.push(
       ...projector.sample(world, session.position, camera, origin, size, {
+        beaconMinRange: AI_CONFIG.detectionRange,
+        beacons: candidate || locked ? undefined : beacons,
         selectedId: occluded || candidate?.id === id ? null : id,
         suggestedId: null,
         showNearby: false,
