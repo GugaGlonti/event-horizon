@@ -730,6 +730,14 @@ uses the standard canopy from the pilot eye. The warning and maneuver values pop
 during an impact or evasion close pass, including when the hazard is off-screen. The contextual
 action prompt returns when the warning clears.
 
+The fitted cockpit consumes the same HUD snapshots at 10 Hz. The Blender display mounts
+share one atlas, geometry and material per mounted interior. All twelve
+[flight decks](milestones/milestone-13.15.md) bake their matte instrument wells once
+into local canvases. They skip the reflective cover and wear texture. Local attitude
+comes from the logical planet center and interpolated ship orientation. The seat offset,
+pilot controls and signal lighting update on the cabin group without writing to the camera
+or simulation. Unmounting releases the atlas geometry, texture and instrument material.
+
 Rapier was evaluated against its official [CCD documentation](https://rapier.rs/docs/user_guides/javascript/rigid_bodies/)
 and [determinism contract](https://rapier.rs/docs/user_guides/javascript/determinism/). It offers richer
 rigid-body contacts and deterministic WASM simulation. The shared arcade controller already integrates

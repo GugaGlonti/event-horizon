@@ -256,12 +256,23 @@ Press **C** from chase view to enter the cockpit. All twelve ships show speed,
 throttle, fuel and ship condition on physical instruments. On a reserved berth approach,
 **M/S REL** is speed relative to the moving pad.
 
-| Builder  | Cockpit instruments                                                                                                                                                                                                                                                             |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Meridian | The Peregrine puts attitude between paired displays. The Osprey pairs an attitude dial with local visibility and vertical speed. The Swift centers its speed dial and shows stopping distance on the left during normal flight.                                                 |
-| Foundry  | The Mule has separate speed and radar dials. The Gantry shows vertical speed, ground speed and clearance near a planet, then closing speed and alignment on a pad approach. The Nomad shows hold capacity, loaded mass and the tonnes you can still carry with the current fit. |
-| Aster    | The Wayfarer centers its survey display. The Finch pairs a low survey console with an attitude dial on the right. The Parallax has a large central scope and a science panel for gravity, solar elevation and weather.                                                          |
-| Cinder   | The Harrow centers weapon readiness and heat. The Bastion has a shield and hull dial beside its center flight display. The Rampart combines a large central scope with hostiles, flak reserves and defense status.                                                              |
+| Builder | Cockpit instruments |
+| --- | --- |
+| Meridian | The Peregrine puts attitude between paired displays. The Osprey adds a patrol panel for visibility and wind. The Swift centers a large speed dial between stopping guidance and the systems panel. |
+| Foundry | The Mule has separate speed and radar dials. The Gantry shows vertical speed, ground speed and clearance near a planet, then closing speed and alignment on a pad approach. The Nomad shows hold capacity, loaded mass and the tonnes you can still carry with the current fit. |
+| Aster | The Wayfarer reports visibility and Sun elevation. The Finch pairs a low reconnaissance console with a right-hand attitude dial and shows the distance to a nearby surface zone. The Parallax centers a large scope beside gravity, Sun angle and weather readings. |
+| Cinder | The Harrow centers weapon readiness and heat. The Bastion has a twin shield and hull dial beside its center flight display. The Rampart combines a large central scope with separate counters for hostiles and flak reserves. |
+
+All twelve ships use local pitch and heading near a planet. The attitude dials on the
+Peregrine, Osprey and Finch bank with the local horizon. In deep space and when docking
+at an orbital station, the instruments return to the system reference.
+
+The Mule and Swift have fixed, unevenly spaced speed markings. Read the counter for exact
+speed and the adjacent panel for stopping distance or pad closing speed. During a jump
+the needle shows lane progress and the counter shows light-years traveled.
+
+The **AP** and **GEAR** labels light up for active autopilot and deployed landing gear.
+Their switches follow the ship automatically.
 
 The round display shows a north-up system map with your ship in white and the selected
 body circled in amber. For surface destinations it marks the parent world. Nearby ships,

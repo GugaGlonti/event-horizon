@@ -362,6 +362,9 @@ Plans for species without a model are provisional. A present clip still needs vi
   Start with an [ATHENA journey audition](docs/milestones/milestone-13.14.md#first-listening-review)
   from Port Helios to Rime Survey. Expand the three existing voices with separate volume
   and verbosity controls, travel guidance, combat warnings and individual personalities.
+- **In Main** — [13.15 · Cockpit Craft & Flight Instruments](docs/milestones/milestone-13.15.md).
+  Press **C** to fly from any of twelve retro cockpits. Each ship has a working stick,
+  throttle, annunciators and [instruments matched to its role](docs/flight-manual.md#instruments-and-collision-warnings).
 - **Integration pending** — [14 · Mission Framework & Real-Time Cinematics](docs/milestones/milestone-14.md).
   Phases 14.0 through [14.7 · Open-world activities](docs/milestones/milestone-14.md#147--open-world-activities)
   passed in the lab. [Shared simulation integration](docs/milestones/milestone-14.md#shared-simulation-integration)
