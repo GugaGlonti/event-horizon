@@ -9,12 +9,14 @@ import {
 } from '@/engine/navigation/HyperspaceController';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { CinematicDirector } from './CinematicDirector';
 
 // Ship-local azimuth starts at the engines. Distance and forward lead scale with the hull.
 const shots = [
   // Open on the engines and arc out over the starboard wing.
   {
     kind: 'arc',
+    name: 'engines',
     seconds: 8,
     azimuth: [0.35, 1.15],
     elevation: [0.16, 0.32],
@@ -25,6 +27,7 @@ const shots = [
   // Track the nose from ahead, crossing the centreline.
   {
     kind: 'arc',
+    name: 'nose',
     seconds: 6,
     azimuth: [2.67, 3.64],
     elevation: [0.24, 0.09],
@@ -36,6 +39,7 @@ const shots = [
   // Let the ship overtake the camera on the port side.
   {
     kind: 'arc',
+    name: 'overtake',
     seconds: 7,
     azimuth: [-2.32, -0.66],
     elevation: [0.1, 0.17],
@@ -48,6 +52,7 @@ const shots = [
   // Pull up to reveal the landscape and the flight path.
   {
     kind: 'arc',
+    name: 'overhead',
     seconds: 9,
     azimuth: [-0.87, -0.15],
     elevation: [0.52, 1.12],
@@ -58,6 +63,11 @@ const shots = [
   { kind: 'flyby', seconds: 8, fov: 36 },
   { kind: 'panorama', seconds: 13, distance: [5, 8], fov: 64 },
 ] as const;
+
+const horizons = {
+  approach: { kind: 'approach', distance: [3, 10], fov: 58 },
+  limb: { kind: 'limb', distance: [15, 15], fov: 10 },
+} as const;
 
 function interpolate([start, end]: readonly [number, number], t: number) {
   return MathUtils.lerp(start, end, t);
@@ -100,6 +110,8 @@ export class CinematicCamera {
   private passSpeed = 0;
   private horizonBody: CelestialDefinition | null = null;
   private horizonAngle = Math.PI / 2;
+  private readonly director = new CinematicDirector();
+  private alternate = false;
   private index = 0;
   private elapsed = 0;
   private jumpView: ReturnType<typeof jumpShot> = null;
@@ -126,19 +138,42 @@ export class CinematicCamera {
     if (changed) {
       this.index = 0;
       this.elapsed = 0;
+      this.alternate = false;
+      this.director.reset(session);
     } else {
       this.elapsed += dt;
     }
-    const cut = this.elapsed >= this.shot.seconds;
-    if (cut) {
-      this.elapsed -= this.shot.seconds;
+    const event = changed ? null : this.director.event(session, dt);
+    const scheduled = this.elapsed >= this.shot.seconds;
+    if (scheduled || event) {
+      this.elapsed = event ? 0 : this.elapsed - this.shot.seconds;
       this.index = (this.index + 1) % shots.length;
+      if (!this.index) this.alternate = !this.alternate;
     }
-    const shot = this.shot;
-    this.fov = shot.fov;
+    const base = this.shot;
+    let cut = changed || scheduled || !!event;
+    if (cut) {
+      const slot = base.kind === 'arc' ? base.name : base.kind;
+      this.director.select(session, slot, this.alternate, base.seconds, event);
+    }
+    if (reduced && !cut) return false;
     // Reduced motion keeps the cuts but holds each composition still.
-    const t = reduced ? 0.5 : this.elapsed / shot.seconds;
+    const t = reduced ? 0.5 : this.elapsed / base.seconds;
     const size = scale * Math.max(1, 1.25 / aspect);
+    const context = this.director.shot;
+    const horizon = context === 'approach' || context === 'limb';
+    if (context && !horizon) {
+      const lens = this.director.sample(session, t, size, aspect, this.offset, this.rotation);
+      if (lens !== null) {
+        this.fov = lens;
+        return cut;
+      }
+      // A departing partner or an observer left behind cuts back to the scheduled view.
+      this.director.shot = null;
+      cut = true;
+    }
+    const shot = horizon ? horizons[context] : base;
+    this.fov = shot.fov;
     if (shot.kind === 'arc') {
       this.offset.setFromSphericalCoords(
         size * interpolate(shot.distance, t),
@@ -157,8 +192,8 @@ export class CinematicCamera {
         this.flyby(session, size, shot.seconds, t, cut, reduced);
       } else {
         if (cut) this.frameHorizon(session);
-        else if (!reduced) this.followHorizon(session);
-        this.landscape(size * interpolate(shot.distance, t), t, shot.kind === 'panorama');
+        else this.followHorizon(session);
+        this.landscape(size * interpolate(shot.distance, t), t, shot.kind);
       }
       // These views keep their own horizon even when the pilot rolls. Return the same
       // ship-local pose as the arcs so FlightCamera can apply its usual clearance checks.
@@ -166,7 +201,7 @@ export class CinematicCamera {
       this.offset.applyQuaternion(this.pan);
       this.rotation.premultiply(this.pan);
     }
-    return changed || cut;
+    return cut;
   }
 
   private get shot() {
@@ -210,9 +245,14 @@ export class CinematicCamera {
     this.radial.copy(this.focus);
   }
 
-  private landscape(radius: number, t: number, panorama: boolean) {
+  private landscape(radius: number, t: number, kind: 'approach' | 'limb' | 'wide' | 'panorama') {
+    const panorama = kind === 'panorama' || kind === 'approach';
+    const telephoto = kind === 'limb';
     const sweep = panorama ? MathUtils.lerp(2.85, 1.35, t) : 1.12 + 0.31 * t;
-    const angle = Math.max(0, this.horizonAngle - (panorama ? 0.24 * (1 - t) : 0.05));
+    const angle = Math.max(
+      0,
+      this.horizonAngle - (telephoto ? 0.012 : panorama ? 0.24 * (1 - t) : 0.05),
+    );
     this.focus.copy(this.tangent).applyAxisAngle(this.radial, sweep);
     this.offset
       .copy(this.radial)
@@ -224,7 +264,9 @@ export class CinematicCamera {
       .multiplyScalar(Math.sin(angle))
       .addScaledVector(this.focus, Math.cos(angle));
     this.rotation.setFromRotationMatrix(this.view.lookAt(this.offset, origin, this.frameUp));
-    this.rotation.multiply(this.pan.setFromAxisAngle(up, panorama ? -0.22 : 0.19));
+    this.rotation.multiply(
+      this.pan.setFromAxisAngle(up, telephoto ? 0.034 : panorama ? -0.22 : 0.19),
+    );
   }
 
   private flyby(

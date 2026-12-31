@@ -642,7 +642,11 @@ describe('flight presentation boundaries', () => {
     for (let i = 0; i < 60; i++) rig.update(camera, session, 'cinematic', 0, true);
     expect(camera.position.distanceTo(opening)).toBeLessThan(1e-8);
     for (let i = 0; i < 6; i++) rig.update(camera, session, 'cinematic', 0.1, true);
-    expect(camera.position.z).toBeLessThan(session.renderPosition.z);
+    // A visible star now replaces the nose shot on the first pass.
+    const sun = session.renderWorld.positions.get('solara-star');
+    if (!sun) throw new Error('Missing Solara');
+    const bearing = new Vector3().copy(sun).sub(session.position).normalize();
+    expect(camera.getWorldDirection(new Vector3()).dot(bearing)).toBeCloseTo(1);
     const previous = new Vector3();
     for (let i = 0; i < 630; i++) {
       previous.copy(camera.position);

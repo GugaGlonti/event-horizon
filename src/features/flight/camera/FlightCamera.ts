@@ -152,7 +152,7 @@ export class FlightCamera {
       fraction = this.traceOffset(session, 1);
       // When a wall would push the lens against the hull, try the reverse angle.
       // Stick with it until the next cut unless it too becomes obstructed.
-      if (cinematic && fraction * this.targetPosition.length() < offset[2] * 0.75) {
+      if (cinematic && fraction < 1 && fraction * this.targetPosition.length() < offset[2] * 0.75) {
         const opposite = this.traceOffset(session, -1);
         if (opposite > fraction + 0.15) {
           this.reverseShot = !this.reverseShot;
