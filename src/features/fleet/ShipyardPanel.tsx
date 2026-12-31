@@ -60,7 +60,7 @@ function Stats({
   label: string;
 }) {
   return (
-    <table className="w-full border-collapse text-left text-[11px] normal-case">
+    <table className="w-full border-collapse text-left font-mono text-[13px] normal-case">
       <thead>
         <tr className="border-b border-line text-phosphor-dim">
           <th>Specification</th>
@@ -273,19 +273,19 @@ export function ShipyardPanel({ session }: { session: FlightSession }) {
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex items-center gap-2">
           <Portrait face={pane === 'Service' ? 'socket' : 'bramble'} size={42} mode="idle" />
-          <h3 className="font-semibold">{station || 'Fleet operations'}</h3>
+          <h3 className="text-lg font-semibold">{station || 'Fleet operations'}</h3>
         </div>
-        <p className="text-instrument">{credits(profile.credits)}</p>
+        <p className="font-mono text-copy">{credits(profile.credits)}</p>
       </header>
-      <p className="text-xs normal-case text-phosphor-dim">
+      <p className="text-[13px] normal-case text-phosphor-dim">
         {view.online ? 'Authoritative multiplayer fleet' : 'Offline fleet'} ·
         {dock ? ` landed at ${station}` : ' land at a port to buy, retrieve, refit or repair'}
       </p>
-      <nav className="flex flex-wrap gap-2" aria-label="Shipyard sections">
+      <nav className="flex flex-wrap gap-3 border-b border-line" aria-label="Shipyard sections">
         {panes.map((tab) => (
           <InstrumentButton
             key={tab}
-            variant="hud"
+            variant="section"
             aria-pressed={tab === pane}
             onClick={() => setPane(tab)}
           >

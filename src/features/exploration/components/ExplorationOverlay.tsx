@@ -4,6 +4,7 @@ import { navigationContacts } from '@/engine/navigation/contacts';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { ContactStrip, MapLeads } from '@/features/story/MissionContacts';
 import { type MapView, useExplorationStore } from '@/stores/explorationStore';
+import { useFlightStore } from '@/stores/flightStore';
 import { usePlanetaryStore } from '@/stores/planetaryStore';
 import { useStationStore } from '@/stores/stationStore';
 import { surveyBody } from '../globeProjection';
@@ -17,7 +18,8 @@ import { PlanetaryMap } from './PlanetaryMap';
 
 export function ExplorationOverlay({ session }: { session: FlightSession }) {
   const view = useExplorationStore((state) => state.overlay);
-  if (!view) return null;
+  const menu = useFlightStore((state) => state.pauseMenuOpen);
+  if (!view || menu) return null;
   return <MapCharts session={session} view={view} />;
 }
 

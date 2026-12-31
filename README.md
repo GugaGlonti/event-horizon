@@ -104,8 +104,13 @@ or **Rime Survey** in **Layout**, then enter **Explore on foot** to ride it.
 In **Chase**, hold the left mouse button and drag to orbit your ship. The camera returns
 behind the ship two seconds after you release the button.
 
+Press **Esc** to see your ship, target and gauges, open Operations or Shipyard, or change
+settings. **Map** opens the same charts as **M** inside the menu. Close the map to
+return to the menu and choose **Resume** to fly. Solo flight pauses in the menu. Online
+flight continues.
+
 Press <kbd>Alt</kbd>+<kbd>Enter</kbd> to toggle fullscreen, or use **Fullscreen** on the
-realm selector or under **Esc → Flight**. While piloting, Shift+Tab and held Tab keep focus
+realm selector or in the **Esc** menu footer. While piloting, Shift+Tab and held Tab keep focus
 on the ship. A fresh Tab press confirms the HUD action. In menus and maps, Tab and Shift+Tab
 move between controls.
 
@@ -118,7 +123,7 @@ Open **Esc → Controls** in flight or see the
 [full keyboard reference](docs/flight-manual.md#controls).
 
 Flight, autopilot and combat continue when you switch windows or tabs. The game releases held
-controls and mutes audio. To pause solo flight automatically, enable **Esc → Flight → Pause
+controls and mutes audio. To pause solo flight automatically, enable **Esc → Pause
 when unfocused**. Your browser saves this choice separately for each realm.
 
 <a id="planetary-flight-and-docking"></a>

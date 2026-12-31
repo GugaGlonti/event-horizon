@@ -10,7 +10,7 @@ import { useSceneStore } from '@/stores/sceneStore';
 const presets = ['low', 'medium', 'high', 'ultra', 'custom', 'adaptive'] as const;
 const labels = ['Low', 'Medium', 'High', 'Ultra'] as const;
 const selectClass =
-  'border border-line bg-console px-2 py-1 text-phosphor focus-visible:outline-2 focus-visible:outline-focus';
+  'min-h-9 border border-line bg-console px-3 py-1.5 text-sm text-copy focus-visible:outline-2 focus-visible:outline-focus';
 
 export function PlanetaryGraphicsSettings() {
   const quality = useSceneStore((state) => state.celestialQuality);
@@ -19,9 +19,9 @@ export function PlanetaryGraphicsSettings() {
   const scanlines = useSceneStore((state) => state.scanlines);
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="grid gap-1 text-[11px] text-phosphor-dim">
+    <div className="grid max-w-5xl gap-5">
+      <div className="flex max-w-3xl flex-col gap-2">
+        <label className="flex items-center justify-between gap-4 text-sm">
           Planetary detail
           <select
             value={quality}
@@ -39,6 +39,7 @@ export function PlanetaryGraphicsSettings() {
           </select>
         </label>
         <InstrumentButton
+          variant="toggle"
           aria-pressed={scanlines}
           onClick={useSceneStore.getState().toggleScanlines}
         >
@@ -49,9 +50,9 @@ export function PlanetaryGraphicsSettings() {
         )}
       </div>
       {quality === 'custom' && (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4 min-[1000px]:grid-cols-3 min-[1500px]:grid-cols-4">
           {(Object.keys(graphicsControls) as (keyof GraphicsOptions)[]).map((key) => (
-            <label key={key} className="grid gap-1 text-[11px] text-phosphor-dim">
+            <label key={key} className="grid gap-1.5 text-[13px] text-phosphor-dim">
               {graphicsControls[key]}
               <select
                 className={selectClass}

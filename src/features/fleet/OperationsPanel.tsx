@@ -32,8 +32,8 @@ const panes = ['Pilot', 'Contracts', 'Story', 'Exchange', 'Task force', 'Squadro
 const field =
   'bg-space border border-line p-2 text-sm text-phosphor w-full focus-visible:outline-focus';
 const row = 'flex flex-wrap gap-2 items-center';
-const heading = 'text-instrument uppercase text-xs tracking-[0.16em]';
-const grid = 'grid grid-cols-[minmax(14rem,2fr)_minmax(22rem,3fr)] gap-5';
+const heading = 'font-mono text-phosphor uppercase text-xs tracking-[0.16em]';
+const grid = 'grid gap-5 min-[930px]:grid-cols-[minmax(16rem,2fr)_minmax(22rem,3fr)]';
 type Props = { session: FlightSession; profile: FleetProfile };
 
 function Pilot({ session, profile }: Props) {
@@ -542,22 +542,27 @@ export function OperationsPanel({ session }: { session: FlightSession }) {
   if (!profile) return null;
   const props = { session, profile };
   return (
-    <div className="space-y-4 text-xs leading-5 normal-case">
+    <div className="space-y-4 text-[13px] leading-5 normal-case">
       <div className={row}>
         {panes
           .filter((key) =>
             session.visit?.access.away ? key === 'Story' : !online || key !== 'Story',
           )
           .map((key) => (
-            <Button variant="hud" aria-pressed={key === pane} key={key} onClick={() => choose(key)}>
+            <Button
+              variant="section"
+              aria-pressed={key === pane}
+              key={key}
+              onClick={() => choose(key)}
+            >
               {key}
             </Button>
           ))}
-        <span className="ml-auto text-instrument uppercase">
+        <span className="ml-auto font-mono text-sm text-copy uppercase">
           {online ? 'Live' : 'Solo'} / {profile.credits.toLocaleString('en-US')} CR
         </span>
       </div>
-      <div className="flex justify-between border-y border-line py-1 text-phosphor-dim">
+      <div className="flex justify-between border-y border-line py-2 font-mono text-phosphor-dim">
         <span>
           {directory?.squad && `[${directory.squad.tag}] `}
           {profile.career.name} · {activeShip(profile).name}

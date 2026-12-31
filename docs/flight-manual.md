@@ -42,7 +42,7 @@
 
 ### Fullscreen and keyboard focus
 
-Use **Fullscreen** on the realm selector or **Esc → Flight**. Fullscreen stays on when you
+Use **Fullscreen** on the realm selector or in the **Esc** menu footer. Fullscreen stays on when you
 change realms. Press **Alt + Enter** (Option + Return on Mac) to toggle it during flight.
 Some browsers reserve **Esc** to exit fullscreen. If that happens, press **Esc** again to
 open the flight menu.
@@ -158,7 +158,13 @@ follow the camera every frame and distance readouts update at 10 Hz. Maps, pause
 hide the reticle.
 
 Press **Esc** during flight or hyperspace to open or close the flight menu. It pauses solo flight.
-Use Left and Right to switch tabs when a tab has focus. In solo flight, **Reset flight** returns
+Multiplayer continues while the menu is open. Choose **Resume** or press **Esc** again to return.
+Use the arrow keys to switch tabs when a tab has focus. **Home** and **End** jump to the first
+and last tabs. **Map** opens the charts inside the flight menu. Closing a map
+opened from the menu brings you back to the menu.
+
+The footer keeps fullscreen and background pause settings available across tabs.
+In solo flight, **Reset flight** returns
 the craft to a safe arrival in its current system, fully repairs the hull and refills fuel,
 missiles and flak. Shield charge and equipment wear stay unchanged. Camera and local flight-mode
 preferences survive reset.
@@ -170,7 +176,7 @@ throttle. Autopilot, landing and
 hyperspace continue. You can still take damage and burn fuel. A browser that freezes or discards
 the tab can interrupt the trip.
 
-Enable **Esc → Flight → Pause when unfocused** to pause solo flight automatically. Your route
+Enable **Esc → Pause when unfocused** to pause solo flight automatically. Your route
 resumes when the game is visible and focused again. The browser saves this setting separately
 for each realm. Multiplayer keeps running either way.
 
@@ -632,7 +638,7 @@ Main again resumes a supported visit. A reload during a transfer returns you to 
 last stable position on foot or in the seat. If a saved walking position is blocked, you return to
 the parked seat.
 
-If you get stuck on foot in solo play, choose **Esc → Flight → Return to space**.
+If you get stuck on foot in solo play, choose **Esc → Return to space**.
 You resume flying your current ship at the same system’s arrival point. This clears the
 parked visit and releases the pad. Your cargo, fuel, ship damage and career progress carry over.
 

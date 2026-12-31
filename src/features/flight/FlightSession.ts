@@ -2163,6 +2163,11 @@ export class FlightSession {
     }
   }
 
+  resumeFromMenu = () => {
+    if (useFlightStore.getState().pauseMenuOpen && !useExplorationStore.getState().overlay)
+      this.togglePauseMenu();
+  };
+
   private togglePauseMenu() {
     const { pauseMenuOpen } = useFlightStore.getState();
     if (pauseMenuOpen) this.resumePending = true;

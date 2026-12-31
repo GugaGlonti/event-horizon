@@ -250,3 +250,53 @@ function DefenseGauge({ label, value }: { label: string; value: number }) {
     </div>
   );
 }
+
+const systemIcons: Record<string, string> = {
+  Shield: 'M8 1 14 3V7Q14 12 8 15Q2 12 2 7V3Z',
+  Hull: 'M8 1 15 14 8 11 1 14Z',
+  Fuel: 'M8 1Q3 7 3 10A5 5 0 0 0 13 10Q13 7 8 1Z',
+};
+
+export function SystemGauge({
+  label,
+  value,
+  warning = value < 0.25,
+}: {
+  label: string;
+  value: number;
+  warning?: boolean;
+}) {
+  return (
+    <div
+      className={`grid grid-cols-[5.5em_1fr_3em] items-center gap-2 text-[clamp(13px,1vw,15px)] ${warning ? 'text-instrument' : 'text-phosphor-dim'}`}
+    >
+      <span className="flex items-center gap-2">
+        {systemIcons[label] && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className="w-[1em] fill-none stroke-current text-phosphor"
+            strokeWidth="1.25"
+          >
+            <path d={systemIcons[label]} />
+          </svg>
+        )}
+        {label}
+      </span>
+      <meter
+        className="sr-only"
+        aria-label={label.startsWith('Fuel') ? label.toUpperCase() : label}
+        min={0}
+        max={1}
+        value={value}
+      />
+      <div aria-hidden="true" className="h-1 bg-phosphor/15">
+        <div
+          className={warning ? 'h-full bg-instrument' : 'h-full bg-phosphor'}
+          style={{ width: `${value * 100}%` }}
+        />
+      </div>
+      <span className="text-right font-mono text-copy">{Math.ceil(value * 100)}%</span>
+    </div>
+  );
+}

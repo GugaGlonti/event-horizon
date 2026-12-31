@@ -16,10 +16,7 @@ export function MultiplayerPanel({ session }: { session: FlightSession }) {
   const [persistent, setPersistent] = useState(!session.developerTools || fleetLab);
   const [name, setName] = useState(useMultiplayerStore.getState().name);
   return (
-    <section
-      aria-label="Multiplayer connection"
-      className="mt-4 border-y border-line py-3 text-[11px]"
-    >
+    <section aria-label="Multiplayer connection" className="max-w-3xl space-y-4 text-sm">
       <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-0 flex-1 text-phosphor-dim">
           Guest callsign
@@ -29,7 +26,7 @@ export function MultiplayerPanel({ session }: { session: FlightSession }) {
             value={name}
             disabled={session.multiplayer.enabled}
             onChange={(event) => setName(event.target.value)}
-            className="mt-1 block w-full border border-line bg-space px-2 py-2 text-phosphor outline-focus"
+            className="mt-2 block w-full border border-line bg-console px-3 py-2 text-copy outline-focus"
           />
         </label>
         {session.developerTools && (
@@ -40,11 +37,12 @@ export function MultiplayerPanel({ session }: { session: FlightSession }) {
               value={pool}
               disabled={session.multiplayer.network.connected || status === 'connecting'}
               onChange={(event) => setPool(event.target.value)}
-              className="mt-1 block border border-line bg-space px-2 py-2 text-phosphor outline-focus"
+              className="mt-2 block border border-line bg-console px-3 py-2 text-copy outline-focus"
             />
           </label>
         )}
         <InstrumentButton
+          primary={!session.multiplayer.enabled}
           disabled={status === 'connecting' || !name.trim() || !INSTANCE_PATTERN.test(pool)}
           onClick={() =>
             session.multiplayer.enabled && status !== 'error'
@@ -63,6 +61,7 @@ export function MultiplayerPanel({ session }: { session: FlightSession }) {
         <label className="mt-3 flex items-center gap-2 normal-case text-phosphor-dim">
           <input
             type="checkbox"
+            className="size-4 accent-phosphor"
             checked={persistent}
             disabled={session.multiplayer.enabled && status !== 'error'}
             onChange={(event) => setPersistent(event.target.checked)}
@@ -70,7 +69,7 @@ export function MultiplayerPanel({ session }: { session: FlightSession }) {
           {fleetLab ? 'Use disposable laboratory fleet' : 'Use persistent multiplayer fleet'}
         </label>
       )}
-      <p role="status" className="mt-2 text-instrument">
+      <p role="status" className="border-t border-line pt-4 font-mono text-phosphor">
         Network: {status}
       </p>
       <p className="mt-1 normal-case text-phosphor-dim">

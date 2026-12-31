@@ -1221,7 +1221,7 @@ describe('exploration input integration', () => {
     expect(useExplorationStore.getState().overlay).toBe('local');
   });
 
-  it('resumes from Escape with the same Sublight throttle and velocity', () => {
+  it.each(['Escape', 'Resume'])('resumes via %s with the same throttle and velocity', (action) => {
     session.controller.relocate(new Vector3(0, 1_500_000, 0), new Quaternion());
     session.combat.simulation.player.sync();
     key('KeyW');
@@ -1235,7 +1235,17 @@ describe('exploration input integration', () => {
     key('Escape');
     advance(3);
     expect(session.controller.snapshot()).toEqual(before);
-    key('Escape');
+    if (action === 'Escape') key('Escape');
+    else {
+      key('KeyM');
+      expect(useExplorationStore.getState().overlay).toBe('local');
+      session.resumeFromMenu();
+      expect(useFlightStore.getState().pauseMenuOpen).toBe(true);
+      key('Escape');
+      session.resumeFromMenu();
+      session.resumeFromMenu();
+    }
+
     expect(useFlightStore.getState().phase).toBe('flying');
     expect(session.controller.snapshot()).toEqual(before);
     advance(1);

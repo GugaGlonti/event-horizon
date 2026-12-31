@@ -481,7 +481,7 @@ function FlightInstruments({
     ));
   const walkingHud = away && (
     <>
-      <FpsCounter />
+      {!pauseMenuOpen && <FpsCounter />}
       {testPanel}
       {access}
       {directed?.phase === 'gameplay' && !session.visit?.focus && !pauseMenuOpen && (
@@ -596,6 +596,7 @@ function FlightInstruments({
 
   const flightHud = (
     <div
+      hidden={pauseMenuOpen && !mapOpen}
       className="phosphor-glow pointer-events-none absolute inset-0 font-mono uppercase text-phosphor"
       style={{
         opacity:
@@ -806,7 +807,6 @@ function FlightInstruments({
         position on autopilot. Press Tab or W to resume. M opens or closes the navigation map. L
         cycles jump displays.
       </p>
-      {!away && <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />}
     </div>
   );
   // The marker slots and instrument SVGs are expensive to mount at the
@@ -816,6 +816,7 @@ function FlightInstruments({
     <>
       {walkingHud}
       <Activity mode={away ? 'hidden' : 'visible'}>{flightHud}</Activity>
+      {!away && <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />}
     </>
   );
 }

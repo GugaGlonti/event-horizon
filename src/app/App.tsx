@@ -160,7 +160,7 @@ export function App({
       className="relative isolate h-svh min-h-[560px] w-full overflow-hidden bg-space outline-none"
     >
       <SceneErrorBoundary onError={stopRenderer}>
-        <div ref={flightView} className="absolute inset-0 -z-2">
+        <div ref={flightView} className="flight-viewport absolute inset-0 -z-2">
           <Suspense
             fallback={
               <SceneMessage title="Preparing the flight deck…">

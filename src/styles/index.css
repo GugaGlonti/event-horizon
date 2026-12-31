@@ -195,6 +195,20 @@
   }
 }
 
+/* Leave the live camera visible between the ship readouts and the footer. */
+.flight-menu-scene {
+  background:
+    linear-gradient(90deg, #040d17f2, #040d17ba 20%, transparent 58%),
+    linear-gradient(#030a12fa, #030c16c9 20%, #030c1630 45%, #030c1614 66%, #030c16e6 83%, #040c14);
+}
 .deck-backdrop {
   background: radial-gradient(ellipse at 82% 0%, #12313e, transparent 62%), var(--color-space);
+}
+/* Frame the same scene under the overview without resizing WebGL or moving the camera. */
+.flight-viewport:has(~ [data-overview]) {
+  translate: min(11vw, 10rem) 0;
+}
+.flight-viewport:has(~ [data-overview="chase"]) {
+  translate: min(11vw, 10rem) -18%;
+  mask-image: linear-gradient(black 88%, transparent);
 }
