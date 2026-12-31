@@ -17,6 +17,7 @@ import {
   renderWeaponTimbre,
   type WeaponTimbre,
 } from '@/features/combat/audio/weaponTimbres';
+import type { ImpactCues } from './audio/combatCueWorker';
 
 interface Voice {
   source: AudioBufferSourceNode;
@@ -71,6 +72,8 @@ export class CombatAudio {
   private readonly buffers = new Map<WeaponTimbre, AudioBuffer>();
   private fallback: AudioBuffer | null = null;
   private destructionBuffer: AudioBuffer | null = null;
+  private cueWorker: Worker | null = null;
+  private preparationStarted = false;
   private destructionVoice: AudioBufferSourceNode | null = null;
   private readonly voices = new Map<AudioBufferSourceNode, Voice>();
   private readonly enemies = new Map<string, Voice>();
@@ -99,6 +102,45 @@ export class CombatAudio {
   }
   prepare() {
     this.recordings.prepare();
+  }
+  private prepareImpacts(context: AudioContext) {
+    this.preparationStarted = true;
+    if (typeof Worker === 'undefined') return;
+    // The usual synchronous path remains available for an immediate hit,
+    // or when a browser cannot start a worker. Never postpone a sound.
+    try {
+      const worker = new Worker(new URL('./audio/combatCueWorker.ts', import.meta.url), {
+        type: 'module',
+      });
+      this.cueWorker = worker;
+      const finish = () => {
+        if (this.cueWorker !== worker) return;
+        this.cueWorker = null;
+        worker.terminate();
+      };
+      worker.onerror = worker.onmessageerror = finish;
+      worker.onmessage = ({ data }: MessageEvent<ImpactCues>) => {
+        if (this.cueWorker !== worker) return;
+        finish();
+        if (this.mix.context !== context || context.state === 'closed') return;
+        try {
+          this.destructionBuffer ??= this.buffer(() => data.reveal);
+          for (const kind of ['explosion', 'detonation', 'shield', 'impact'] as const) {
+            if (!this.buffers.has(kind))
+              this.buffers.set(
+                kind,
+                this.buffer(() => data[kind]),
+              );
+          }
+        } catch {
+          // A failed allocation can be retried on first use.
+        }
+      };
+      worker.postMessage(Math.min(32000, context.sampleRate));
+    } catch {
+      this.cueWorker?.terminate();
+      this.cueWorker = null;
+    }
   }
   private buffer(render: (sampleRate: number) => Float32Array) {
     const context = this.mix.context;
@@ -453,6 +495,7 @@ export class CombatAudio {
       }
       if (audible) {
         this.recordings.decode(context);
+        if (!this.preparationStarted) this.prepareImpacts(context);
         this.updateRailgunCharge(frame.player, chargeHeld);
       }
       for (const event of frame.events) {
@@ -516,6 +559,9 @@ export class CombatAudio {
     this.stop();
     for (const voice of this.voices.values()) this.release(voice, true);
     this.recordings.dispose();
+    this.cueWorker?.terminate();
+    this.cueWorker = null;
+    this.preparationStarted = false;
     this.buffers.clear();
     this.fallback = null;
     this.destructionBuffer = null;

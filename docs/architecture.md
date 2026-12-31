@@ -788,6 +788,9 @@ charge follows the local pilot's simulation charge. Up to three missile motor vo
 projectile IDs, positions and velocities from the same read model used offline and in multiplayer. Both
 share the ten-voice weapon budget with fire and impact cues. Pause, mute, departure and disposal
 stop the voices and release their nodes. Audio never gates simulation.
+After audio unlock, a short-lived worker renders the procedural impact and destruction cues.
+The audio adapter owns the worker, transfers samples into its context and terminates the worker
+on completion, failure or disposal. An immediate hit uses the same synthesis locally.
 
 Multiplayer authority consumes these same ship/weapon/AI rules through `engine/network/MultiplayerWorld`.
 `server/createServer` validates intentions and owns room ticks, guest reconnection and transfers.

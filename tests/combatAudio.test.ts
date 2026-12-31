@@ -80,6 +80,56 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('combat mix and nearby traffic', () => {
+  it('prepares impacts once after unlock and ignores a retired worker after reconnect', () => {
+    const workers: CueWorker[] = [];
+    class CueWorker {
+      postMessage = vi.fn();
+      terminate = vi.fn();
+      onmessage?: (event: { data: Record<string, Float32Array> }) => void;
+      constructor() {
+        workers.push(this);
+      }
+      complete(length: number) {
+        const samples = new Float32Array(length);
+        this.onmessage?.({
+          data: {
+            explosion: samples,
+            reveal: samples,
+            shield: samples,
+            impact: samples,
+            detonation: samples,
+          },
+        });
+      }
+    }
+    vi.stubGlobal('Worker', CueWorker);
+    const audio = new CombatAudio();
+    const { frame } = scene();
+    audio.update(frame, true);
+    expect(workers).toHaveLength(0);
+    audio.unlock();
+    audio.update(frame, false);
+    expect(workers).toHaveLength(0);
+    audio.update(frame, true);
+    audio.update(frame, true);
+    expect(workers).toHaveLength(1);
+    expect(workers[0]?.postMessage).toHaveBeenCalledWith(8000);
+    const mix = new FlightAudioMix();
+    audio.connect(mix);
+    expect(workers[0]?.terminate).toHaveBeenCalledOnce();
+    audio.unlock();
+    audio.update(frame, true);
+    workers[0]?.complete(800);
+    workers[1]?.complete(4000);
+    expect(workers[1]?.terminate).toHaveBeenCalledOnce();
+    const context = ContextStub.instances.at(-1);
+    expect(context?.sources).toHaveLength(0);
+    audio.playDestructionCue('reveal');
+    expect(context?.sources[0]?.buffer?.duration).toBe(0.5);
+    audio.dispose();
+    mix.dispose();
+  });
+
   it('shares one context with player engines and keeps the two mute paths independent', async () => {
     vi.stubGlobal(
       'fetch',
