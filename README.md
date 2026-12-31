@@ -391,7 +391,7 @@ Plans for species without a model are provisional. A present clip still needs vi
   [Replacing those shortcuts](docs/milestones/milestone-14.8.md#shared-simulation-integration)
   comes next. Ground combat, moving-ship crew movement and independent gunnery must also work
   outside the chapter.
-- **Later** — [15 · Expanded Interiors, EVA & Boarding and 16 · Ground Combat & Advanced NPC Behavior](docs/milestones/milestone-13.md#proposed-roadmap).
+- **Later** — [15 · Ground Combat & Advanced NPC Behavior](docs/milestones/milestone-13.md#proposed-roadmap).
 
 <details>
 <summary>Explore completed milestones</summary>

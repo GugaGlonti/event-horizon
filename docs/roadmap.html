@@ -307,7 +307,7 @@
         id: '13', title: 'Characters & On-Foot Exploration', doc: 'milestones/milestone-13.md',
         started: true,
         completed: ['13.5.2', '13.5.3', '13.5.4', '13.6', '13.7', '13.8'],
-        summary: '13.8 is complete. In Characters & Interiors, open the sealed chamber to practice tethered motion, reverse a gravity transition and test pressure interlocks. Exterior EVA is planned for Milestone 15.',
+        summary: '13.8 is complete. In Characters & Interiors, open the sealed chamber to practice tethered motion, reverse a gravity transition and test pressure interlocks.',
         phases: {
           '13.0': 'Stylized characters and rigging',
           '13.1': 'A customizable player',
@@ -436,17 +436,9 @@
         },
       },
       {
-        id: '15', doc: 'milestones/milestone-13.md#proposed-roadmap', title: 'Expanded Interiors, EVA & Boarding',
-        summary: 'Proposed scope for leaving the airlock, maneuvering outside a ship and entering another vessel.',
-        phases: {
-          interiors: 'Expand ship and station interiors',
-          airlocks: 'Connect pressurized spaces through airlocks',
-          eva: 'Fly outside a ship in zero gravity',
-          boarding: 'Board and leave another vessel',
-        },
-      },
-      {
-        id: '16', doc: 'milestones/milestone-13.md#proposed-roadmap', title: 'Ground Combat & Advanced NPC Behavior',
+        id: '15', title: 'Ground Combat & Advanced NPC Behavior',
+        checklistId: '16', // Preserve browser checks saved before renumbering.
+        doc: 'milestones/milestone-13.md#proposed-roadmap',
         summary: 'Extend Mission 01 ground combat to wider encounters, from a patrol noticing the pilot to a coordinated response.',
         phases: {
           combat: 'Expand on-foot combat and damage beyond Mission 01',
@@ -580,7 +572,7 @@
     const byId = id => document.getElementById(id);
     const labels = { all: 'All', planned: 'Planned', active: 'In progress', complete: 'Complete' };
     const storageKey = 'event-horizon:roadmap:checks:v1';
-    const checkedKey = (item, key) => `${item.id}/${key}`;
+    const checkedKey = (item, key) => `${item.checklistId ?? item.id}/${key}`;
     const validKeys = new Set(roadmap.flatMap(item =>
       Object.keys(item.phases).map(key => checkedKey(item, key))));
     const changes = new Map();

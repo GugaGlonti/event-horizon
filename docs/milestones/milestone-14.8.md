@@ -145,8 +145,8 @@ starts and a separate offline Main playthrough.
 
 Implement the required interior and ground actions in reusable systems. Limit the
 authored routes to this chapter. Unrestricted EVA, squad tactics, inventory systems
-and universal destruction remain outside this milestone. [Milestones 15 and 16](milestone-13.md#proposed-roadmap)
-can expand the verified mechanics.
+and universal destruction remain outside this milestone.
+[Milestone 15](milestone-13.md#proposed-roadmap) extends ground combat beyond Mission 01.
 
 ## Implementation phases
 

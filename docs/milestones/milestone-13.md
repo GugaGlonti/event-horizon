@@ -921,8 +921,7 @@ The character stage supplies no collision or support correction for these poses.
 | **[13.11 · Galaxy-Wide Rendering Performance](milestone-13.11.md)**  | Smoother flight, docking and walking at fixed High                                                                                              | Verify frame times and visible detail across Test Realms. Keep gameplay and lighting intact.                |
 | **[14 · Mission Framework & Real-Time Cinematics](milestone-14.md)** | Shared mission rules, dialogue, direction, checkpoints and authoring tools                                                                      | Reuse player and NPC rigs, rooms, interaction targets and animated radio portraits.                         |
 | **[14.8 · Mission 01](milestone-14.8.md)**                           | Deliver the Chapter I opening through the crash and blackout.                                                                                   | Extend walking for one armed escape, a moving shuttle interior and a rear turret.                           |
-| **15 · Expanded Interiors, EVA & Boarding**                          | Larger connected ship interiors, airlock traversal, free movement in vacuum and boarding other vessels                                          | Extend the frame transitions and boundary checks proven in 13.8.                                            |
-| **16 · Ground Combat & Advanced NPC Behavior**                       | On-foot encounters, combat reactions, tactics and more complex crew behavior                                                                    | Build on tested walking, perception, obstruction and ownership rules.                                       |
+| **15 · Ground Combat & Advanced NPC Behavior**                       | On-foot encounters, combat reactions, tactics and more complex crew behavior                                                                    | Build on tested walking, perception, obstruction and ownership rules.                                       |
 
 Keep existing flight, trade, contracts and multiplayer available. Start walking in a disposable
 solo Test Realm, then enable verified ship and site combinations in offline Main. Multiplayer
@@ -1133,7 +1132,7 @@ night and with the city's emergency guidance. Include blocked water and steep ex
    Let pilots choose protective suits and take damage from uncovered hazards.
 4. **13.5.4 · More ships and shared exploration (complete).** All 12 hulls
    support boarding in solo and multiplayer Main. The room validates seat
-   ownership, movement and reconnects. EVA remains in Milestone 15.
+   ownership, movement and reconnects.
 
 In solo Main the pilot can walk as far as the terrain allows. The ship stays
 anchored to its landing site. The camera, detailed terrain, nearby scenery and
@@ -1451,8 +1450,8 @@ enclosed laboratory chamber. Main still requires a safe deck or ground exit.
 - At release, preserve inertial velocity including support translation, rotation at the foot
   position and relative motion. Integrate an unconstrained pose with quaternions. Reattach
   only on validated contact with appropriate relative speed and clearance.
-- Exercise a tether and pressure interlock in the lab. Leave suit resources, free thruster
-  controls, exterior traversal, docking between vessels and boarding for Milestone 15.
+- Exercise a tether and pressure interlock in the lab. Exclude suit resources, free thruster
+  controls, exterior traversal, docking between vessels and boarding other ships.
 
 **Gate.** Release and recapture on a translating and rotating test frame. Check continuity
 of world pose and velocity, reversed transitions, pause and reset. Verify every unsupported
@@ -1488,8 +1487,7 @@ the [playtest instructions](../playtesting/README.md#character-and-interior-test
   shutter only when the pilot has support and the cell matches cabin pressure.
   The striped area stops shutter travel while occupied. An unsealed shutter blocks
   the pump and release. **H** tests the permanent outer lock. Cabin pressure stays
-  at 101 kPa. Main retains its existing exit rules. Exterior traversal and suit
-  propulsion remain with Milestone 15.
+  at 101 kPa. Main retains its existing exit rules.
 
 The [fixed-step checks](../../tests/gravityChamber.test.ts) exercise motion across
 the grid boundary, maximum and minimum tether reach, interrupted pumping, door
