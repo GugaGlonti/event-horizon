@@ -333,6 +333,10 @@ Plans for species without a model are provisional. A present clip still needs vi
   One throttle covers close maneuvering and interplanetary flight. Autopilot and manual
   braking guidance account for the fitted ship. Compare factory hulls on the same Solara
   route in [Flight & Ship](docs/playtesting/README.md#flight-range).
+- **Planned** — [13.14 · Flight Computer & Voice Integration](docs/milestones/milestone-13.14.md).
+  Start with an [ATHENA journey audition](docs/milestones/milestone-13.14.md#first-listening-review)
+  from Port Helios to Rime Survey. Expand the three existing voices with separate volume
+  and verbosity controls, travel guidance, combat warnings and individual personalities.
 - **Integration pending** — [14 · Mission Framework & Real-Time Cinematics](docs/milestones/milestone-14.md).
   Phases 14.0 through [14.7 · Open-world activities](docs/milestones/milestone-14.md#147--open-world-activities)
   passed in the lab. [Shared simulation integration](docs/milestones/milestone-14.md#shared-simulation-integration)
