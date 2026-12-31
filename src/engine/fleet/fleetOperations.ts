@@ -385,15 +385,17 @@ export function applyFleetRequest(
       }
       if (command.service === 'fuel') current.fuel = 1;
       if (command.service === 'shields') current.shields = 1;
-      if (command.service === 'rearm') {
-        current.missiles = MISSILE_CAPACITY;
-        current.flak = FLAK_CAPACITY;
-      }
+      if (command.service === 'rearm') rearm(current);
       return done(cost ? `Service completed for ${cost} CR.` : 'No service needed.');
     }
     default:
       return fail('Unknown fleet operation.');
   }
+}
+
+export function rearm(ship: Pick<OwnedShip, 'missiles' | 'flak'>) {
+  ship.missiles = MISSILE_CAPACITY;
+  ship.flak = FLAK_CAPACITY;
 }
 
 /** Copy only authority-owned condition. Static identity and installed inventory move via transactions. */
@@ -425,6 +427,7 @@ export function checkpointShip(profile: FleetProfile, craft: CombatShip, site: F
       if (part) part.condition = Math.min(part.condition, damageBand(current.hull));
     }
   }
+  return current;
 }
 
 export function applyOwnedShip(

@@ -152,9 +152,10 @@ follow the camera every frame and distance readouts update at 10 Hz. Maps, pause
 hide the reticle.
 
 Press **Esc** during flight or hyperspace to open or close the flight menu. It pauses solo flight.
-Use Left and Right to switch tabs when a tab has focus. **Reset flight** on the **Flight** tab
-returns the craft to a safe arrival
-in its current system with replenished fuel. Camera and local flight-mode preferences survive reset.
+Use Left and Right to switch tabs when a tab has focus. In solo flight, **Reset flight** returns
+the craft to a safe arrival in its current system, fully repairs the hull and refills fuel,
+missiles and flak. Shield charge and equipment wear stay unchanged. Camera and local flight-mode
+preferences survive reset.
 
 ### Background flight
 

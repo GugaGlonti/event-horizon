@@ -6,6 +6,7 @@ import { surveyDeckY } from '@/engine/characters/deck';
 import { BankWalk, bank, bankFrame, landingFrame } from '@/engine/characters/fieldWalk';
 import { orbitalHalls } from '@/engine/characters/orbitalWalk';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
+import { FLAK_CAPACITY, MISSILE_CAPACITY } from '@/engine/fleet/definitions';
 import { createFleet } from '@/engine/fleet/fleetOperations';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
@@ -147,38 +148,56 @@ describe('Solo Main pilot', () => {
       expect(session.controller.surface.phase).toBe('taking-off');
     });
   });
-  it('refills the active tank on Reset flight and saves damage and ammunition unchanged', () => {
+  it('repairs, refuels and rearms the active ship on Reset flight and saves the result', () => {
     launch();
     const player = session.combat.simulation.player;
-    const hull = player.health.hull - 10;
-    player.health.hull = hull;
-    player.missiles = 1;
+    const credits = session.fleet.getSnapshot().profile?.credits;
+    player.health.hull *= 0.5;
+    player.health.shields *= 0.25;
+    player.missiles = 0;
+    player.flak = 2;
     session.controller.setFuel(0);
     press('Escape');
     expect(useFlightStore.getState().pauseMenuOpen).toBe(true);
     session.reset();
 
-    expect(session.controller.fuelFraction).toBe(1);
+    const ammo = { missiles: MISSILE_CAPACITY, flak: FLAK_CAPACITY };
+    const checkShip = () => {
+      const ship = session.combat.simulation.player;
+      expect(ship.controller.fuelFraction).toBe(1);
+      expect(ship.health.hull).toBe(ship.config.defense.hull);
+      expect(ship.health.shields).toBeCloseTo(ship.config.defense.shields * 0.25);
+      expect(ship).toMatchObject(ammo);
+    };
+    checkShip();
     expect(useFlightStore.getState().telemetry.fuel).toBe(1);
+    expect(useCombatStore.getState().readout).toMatchObject({
+      hull: 1,
+      shields: 0.25,
+      systems: ammo,
+    });
     const profile = session.fleet.getSnapshot().profile;
     if (!profile) throw new Error('Missing Main fleet');
-    expect(activeShip(profile).fuel).toBe(1);
+    expect(profile.credits).toBe(credits);
+    expect(activeShip(profile)).toMatchObject({ hull: 1, fuel: 1, shields: 0.25, ...ammo });
+    expect(profile.equipment.some((part) => part.condition < 100)).toBe(true);
     launch();
-    expect(session.controller.fuelFraction).toBe(1);
-    expect(session.combat.simulation.player.health.hull).toBeCloseTo(hull);
-    expect(session.combat.simulation.player.missiles).toBe(1);
+    checkShip();
   });
 
-  it('keeps the emergency fuel allowance when respawning without insurance funds', () => {
+  it('keeps emergency fuel and ammunition limits when respawning without insurance funds', () => {
     const fleet = createFleet(() => crypto.randomUUID());
     fleet.credits = 0;
     record = JSON.stringify(fleet);
     launch();
     session.combat.simulation.player.health.hull = 0;
     advance(6);
+    session.reset();
+    expect(session.combat.simulation.player.health.destroyed).toBe(true);
     session.respawn();
     expect(session.combat.simulation.player.health.destroyed).toBe(false);
     expect(session.controller.fuelFraction).toBe(0.55);
+    expect(session.combat.simulation.player).toMatchObject({ missiles: 2, flak: 4 });
   });
 
   it('switches boarding paths on retrieval and locks the active hull during an excursion', () => {

@@ -17,7 +17,12 @@ import { validTarget } from '@/engine/combat/targeting';
 import type { Face } from '@/engine/fleet/career';
 import { battleCredit, visit } from '@/engine/fleet/commerce';
 import { shipModel } from '@/engine/fleet/definitions';
-import { applyOwnedShip, checkpointShip, fleetContext } from '@/engine/fleet/fleetOperations';
+import {
+  applyOwnedShip,
+  checkpointShip,
+  fleetContext,
+  rearm,
+} from '@/engine/fleet/fleetOperations';
 import type { FleetCommand } from '@/engine/fleet/fleetTypes';
 import { type ServiceQuote, serviceQuote, validateService } from '@/engine/fleet/serviceQuote';
 import { activeShip, fitFor } from '@/engine/fleet/shipFit';
@@ -1264,13 +1269,15 @@ export class FlightSession {
     this.maneuverForecast = new ManeuverForecast(this.controller);
   }
 
-  private checkpointFleet(reward = 0) {
+  private checkpointFleet({ reward = 0, repairHull = false } = {}) {
     const { profile, online } = this.fleet.getSnapshot();
     if (!profile || online) return;
     const player = this.combat.simulation.player;
     this.syncOfflineVisit();
     this.fleet.checkpoint((state) => {
-      checkpointShip(state, player, this.fleetContext.dock?.site ?? null);
+      const ship = checkpointShip(state, player, this.fleetContext.dock?.site ?? null);
+      // Record wear from the last hit before restoring the hull.
+      if (repairHull && ship?.status === 'deployed') ship.hull = 1;
       if (this.fleet.offlineLook) {
         this.fleet.parked = this.visit?.endpoint(this.combat.simulation, state) ?? null;
         if (this.visit?.outdoors?.conditions)
@@ -2566,8 +2573,13 @@ export class FlightSession {
       if (!this.fleet.getSnapshot().profile) this.multiplayer.network.action({ kind: 'respawn' });
       return;
     }
-    if (reason === 'manual') this.controller.refuel();
-    if (reason !== 'disconnect') this.checkpointFleet();
+    if (reason === 'manual') {
+      const player = this.combat.simulation.player;
+      if (player.health.destroyed) return;
+      this.controller.refuel();
+      rearm(player);
+      this.checkpointFleet({ repairHull: true });
+    } else if (reason === 'respawn') this.checkpointFleet();
     this.clearDestruction();
     this.exploration.clearLabPreparationFailure();
     this.exploration.cancelJump();
@@ -2579,6 +2591,7 @@ export class FlightSession {
     this.arrive(this.exploration.world);
     this.combat.reset(this.exploration.world);
     this.restoreOfflineFleet(true);
+    this.combat.publish();
     this.publishPlanetary();
     this.exploration.syncPose(this.position, this.orientation);
     useFlightStore.setState({ notice: null });
@@ -3267,7 +3280,7 @@ export class FlightSession {
         this.fleetClock = 0;
         this.fleetLanded = landed;
         const start = perf ? performance.now() : 0;
-        this.checkpointFleet(reward);
+        this.checkpointFleet({ reward });
         if (perf) {
           perf.time('checkpoint', performance.now() - start);
           perf.event('checkpoint');
