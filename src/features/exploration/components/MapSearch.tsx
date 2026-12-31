@@ -67,7 +67,7 @@ export function MapSearch({
 
   return (
     <div className="relative z-30 w-full">
-      <div className="flex h-9 items-center gap-2 border border-line bg-console px-3 text-phosphor-dim focus-within:border-phosphor focus-within:text-phosphor">
+      <div className="flex h-10 items-center gap-3 rounded-sm border border-line bg-console px-3 text-phosphor-dim focus-within:border-phosphor focus-within:text-phosphor">
         <svg
           aria-hidden="true"
           className="size-4 shrink-0"
@@ -90,7 +90,7 @@ export function MapSearch({
           aria-activedescendant={active ? `map-result-${index}` : undefined}
           autoComplete="off"
           spellCheck={false}
-          placeholder="Search destinations or crew by name, location or type"
+          placeholder="Search destinations or crew"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -113,12 +113,12 @@ export function MapSearch({
               setIndex((index + step + results.length) % results.length);
             }
           }}
-          className="min-w-0 flex-1 text-sm uppercase tracking-wide text-phosphor outline-none placeholder:text-phosphor-dim"
+          className="min-w-0 flex-1 font-sans text-sm text-copy outline-none placeholder:text-phosphor-dim"
         />
         <kbd className="border border-line px-1 text-xs">{open ? 'Esc' : '/'}</kbd>
       </div>
       {open && (
-        <div className="absolute top-full left-0 mt-1 w-full border border-phosphor/60 bg-console shadow-[0_12px_30px_#000b]">
+        <div className="absolute top-full left-0 mt-1 w-[max(100%,min(48vw,46rem))] border border-line bg-console shadow-[0_12px_30px_#000b]">
           <div
             role="listbox"
             tabIndex={-1}
@@ -139,7 +139,7 @@ export function MapSearch({
                 tabIndex={-1}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => choose(result)}
-                className="grid grid-cols-3 items-center gap-3 w-full cursor-pointer border-l-2 border-transparent px-3 py-2 text-left uppercase hover:bg-phosphor/10 aria-selected:border-instrument aria-selected:bg-instrument/10 aria-selected:text-instrument"
+                className="grid grid-cols-3 items-center gap-3 w-full cursor-pointer border-l-2 border-transparent px-3 py-2 text-left uppercase hover:bg-phosphor/10 aria-selected:border-phosphor aria-selected:bg-phosphor/10 aria-selected:text-phosphor"
               >
                 <span className="block text-sm">
                   {result.crew ? (

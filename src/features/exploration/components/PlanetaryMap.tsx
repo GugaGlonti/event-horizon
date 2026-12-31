@@ -7,11 +7,11 @@ import { PortraitName } from '@/features/fleet/Portrait';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { LeadCount } from '@/features/story/MissionContacts';
 import { useExplorationStore } from '@/stores/explorationStore';
-import { type GlobeCenter, globePortraitOffset, surveyBody } from '../globeProjection';
+import { type GlobeCenter, globePortraitOffset } from '../globeProjection';
 import { arrivalsCrew, crewLocation } from '../mapContacts';
 import { CapitalName } from './CapitalName';
 import { formatBearing, formatDistance, type SystemChartProps } from './LocalSystemMap';
-import { MapHeading } from './MapHeading';
+import { type ChartLayout, chartInspector, MapPanel } from './MapPanel';
 import { type GlobeLocation, PlanetGlobe } from './PlanetGlobe';
 
 const arrivals = arrivalsCrew.map((member, index) => ({
@@ -51,12 +51,15 @@ export function PlanetaryMap({
   targetId,
   preview,
   onSelect,
-  followShip,
-}: SystemChartProps & { session: FlightSession; followShip: boolean }) {
+  body,
+  layout,
+}: SystemChartProps & {
+  layout: ChartLayout;
+  session: FlightSession;
+  body: CelestialDefinition | undefined;
+}) {
   const ship = useExplorationStore((s) => (preview ? null : s.chart.ship));
   const world = session.exploration.world;
-  const nearbyId = followShip ? session.planetaryReadout.bodyId : undefined;
-  const body = useMemo(() => surveyBody(system, targetId, nearbyId), [system, targetId, nearbyId]);
   const locations = useMemo(() => {
     if (!body) return [];
     const location = crewLocation(system);
@@ -76,17 +79,13 @@ export function PlanetaryMap({
   }, [body, locations, targetId]);
   if (!body)
     return (
-      <section
-        aria-label="Planet survey"
-        className="row-span-4 grid min-w-0 grid-rows-subgrid px-3 xl:px-5"
-      >
-        <MapHeading label="Planet" name="No planet selected" detail="" />
-        <p className="grid place-items-center border border-line crt-grid bg-[#030905] px-4 text-center text-xs text-phosphor-dim">
+      <MapPanel chart="planet" layout={layout} name="No planet selected" detail="" empty>
+        <p className="grid place-items-center border-y border-line/70 crt-grid bg-space/80 px-4 text-center text-xs text-phosphor-dim">
           {system.bodies.some((item) => item.kind !== 'star')
             ? `Select a planet or moon in ${system.name}`
             : 'No planets charted in this system.'}
         </p>
-      </section>
+      </MapPanel>
     );
   const center = ship && world.positions.get(body.id);
   const inverse = center && bodyRotation(body, world.time).invert();
@@ -115,15 +114,18 @@ export function PlanetaryMap({
   };
   const giant = body.kind === 'gas-giant';
   return (
-    <section
-      aria-label="Planet survey"
-      className="row-span-4 grid min-w-0 grid-rows-subgrid px-3 xl:px-5"
+    <MapPanel
+      chart="planet"
+      layout={layout}
+      name={body.name}
+      detail={
+        <>
+          {giant ? 'Gas giant' : (body.archetype ?? body.kind)}
+          {body.civilization && ` / ${body.civilization.replaceAll('_', ' ')}`} /{' '}
+          <span className="whitespace-nowrap">R {formatDistance(body.radius)}</span>
+        </>
+      }
     >
-      <MapHeading
-        label="Planet"
-        name={body.name}
-        detail={`${giant ? 'Gas giant' : (body.archetype ?? body.kind)}${body.civilization ? ` / ${body.civilization.replaceAll('_', ' ')}` : ''} / R ${formatDistance(body.radius)}`}
-      />
       <PlanetGlobe
         ref={face}
         body={body}
@@ -132,8 +134,8 @@ export function PlanetaryMap({
         targetId={targetId}
         onSelect={select}
       />
-      <aside aria-label="Planetary destinations" className="flex min-h-0 flex-col">
-        <h4 className="flex flex-wrap justify-between gap-x-2 border-y border-line py-2 text-[11px] tracking-widest text-phosphor-dim">
+      <aside aria-label="Planetary destinations" className={chartInspector}>
+        <h4 className="flex flex-wrap justify-between gap-x-2 border-b border-line/80 py-1 text-xs uppercase tracking-wider group-data-[expanded]/chart:py-2 text-phosphor-dim">
           <span>Surface destinations / {locations.length}</span>
           {!body.landable && <span className="text-instrument">Landing unavailable</span>}
           {!!body.restrictedZones?.length && (
@@ -143,7 +145,7 @@ export function PlanetaryMap({
         <div
           key={body.id}
           ref={destinations}
-          className="grid min-h-0 gap-1 overflow-y-auto overscroll-contain py-2 pr-1"
+          className="grid min-h-0 auto-rows-max gap-1 overflow-y-auto overscroll-contain py-1 pr-1 group-data-[expanded]/chart:gap-2 group-data-[expanded]/chart:py-2"
         >
           {!!body.hazards?.length && (
             <p className="text-xs text-instrument">{body.hazards.join(' / ')}</p>
@@ -165,10 +167,11 @@ export function PlanetaryMap({
               key={location.id}
               type="button"
               onClick={() => select(location)}
+              data-map-choice
               aria-pressed={
                 targetId === location.id || (!!targetId && targetId === location.spaceport)
               }
-              className="min-w-0 cursor-pointer border border-line px-2 py-2 text-left text-xs hover:border-phosphor/60 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-instrument aria-pressed:bg-instrument/5 aria-pressed:text-instrument"
+              className="min-w-0 cursor-pointer border-l-2 border-transparent bg-space/45 px-2 py-2 text-left text-sm hover:bg-phosphor/5 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-phosphor aria-pressed:bg-phosphor/10 aria-pressed:text-phosphor"
             >
               <span className="flex flex-wrap items-baseline gap-x-3 uppercase">
                 {'kind' in location && location.kind === 'capital' ? (
@@ -220,6 +223,6 @@ export function PlanetaryMap({
           )}
         </div>
       </aside>
-    </section>
+    </MapPanel>
   );
 }

@@ -96,19 +96,25 @@ it. Check the destination and flight plan before pressing **Enter** again to go.
 Press **/** to return to search. While typing, **M** enters a letter and **Esc** dismisses
 the search results. Press **Esc** with an empty search to close the map.
 
-To browse the charts, pick a system in **Galaxy** on the left
-to display it in **Local** in the middle. **Planet** on the right clears until you pick a planet
-or moon. You can explore a distant system and rotate its globes without changing your flight
-target or autopilot route. The bottom of the map shows your destination and flight plan.
-Click **GO** or press **Enter** outside search to start the route. With the keyboard,
-use **Tab** to move between controls and **Space** to select the focused item.
+The map opens in **Overview** with three linked columns. Choose a system in **Galaxy**
+to see its jump time, crew and ports. Select a world in **Local system** to see its globe
+and surface destinations in **Planet**. Search also selects the matching system, world and
+destination. The bottom bar shows the flight plan and **GO**.
+
+Use the diagonal arrows beside a chart’s name to expand it. Select **Overview** or use the
+arrows again to restore the columns. You can also switch directly between expanded charts
+using the buttons above them. Your destination and globe orientation stay in place.
+Previewing a distant system leaves your flight target and autopilot route intact.
+Use **Return to** to get back to your current system. Click **GO** to start the route.
+With the keyboard, use **Tab** to move between controls and **Space** to select a focused
+item. **Enter** after selecting a destination starts the route.
 
 With only a distant system selected, you arrive near its default world and take control at
-your fitted speed limit. Ship markers and ranges are available in your current system. Realms without
-galaxy travel show only **Local** and **Planet**.
+your fitted speed limit. Ship markers and ranges are available in your current system.
+Realms without galaxy travel show only **Local system** and **Planet**.
 
-To fly to a specific place, pick **Vesper → Rime → Rime Survey** across the three panels,
-then press **Enter**. The ship exits near Rime from the direction
+To fly to a specific place, select **Vesper** in **Galaxy**, **Rime** in **Local system**
+and **Rime Survey** in **Planet**, then press **Enter**. The ship exits near Rime from the direction
 of your previous system, then lands at the port. The chart previews the final action.
 The **Land** plan covers ports, eligible planets and moons, and marked landing zones.
 Landmarks and worlds closed to landing show **Hold position**.
@@ -123,8 +129,8 @@ countdown. Press **M** or **Esc** to close the map before steering or braking.
 Orbits and combat continue, so you can still take
 damage. Opening the map from the pause menu keeps offline play paused.
 
-In **Local**, select a planet or moon on the chart or in the contact list to show
-its globe on the right. Gas giants show cloud bands and have no landing sites.
+In **Local system**, select a planet or moon on the chart or in the contact list.
+The **Planet** column shows its globe. Gas giants show cloud bands and have no landing sites.
 Drag the globe or focus it and use the arrow keys to rotate. **Home**
 or **Center ship** brings the amber ship marker back to the center. In a preview, **Home** or
 **Reset view** restores the starting view. In your current system, click a marker to lock a

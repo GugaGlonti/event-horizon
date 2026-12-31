@@ -6,9 +6,9 @@ export const crewDescription = `Crew in Arrivals: ${arrivalsCrew.map(({ name }) 
 
 const placements = {
   // Lift the cluster above Meridian as the galaxy chart gets shorter.
-  galaxy: 'left-full ml-1.5 top-[calc(50%+min(0px,11cqh-44px))]',
+  galaxy: 'left-full ml-1.5 top-[calc(50%+min(0px,11cqh-32px))]',
   // Keep the 7% moon orbit and its clickable markers clear.
-  local: 'left-[calc(50%+7cqmin+13px)] top-1/2 -mt-4',
+  local: 'left-[calc(50%+8cqw+16px)] top-1/2 -mt-4',
 };
 
 export function MapCrew({ placement }: { placement: keyof typeof placements | 'list' }) {
@@ -25,7 +25,7 @@ export function MapCrew({ placement }: { placement: keyof typeof placements | 'l
         <span
           key={face}
           title={name}
-          className={`relative overflow-hidden rounded-full border border-phosphor bg-console shadow-sm shadow-black hover:z-10 hover:ring-1 hover:ring-instrument ${row ? 'size-6' : 'size-[clamp(20px,8cqmin,26px)] first:row-span-2 first:-mr-1'}`}
+          className={`relative overflow-hidden rounded-full border border-phosphor bg-console shadow-sm shadow-black hover:z-10 hover:ring-1 hover:ring-instrument ${row ? 'size-6' : 'size-[clamp(18px,8cqmin,26px)] first:row-span-2 first:-mr-1'}`}
         >
           <Portrait face={face} size={row ? 22 : 24} />
         </span>

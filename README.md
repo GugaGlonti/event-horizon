@@ -40,6 +40,9 @@ You start above Pelagos in the Solara system with 12,500 credits and a P-8 Pereg
 **Vesper** in **Galaxy**. Click **GO** or press <kbd>Enter</kbd>. Press <kbd>L</kbd> during the jump to hide the chart.
 You'll arrive at your fitted top speed (100,000 m/s in the starter Kestrel). Double-tap <kbd>S</kbd> to slow to a stop.
 
+The map opens with **Galaxy**, **Local system** and **Planet** side by side. Use the
+diagonal arrows to expand a chart. **Overview** restores all three and keeps your selection.
+
 For a trip all the way to a port, press <kbd>M</kbd> and type **Rime Survey**.
 Press <kbd>Enter</kbd> to select the result. Check the flight plan, then press
 <kbd>Enter</kbd> again to go. Press <kbd>/</kbd> to return to search from any chart.
@@ -123,7 +126,7 @@ when unfocused**. Your browser saves this choice separately for each realm.
 ## Landing and takeoff
 
 In Solara, press <kbd>M</kbd> and select **Pelagos** on the local chart.
-Select **Port Helios** and click **GO** to fly down to the capital. Watch for the green
+Select **Port Helios** in **Planet** and click **GO** to fly down to the capital. Watch for the green
 lights marking your reserved pad. The HUD shows **Landed** on terrain, at spaceports and
 in orbital hangars. Press <kbd>Tab</kbd> to take off. Your pad stays reserved until you clear it.
 

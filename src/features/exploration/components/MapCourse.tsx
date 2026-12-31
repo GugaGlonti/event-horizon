@@ -59,12 +59,12 @@ export function MapCourse({
 
   useEffect(() => {
     // A pointer selection can leave focus on the document or a chart marker.
-    // Search handles Enter before the course shortcut. Space activates the focused control.
+    // Keep native Enter behavior on search, menu actions and chart controls.
     function confirm(event: KeyboardEvent) {
       if (
         event.key !== 'Enter' ||
         (event.target instanceof Element &&
-          event.target.closest('[aria-label="Mission contacts"]')) ||
+          event.target.closest('button:not([data-map-choice]), input, textarea, select')) ||
         event.defaultPrevented ||
         event.isComposing ||
         event.altKey ||
@@ -81,10 +81,14 @@ export function MapCourse({
   }, []);
 
   return (
-    <footer className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-5 border-t border-phosphor/60 bg-phosphor/5 px-4 py-2 xl:gap-8 xl:py-3">
-      <div className="text-right">
-        <p className="text-[11px] tracking-widest text-phosphor-dim">Destination</p>
-        <p id="map-destination" aria-live="polite" className="text-sm text-instrument">
+    <footer className="grid shrink-0 grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_auto] items-center gap-5 border-t border-line bg-space/85 px-[2vw] py-[clamp(8px,1.4vh,16px)] xl:gap-8">
+      <div>
+        <p className="mb-1 text-xs uppercase tracking-[.16em] text-phosphor-dim">Destination</p>
+        <p
+          id="map-destination"
+          aria-live="polite"
+          className="font-sans text-base font-semibold text-copy"
+        >
           {path}
         </p>
       </div>
@@ -95,14 +99,18 @@ export function MapCourse({
         primary={!reason}
         disabled={!!reason}
         onClick={go}
-        className="min-h-12 w-48 gap-4 xl:w-56"
+        className="col-start-3 row-start-1 min-h-11 w-36 gap-4 xl:w-48"
       >
         <span className="text-xl tracking-widest">GO</span>
         <kbd className="border border-current/50 px-1.5 py-0.5 text-[11px]">Enter ↵</kbd>
       </InstrumentButton>
       <div>
-        <p className="text-[11px] tracking-widest text-phosphor-dim">Flight plan</p>
-        <p id="map-plan" aria-live="polite" className="text-sm">
+        <p className="mb-1 text-xs uppercase tracking-[.16em] text-phosphor-dim">Flight plan</p>
+        <p
+          id="map-plan"
+          aria-live="polite"
+          className={`text-sm ${reason ? 'text-instrument' : 'text-phosphor'}`}
+        >
           {reason ?? plan}
         </p>
       </div>

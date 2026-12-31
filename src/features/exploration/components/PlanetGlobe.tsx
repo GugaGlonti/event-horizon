@@ -190,7 +190,7 @@ export function PlanetGlobe({
   return (
     <>
       <div
-        className="relative grid min-h-0 [container-type:size] place-items-center overflow-hidden border border-line crt-grid bg-[#030c0a] select-none"
+        className="relative grid min-h-0 [container-type:size] place-items-center overflow-hidden border-y border-line/70 crt-grid bg-space/80 select-none"
         onPointerDown={(event) => {
           if (event.button !== 0 || !event.isPrimary) return;
           cancelAnimationFrame(motion.current);
@@ -214,7 +214,7 @@ export function PlanetGlobe({
           drag.current = null;
         }}
       >
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,#1d906532,transparent_72%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,#238da232,transparent_72%)]" />
         <div
           ref={scope}
           className="pointer-events-none absolute aspect-square w-[min(86cqh,86cqw)]"
@@ -296,6 +296,7 @@ export function PlanetGlobe({
                 ? `Crew in Arrivals: ${location.crew.map(({ name }) => name).join(', ')}`
                 : undefined
             }
+            data-map-choice
             aria-pressed={selected === location}
             data-restricted={restricted || undefined}
             className="group absolute top-1/2 left-1/2 grid size-6 -translate-1/2 cursor-pointer place-items-center text-base text-phosphor hover:z-20 hover:text-white focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-focus disabled:hidden aria-pressed:z-10 aria-pressed:text-instrument"
@@ -332,9 +333,12 @@ export function PlanetGlobe({
           </span>
         )}
       </div>
-      <div className="flex items-center justify-between gap-2 py-2">
+      <div className="flex items-center justify-between gap-2 py-1">
         <p className="flex flex-wrap gap-x-4 text-xs text-phosphor-dim">
-          <span>Drag or use arrows to rotate</span>
+          <span className="hidden group-data-[expanded]/chart:block">
+            Drag or use arrows to rotate
+          </span>
+          <span className="group-data-[expanded]/chart:hidden">Drag or use arrows</span>
           {player && (
             <span>
               <span className="text-instrument">▲ Ship</span>{' '}
@@ -343,7 +347,7 @@ export function PlanetGlobe({
             </span>
           )}
         </p>
-        <InstrumentButton className="shrink-0" onClick={() => face(home)}>
+        <InstrumentButton className="shrink-0 px-1.5! tracking-normal!" onClick={() => face(home)}>
           {player ? 'Center ship' : 'Reset view'}
         </InstrumentButton>
       </div>
