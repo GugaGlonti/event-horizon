@@ -1,8 +1,8 @@
-import { Matrix3, Matrix4, Quaternion, Vector3 } from 'three';
+import { Matrix3, Matrix4, Quaternion, ShaderLib, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { scenarioPose } from '@/engine/realms/scenarioPose';
-import { createSurfaceLight } from '@/engine/rendering/surfaceLighting';
+import { createSurfaceLight, lightSurface } from '@/engine/rendering/surfaceLighting';
 import { stationPose } from '@/engine/stations/stationGeometry';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
@@ -124,4 +124,15 @@ describe('incident light at logical anchors', () => {
       }
     }
   });
+});
+
+it('skips only extinguished local lights while keeping the stellar response and shadow path', () => {
+  const shader = { ...ShaderLib.standard, uniforms: {} };
+  lightSurface(shader, createSurfaceLight());
+  const guards = shader.fragmentShader.match(/if \(directLight.visible\) RE_Direct\(/g);
+  expect(guards).toHaveLength(2);
+  expect(shader.fragmentShader).toContain('getPointLightInfo(');
+  expect(shader.fragmentShader).toContain('getSpotLightInfo(');
+  expect(shader.fragmentShader).toContain('getShadow( spotShadowMap');
+  expect(shader.fragmentShader).toContain('directionalLight.color = uStarColor');
 });

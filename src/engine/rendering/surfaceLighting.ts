@@ -64,6 +64,13 @@ type Shader = Parameters<MeshStandardMaterial['onBeforeCompile']>[0];
 // Three r182 accumulates points and spots before directional lights. Keep its BRDF,
 // normal maps, shadow tests and logarithmic camera depth. Only replace the incident ray.
 const directional = ShaderChunk.lights_fragment_begin
+  // Navigation lamps retain their slots as intensity passes through zero.
+  // Three has already evaluated the range, cone and colour here. A light
+  // with zero incident energy contributes neither diffuse nor specular.
+  .replace(
+    /((?:getPointLightInfo|getSpotLightInfo)\([\s\S]*?)(RE_Direct\( directLight,)/g,
+    '$1if (directLight.visible) $2',
+  )
   .replace(
     'directionalLight = directionalLights[ i ];',
     `
@@ -83,7 +90,10 @@ const directional = ShaderChunk.lights_fragment_begin
   )
   .replace(/DirectionalLight directionalLight;[\s\S]*?#pragma unroll_loop_end/, '$&\n    }');
 
-export function lightSurface(shader: Shader, light: SurfaceLight) {
+export function lightSurface(
+  shader: Pick<Shader, 'fragmentShader' | 'uniforms'>,
+  light: SurfaceLight,
+) {
   Object.assign(shader.uniforms, light);
   shader.fragmentShader =
     `
