@@ -36,6 +36,8 @@ import {
 } from './characterLineups';
 import type { inspectFit } from './fitReview';
 import { readVisit } from './hangarVisit';
+import { MotionReview, reviewSelection } from './MotionReview';
+import { originalMotion, stageMotions } from './motionStudy';
 import { type Appearance, readAppearance, standard } from './pilotAppearance';
 import { WalkingLaboratory } from './WalkingLaboratory';
 import { Wardrobe } from './Wardrobe';
@@ -73,7 +75,7 @@ function linkedStage(params: URLSearchParams) {
   const selected = i < 0 ? Math.min(1, crew.length - 1) : i;
   const actor = crew[selected];
   const view = option(views, params.get('mode'));
-  const clip = actor?.animations.find((a) => a.name === params.get('clip'))?.name;
+  const clip = actor ? stageMotions(actor).find((name) => name === params.get('clip')) : undefined;
   return {
     lineup: { family, page, crew },
     selected,
@@ -103,6 +105,11 @@ export function CharacterLaboratory({
 }) {
   const params = useAssetParams('characters');
   const [initial] = useState(() => linkedStage(params));
+  const [review, setReview] = useState(() =>
+    !draft && params.get('mode') === 'compare'
+      ? reviewSelection(params.get('actor'), params.get('clip'))
+      : undefined,
+  );
   const [confirmed, setConfirmed] = useState(readAppearance);
   const look = draft ?? confirmed ?? standard;
   const editing = !!draft;
@@ -141,13 +148,14 @@ export function CharacterLaboratory({
     if (course) return;
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      if (editing) {
+      if (review) setReview(undefined);
+      else if (editing) {
         setDraft(undefined);
       } else onLeave();
     };
     window.addEventListener('keydown', onEscape);
     return () => window.removeEventListener('keydown', onEscape);
-  }, [onLeave, course, editing, setDraft]);
+  }, [onLeave, course, editing, setDraft, review]);
   const showLineup = (next: Family, index: LineupPage = 0) => {
     if (family === next && index === page) return;
     const groups = lineups[next].pages;
@@ -163,19 +171,25 @@ export function CharacterLaboratory({
     setClips(lineup.map((actor) => (actor.id === 'crew-socket' ? 'Listen' : 'Idle')));
   };
   const keepReferencePose = () => {
-    if (reference && timeline.current) seek.current = timeline.current.valueAsNumber / 1000;
+    if (reference && !playing && timeline.current)
+      seek.current = timeline.current.valueAsNumber / 1000;
   };
   const cameraKey = `actor/${actor?.id}/${view}/${view === 'Lineup' ? page : ''}`;
-  useAssetLink('characters', {
-    actor: actor?.id,
-    mode: view,
-    clip: clips[selected],
-    course: course?.id,
-    category: tab === 'Characters' ? undefined : tab,
-    lineup: page === 'all' ? 'all' : undefined,
-    suit: suit === 'flight' ? undefined : suit,
-    light: lighting === 'Hangar' ? undefined : lighting,
-  });
+  useAssetLink(
+    'characters',
+    review
+      ? null
+      : {
+          actor: actor?.id,
+          mode: view,
+          clip: clips[selected],
+          course: course?.id,
+          category: tab === 'Characters' ? undefined : tab,
+          lineup: page === 'all' ? 'all' : undefined,
+          suit: suit === 'flight' ? undefined : suit,
+          light: lighting === 'Hangar' ? undefined : lighting,
+        },
+  );
   const resetStage = () => {
     resetCamera(cameraKey);
     seek.current = null;
@@ -207,6 +221,7 @@ export function CharacterLaboratory({
     else if (characterStarts.some((start) => start.id === id)) onStart(id);
   };
   const inspect = (next: StageTarget) => {
+    setReview(next.course === 'motion-review' ? reviewSelection(next.actor, next.clip) : undefined);
     const groups = lineups[next.family].pages;
     const i = groups.findIndex((group) => group.some((m) => m.id === next.actor));
     const roster = groups[i];
@@ -253,6 +268,14 @@ export function CharacterLaboratory({
       </optgroup>
     </>
   );
+  if (review)
+    return (
+      <MotionReview
+        initial={review}
+        key={review.actor + review.motion}
+        close={() => setReview(undefined)}
+      />
+    );
   if (course)
     return (
       <WalkingLaboratory
@@ -298,6 +321,14 @@ export function CharacterLaboratory({
             {name}
           </button>
         ))}
+        <button
+          type="button"
+          className={categoryButton}
+          disabled={editing}
+          onClick={() => setReview(reviewSelection(actor?.id))}
+        >
+          Compare motion
+        </button>
       </nav>
       <div className="relative flex min-h-0 gap-2">
         <TestRealmPanel
@@ -355,9 +386,8 @@ export function CharacterLaboratory({
                       value={clips[selected]}
                       onChange={(event) => chooseClip(event.currentTarget.value)}
                     >
-                      {actor?.animations.map(({ name }) => (
-                        <option key={name}>{name}</option>
-                      ))}
+                      {actor &&
+                        stageMotions(actor).map((name) => <option key={name}>{name}</option>)}
                     </select>
                   </label>
                   <InstrumentButton className="self-end" onClick={() => setMotion(!playing)}>
@@ -410,6 +440,7 @@ export function CharacterLaboratory({
                   selected={selected}
                   lighting={lighting}
                   playing={playing}
+                  seek={seek}
                   samplePhase={(phase) => {
                     // Keep the thumb in sync even after an actor or clip change.
                     const value = seek.current ?? phase;
@@ -428,7 +459,7 @@ export function CharacterLaboratory({
           <div className="pointer-events-none absolute inset-x-4 top-4 flex flex-wrap justify-between gap-2 text-xs">
             <span className="bg-space/85 px-3 py-2 uppercase tracking-wider text-instrument">
               {reference && view === 'Lineup'
-                ? `${label} lineup · shared timeline · 0.5 m grid`
+                ? `${label} lineup · individual pace · 0.5 m grid`
                 : reference && view === 'Profile'
                   ? `Side silhouette · ${actor?.name}`
                   : hints[view]}
@@ -665,13 +696,15 @@ export function CharacterLaboratory({
                         value={clips[selected]}
                         onChange={(event) => chooseClip(event.target.value)}
                       >
-                        {actor?.animations.map(({ name }) => (
-                          <option key={name}>{name}</option>
-                        ))}
+                        {actor &&
+                          stageMotions(actor).map((name) => <option key={name}>{name}</option>)}
                       </select>
                     </label>
                     {actor && (
-                      <UsageButton item={clipKey(actor.id, clips[selected] ?? 'Idle')} compact />
+                      <UsageButton
+                        item={clipKey(actor.id, originalMotion(clips[selected] ?? 'Idle'))}
+                        compact
+                      />
                     )}
                     <InstrumentButton onClick={() => setMotion(!playing)}>
                       {playing ? 'Pause' : 'Play'}

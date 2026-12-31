@@ -16,6 +16,7 @@ import {
   stationClips,
   workerFitting,
 } from '@/features/characters/crewBindings';
+import { motionActors, originalMotion, studyMotions } from '@/features/characters/motionStudy';
 import {
   type AssetTarget,
   actorKey,
@@ -114,6 +115,19 @@ export function addCrewUsage(index: UsageIndex) {
       ...clips.map((name) => clipKey(id, name)),
       ...(look ? fields.map((field) => fittingKey(field, look[field])) : []),
     ];
+  }
+  // The comparison borrows existing clips. It creates no production roles or new GLBs.
+  for (const id of motionActors) {
+    const row = index.get(actorKey(id));
+    if (!row?.stage) continue;
+    const clips = [...new Set(studyMotions(id).map(originalMotion))];
+    for (const key of keys(id, clips)) {
+      const clip = index.get(key)?.stage?.clip;
+      index.get(key)?.examples?.push({
+        name: `Motion review · ${row.label}`,
+        target: { ...row.stage, course: 'motion-review', clip: clip ?? clips[0] ?? 'Idle' },
+      });
+    }
   }
   function occupants(deck: Concourse) {
     const roles: { id: string; label: string; assets: string[] }[] = [];

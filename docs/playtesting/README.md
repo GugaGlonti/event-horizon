@@ -443,6 +443,34 @@ separates browser coverage from fixed-clock tests.
 
 ## Character and interior testing
 
+### Comparing character motion
+
+Open **Assets → Characters → Compare motion**. Use **All characters** to choose any
+rig, including the flight pilot. The nine buttons are shortcuts to the original review
+cast. Each rig offers its full set of actions. Dogs also have Trot, Canter and Sprint
+derived from Walk or Run. The animation menu on the regular character stage includes
+these gaits. Their usage links point to the source clips.
+
+In a lineup, each character plays at its own pace. Drag **Animation position**
+to pause animals that share a clip at the same fraction of the action.
+
+The left side plays the original GLB clip. The right side plays the same revised
+clip used by the game. Compare Sable's Pounce with Miso's, watch Bramble transfer
+weight before Grasp, or rotate Torque's Slither to see the travelling bend.
+Sit, Stand, Stop, Takeoff and Land hold their end poses before both sides restart.
+
+Each side plays at its own cadence. **Match cycles** aligns the two poses at the
+same fraction of the stride. Drag the slider to pause, then use **−1** or **+1** to
+step through 120 samples per cycle. **Moving floor** scrolls marks by each take's
+stride distance where available. The skeleton overlay marks paw or foot centres
+near floor height in amber. Rotate both models with **View angle**.
+
+Bookmark a selection or press Escape to return to the character stage. Use the
+walking courses and Main for checks that require actual steps, slopes, boarding
+or dynamic contacts. The comparison floor is a visual reference.
+
+### Character stage
+
 Choose **Assets → Characters** in the development launcher.
 Choose a faction, then select **Whole lineup** to see everyone in two rows or pick a
 smaller group. Select an actor to see its available clips.

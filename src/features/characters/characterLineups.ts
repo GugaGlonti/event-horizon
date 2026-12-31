@@ -6,6 +6,7 @@ import {
   productionAsset,
   productionAssets,
 } from '@/features/assets/assetCatalogue';
+import { stageMotions } from './motionStudy';
 
 export const crewIds = dogLineupIds[0];
 export const crew = crewIds.map(productionAsset);
@@ -39,9 +40,7 @@ export const families = (Object.keys(lineups) as Family[]).filter(
 
 // Mixed lineups include flightless birds and snakes. Never assign a missing clip.
 export function groupClips(actors: AssetEntry[], name: string) {
-  return actors.map((actor) =>
-    actor.animations.some((clip) => clip.name === name) ? name : 'Idle',
-  );
+  return actors.map((actor) => (stageMotions(actor).includes(name) ? name : 'Idle'));
 }
 
 // Keep both rows centred, including the extra flight pilot in the dog lineup.

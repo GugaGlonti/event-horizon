@@ -4,6 +4,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { productionAsset } from '@/features/assets/assetCatalogue';
+import { addCrewUsage } from '@/features/assets/crewUsage';
+import { actorKey, clipKey, type UsageIndex } from '@/features/assets/usage';
 import {
   coreMotions,
   dogMotions,
@@ -21,6 +23,28 @@ import { clipFor, studyClip } from '@/features/characters/studyClip';
 import { bone } from '@/features/characters/studyLeg';
 
 describe('Character motion review', () => {
+  it('only adds lab references for the selected actors and their source clips', () => {
+    const index: UsageIndex = new Map();
+    addCrewUsage(index);
+    const actors = [...index.values()].filter(
+      (item) =>
+        item.kind === 'Characters' &&
+        item.examples?.some(
+          (e) => e.target.type === 'stage' && e.target.course === 'motion-review',
+        ),
+    );
+    expect(actors.map((a) => a.key).sort()).toEqual(motionActors.map(actorKey).sort());
+    for (const id of motionActors)
+      for (const clip of studyMotions(id).map(originalMotion)) {
+        const examples = index.get(clipKey(id, clip))?.examples;
+        expect(examples).toContainEqual(
+          expect.objectContaining({
+            target: expect.objectContaining({ actor: id, clip, course: 'motion-review' }),
+          }),
+        );
+      }
+  });
+
   it.each(motionActors)('plays every source clip through the shared rig for %s', async (id) => {
     const entry = productionAsset(id);
     const bytes = readFileSync(`public/assets/${entry.file}`);

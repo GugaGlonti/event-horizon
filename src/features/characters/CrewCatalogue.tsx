@@ -15,6 +15,7 @@ import {
 } from '@/features/assets/usage';
 import { CatalogueList } from '@/features/structures/LabCatalogue';
 import { families, lineups } from './characterLineups';
+import { originalMotion, stageMotions } from './motionStudy';
 
 export const crewTabs = [
   'Characters',
@@ -94,11 +95,11 @@ export function CrewCatalogue({
     return (
       <CatalogueList
         {...common}
-        entries={actor.animations.map(({ name }) => ({
+        entries={stageMotions(actor).map((name) => ({
           id: name,
           name,
           detail: actor.name,
-          usage: clipKey(actor.id, name),
+          usage: clipKey(actor.id, originalMotion(name)),
         }))}
         value={clip}
         select={selectClip}

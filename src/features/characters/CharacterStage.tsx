@@ -11,12 +11,6 @@ import {
 } from 'react';
 import { Group, type Mesh, PerspectiveCamera, SkinnedMesh, Vector3 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import {
-  runSpeed,
-  runStride,
-  walkSpeed,
-  walkStride,
-} from '@/engine/characters/CharacterController';
 import type { SuitId } from '@/engine/characters/surfacePilot';
 import { createShadowDepthMaterial } from '@/engine/rendering/shadowDepth';
 import { productionAsset } from '@/features/assets/assetCatalogue';
@@ -53,6 +47,7 @@ interface Options {
   lighting: keyof typeof lights;
   playing: boolean;
   samplePhase?: (phase: number) => number;
+  seek?: RefObject<number | null>;
   proposal: boolean;
   onStatus: (value: string) => void;
   onFit: (value: Fit | undefined) => void;
@@ -75,6 +70,7 @@ function Camera({
   view,
   actor,
   jumping,
+  slithering,
   family,
   spacing,
   layout,
@@ -86,6 +82,7 @@ function Camera({
   view: View;
   actor: number;
   jumping: boolean;
+  slithering: boolean;
   family: Family;
   spacing: number;
   layout: ReturnType<typeof wholeLineupLayout> | undefined;
@@ -146,6 +143,12 @@ function Camera({
       radius = profile
         ? Math.max(size * 1.94, (length * 1.85) / aspect, 0.52)
         : Math.max(1.95 * tallest, (span * 1.68) / aspect, 0.65);
+      if (slithering && profile) {
+        radius = Math.max(2.62, 5.4 / aspect);
+        target[1] = 0.24;
+        target[2] = 0;
+        return { target, angle, radius, lift: radius * 0.43, wide: radius, rise: 0 };
+      }
       if (profile && current) {
         const box = current.lods[0];
         if (box) target[2] = (box.minimum[2] + box.maximum[2]) * 0.5;
@@ -207,7 +210,7 @@ function Camera({
     const scale = single ? (actor === 0 ? 0.62 : actor === 1 ? 1 : 0.82) : 1;
     const wide = Math.max(radius, (view === 'Portrait' ? 1.96 : 2.92) * scale);
     return { target, angle, radius, lift, wide, rise: 0.26 * scale };
-  }, [width, height, actor, view, ursine, roster, family, head, spacing, layout]);
+  }, [width, height, actor, view, ursine, roster, family, head, spacing, layout, slithering]);
   const zoom = useRef(0);
   const [focus] = useState(() => new Vector3());
   const illustratedPortrait = view === 'Portrait' && roster[actor]?.id !== 'crew-pilot';
@@ -440,6 +443,7 @@ export function CharacterStage({
   lighting,
   playing,
   samplePhase,
+  seek,
   proposal,
   onStatus,
   onFit,
@@ -453,6 +457,7 @@ export function CharacterStage({
   const spacing = useMemo(() => {
     if (ursine) return 1.55;
     if (family === 'dogs') return reference ? 1.1 : view === 'Berth' ? 0.88 : 0.764;
+    if (family === 'reptiles' && clips.includes('Slither')) return 2.24;
     if (family === 'birds') {
       // At the lineup angle, a full downstroke spans up to 3.3 folded widths.
       // A tall flightless bird on the same page needs only its standing footprint.
@@ -481,15 +486,13 @@ export function CharacterStage({
         ? Math.max(2.7, spacing * 2.2)
         : 1.6;
   const portrait = useRef<Group>(null);
-  // One playhead for comparing the reference animals, including manual scrubs.
-  const shared = useRef<number | undefined>(undefined);
+  // Capture a scrub before the selected actor consumes it. During playback
+  // every animal keeps its own cadence, even in a mixed-size lineup.
+  const shared = useRef<number | null>(null);
   useFrame(() => {
-    shared.current = undefined;
+    shared.current = seek?.current ?? null;
   }, -1);
-  const lineupPhase = (phase: number) => {
-    shared.current ??= samplePhase?.(phase) ?? phase;
-    return shared.current;
-  };
+  const lineupPhase = (phase: number) => shared.current ?? phase;
   const models = useStageModels(roster);
   const original = models?.[1];
   const middle = useMemo(() => {
@@ -622,17 +625,8 @@ export function CharacterStage({
               lod={0}
               clip={clip}
               playing={playing}
-              cycleSeconds={
-                family !== 'dogs'
-                  ? undefined
-                  : clip === 'Walk'
-                    ? walkStride / walkSpeed
-                    : clip === 'Run'
-                      ? runStride / runSpeed
-                      : undefined
-              }
               samplePhase={
-                reference && view === 'Lineup' && clip === clips[selected]
+                reference && view === 'Lineup' && id !== selected && clip === clips[selected]
                   ? lineupPhase
                   : id === selected && view !== 'Cockpit' && !(view === 'Twins' && index === 1)
                     ? samplePhase
@@ -662,6 +656,7 @@ export function CharacterStage({
         roster={roster}
         view={view}
         actor={selected}
+        slithering={clips[selected] === 'Slither'}
         jumping={(view === 'Lineup' || view === 'Berth' ? clips : [clips[selected]]).some(
           (name) => name && ['Jump', 'Pounce', 'Takeoff', 'Fly', 'Land', 'Dive'].includes(name),
         )}

@@ -69,7 +69,9 @@ map recorded timings or geometry counts onto saved flight paths.
 In the [Assets Realm](docs/playtesting/README.md#assets-realm),
 **Usage & Statistics** shows unused models, variant coverage and reuse across destinations.
 Choose **Characters** for actor lineups, animations, wardrobe, equipment and walking
-scenarios. Open **3D Models** for the production showroom, LODs, materials and stress tests.
+scenarios. [Compare motion](docs/playtesting/README.md#comparing-character-motion) shows
+the original and in-game animations side by side for all 96 named characters and the flight pilot.
+Open **3D Models** for the production showroom, LODs, materials and stress tests.
 **Architecture** includes interiors, furniture and props, 26 kits and 11 assemblies including the
 [habitation wheel](docs/destination-construction.md#integrated-examples). Cities
 and Space Stations open the real ports and their surroundings in disposable sessions.
