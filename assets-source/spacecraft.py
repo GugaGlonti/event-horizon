@@ -1,6 +1,11 @@
 """Original models within the existing five metre authoritative ship envelope."""
 
 import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import airframe
 
 from model import animated_pivot, bounds, box, empty, loft, slab, socket, strut, tube
 
@@ -29,6 +34,8 @@ def drives(root, x, y, z, radius, lod, finish):
          radius * .73, radius * .56, 'Ion', root, sides)
     tube('Nozzle collar', (x, y + .05, z), (x, y - .018, z),
          radius * 1.2, radius * .86, finish, root, sides)
+    if lod < 2:
+        airframe.motor(root, x, y, z, radius, lod == 0)
     if lod == 0:
         for i in range(10):
             angle = i * math.tau / 10
@@ -37,7 +44,7 @@ def drives(root, x, y, z, radius, lod, finish):
             strut('Heat feed', (a, y + .10, b), (a, y + .66, b), .045, 'Aluminum', root)
 
 
-def gear(root, placements):
+def gear(root, placements, boot=.196):
     # Deployed foot undersides share a 1.4 m design plane in the hull's local frame.
     angle = math.radians(82)
     for name, at, sign in placements:
@@ -47,7 +54,7 @@ def gear(root, placements):
               .13, 'Steel', hinge)
         strut('Polished piston', (0, -.42 * length * sign, -.086),
               (0, -.94 * length * sign, -.15), .09, 'Aluminum', hinge)
-        box('Stowed shoe', (0, -length * sign, -.18), (.32, .29, .10), 'Rubber', hinge, .025)
+        airframe.shoe(hinge, sign, length, angle, boot)
 
 
 def cockpit(root, lod, cockpit_type):
@@ -73,6 +80,7 @@ def cockpit(root, lod, cockpit_type):
 
 def peregrine(root, lod):
     registration_plate(root, REGISTRATION['meridian-peregrine'])
+    airframe.peregrine(root, lod)
     fine = lod < 2
     loft('Vented center fuselage', [
         (-3.50, 0, -.34, .30, .67), (-2.70, 0, -.55, .50, .90),
@@ -84,7 +92,7 @@ def peregrine(root, lod):
         (-2.48, 0, -.52, -.29, .61), (.38, 0, -.59, -.30, .56),
         (2.4, 0, -.33, -.22, .43), (3.85, 0, -.095, -.04, .085),
     ], 'Composite', root, .025 if fine else 0)
-    loft('Wraparound cockpit', [
+    airframe.glazing('Wraparound cockpit', [
         (.45, 0, .43, .64, .48), (.93, 0, .50, 1.11, .59),
         (1.69, 0, .48, 1.00, .53), (2.53, 0, .36, .62, .35),
     ], 'Canopy', root, .021 if fine else 0)
@@ -135,8 +143,6 @@ def peregrine(root, lod):
                           .025, 'Composite', root)
             tube('Cannon barrel', (s*2.83, -.96, -.38), (s*2.83, -.41, -.38),
                  .098, .066, 'Steel', root, 12)
-            box('Navigation lamp', (s*3.59, -1.46, -.2), (.14, .14, .115),
-                'Indicator' if s < 0 else 'Ion', root, .024)
             for i in range(5 if lod == 0 else 3):
                 box('Radiator blade', (s*1.87, -2.55 + i*.21, .51-i*.023),
                     (.70, .062, .08), 'Steel', root, .014)
@@ -146,13 +152,14 @@ def peregrine(root, lod):
 
 def mule(root, lod):
     registration_plate(root, REGISTRATION['foundry-mule'])
+    airframe.mule(root, lod)
     fine = lod < 2
     loft('Central pressure vessel', [
         (-3.62, 0, -.59, .62, .89), (-2.93, 0, -.89, .78, .91),
         (.75, 0, -.86, .68, 1.01), (1.27, 0, -.43, .68, .69),
         (2.76, 0, -.38, .89, .73), (3.40, 0, -.31, .75, .53),
     ], 'Composite', root, .077 if fine else 0)
-    loft('Bridge glazing', [
+    airframe.glazing('Bridge glazing', [
         (1.34, 0, .43, .97, .68), (2.29, 0, .51, 1.21, .77),
         (3.04, 0, .38, .99, .61), (3.47, 0, .30, .64, .44),
     ], 'Canopy', root, .037 if fine else 0)
@@ -174,9 +181,6 @@ def mule(root, lod):
             for i in range(8 if lod == 0 else 4):
                 box('Heat exchanger fin', (s*2.22, -1.78 + i*.36, .72),
                     (.85, .10, .21), 'Steel', root, .02)
-            for y in (1.17, 1.63):
-                box('Dock service indicator', (s*2.65, y, .56), (.15, .16, .082),
-                    'Ion', root, .014)
             box('Cargo restraint', (s*.76, -1.29, 1.08), (.21, 2.53, .14),
                 'Steel', root, .023)
     cockpit(root, lod, 'industrial')
@@ -186,6 +190,7 @@ def mule(root, lod):
 
 def spacecraft_rig(asset_id, root, gear_root):
     registration_socket(root, REGISTRATION[asset_id])
+    airframe.lamp_sockets(asset_id, root)
     fighter = asset_id.endswith('peregrine')
     eye = (0, 1.57, .82) if fighter else (0, 2.28, .93)
     socket(root, 'cockpit', 'seat', (0, eye[1]-.35, .39))
@@ -201,12 +206,11 @@ def spacecraft_rig(asset_id, root, gear_root):
         socket(root, 'weapon', side, (s*(2.83 if fighter else 2.70), -.98, -.38))
         socket(root, 'projectile', side, (s*(2.83 if fighter else 2.70), -.37, -.38))
         socket(root, 'effect', f'muzzle-{side}', (s*(2.83 if fighter else 2.70), -.37, -.38))
-        socket(root, 'light', side, (s*(3.59 if fighter else 2.65), -1.46, -.20))
     for name, at, _ in gear_at:
         socket(root, 'gear', name, at)
     socket(root, 'sensor', 'array', (0, 3.2, .02))
     socket(root, 'dock', 'collar', (0, -.82, -.59))
     socket(root, 'audio', 'drive', (0, -2.75, 0))
     socket(root, 'equipment', 'service', (0, -.3, -.56))
-    gear(gear_root, gear_at)
+    gear(gear_root, gear_at, .15 if fighter else .196)
     return [{'shape': 'sphere', 'center': [0, 0, 0], 'radius': 5}]

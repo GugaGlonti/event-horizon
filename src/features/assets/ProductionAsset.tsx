@@ -159,6 +159,12 @@ function assemble(
           field,
           surfaceEffect,
         );
+        if (asset.entry.category === 'spacecraft' && base.name === 'Canopy' && !interior) {
+          material.color.set(0x134066);
+          material.roughness = 0.128;
+          material.metalness = 0.72;
+          material.envMapIntensity = 1.44;
+        }
         if (shadow && field && count === 1 && !interior && asset.entry.category === 'spacecraft')
           cullHullFaces(material);
         byOriginal.set(base, material);

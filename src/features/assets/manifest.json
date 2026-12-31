@@ -6,37 +6,37 @@
       "name": "Aster F-21 Finch",
       "role": "Compact atmospheric scout with paired annular lift ducts",
       "category": "spacecraft",
-      "source": "assets-source/fleet_frames.py",
-      "sourceHash": "83b0a2fe79a17a723f829cf189efce47093e145d8b984792e5e1b4af48147385",
-      "file": "aster-finch.17ff81fdf95c.glb",
-      "hash": "17ff81fdf95c9aff725254205b747fa30b84507cbf2ba84772da701d4d92f593",
+      "source": "assets-source/flight_decks.py",
+      "sourceHash": "16ffe7a90fb5a7bcb1b35a085d195e88041d389571843fc38207ac28ecefbb53",
+      "file": "aster-finch.83ce2c9310d7.glb",
+      "hash": "83ce2c9310d794793e39baacd2208babfb529a24aa5ab95f778a31cf27307f58",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [6.44, 1.98961, 6.08804],
+      "dimensions": [6.475, 2.15294, 6.25498],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 5480,
-          "vertices": 12565,
-          "draws": 9,
-          "minimum": [-3.22, -0.69004, -2.97],
-          "maximum": [3.22, 1.29957, 3.11804]
+          "triangles": 11120,
+          "vertices": 24265,
+          "draws": 12,
+          "minimum": [-3.2375, -0.80206, -2.97],
+          "maximum": [3.2375, 1.35088, 3.28498]
         },
         {
           "node": "LOD1",
-          "triangles": 3240,
-          "vertices": 7383,
-          "draws": 8,
-          "minimum": [-3.22, -0.69004, -2.97],
-          "maximum": [3.22, 1.29957, 3.11804]
+          "triangles": 6272,
+          "vertices": 12800,
+          "draws": 12,
+          "minimum": [-3.2375, -0.78603, -2.97],
+          "maximum": [3.2375, 1.35088, 3.22]
         },
         {
           "node": "LOD2",
-          "triangles": 836,
-          "vertices": 1528,
-          "draws": 7,
-          "minimum": [-3.193, -0.69004, -2.97],
-          "maximum": [3.193, 1.3, 3.11795]
+          "triangles": 1716,
+          "vertices": 2991,
+          "draws": 11,
+          "minimum": [-3.2375, -0.78603, -2.97],
+          "maximum": [3.2375, 1.3, 3.11795]
         }
       ],
       "collision": [
@@ -115,15 +115,57 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_light_approach-port",
+          "kind": "light",
+          "translation": [-0.425, 0.113, -2.862],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_approach-starboard",
+          "kind": "light",
+          "translation": [0.425, 0.113, -2.862],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_dorsal",
+          "kind": "light",
+          "translation": [0, 1.04, 0.845],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_light_port",
           "kind": "light",
-          "translation": [-3.13, 0.34, 0.64],
+          "translation": [-3.236, 0.457, 0.535],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-port",
+          "kind": "light",
+          "translation": [-3.231, 0.461, 0.818],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-starboard",
+          "kind": "light",
+          "translation": [3.231, 0.461, 0.818],
           "rotation": [0, 0, 0, 1]
         },
         {
           "name": "AP_light_starboard",
           "kind": "light",
-          "translation": [3.13, 0.34, 0.64],
+          "translation": [3.236, 0.457, 0.535],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_tail",
+          "kind": "light",
+          "translation": [0, 0.493, 3.034],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_ventral",
+          "kind": "light",
+          "translation": [0, -0.759, 0.65],
           "rotation": [0, 0, 0, 1]
         },
         {
@@ -202,13 +244,17 @@
       ],
       "materials": [
         "Aluminum",
+        "Burnished",
         "Composite",
+        "Emerald",
         "Glass",
-        "Indicator",
         "Ion",
         "MarinePaint",
+        "Optic",
+        "OxideRed",
         "Porcelain",
         "Rubber",
+        "Ruby",
         "SafetyAmber",
         "Steel"
       ],
@@ -218,45 +264,45 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 473376,
-      "rawBytes": 1596972
+      "bytes": 1714292,
+      "rawBytes": 5911792
     },
     {
       "id": "aster-parallax",
       "name": "Aster P-63 Parallax",
       "role": "Open-frame long-baseline explorer with a central observation cabin",
       "category": "spacecraft",
-      "source": "assets-source/fleet_frames.py",
-      "sourceHash": "77f22046582c5d690c5843b277be829ccb1037c1d4552bc8b14ac448f7a74a51",
-      "file": "aster-parallax.8d220158ae5f.glb",
-      "hash": "8d220158ae5f2ffd139d688ef4e034eb435cecf4ae014eb90bce4b4a083b9c70",
+      "source": "assets-source/flight_decks.py",
+      "sourceHash": "f0de00551d34e4857b3d6d96c6a486522c7322fff1f43151036260a2867963f7",
+      "file": "aster-parallax.c05395f8b085.glb",
+      "hash": "c05395f8b085f26982a1ee1452a5dedb7c1d686ccb531033b76cdd6a68833f51",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [7.22, 2.19869, 7.49802],
+      "dimensions": [7.347, 2.3638, 7.665],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 5644,
-          "vertices": 13716,
-          "draws": 8,
-          "minimum": [-3.61, -0.81988, -3.53],
-          "maximum": [3.61, 1.37881, 3.96802]
+          "triangles": 10932,
+          "vertices": 24937,
+          "draws": 12,
+          "minimum": [-3.6735, -0.93291, -3.53],
+          "maximum": [3.6735, 1.43089, 4.135]
         },
         {
           "node": "LOD1",
-          "triangles": 3812,
-          "vertices": 9316,
-          "draws": 8,
-          "minimum": [-3.61, -0.81988, -3.53],
-          "maximum": [3.61, 1.37881, 3.96802]
+          "triangles": 6572,
+          "vertices": 14359,
+          "draws": 12,
+          "minimum": [-3.6735, -0.917, -3.53],
+          "maximum": [3.6735, 1.43096, 4.06999]
         },
         {
           "node": "LOD2",
-          "triangles": 1588,
-          "vertices": 3600,
-          "draws": 7,
-          "minimum": [-3.61, -0.81988, -3.53],
-          "maximum": [3.61, 1.38001, 3.96802]
+          "triangles": 2468,
+          "vertices": 5043,
+          "draws": 11,
+          "minimum": [-3.6735, -0.917, -3.53],
+          "maximum": [3.6735, 1.38001, 3.96802]
         }
       ],
       "collision": [
@@ -335,15 +381,57 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_light_approach-port",
+          "kind": "light",
+          "translation": [-0.436, -0.041, -3.401],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_approach-starboard",
+          "kind": "light",
+          "translation": [0.436, -0.041, -3.401],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_dorsal",
+          "kind": "light",
+          "translation": [0, 0.86, 0.66],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_light_port",
           "kind": "light",
-          "translation": [-3.23, 1.01, 0.32],
+          "translation": [-3.672, 0.912, 0.235],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-port",
+          "kind": "light",
+          "translation": [-3.667, 0.916, 0.518],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-starboard",
+          "kind": "light",
+          "translation": [3.667, 0.916, 0.518],
           "rotation": [0, 0, 0, 1]
         },
         {
           "name": "AP_light_starboard",
           "kind": "light",
-          "translation": [3.23, 1.01, 0.32],
+          "translation": [3.672, 0.912, 0.235],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_tail",
+          "kind": "light",
+          "translation": [0, 0.5, 3.57],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_ventral",
+          "kind": "light",
+          "translation": [0, -0.89, 1.2],
           "rotation": [0, 0, 0, 1]
         },
         {
@@ -422,12 +510,17 @@
       ],
       "materials": [
         "Aluminum",
+        "Burnished",
         "Composite",
+        "Emerald",
         "Glass",
         "Ion",
         "MarinePaint",
+        "Optic",
+        "OxideRed",
         "Porcelain",
         "Rubber",
+        "Ruby",
         "SafetyAmber",
         "Steel"
       ],
@@ -437,45 +530,45 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 536232,
-      "rawBytes": 1876936
+      "bytes": 1869756,
+      "rawBytes": 6568108
     },
     {
       "id": "aster-wayfarer",
       "name": "Aster W-17 Wayfarer",
       "role": "Forward sweep survey interferometer with observation capsule",
       "category": "spacecraft",
-      "source": "assets-source/fleet_frames.py",
-      "sourceHash": "2321ebaa47ccff426670625310d77b3ce2e18406501c2f7109c69e7236edae36",
-      "file": "aster-wayfarer.388826b1c22a.glb",
-      "hash": "388826b1c22a0e0377fbb9511a2af96843cdd1e698d352b41ee1a95bf6486c96",
+      "source": "assets-source/flight_decks.py",
+      "sourceHash": "f6c0b9ca6ddfea8d5f6bfaf6494a498fa1e1c8088bfd330a184d998926ba52f0",
+      "file": "aster-wayfarer.e37a8084d8b9.glb",
+      "hash": "e37a8084d8b9f8d21cb7c1352c16f05ddc2a41685c12b66daad45a27bc0a83e0",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [6.95452, 2.37993, 6.48788],
+      "dimensions": [7.063, 2.54776, 6.65494],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 7304,
-          "vertices": 17612,
-          "draws": 8,
-          "minimum": [-3.47726, -0.95995, -3.16996],
-          "maximum": [3.47726, 1.41998, 3.31792]
+          "triangles": 16104,
+          "vertices": 37186,
+          "draws": 12,
+          "minimum": [-3.5315, -1.07687, -3.16996],
+          "maximum": [3.5315, 1.47089, 3.48498]
         },
         {
           "node": "LOD1",
-          "triangles": 3984,
-          "vertices": 9570,
-          "draws": 8,
-          "minimum": [-3.47726, -0.95995, -3.16996],
-          "maximum": [3.47726, 1.41998, 3.31792]
+          "triangles": 7632,
+          "vertices": 16503,
+          "draws": 12,
+          "minimum": [-3.5315, -1.06104, -3.16996],
+          "maximum": [3.5315, 1.47089, 3.42001]
         },
         {
           "node": "LOD2",
-          "triangles": 1008,
-          "vertices": 1918,
-          "draws": 7,
-          "minimum": [-3.48, -0.95995, -3.17011],
-          "maximum": [3.48, 1.42005, 3.31792]
+          "triangles": 1888,
+          "vertices": 3358,
+          "draws": 11,
+          "minimum": [-3.5315, -1.06104, -3.17011],
+          "maximum": [3.5315, 1.42005, 3.31792]
         }
       ],
       "collision": [
@@ -561,15 +654,57 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_light_approach-port",
+          "kind": "light",
+          "translation": [-0.39, 0.035, -3.046],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_approach-starboard",
+          "kind": "light",
+          "translation": [0.39, 0.035, -3.046],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_dorsal",
+          "kind": "light",
+          "translation": [0, 1.203, 0.39],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_light_port",
           "kind": "light",
-          "translation": [-3.39, 0.59, -0.21],
+          "translation": [-3.53, 0.632, -0.335],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-port",
+          "kind": "light",
+          "translation": [-3.525, 0.636, -0.052],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-starboard",
+          "kind": "light",
+          "translation": [3.525, 0.636, -0.052],
           "rotation": [0, 0, 0, 1]
         },
         {
           "name": "AP_light_starboard",
           "kind": "light",
-          "translation": [3.39, 0.59, -0.21],
+          "translation": [3.53, 0.632, -0.335],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_tail",
+          "kind": "light",
+          "translation": [0, 0.33, 3.28],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_ventral",
+          "kind": "light",
+          "translation": [0, -1.034, -0.57],
           "rotation": [0, 0, 0, 1]
         },
         {
@@ -648,12 +783,17 @@
       ],
       "materials": [
         "Aluminum",
+        "Burnished",
         "Composite",
+        "Emerald",
         "Glass",
         "Ion",
         "MarinePaint",
+        "Optic",
+        "OxideRed",
         "Porcelain",
         "Rubber",
+        "Ruby",
         "SafetyAmber",
         "Steel"
       ],
@@ -663,8 +803,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 578544,
-      "rawBytes": 2017216
+      "bytes": 2172468,
+      "rawBytes": 7437736
     },
     {
       "id": "basalt-outcrop",
@@ -790,37 +930,37 @@
       "name": "Cinder B-61 Bastion",
       "role": "Deep armor cheeks, offset cannon sleeves and a recessed flight deck",
       "category": "spacecraft",
-      "source": "assets-source/fleet_frames.py",
-      "sourceHash": "cba0f6a76f24e720766bcfc08bdfd3871cbd58367f946bbfb2a29dd0bbb087c5",
-      "file": "cinder-bastion.61ca5014b249.glb",
-      "hash": "61ca5014b24979850e6f68c2c8976b01052c756bf44f1489f3e683d4cefc3dcd",
+      "source": "assets-source/flight_decks.py",
+      "sourceHash": "8b5e3ecd509abe8939852a1053ec4c9a03a8affbd8a8ed8a3cd747f867220896",
+      "file": "cinder-bastion.d6b618c25424.glb",
+      "hash": "d6b618c25424929aedde552a2e4cb7f7bbc98bcd2931ca34898eb42a99b83518",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [6.64018, 2.5174, 6.98],
+      "dimensions": [6.707, 2.51741, 7.10492],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 7258,
-          "vertices": 17162,
-          "draws": 8,
-          "minimum": [-3.32009, -1.01998, -3.46],
-          "maximum": [3.32009, 1.49742, 3.52]
+          "triangles": 16002,
+          "vertices": 36233,
+          "draws": 11,
+          "minimum": [-3.3535, -1.01999, -3.46],
+          "maximum": [3.3535, 1.49742, 3.64492]
         },
         {
           "node": "LOD1",
-          "triangles": 3938,
-          "vertices": 9344,
-          "draws": 8,
-          "minimum": [-3.32009, -1.01998, -3.46],
-          "maximum": [3.32009, 1.49742, 3.52]
+          "triangles": 7354,
+          "vertices": 15463,
+          "draws": 11,
+          "minimum": [-3.3535, -1.01998, -3.46],
+          "maximum": [3.3535, 1.49742, 3.635]
         },
         {
           "node": "LOD2",
-          "triangles": 988,
-          "vertices": 1898,
-          "draws": 5,
-          "minimum": [-3.32009, -1.01998, -3.46],
-          "maximum": [3.32009, 1.51997, 3.52]
+          "triangles": 1868,
+          "vertices": 3348,
+          "draws": 9,
+          "minimum": [-3.3535, -1.01999, -3.46],
+          "maximum": [3.3535, 1.51997, 3.635]
         }
       ],
       "collision": [
@@ -906,15 +1046,57 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_light_approach-port",
+          "kind": "light",
+          "translation": [-0.361, -0.04, -3.305],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_approach-starboard",
+          "kind": "light",
+          "translation": [0.361, -0.04, -3.305],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_dorsal",
+          "kind": "light",
+          "translation": [0, 0.939, 0.929],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_light_port",
           "kind": "light",
-          "translation": [-3.12, -0.1, -0.49],
+          "translation": [-3.352, -0.052, -0.589],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-port",
+          "kind": "light",
+          "translation": [-3.347, -0.048, -0.306],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-starboard",
+          "kind": "light",
+          "translation": [3.347, -0.048, -0.306],
           "rotation": [0, 0, 0, 1]
         },
         {
           "name": "AP_light_starboard",
           "kind": "light",
-          "translation": [3.12, -0.1, -0.49],
+          "translation": [3.352, -0.052, -0.589],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_tail",
+          "kind": "light",
+          "translation": [0, 0.097, 3.646],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_ventral",
+          "kind": "light",
+          "translation": [0, -0.833, 1.183],
           "rotation": [0, 0, 0, 1]
         },
         {
@@ -993,13 +1175,18 @@
       ],
       "materials": [
         "Aluminum",
+        "Burnished",
         "Canopy",
         "Composite",
+        "Emerald",
         "Indicator",
         "Ion",
+        "Optic",
         "OxideRed",
         "Porcelain",
         "Rubber",
+        "Ruby",
+        "SafetyAmber",
         "Steel"
       ],
       "extensions": [
@@ -1008,8 +1195,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 542820,
-      "rawBytes": 1937928
+      "bytes": 2130228,
+      "rawBytes": 7419732
     },
     {
       "id": "cinder-h24-cannon",
@@ -1101,36 +1288,36 @@
       "role": "Picket destroyer with a split bow and armored fire-control spine",
       "category": "capital",
       "source": "assets-source/capitals.py",
-      "sourceHash": "02a47fe887dadb1229d0f6ec1baaa1dc7f51bfa0e35b3be418d85f7b56d44b37",
-      "file": "cinder-halberd.0663a330b4f5.glb",
-      "hash": "0663a330b4f5be77561b5cc77d1a8c634f73cd14648d425b0105a03002aa8c7b",
+      "sourceHash": "53bf3d3e88b876bc56180ea7d9d9d75ad1242dc2ff4c6aa02ab063fef7ba3326",
+      "file": "cinder-halberd.c6065877b4b7.glb",
+      "hash": "c6065877b4b74266f6deeb19ea32e6faded352f93bcbe94f837fb8a67feef55d",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [89.85274, 48.50036, 144.9],
+      "dimensions": [92.00426, 50.50246, 144.9],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 12476,
-          "vertices": 27066,
+          "triangles": 15800,
+          "vertices": 34738,
           "draws": 6,
-          "minimum": [-44.92637, -12.00018, -74.75],
-          "maximum": [44.92637, 36.50018, 70.15]
+          "minimum": [-46.00213, -13.00123, -74.75],
+          "maximum": [46.00213, 37.50123, 70.15]
         },
         {
           "node": "LOD1",
-          "triangles": 10548,
-          "vertices": 23692,
+          "triangles": 13488,
+          "vertices": 30805,
           "draws": 6,
-          "minimum": [-44.92637, -12.00018, -74.75],
-          "maximum": [44.92637, 36.50018, 70.15]
+          "minimum": [-46.00213, -13.00123, -74.75],
+          "maximum": [46.00213, 37.50123, 70.15]
         },
         {
           "node": "LOD2",
-          "triangles": 6084,
-          "vertices": 14984,
+          "triangles": 6840,
+          "vertices": 16818,
           "draws": 6,
-          "minimum": [-44.92297, -12.00018, -74.75],
-          "maximum": [44.92297, 36.50018, 70.15]
+          "minimum": [-46.00213, -13.00123, -74.75],
+          "maximum": [46.00213, 37.50123, 70.15]
         }
       ],
       "collision": [
@@ -1167,6 +1354,48 @@
           "name": "AP_engine_starboard",
           "kind": "engine",
           "translation": [5, 0, 70],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_dorsal",
+          "kind": "light",
+          "translation": [0, 37.5, 35],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_port",
+          "kind": "light",
+          "translation": [-46, 2, 21],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-port",
+          "kind": "light",
+          "translation": [-46, 2, 25],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-starboard",
+          "kind": "light",
+          "translation": [46, 2, 25],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_starboard",
+          "kind": "light",
+          "translation": [46, 2, 21],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_tail",
+          "kind": "light",
+          "translation": [0, 6, 65],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_ventral",
+          "kind": "light",
+          "translation": [0, -13, 31],
           "rotation": [0, 0, 0, 1]
         },
         {
@@ -1209,45 +1438,45 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 799184,
-      "rawBytes": 3475188
+      "bytes": 1128228,
+      "rawBytes": 4330212
     },
     {
       "id": "cinder-harrow",
       "name": "Cinder H-28 Harrow",
       "role": "Forked armored nose and anhedral control surfaces",
       "category": "spacecraft",
-      "source": "assets-source/fleet_frames.py",
-      "sourceHash": "7308c5fa8c293c367c6344e8868548bba6c9dbf7a212cd7504a47c28a2d276d7",
-      "file": "cinder-harrow.10fa77071825.glb",
-      "hash": "10fa77071825d93d94077543e3f43abd8adb5c6a8abaec8605928e669df5bd1d",
+      "source": "assets-source/flight_decks.py",
+      "sourceHash": "e7be8cbdbf7f08c8a72a1a29633b07d0d6983007c42fe98b8d3830da2b3e902b",
+      "file": "cinder-harrow.a2bad1d516b9.glb",
+      "hash": "a2bad1d516b9dee744ec69843be8a51e81c1375db74a7a2a1a002ee7fdadcf6b",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [6.69562, 2.16596, 7.28757],
+      "dimensions": [6.787, 2.24606, 7.4875],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 6868,
-          "vertices": 16123,
-          "draws": 8,
-          "minimum": [-3.34781, -0.95601, -3.74757],
-          "maximum": [3.34781, 1.20995, 3.54]
+          "triangles": 17484,
+          "vertices": 39188,
+          "draws": 12,
+          "minimum": [-3.3935, -0.98503, -3.82857],
+          "maximum": [3.3935, 1.26103, 3.65893]
         },
         {
           "node": "LOD1",
-          "triangles": 3548,
-          "vertices": 8299,
-          "draws": 8,
-          "minimum": [-3.34781, -0.95601, -3.74752],
-          "maximum": [3.34781, 1.20995, 3.54]
+          "triangles": 7396,
+          "vertices": 15576,
+          "draws": 11,
+          "minimum": [-3.3935, -0.98497, -3.74757],
+          "maximum": [3.3935, 1.26096, 3.65893]
         },
         {
           "node": "LOD2",
-          "triangles": 940,
-          "vertices": 1776,
-          "draws": 6,
-          "minimum": [-3.36, -0.96991, -3.74752],
-          "maximum": [3.36, 1.21001, 3.54]
+          "triangles": 1820,
+          "vertices": 3236,
+          "draws": 9,
+          "minimum": [-3.3935, -0.96993, -3.7476],
+          "maximum": [3.3935, 1.21001, 3.65893]
         }
       ],
       "collision": [
@@ -1333,15 +1562,57 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_light_approach-port",
+          "kind": "light",
+          "translation": [-0.48, 0.015, -2.442],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_approach-starboard",
+          "kind": "light",
+          "translation": [0.48, 0.015, -2.442],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_dorsal",
+          "kind": "light",
+          "translation": [0, 0.921, 1.03],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_light_port",
           "kind": "light",
-          "translation": [-2.14, -0.19, -0.34],
+          "translation": [-3.392, -0.698, 2.385],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-port",
+          "kind": "light",
+          "translation": [-3.387, -0.694, 2.668],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-starboard",
+          "kind": "light",
+          "translation": [3.387, -0.694, 2.668],
           "rotation": [0, 0, 0, 1]
         },
         {
           "name": "AP_light_starboard",
           "kind": "light",
-          "translation": [2.14, -0.19, -0.34],
+          "translation": [3.392, -0.698, 2.385],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_tail",
+          "kind": "light",
+          "translation": [0, 0.14, 3.67],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_ventral",
+          "kind": "light",
+          "translation": [0, -0.77, 0.98],
           "rotation": [0, 0, 0, 1]
         },
         {
@@ -1420,13 +1691,18 @@
       ],
       "materials": [
         "Aluminum",
+        "Burnished",
         "Canopy",
         "Composite",
+        "Emerald",
         "Indicator",
         "Ion",
+        "Optic",
         "OxideRed",
         "Porcelain",
         "Rubber",
+        "Ruby",
+        "SafetyAmber",
         "Steel"
       ],
       "extensions": [
@@ -1435,8 +1711,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 527696,
-      "rawBytes": 1831184
+      "bytes": 2187108,
+      "rawBytes": 7548652
     },
     {
       "id": "cinder-i6-repeater",
@@ -1527,37 +1803,37 @@
       "name": "Cinder R-82 Rampart",
       "role": "Armored ram fairing with a raised citadel and triple exhaust",
       "category": "spacecraft",
-      "source": "assets-source/fleet_frames.py",
-      "sourceHash": "9d32ca613196f8af01e318d65be81690a751de736aef87f888974af677b344f1",
-      "file": "cinder-rampart.e05403a17a73.glb",
-      "hash": "e05403a17a735cbce5275e83aa9bac64095bf6ad8afec3d3038cd28fc91249df",
+      "source": "assets-source/flight_decks.py",
+      "sourceHash": "a2158982d921063494654e372496aac1dd0dff64ec8ad192742388332f888147",
+      "file": "cinder-rampart.eba269aeda11.glb",
+      "hash": "eba269aeda11a755870fc67bda32f0bfc315dd9754453be56a7bf730d5461778",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [6.5, 2.69154, 7.838],
+      "dimensions": [6.549, 2.94314, 8.00496],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 9300,
-          "vertices": 22354,
-          "draws": 8,
-          "minimum": [-3.25, -1.00002, -3.86],
-          "maximum": [3.25, 1.69152, 3.978]
+          "triangles": 20956,
+          "vertices": 47889,
+          "draws": 11,
+          "minimum": [-3.2745, -1.14007, -3.86],
+          "maximum": [3.2745, 1.80307, 4.14496]
         },
         {
           "node": "LOD1",
-          "triangles": 4708,
-          "vertices": 11032,
-          "draws": 8,
-          "minimum": [-3.25, -1.00002, -3.86],
-          "maximum": [3.25, 1.69152, 3.978]
+          "triangles": 8876,
+          "vertices": 18256,
+          "draws": 11,
+          "minimum": [-3.2745, -1.12397, -3.86],
+          "maximum": [3.2745, 1.78697, 4.07993]
         },
         {
           "node": "LOD2",
-          "triangles": 1244,
-          "vertices": 2308,
-          "draws": 5,
-          "minimum": [-3.20005, -1.00002, -3.86],
-          "maximum": [3.20005, 1.69152, 3.978]
+          "triangles": 2124,
+          "vertices": 3754,
+          "draws": 9,
+          "minimum": [-3.2745, -1.12397, -3.86],
+          "maximum": [3.2745, 1.78697, 3.978]
         }
       ],
       "collision": [
@@ -1650,15 +1926,57 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_light_approach-port",
+          "kind": "light",
+          "translation": [-0.624, -0.035, -3.703],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_approach-starboard",
+          "kind": "light",
+          "translation": [0.624, -0.035, -3.703],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_dorsal",
+          "kind": "light",
+          "translation": [0, 1.76, 0.318],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_light_port",
           "kind": "light",
-          "translation": [-3.18, 0.52, -0.62],
+          "translation": [-3.273, 0.677, -0.695],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-port",
+          "kind": "light",
+          "translation": [-3.268, 0.681, -0.412],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-starboard",
+          "kind": "light",
+          "translation": [3.268, 0.681, -0.412],
           "rotation": [0, 0, 0, 1]
         },
         {
           "name": "AP_light_starboard",
           "kind": "light",
-          "translation": [3.18, 0.52, -0.62],
+          "translation": [3.273, 0.677, -0.695],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_tail",
+          "kind": "light",
+          "translation": [0, 0.307, 3.95],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_ventral",
+          "kind": "light",
+          "translation": [0, -1.097, 1.139],
           "rotation": [0, 0, 0, 1]
         },
         {
@@ -1737,13 +2055,18 @@
       ],
       "materials": [
         "Aluminum",
+        "Burnished",
         "Canopy",
         "Composite",
+        "Emerald",
         "Indicator",
         "Ion",
+        "Optic",
         "OxideRed",
         "Porcelain",
         "Rubber",
+        "Ruby",
+        "SafetyAmber",
         "Steel"
       ],
       "extensions": [
@@ -1752,8 +2075,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 697264,
-      "rawBytes": 2325336
+      "bytes": 2290404,
+      "rawBytes": 7972512
     },
     {
       "id": "coast-pine",
@@ -11907,37 +12230,37 @@
       "name": "Foundry G-44 Gantry",
       "role": "Open portal truss and independent industrial pontoons",
       "category": "spacecraft",
-      "source": "assets-source/fleet_frames.py",
-      "sourceHash": "5254b250c0d5ccf4283b04b570821f8e7b00268432c6f798bdd1e1b14dd13164",
-      "file": "foundry-gantry.7954fbde4b19.glb",
-      "hash": "7954fbde4b19da95621e1ba95fcc3a9cd7ef14976f625dfedefff5175b07e65a",
+      "source": "assets-source/flight_decks.py",
+      "sourceHash": "e971997ef0e7fd3363a8e4c2e2730f7c747258657940cd55cdf39f9735a56769",
+      "file": "foundry-gantry.9d1d44541347.glb",
+      "hash": "9d1d44541347dd934e2dd806022d8cb741cc6889c9a15dd1855854e49c9dd4c5",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [6.35, 2.48661, 6.398],
+      "dimensions": [6.439, 2.551, 6.70243],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 7584,
-          "vertices": 18172,
-          "draws": 8,
-          "minimum": [-3.175, -0.95997, -3.12001],
-          "maximum": [3.175, 1.52664, 3.27799]
+          "triangles": 16080,
+          "vertices": 36953,
+          "draws": 12,
+          "minimum": [-3.2195, -0.96, -3.2575],
+          "maximum": [3.2195, 1.591, 3.44493]
         },
         {
           "node": "LOD1",
-          "triangles": 4328,
-          "vertices": 10292,
-          "draws": 8,
-          "minimum": [-3.175, -0.95997, -3.12001],
-          "maximum": [3.175, 1.52664, 3.27799]
+          "triangles": 7784,
+          "vertices": 16623,
+          "draws": 12,
+          "minimum": [-3.2195, -0.96, -3.25196],
+          "maximum": [3.2195, 1.591, 3.38]
         },
         {
           "node": "LOD2",
-          "triangles": 1776,
-          "vertices": 3912,
-          "draws": 8,
-          "minimum": [-3.175, -0.95997, -3.12001],
-          "maximum": [3.175, 1.54001, 3.27799]
+          "triangles": 2656,
+          "vertices": 5401,
+          "draws": 11,
+          "minimum": [-3.2195, -0.95997, -3.25196],
+          "maximum": [3.2195, 1.54001, 3.278]
         }
       ],
       "collision": [
@@ -12023,15 +12346,57 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_light_approach-port",
+          "kind": "light",
+          "translation": [-2.32, -0.121, -3.267],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_approach-starboard",
+          "kind": "light",
+          "translation": [2.32, -0.121, -3.267],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_dorsal",
+          "kind": "light",
+          "translation": [0, 1.246, 0.679],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_light_port",
           "kind": "light",
-          "translation": [-2.83, 0.45, -2.1],
+          "translation": [-3.218, 0.111, -1.215],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-port",
+          "kind": "light",
+          "translation": [-3.213, 0.115, -0.932],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-starboard",
+          "kind": "light",
+          "translation": [3.213, 0.115, -0.932],
           "rotation": [0, 0, 0, 1]
         },
         {
           "name": "AP_light_starboard",
           "kind": "light",
-          "translation": [2.83, 0.45, -2.1],
+          "translation": [3.218, 0.111, -1.215],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_tail",
+          "kind": "light",
+          "translation": [0, 0.654, 2.86],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_ventral",
+          "kind": "light",
+          "translation": [0, -0.304, 0.68],
           "rotation": [0, 0, 0, 1]
         },
         {
@@ -12110,12 +12475,18 @@
       ],
       "materials": [
         "Aluminum",
+        "Burnished",
         "Canopy",
         "Composite",
+        "Emerald",
         "Indicator",
         "Ion",
         "MarinePaint",
+        "Optic",
+        "OxideRed",
+        "Porcelain",
         "Rubber",
+        "Ruby",
         "SafetyAmber",
         "Steel"
       ],
@@ -12125,45 +12496,45 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 594624,
-      "rawBytes": 2153120
+      "bytes": 2170648,
+      "rawBytes": 7559840
     },
     {
       "id": "foundry-mule",
       "name": "Foundry M-42 Mule",
       "role": "Industrial courier with protected cargo spine and twin work pods",
       "category": "spacecraft",
-      "source": "assets-source/spacecraft.py",
-      "sourceHash": "8cc190525fc0641c7d96808eb48c09346772ad1181facca394c07c64ca27f065",
-      "file": "foundry-mule.0e6ad7bae769.glb",
-      "hash": "0e6ad7bae769a1793e6396feb15345af6173181e7abea0afdde744e04e4fd48b",
+      "source": "assets-source/flight_decks.py",
+      "sourceHash": "f633338365a5aa3b0f704dda8433232d0ccff242609175d4d3bcad594d0b8f8f",
+      "file": "foundry-mule.41d47d30a69c.glb",
+      "hash": "41d47d30a69cc324af11422c21d799ff5bbaac04a14a2d75f707f4482e78ee64",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [5.97, 2.09422, 7.09],
+      "dimensions": [6.0341, 2.2839, 7.25001],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 8356,
-          "vertices": 20058,
-          "draws": 7,
-          "minimum": [-2.985, -0.88996, -3.47],
-          "maximum": [2.985, 1.20426, 3.62]
+          "triangles": 21448,
+          "vertices": 48649,
+          "draws": 12,
+          "minimum": [-3.01705, -1.02287, -3.505],
+          "maximum": [3.01705, 1.26103, 3.74501]
         },
         {
           "node": "LOD1",
-          "triangles": 4948,
-          "vertices": 11865,
-          "draws": 7,
-          "minimum": [-2.985, -0.88996, -3.47],
-          "maximum": [2.985, 1.20426, 3.62]
+          "triangles": 11064,
+          "vertices": 24139,
+          "draws": 12,
+          "minimum": [-3.0135, -1.007, -3.505],
+          "maximum": [3.0135, 1.26097, 3.739]
         },
         {
           "node": "LOD2",
-          "triangles": 2060,
-          "vertices": 4676,
-          "draws": 7,
-          "minimum": [-2.985, -0.88996, -3.47],
-          "maximum": [2.985, 1.20997, 3.62]
+          "triangles": 2940,
+          "vertices": 6138,
+          "draws": 10,
+          "minimum": [-3.0135, -1.007, -3.47],
+          "maximum": [3.0135, 1.242, 3.739]
         }
       ],
       "collision": [
@@ -12249,15 +12620,57 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_light_approach-port",
+          "kind": "light",
+          "translation": [-2.23, -0.045, -2.462],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_approach-starboard",
+          "kind": "light",
+          "translation": [2.23, -0.045, -2.462],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_dorsal",
+          "kind": "light",
+          "translation": [0, 1.215, 0.33],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_light_port",
           "kind": "light",
-          "translation": [-2.65, -0.2, 1.46],
+          "translation": [-3.012, 0.332, -1.355],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-port",
+          "kind": "light",
+          "translation": [-3.007, 0.336, -1.072],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-starboard",
+          "kind": "light",
+          "translation": [3.007, 0.336, -1.072],
           "rotation": [0, 0, 0, 1]
         },
         {
           "name": "AP_light_starboard",
           "kind": "light",
-          "translation": [2.65, -0.2, 1.46],
+          "translation": [3.012, 0.332, -1.355],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_tail",
+          "kind": "light",
+          "translation": [0, 0.13, 3.75],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_ventral",
+          "kind": "light",
+          "translation": [0, -0.98, 1.15],
           "rotation": [0, 0, 0, 1]
         },
         {
@@ -12336,11 +12749,17 @@
       ],
       "materials": [
         "Aluminum",
+        "Burnished",
         "Canopy",
         "Composite",
+        "Emerald",
         "Indicator",
         "Ion",
+        "Optic",
+        "OxideRed",
+        "Porcelain",
         "Rubber",
+        "Ruby",
         "SafetyAmber",
         "Steel"
       ],
@@ -12350,45 +12769,45 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 635552,
-      "rawBytes": 2290516
+      "bytes": 2204588,
+      "rawBytes": 7821208
     },
     {
       "id": "foundry-nomad",
       "name": "Foundry N-75 Nomad",
       "role": "Offset tractor wheelhouse and three replaceable cargo cassettes",
       "category": "spacecraft",
-      "source": "assets-source/fleet_frames.py",
-      "sourceHash": "25ca527c7daa546354c4b9737c01c65f161ef4742ebc12e9d886ebfe19c4fc37",
-      "file": "foundry-nomad.78f2d7fbab8f.glb",
-      "hash": "78f2d7fbab8f0cfb0ddbc21c07c85928e1551f3cc86500ee905f5f3ee7546066",
+      "source": "assets-source/flight_decks.py",
+      "sourceHash": "d90d0551dee2f6f8c553d77d905b892c5bc50df60e5d51f49b356c5148a54d37",
+      "file": "foundry-nomad.ced00b8530ef.glb",
+      "hash": "ced00b8530ef04d253ee0213586b72bad5193d094b7141a2a65a1fd43ca08f9c",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [5.42278, 2.47311, 6.938],
+      "dimensions": [5.42278, 2.56143, 7.24054],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 7696,
-          "vertices": 18292,
-          "draws": 9,
-          "minimum": [-2.71139, -0.91007, -3.49],
-          "maximum": [2.71139, 1.56304, 3.448]
+          "triangles": 16968,
+          "vertices": 39173,
+          "draws": 12,
+          "minimum": [-2.71139, -0.91507, -3.6255],
+          "maximum": [2.71139, 1.64636, 3.61504]
         },
         {
           "node": "LOD1",
-          "triangles": 4504,
-          "vertices": 10778,
-          "draws": 9,
-          "minimum": [-2.71139, -0.91007, -3.49],
-          "maximum": [2.71139, 1.56304, 3.448]
+          "triangles": 8864,
+          "vertices": 19417,
+          "draws": 12,
+          "minimum": [-2.71139, -0.90986, -3.62],
+          "maximum": [2.71139, 1.64636, 3.55001]
         },
         {
           "node": "LOD2",
-          "triangles": 1108,
-          "vertices": 2288,
-          "draws": 8,
-          "minimum": [-2.71139, -0.91007, -3.49],
-          "maximum": [2.71139, 1.49998, 3.448]
+          "triangles": 1988,
+          "vertices": 3732,
+          "draws": 11,
+          "minimum": [-2.71139, -0.91007, -3.62],
+          "maximum": [2.71139, 1.59297, 3.448]
         }
       ],
       "collision": [
@@ -12474,15 +12893,57 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_light_approach-port",
+          "kind": "light",
+          "translation": [-1.144, 0.094, -3.635],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_approach-starboard",
+          "kind": "light",
+          "translation": [-0.566, 0.094, -3.635],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_dorsal",
+          "kind": "light",
+          "translation": [0.65, 1.566, 0.592],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_light_port",
           "kind": "light",
-          "translation": [-2.46, 0.13, 1.17],
+          "translation": [-2.616, -0.404, 1.371],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-port",
+          "kind": "light",
+          "translation": [-2.611, -0.4, 1.654],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-starboard",
+          "kind": "light",
+          "translation": [2.611, -0.4, 1.654],
           "rotation": [0, 0, 0, 1]
         },
         {
           "name": "AP_light_starboard",
           "kind": "light",
-          "translation": [2.46, 0.13, 1.17],
+          "translation": [2.616, -0.404, 1.371],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_tail",
+          "kind": "light",
+          "translation": [0.65, 0.681, 3.179],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_ventral",
+          "kind": "light",
+          "translation": [0.34, -0.872, 1.412],
           "rotation": [0, 0, 0, 1]
         },
         {
@@ -12561,12 +13022,18 @@
       ],
       "materials": [
         "Aluminum",
+        "Burnished",
         "Canopy",
         "Composite",
+        "Emerald",
         "Indicator",
         "Ion",
         "MarinePaint",
+        "Optic",
+        "OxideRed",
+        "Porcelain",
         "Rubber",
+        "Ruby",
         "SafetyAmber",
         "Steel"
       ],
@@ -12576,8 +13043,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 579288,
-      "rawBytes": 2093900
+      "bytes": 2157516,
+      "rawBytes": 7674616
     },
     {
       "id": "foundry-transfer",
@@ -13021,36 +13488,36 @@
       "role": "Fleet carrier with twin launch corridors and dorsal command island",
       "category": "capital",
       "source": "assets-source/capitals.py",
-      "sourceHash": "3a84534fbba62c44369673958f72dc5d3622765f76431257d905a8af4677f4b3",
-      "file": "meridian-daybreak.81c20f7aaa61.glb",
-      "hash": "81c20f7aaa616ecbeb137e17fda741b586495a29d33d7894f29c75e476dece28",
+      "sourceHash": "b8f97c5174da65c1e17b0b0b71a4b6a0ba2644751ea3778df35b9e1b90c98124",
+      "file": "meridian-daybreak.cc7d7fd66be5.glb",
+      "hash": "cc7d7fd66be53f943bd1bf06ead62482a443a1e8b9a3b70bbda26ece22f16d1f",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [134.00186, 56.49763, 203.14999],
+      "dimensions": [136.00364, 58.49904, 203.14999],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 15868,
-          "vertices": 35445,
+          "triangles": 20536,
+          "vertices": 46934,
           "draws": 6,
-          "minimum": [-67.00093, -17.99715, -104],
-          "maximum": [67.00093, 38.50048, 99.14999]
+          "minimum": [-68.00182, -18.99952, -104],
+          "maximum": [68.00182, 39.49952, 99.14999]
         },
         {
           "node": "LOD1",
-          "triangles": 13244,
-          "vertices": 30544,
+          "triangles": 17912,
+          "vertices": 41968,
           "draws": 6,
-          "minimum": [-67.00093, -17.99715, -104],
-          "maximum": [67.00093, 38.50048, 99.14999]
+          "minimum": [-68.00182, -18.99952, -104],
+          "maximum": [68.00182, 39.49952, 99.14999]
         },
         {
           "node": "LOD2",
-          "triangles": 6236,
-          "vertices": 15138,
+          "triangles": 6992,
+          "vertices": 17024,
           "draws": 5,
-          "minimum": [-67.00093, -17.99715, -104],
-          "maximum": [67.00093, 38.50048, 99.14999]
+          "minimum": [-68.00182, -18.99952, -104],
+          "maximum": [68.00182, 39.49952, 99.14999]
         }
       ],
       "collision": [
@@ -13114,6 +13581,48 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_light_dorsal",
+          "kind": "light",
+          "translation": [0, 39.5, 44],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_port",
+          "kind": "light",
+          "translation": [-68, 2, 34],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-port",
+          "kind": "light",
+          "translation": [-68, 2, 38],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-starboard",
+          "kind": "light",
+          "translation": [68, 2, 38],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_starboard",
+          "kind": "light",
+          "translation": [68, 2, 34],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_tail",
+          "kind": "light",
+          "translation": [0, 8, 93],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_ventral",
+          "kind": "light",
+          "translation": [0, -19, 47],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_turret_port",
           "kind": "turret",
           "translation": [-11, 21, -18],
@@ -13153,8 +13662,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 1100116,
-      "rawBytes": 4266672
+      "bytes": 1356952,
+      "rawBytes": 5505092
     },
     {
       "id": "meridian-habitat",
@@ -13242,37 +13751,37 @@
       "name": "Meridian O-12 Osprey",
       "role": "Light single-drive winged trainer with a tapered fuselage",
       "category": "spacecraft",
-      "source": "assets-source/fleet_frames.py",
-      "sourceHash": "d85b2bc3644cefca4e09c20e7571a1688f1e39b29da0137ab0685a34644f454b",
-      "file": "meridian-osprey.d3d5eb279b50.glb",
-      "hash": "d3d5eb279b500b376136ba109c09f79fb7f2e27fb557840adc5a2aa068d09118",
+      "source": "assets-source/flight_decks.py",
+      "sourceHash": "6ba1dfec3f3055de87e93426f48bf669d2861598838f120d13e1f55ed0e073f0",
+      "file": "meridian-osprey.5544531a62d5.glb",
+      "hash": "5544531a62d5cc6611e8c552dbc670c478686d79b4f87eeacf9f27244dba97bd",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [6.2338, 2.00204, 6.84804],
+      "dimensions": [6.345, 2.1293, 7.015],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 4676,
-          "vertices": 11636,
-          "draws": 9,
-          "minimum": [-3.1169, -0.61002, -3.48],
-          "maximum": [3.1169, 1.39202, 3.36804]
+          "triangles": 9884,
+          "vertices": 22734,
+          "draws": 12,
+          "minimum": [-3.1725, -0.73293, -3.48],
+          "maximum": [3.1725, 1.39637, 3.535]
         },
         {
           "node": "LOD1",
-          "triangles": 2972,
-          "vertices": 7536,
-          "draws": 8,
-          "minimum": [-3.1169, -0.61002, -3.48],
-          "maximum": [3.1169, 1.39202, 3.36804]
+          "triangles": 5412,
+          "vertices": 12038,
+          "draws": 12,
+          "minimum": [-3.1725, -0.71702, -3.48],
+          "maximum": [3.1725, 1.39637, 3.46999]
         },
         {
           "node": "LOD2",
-          "triangles": 672,
-          "vertices": 1414,
-          "draws": 7,
-          "minimum": [-3.13, -0.60997, -3.48],
-          "maximum": [3.13, 1.40997, 3.36801]
+          "triangles": 1552,
+          "vertices": 2856,
+          "draws": 11,
+          "minimum": [-3.1725, -0.71702, -3.48],
+          "maximum": [3.1725, 1.40997, 3.36801]
         }
       ],
       "collision": [
@@ -13351,15 +13860,57 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_light_approach-port",
+          "kind": "light",
+          "translation": [-0.96, 0.002, -0.189],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_approach-starboard",
+          "kind": "light",
+          "translation": [0.96, 0.002, -0.189],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_dorsal",
+          "kind": "light",
+          "translation": [0, 0.809, 0.692],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_light_port",
           "kind": "light",
-          "translation": [-3.03, 0.29, 2.21],
+          "translation": [-3.171, 0.425, 2.135],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-port",
+          "kind": "light",
+          "translation": [-3.166, 0.429, 2.418],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-starboard",
+          "kind": "light",
+          "translation": [3.166, 0.429, 2.418],
           "rotation": [0, 0, 0, 1]
         },
         {
           "name": "AP_light_starboard",
           "kind": "light",
-          "translation": [3.03, 0.29, 2.21],
+          "translation": [3.171, 0.425, 2.135],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_tail",
+          "kind": "light",
+          "translation": [0, 0.416, 3.25],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_ventral",
+          "kind": "light",
+          "translation": [0, -0.69, 0.48],
           "rotation": [0, 0, 0, 1]
         },
         {
@@ -13438,13 +13989,17 @@
       ],
       "materials": [
         "Aluminum",
+        "Burnished",
         "Canopy",
         "Composite",
-        "Indicator",
+        "Emerald",
         "Ion",
         "MarinePaint",
+        "Optic",
+        "OxideRed",
         "Porcelain",
         "Rubber",
+        "Ruby",
         "SafetyAmber",
         "Steel"
       ],
@@ -13454,45 +14009,45 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 470844,
-      "rawBytes": 1547364
+      "bytes": 1754352,
+      "rawBytes": 6063968
     },
     {
       "id": "meridian-peregrine",
       "name": "Meridian P-8 Peregrine",
       "role": "Interceptor with twin swept drive booms",
       "category": "spacecraft",
-      "source": "assets-source/spacecraft.py",
-      "sourceHash": "1349bb5b4477eec82cd34e241aea95895c4e4154a9bf3be85454d397e7233d32",
-      "file": "meridian-peregrine.787ff7908b93.glb",
-      "hash": "787ff7908b93efbb0ad4ea9a94415e9281186c04407c269f2ec7cf3dca7a333d",
+      "source": "assets-source/flight_decks.py",
+      "sourceHash": "85022a98038cd2f339007608b7c75a1581fafefed2ea2b84643d449ab53e5397",
+      "file": "meridian-peregrine.2c0e1c16b17d.glb",
+      "hash": "2c0e1c16b17df8484c7c0f403490c874257454669050ea9f0cf532648b0d848f",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [7.42184, 1.99408, 7.558],
+      "dimensions": [7.527, 2.10707, 7.72503],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 9372,
-          "vertices": 23323,
-          "draws": 9,
-          "minimum": [-3.71092, -0.58998, -3.94],
-          "maximum": [3.71092, 1.4041, 3.618]
+          "triangles": 20228,
+          "vertices": 47395,
+          "draws": 12,
+          "minimum": [-3.7635, -0.69291, -3.94],
+          "maximum": [3.7635, 1.41416, 3.78503]
         },
         {
           "node": "LOD1",
-          "triangles": 4884,
-          "vertices": 12080,
-          "draws": 9,
-          "minimum": [-3.71092, -0.58998, -3.94],
-          "maximum": [3.71092, 1.4041, 3.618]
+          "triangles": 9116,
+          "vertices": 20434,
+          "draws": 12,
+          "minimum": [-3.7635, -0.677, -3.94],
+          "maximum": [3.7635, 1.41398, 3.72002]
         },
         {
           "node": "LOD2",
-          "triangles": 1320,
-          "vertices": 3000,
-          "draws": 6,
-          "minimum": [-3.72, -0.58998, -3.94],
-          "maximum": [3.72, 1.4041, 3.61796]
+          "triangles": 2200,
+          "vertices": 4446,
+          "draws": 10,
+          "minimum": [-3.7635, -0.677, -3.94],
+          "maximum": [3.7635, 1.4041, 3.61805]
         }
       ],
       "collision": [
@@ -13578,15 +14133,57 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_light_approach-port",
+          "kind": "light",
+          "translation": [-1.6, -0.095, -0.522],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_approach-starboard",
+          "kind": "light",
+          "translation": [1.6, -0.095, -0.522],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_dorsal",
+          "kind": "light",
+          "translation": [0, 0.65, 0.63],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_light_port",
           "kind": "light",
-          "translation": [-3.59, -0.2, 1.46],
+          "translation": [-3.762, -0.058, 1.485],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-port",
+          "kind": "light",
+          "translation": [-3.757, -0.054, 1.768],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-starboard",
+          "kind": "light",
+          "translation": [3.757, -0.054, 1.768],
           "rotation": [0, 0, 0, 1]
         },
         {
           "name": "AP_light_starboard",
           "kind": "light",
-          "translation": [3.59, -0.2, 1.46],
+          "translation": [3.762, -0.058, 1.485],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_tail",
+          "kind": "light",
+          "translation": [0, 0.12, 3.62],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_ventral",
+          "kind": "light",
+          "translation": [0, -0.65, -0.22],
           "rotation": [0, 0, 0, 1]
         },
         {
@@ -13665,13 +14262,17 @@
       ],
       "materials": [
         "Aluminum",
+        "Burnished",
         "Canopy",
         "Composite",
-        "Indicator",
+        "Emerald",
         "Ion",
         "MarinePaint",
+        "Optic",
+        "OxideRed",
         "Porcelain",
         "Rubber",
+        "Ruby",
         "SafetyAmber",
         "Steel"
       ],
@@ -13681,8 +14282,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 677324,
-      "rawBytes": 2369856
+      "bytes": 2247720,
+      "rawBytes": 7796844
     },
     {
       "id": "meridian-sprint-sleeve",
@@ -13774,37 +14375,37 @@
       "name": "Meridian S-19 Swift",
       "role": "Cranked delta pursuit airframe with swept winglets",
       "category": "spacecraft",
-      "source": "assets-source/fleet_frames.py",
-      "sourceHash": "6a247af1009c68fd7871c0e6ee384be82676d25be42871d77142efb80bcf6dfe",
-      "file": "meridian-swift.631be68c0fcb.glb",
-      "hash": "631be68c0fcb9d53729af6953be7ed20cd7a6af6fcd1a10cb65049807907a555",
+      "source": "assets-source/flight_decks.py",
+      "sourceHash": "c672df81b78f741ecaa0aae50f86217c61c1c1f0adfc21e7269a980f81783aa5",
+      "file": "meridian-swift.5ce6d8db597d.glb",
+      "hash": "5ce6d8db597da3b0b4722ffe45f58aa4665eed1b863c26e45668d1e5fd87b372",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [7.10764, 1.85907, 7.93],
+      "dimensions": [7.217, 2.00249, 8.03401],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 6492,
-          "vertices": 15216,
-          "draws": 8,
-          "minimum": [-3.55382, -0.54988, -4.32],
-          "maximum": [3.55382, 1.30919, 3.61]
+          "triangles": 14548,
+          "vertices": 33383,
+          "draws": 12,
+          "minimum": [-3.6085, -0.68688, -4.32],
+          "maximum": [3.6085, 1.31561, 3.71401]
         },
         {
           "node": "LOD1",
-          "triangles": 3300,
-          "vertices": 7652,
-          "draws": 7,
-          "minimum": [-3.55382, -0.54988, -4.32],
-          "maximum": [3.55382, 1.30919, 3.61]
+          "triangles": 6612,
+          "vertices": 13804,
+          "draws": 12,
+          "minimum": [-3.6085, -0.67098, -4.32],
+          "maximum": [3.6085, 1.31561, 3.71401]
         },
         {
           "node": "LOD2",
-          "triangles": 780,
-          "vertices": 1512,
-          "draws": 7,
-          "minimum": [-3.56011, -0.54988, -4.32],
-          "maximum": [3.56011, 1.32, 3.61]
+          "triangles": 1660,
+          "vertices": 2967,
+          "draws": 11,
+          "minimum": [-3.6085, -0.67098, -4.32],
+          "maximum": [3.6085, 1.32, 3.71401]
         }
       ],
       "collision": [
@@ -13890,15 +14491,57 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_light_approach-port",
+          "kind": "light",
+          "translation": [-0.514, 0.047, -3.146],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_approach-starboard",
+          "kind": "light",
+          "translation": [0.514, 0.047, -3.146],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_dorsal",
+          "kind": "light",
+          "translation": [0, 0.783, 1.572],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_light_port",
           "kind": "light",
-          "translation": [-3.45, -0.08, 1.01],
+          "translation": [-3.607, -0.016, 1.035],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-port",
+          "kind": "light",
+          "translation": [-3.602, -0.012, 1.318],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-starboard",
+          "kind": "light",
+          "translation": [3.602, -0.012, 1.318],
           "rotation": [0, 0, 0, 1]
         },
         {
           "name": "AP_light_starboard",
           "kind": "light",
-          "translation": [3.45, -0.08, 1.01],
+          "translation": [3.607, -0.016, 1.035],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_tail",
+          "kind": "light",
+          "translation": [0, 0.196, 3.725],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_ventral",
+          "kind": "light",
+          "translation": [0, -0.644, 0.899],
           "rotation": [0, 0, 0, 1]
         },
         {
@@ -13977,12 +14620,17 @@
       ],
       "materials": [
         "Aluminum",
+        "Burnished",
         "Canopy",
         "Composite",
+        "Emerald",
         "Ion",
         "MarinePaint",
+        "Optic",
+        "OxideRed",
         "Porcelain",
         "Rubber",
+        "Ruby",
         "SafetyAmber",
         "Steel"
       ],
@@ -13992,8 +14640,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 484716,
-      "rawBytes": 1733928
+      "bytes": 1824348,
+      "rawBytes": 6429444
     },
     {
       "id": "moraine-boulders",

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from spacecraft import drives, gear, registration_plate, registration_socket
+from spacecraft import airframe, drives, gear, registration_plate, registration_socket
 from model import box, empty, loft, slab, socket, strut, tube
 
 
@@ -51,13 +51,14 @@ def cabin(root, eye, width, finish, console):
 
 def wayfarer(root, lod):
     registration_plate(root, REGISTRATION['aster-wayfarer'])
+    airframe.wayfarer(root, lod)
     edge = .06 if lod < 2 else 0
     loft('Crew pressure capsule', [
         (-3.15, 0, -.54, .57, .81), (-2.46, 0, -.73, .98, 1.03),
         (.35, 0, -.69, 1.14, 1.10), (1.38, 0, -.40, .78, 1.01),
         (2.66, 0, -.25, .48, .64), (3.17, 0, -.09, .24, .38),
     ], 'Porcelain', root, edge)
-    loft('Survey blister glazing', [
+    airframe.glazing('Survey blister glazing', [
         (.38, 0, .66, 1.29, .70), (1.22, 0, .64, 1.42, .94),
         (2.15, 0, .44, 1.16, .86), (2.71, 0, .22, .71, .58),
     ], 'Glass', root, edge * .5)
@@ -99,13 +100,14 @@ def wayfarer(root, lod):
 
 def bastion(root, lod):
     registration_plate(root, REGISTRATION['cinder-bastion'])
+    airframe.bastion(root, lod)
     edge = .067 if lod < 2 else 0
     loft('Recessed spine', [
         (-3.52, 0, -.57, .31, 1.04), (-2.83, 0, -.77, .77, 1.26),
         (-.32, 0, -.73, .87, 1.24), (1.95, 0, -.57, .61, .97),
         (3.17, .14, -.44, .42, .61),
     ], 'Composite', root, edge)
-    loft('Protected flight deck', [
+    airframe.glazing('Protected flight deck', [
         (-.62, 0, .63, .87, .55), (.14, .09, .65, 1.31, .70),
         (1.36, .12, .58, 1.43, .68), (2.60, .13, .51, .84, .48),
     ], 'Canopy', root, edge)
@@ -132,8 +134,6 @@ def bastion(root, lod):
                 y = -1.94 + i * .26
                 box('Raised armor fastener', (side * 2.53, y, 1.32), (.18, .10, .12),
                     'Aluminum', root, .018)
-            box('Formation strobe', (side * 3.12, .48, -.11), (.19, .33, .18),
-                'Indicator', root, .038)
             box('Combat unit marking', (side * 1.78, -.58, 1.36), (.22, 1.02, .06),
                 'Porcelain', root, .012)
     if lod == 0:
@@ -144,13 +144,14 @@ def bastion(root, lod):
 
 def osprey(root, lod):
     registration_plate(root, REGISTRATION['meridian-osprey'])
+    airframe.osprey(root, lod)
     edge = .047 if lod < 2 else 0
     loft('Canoe pressure fuselage', [
         (-3.18, 0, -.41, .40, .56), (-2.41, 0, -.56, .64, .75),
         (-.22, 0, -.61, .73, .89), (1.62, 0, -.38, .77, .73),
         (2.90, 0, -.19, .40, .45), (3.48, 0, -.06, .20, .24),
     ], 'MarinePaint', root, edge)
-    loft('Single piece windscreen', [
+    airframe.glazing('Single piece windscreen', [
         (-.30, 0, .55, .78, .67), (.45, 0, .68, 1.18, .77),
         (1.33, 0, .62, 1.13, .65), (2.25, 0, .40, .74, .44),
     ], 'Canopy', root, edge)
@@ -180,8 +181,6 @@ def osprey(root, lod):
                 x = side * (1.12 + i * .12)
                 strut('Staggered intake blade', (x, -.55 - i * .16, -.01),
                       (x, -.47 - i * .16, .14), .055, 'Composite', root)
-            box('Outboard position light', (side * 3.03, -2.21, .28), (.14, .20, .19),
-                'Ion' if side > 0 else 'Indicator', root, .037)
     if lod == 0:
         room = cabin(root, RIGS['meridian-osprey']['eye'], .64, 'MarinePaint', 'Ion')
         box('Training mode display', (0, 1.32, .68), (.26, .07, .16), 'Porcelain',
@@ -190,13 +189,14 @@ def osprey(root, lod):
 
 def gantry(root, lod):
     registration_plate(root, REGISTRATION['foundry-gantry'])
+    airframe.gantry(root, lod)
     edge = .054 if lod < 2 else 0
     loft('Overhead service bridge', [
         (-2.74, 0, .31, .90, .77), (-1.48, 0, .34, 1.16, 1.21),
         (.73, 0, .45, 1.12, 1.26), (1.89, 0, .36, .87, 1.01),
         (2.84, 0, .22, .68, .53),
     ], 'SafetyAmber', root, edge)
-    loft('Slanted working cab', [
+    airframe.glazing('Slanted working cab', [
         (.43, 0, .60, 1.02, .78), (1.10, 0, .80, 1.54, .99),
         (2.16, 0, .62, 1.27, .85), (2.94, 0, .37, .73, .56),
     ], 'Canopy', root, edge)
@@ -258,6 +258,7 @@ RIGS = {
 
 def spacecraft_rig(asset_id, root, mechanism):
     registration_socket(root, REGISTRATION[asset_id])
+    airframe.lamp_sockets(asset_id, root)
     rig = RIGS[asset_id]
     eye = rig['eye']
     socket(root, 'camera', 'pilot-eye', eye)
@@ -266,7 +267,6 @@ def spacecraft_rig(asset_id, root, mechanism):
         socket(root, 'engine', f'exhaust-{i+1}', (x, y, z), (0, 0, math.pi), radius)
     for s, side, projectile in zip((-1, 1), ('port', 'starboard'), rig['weapon']):
         x, y, z = rig['tip']
-        socket(root, 'light', side, (s * x, y, z))
         socket(root, 'thruster', side, (s * x * .87, y-.40, z-.20), (0, 0, -s*math.pi/2))
         x, y, z = projectile
         socket(root, 'weapon', side, (x, y-.27, z))
@@ -285,13 +285,14 @@ def spacecraft_rig(asset_id, root, mechanism):
 
 def parallax(root, lod):
     registration_plate(root, REGISTRATION['aster-parallax'])
+    airframe.parallax(root, lod)
     edge = .06 if lod < 2 else 0
     loft('Instrument carrier keel', [
         (-3.82, 0, -.54, .38, .55), (-2.88, 0, -.82, .73, .88),
         (-1.30, 0, -.81, .77, 1.07), (.10, 0, -.67, .76, .86),
         (2.27, 0, -.50, .48, .69), (3.53, 0, -.31, .19, .40),
     ], 'Porcelain', root, edge)
-    loft('Long observation window', [
+    airframe.glazing('Long observation window', [
         (-.17, 0, .39, .79, .71), (.60, 0, .50, 1.38, .88),
         (1.56, 0, .43, 1.34, .82), (2.83, 0, .14, .72, .58),
     ], 'Glass', root, edge * .47)
@@ -316,7 +317,6 @@ def parallax(root, lod):
                 x = s * (1.06 + i * .24)
                 strut('Truss harness stay', (x, -1.77, .39), (x, -1.52, .68),
                       .038, 'Aluminum', root)
-            box('Forward working light', (s * 2.98, 1.40, .79), (.14, .18, .078), 'Ion', root, .02)
     if lod == 0:
         room = cabin(root, RIGS['aster-parallax']['eye'], .83, 'Porcelain', 'Ion')
         for side in (-1, 1):
@@ -327,13 +327,14 @@ def parallax(root, lod):
 
 def harrow(root, lod):
     registration_plate(root, REGISTRATION['cinder-harrow'])
+    airframe.harrow(root, lod)
     edge = .052 if lod < 2 else 0
     loft('Central armored cradle', [
         (-3.54, 0, -.51, .43, .76), (-2.41, 0, -.65, .71, 1.04),
         (-.89, 0, -.69, .81, 1.23), (1.47, 0, -.59, .66, 1.21),
         (2.30, 0, -.38, .38, .78),
     ], 'Composite', root, edge)
-    loft('Inset canopy', [
+    airframe.glazing('Inset canopy', [
         (-.77, 0, .62, .83, .57), (.06, 0, .68, 1.21, .68),
         (.96, 0, .67, 1.18, .63), (1.79, 0, .47, .77, .50),
     ], 'Canopy', root, edge * .58)
@@ -358,8 +359,6 @@ def harrow(root, lod):
             slab('Leading edge identity bar', mirrored([
                 (1.81, .13, .70), (2.09, .22, .69), (1.92, 1.12, .59), (1.64, 1.09, .60),
             ], s), .035, 'Porcelain', root, .006)
-            box('Fork running light', (s * 2.13, .35, -.20), (.14, .23, .081),
-                'Indicator', root, .021)
     if lod == 0:
         room = cabin(root, RIGS['cinder-harrow']['eye'], .64, 'Composite', 'Indicator')
         box('Dual sight housing', (0, 1.09, .91), (.34, .16, .17), 'Steel', room, .035)
@@ -369,6 +368,7 @@ def harrow(root, lod):
 
 def rampart(root, lod):
     registration_plate(root, REGISTRATION['cinder-rampart'])
+    airframe.rampart(root, lod)
     edge = .078 if lod < 2 else 0
     loft('Load-bearing armored deck', [
         (-3.83, 0, -.73, .44, 1.23), (-3.07, 0, -.98, .73, 1.69),
@@ -383,7 +383,7 @@ def rampart(root, lod):
         (-1.84, 0, .69, 1.13, .69), (-.91, 0, .74, 1.67, .90),
         (.76, 0, .76, 1.65, .99), (1.45, 0, .72, 1.17, .68),
     ], 'Steel', root, edge)
-    loft('Armored bridge windows', [
+    airframe.glazing('Armored bridge windows', [
         (.38, 0, 1.04, 1.58, .88), (1.02, 0, 1.09, 1.61, .89),
         (1.54, 0, .91, 1.31, .71), (1.84, 0, .80, 1.02, .52),
     ], 'Canopy', root, edge)
@@ -406,7 +406,6 @@ def rampart(root, lod):
                       (s * 2.99, -1.39 + i * .26, .91), .085, 'Aluminum', root)
             box('White deck identification', (s * 1.42, 1.61, .72), (.29, .93, .052),
                 'Porcelain', root, .018)
-            box('Sponson service lamp', (s * 3.18, .62, .51), (.14, .18, .10), 'Indicator', root, .019)
     if lod == 0:
         room = cabin(root, RIGS['cinder-rampart']['eye'], .76, 'Steel', 'Indicator')
         box('Armored manual control panel', (0, 1.18, 1.1), (.31, .23, .16),
@@ -417,13 +416,14 @@ def rampart(root, lod):
 
 def swift(root, lod):
     registration_plate(root, REGISTRATION['meridian-swift'])
+    airframe.swift(root, lod)
     edge = .045 if lod < 2 else 0
     loft('Diamond cutter pressure shell', [
         (-3.61, 0, -.27, .43, .74), (-2.74, 0, -.49, .63, 1.34),
         (-.81, 0, -.55, .73, 1.63), (.55, 0, -.40, .61, 1.39),
         (2.66, 0, -.22, .44, .67), (3.79, 0, -.13, .31, .27), (4.32, 0, 0, .15, .06),
     ], 'Porcelain', root, edge)
-    loft('Aftward cockpit hump', [
+    airframe.glazing('Aftward cockpit hump', [
         (-1.16, 0, .61, .83, .48), (-.38, 0, .66, 1.16, .64),
         (.69, 0, .54, 1.07, .60), (1.43, 0, .51, .72, .43),
     ], 'Canopy', root, edge * .5)
@@ -456,13 +456,14 @@ def swift(root, lod):
 
 def nomad(root, lod):
     registration_plate(root, REGISTRATION['foundry-nomad'])
+    airframe.nomad(root, lod)
     edge = .061 if lod < 2 else 0
     loft('Offset tractor cab', [
         (-2.61, -.49, -.41, .49, .82), (-1.87, -.61, -.70, .79, 1.21),
         (.81, -.59, -.65, .81, 1.14), (2.30, -.71, -.48, .89, .93),
         (3.48, -.85, -.33, .59, .64),
     ], 'SafetyAmber', root, edge)
-    loft('Offset wheelhouse glazing', [
+    airframe.glazing('Offset wheelhouse glazing', [
         (.92, -.59, .61, 1.03, .82), (1.67, -.71, .71, 1.47, .94),
         (2.69, -.77, .57, 1.25, .75), (3.49, -.85, .27, .66, .54),
     ], 'Canopy', root, edge * .5)
@@ -483,9 +484,6 @@ def nomad(root, lod):
         strut('Deck edge bumper', (s * 2.59, -2.66, -.61), (s * 2.18, 1.12, -.48),
               .25, 'Rubber', root)
         drives(root, s * 1.79, -3.43, -.31, .50, lod, 'SafetyAmber')
-        if lod < 2:
-            box('Portable freight marker', (s * 2.46, -1.17, .13), (.19, .29, .17),
-                'Indicator', root, .036)
     if lod == 0:
         eye = RIGS['foundry-nomad']['eye']
         room = cabin(root, (0, eye[1], eye[2]), .73, 'SafetyAmber', 'Indicator')
@@ -496,13 +494,14 @@ def nomad(root, lod):
 
 def finch(root, lod):
     registration_plate(root, REGISTRATION['aster-finch'])
+    airframe.finch(root, lod)
     edge = .048 if lod < 2 else 0
     loft('Compact rounded center shell', [
         (-2.92, 0, -.54, .55, .53), (-2.31, 0, -.58, .79, .81),
         (-.88, 0, -.69, .95, .97), (.69, 0, -.59, .88, .91),
         (2.26, 0, -.35, .72, .67), (2.97, 0, -.16, .44, .32),
     ], 'MarinePaint', root, edge)
-    loft('Panoramic tear-drop canopy', [
+    airframe.glazing('Panoramic tear-drop canopy', [
         (-.48, 0, .57, .81, .72), (.25, 0, .66, 1.30, .89),
         (1.32, 0, .57, 1.28, .75), (2.35, 0, .37, .79, .54),
     ], 'Glass', root, edge * .44)
@@ -525,8 +524,6 @@ def finch(root, lod):
                 strut('Duct thrust deflector', (x, -.64, .12),
                       (x + .63 * math.cos(angle), -.64 + .63 * math.sin(angle), .12),
                       .072, 'Composite', root)
-            box('Outboard position light', (s * 3.13, -.64, .32), (.18, .14, .15),
-                'Ion' if s > 0 else 'Indicator', root, .028)
     if lod == 0:
         room = cabin(root, RIGS['aster-finch']['eye'], .74, 'Porcelain', 'Ion')
         box('Downward-view flight display', (0, 1.11, .79), (.44, .19, .089),

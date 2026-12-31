@@ -47,7 +47,28 @@ def battery(root, lod, x, height, paint, beacon):
             box("Recoil vent", (x+i*1.5, 0, height+3), (1, 3, .32), "Composite", root)
 
 
+def signal_stations(carrier):
+    # The outboard stations clear the launch shields or the lance skirts.
+    yield "dorsal", (0, -44, 39.5) if carrier else (0, -35, 37.5), (0, 0, 1)
+    yield "ventral", (0, -47, -19) if carrier else (0, -31, -13), (0, 0, -1)
+    yield "tail", (0, -93, 8) if carrier else (0, -65, 6), (0, -1, 0)
+    for sign, side in [(-1, "port"), (1, "starboard")]:
+        x, y = (68, -34) if carrier else (46, -21)
+        yield side, (sign*x, y, 2), (sign, 0, 0)
+        yield "pulse-" + side, (sign*x, y-4, 2), (sign, 0, 0)
+
+
+def lanterns(root, lod, carrier):
+    for name, at, axis in signal_stations(carrier):
+        back = tuple(a-3*d for a,d in zip(at, axis))
+        strut("Signal pedestal", back, at, 1.65, "Steel", root)
+        if lod < 2:
+            rim = tuple(a-.45*d for a,d in zip(at, axis))
+            tube("Lantern guard", back, rim, 1.58, .92, "Aluminum", root, 12, .76)
+
+
 def carrier(root, lod):
+    lanterns(root, lod, True)
     loft("Keel", [(-92,0,-13,15,32),(-47,0,-18,17,41),(53,0,-15,14,34),
         (104,0,-7,7,18)], "Composite",root,.7)
     drives(root,lod,8,-99,7)
@@ -85,6 +106,14 @@ def carrier(root, lod):
                 for j in range(5 if lod==0 else 2):
                     box("Intake",(x-s*4,y-8+j*4,13),(9,2,1),"Steel",root)
                 strut("Truss",(s*61,y-12,-6),(s*63,y+11,8),1.6,"MarinePaint",root)
+        if lod < 2:
+            for i in range(5):
+                y = -58+i*30
+                x_rail = s * (66 - abs(y+35)*.082)
+                strut("Shield stringer", (x_rail, y-10, 4), (x_rail, y+10, 4), 1.7, "Steel", root)
+                for k in (-1, 1):
+                    strut("Shield rib", (x_rail, y+k*8, 4), (x_rail-s*6, y+k*8, 11),
+                          1.35, "MarinePaint", root)
         box("Recovery pad", (x,-77,14), (26,36,2), "Composite",root,.45)
         for k in (-1,1):
             box("Deck edge", (x+k*12,-77,15.2), (1,35,.6), "Ion",root)
@@ -100,6 +129,7 @@ def carrier(root, lod):
 
 
 def destroyer(root,lod):
+    lanterns(root, lod, False)
     loft("Lance spine",[(-64,0,-10,11,24),(-31,0,-12,16,27),
          (14,0,-9,10,20),(48,0,-4,4,8)],"Steel",root,.85)
     drives(root,lod,5,-70,5)
@@ -131,11 +161,24 @@ def destroyer(root,lod):
                 for j in range(4 if lod==0 else 1):
                     box("Heat sink",(s*17,-56+i*6,11+j*.7),(9,2.7,.4),"Composite",root)
         strut("Thermal vane",(s*16,-50,0),(s*40,-63,24),4,"SafetyAmber",root)
+        if lod < 2:
+            strut("Vane leading edge", (s*17,-47.8,1), (s*40,-60.8,24), 1.9, "Steel", root)
+            for i in range(6):
+                x = 20 + i*3.4
+                y = -50 - (x-16)*13/24
+                strut("Radiator fin", (s*x,y,x-16), (s*(x-3),y-6,x-13),
+                      1.65, "Aluminum", root)
+        if lod == 0:
+            for y in (54, 60, 66):
+                tube("Accelerator hoop", (s*8,y,0), (s*8,y+1.6,0),
+                     3.25, 1.85, "SafetyAmber", root, 8)
     return [bounds((47,103,23),(0,-10,0))]+[bounds((12,55,9),(s*12,43,0)) for s in (-1,1)]
 
 
 def module_rig(asset, root, mechanism):
     large = asset == "meridian-daybreak"
+    for label, pos, _ in signal_stations(large):
+        socket(root, "light", label, pos)
     for s, side in [(-1,"port"),(1,"starboard")]:
         socket(root,"engine",side,(s*(8 if large else 5),-99 if large else -70,0))
         socket(root,"turret",side,(s*(11 if large else 19),18,21 if large else 16))

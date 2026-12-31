@@ -296,6 +296,18 @@ checking in generated output.
 Solara Orbital uses the same twelve-pad Manta hull and hangar in every realm. Factory hulls remain available through the normal shipyard and realm workflows.
 See the [spacecraft authoring guide](milestones/milestone-9.md) for dealership and flight integration.
 
+## Pilot instruments
+
+All twelve flyable hulls use `assets-source/flight_decks.py` for their interiors.
+After changing the shared recipe, run `npm run assets:generate -- spacecraft --blend`
+and copy the matching editable blend from `.asset-work/<id>/` to `assets-source/editable/`.
+The original hull recipes still supply the exterior, seat, rig, camera and collision proxy.
+Keep the `Display_*` empties directly under `Interior`. Their exported local X and Y scales
+are the aperture width and height in metres. The two `Control_*` pivots move the grips
+and gloves together on the pilot's clone. Keep the Nomad's translated Interior frame
+when positioning both the display faces and the controls. The atlas has space for
+three main instruments and three strips including identification.
+
 ## Verification and limits
 
 See the [acceptance record](asset-pipeline-verification.md) for results, evidence, and explicitly
