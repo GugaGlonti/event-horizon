@@ -29,6 +29,7 @@ describe('flight input lifecycle', () => {
       onCamera,
       onWeapon,
       canReverse: () => false,
+      canContinueThrottle: () => true,
     });
   });
 
@@ -37,7 +38,7 @@ describe('flight input lifecycle', () => {
     vi.unstubAllGlobals();
   });
 
-  it('keeps trial taps independent and only requests reverse on a fresh S at rest', () => {
+  it('cancels auto acceleration and only requests reverse on a fresh S at rest', () => {
     manager.dispose();
     const canReverse = vi.fn(() => false);
     manager = new FlightInputManager(target, {
@@ -45,6 +46,7 @@ describe('flight input lifecycle', () => {
       onCamera,
       onWeapon,
       canReverse,
+      canContinueThrottle: (action) => action === 'accelerate' || !canReverse(),
     });
     manager.startKeyboard();
     key('keydown', 'KeyG');
@@ -54,9 +56,10 @@ describe('flight input lifecycle', () => {
     key('keydown', 'KeyW', false, 100);
     expect(manager.sample()).toMatchObject({ throttlePreset: null, boost: false });
     key('keyup', 'KeyW');
-    key('keydown', 'KeyS', false, 400);
+    expect(manager.sample()).toMatchObject({ throttleAdjust: 1, boost: false });
     canReverse.mockReturnValue(true);
-    expect(manager.sample().reverse).toBe(false);
+    key('keydown', 'KeyS', false, 400);
+    expect(manager.sample()).toMatchObject({ throttleAdjust: -1, reverse: false });
     key('keyup', 'KeyS');
     key('keydown', 'KeyS', false, 500);
     expect(manager.sample()).toMatchObject({ throttlePreset: 'min', reverse: false });
@@ -66,6 +69,24 @@ describe('flight input lifecycle', () => {
     expect(manager.sample().reverse).toBe(true);
     manager.pause();
     expect(manager.sample().reverse).toBe(false);
+  });
+
+  it('applies either Shift only with a throttle command and clears it on pause', () => {
+    manager.startKeyboard();
+    key('keydown', 'ShiftRight');
+    expect(manager.sample().boost).toBe(false);
+    key('keydown', 'KeyS');
+    expect(manager.sample()).toMatchObject({ throttleAdjust: -1, boost: true });
+    key('keydown', 'ShiftLeft');
+    key('keyup', 'ShiftRight');
+    expect(manager.sample().boost).toBe(true);
+    key('keyup', 'ShiftLeft');
+    expect(manager.sample()).toMatchObject({ throttleAdjust: -1, boost: false });
+    key('keydown', 'ShiftRight');
+    manager.pause();
+    manager.startKeyboard();
+    key('keydown', 'KeyW');
+    expect(manager.sample().boost).toBe(false);
   });
 
   it('ignores flight keys before launch and after pause', () => {
@@ -118,15 +139,59 @@ describe('flight input lifecycle', () => {
     key('keydown', 'ShiftLeft');
     expect(manager.sample()).toMatchObject({ throttleAdjust: 0, boost: false });
     key('keyup', 'KeyS');
-    expect(manager.sample()).toMatchObject({ throttleAdjust: 1, boost: false });
+    expect(manager.sample()).toMatchObject({ throttleAdjust: 1, boost: true });
     key('keyup', 'KeyW');
     expect(manager.sample()).toMatchObject({ throttleAdjust: 0, boost: false });
   });
 
-  it.each([
-    ['KeyW', null],
-    ['KeyS', 'min'],
-  ])('samples a released double-tap of %s exactly once', (code, preset) => {
+  it('keeps double W active through release until S, pause or throttle release', () => {
+    manager.startKeyboard();
+    for (const cancel of ['KeyS', 'pause', 'release']) {
+      for (const time of [100, 280]) {
+        key('keydown', 'KeyW', false, time);
+        key('keyup', 'KeyW');
+      }
+      expect(manager.sample()).toMatchObject({ throttleAdjust: 1, boost: false });
+      key('keydown', 'ShiftRight');
+      expect(manager.sample()).toMatchObject({ throttleAdjust: 1, boost: true });
+      key('keyup', 'ShiftRight');
+      if (cancel === 'KeyS') {
+        key('keydown', 'KeyS');
+        key('keyup', 'KeyS');
+      } else if (cancel === 'pause') {
+        manager.pause();
+        manager.startKeyboard();
+      } else manager.releaseThrottle();
+      expect(manager.sample()).toMatchObject({ throttleAdjust: 0, throttlePreset: null });
+    }
+  });
+
+  it.each(['KeyW', 'KeyS'])('toggles Shift only for the current automatic %s run', (code) => {
+    manager.startKeyboard();
+    const tap = (code: string) => {
+      key('keydown', code);
+      key('keydown', code, true);
+      key('keyup', code);
+    };
+    tap(code);
+    tap(code);
+    expect(manager.sample().boost).toBe(false);
+    tap('ShiftRight');
+    expect(manager.sample().boost).toBe(true);
+    expect(manager.sample().boost).toBe(true);
+    tap('ShiftLeft');
+    expect(manager.sample().boost).toBe(false);
+    tap('ShiftLeft');
+    tap(code === 'KeyW' ? 'KeyS' : 'KeyW');
+    expect(manager.automaticThrottle).toBeNull();
+    expect(manager.sample().boost).toBe(false);
+    tap(code);
+    tap(code);
+    expect(manager.sample().boost).toBe(false);
+  });
+
+  it('samples a released double S exactly once', () => {
+    const code = 'KeyS';
     manager.startKeyboard();
     key('keydown', code, false, 100);
     key('keydown', code, true, 150);
@@ -135,7 +200,7 @@ describe('flight input lifecycle', () => {
     key('keyup', code);
     key('keydown', code, false, 280);
     key('keyup', code);
-    expect(manager.sample()).toMatchObject({ throttleAdjust: 0, throttlePreset: preset });
+    expect(manager.sample()).toMatchObject({ throttleAdjust: 0, throttlePreset: 'min' });
     expect(manager.sample().throttlePreset).toBeNull();
   });
 
@@ -145,26 +210,23 @@ describe('flight input lifecycle', () => {
     key('keyup', 'KeyW');
     key('keydown', 'KeyW', false, 500);
     key('keyup', 'KeyW');
-    expect(manager.sample().throttlePreset).toBeNull();
+    expect(manager.sample().throttleAdjust).toBe(0);
     manager.pause();
     manager.startKeyboard();
     key('keydown', 'KeyW', false, 600);
     key('keyup', 'KeyW');
-    expect(manager.sample().throttlePreset).toBeNull();
+    expect(manager.sample().throttleAdjust).toBe(0);
     key('keydown', 'KeyW', false, 650);
     key('keyup', 'KeyW');
     key('keydown', 'KeyW', false, 700);
     expect(manager.sample()).toMatchObject({ throttleAdjust: 1, throttlePreset: null });
   });
 
-  it.each(['KeyY', 'KeyZ', 'KeyG', 'ShiftLeft', 'ShiftRight'])(
-    'leaves %s unbound instead of engaging reverse',
-    (code) => {
-      manager.startKeyboard();
-      expect(key('keydown', code).defaultPrevented).toBe(false);
-      expect(manager.sample().reverse).toBe(false);
-    },
-  );
+  it.each(['KeyY', 'KeyZ', 'KeyG'])('leaves %s unbound instead of engaging reverse', (code) => {
+    manager.startKeyboard();
+    expect(key('keydown', code).defaultPrevented).toBe(false);
+    expect(manager.sample().reverse).toBe(false);
+  });
 
   it('reads primary fire only while actively piloting and prevents active-flight scrolling', () => {
     expect(key('keydown', 'Space').defaultPrevented).toBe(false);
@@ -228,7 +290,7 @@ describe('flight input lifecycle', () => {
       pitch: -1,
       yaw: 1,
       roll: -1,
-      boost: false,
+      boost: true,
     });
     key('keydown', 'KeyC');
     key('keydown', 'KeyC', true);

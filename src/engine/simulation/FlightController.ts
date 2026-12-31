@@ -36,6 +36,14 @@ const ORIENTATION_DRIFT_TOLERANCE = 1e-10;
 const MIN_ARRIVAL_ORIENTATION_LENGTH_SQUARED = 0.001;
 const VELOCITY_SETTLE_TOLERANCE = Math.sqrt(FLIGHT_RESPONSE.velocitySettleToleranceSquared);
 
+// Only the matching pilot command can increase a rate. Guidance can still
+// slow the ship for a turn while W is held, using the normal braking curve.
+function pilotRate(input: Readonly<FlightInput> | undefined, direction: 1 | -1) {
+  if (!input?.boost || input.reverse || input.brake) return 1;
+  const command = input.throttlePreset === 'min' ? -1 : (input.throttleAdjust ?? 0);
+  return command * direction > 0 ? CONTINUOUS_DRIVE.shiftMultiplier : 1;
+}
+
 function jetPower(input: Readonly<FlightInput>) {
   return Math.min(1, Math.hypot(input.strafe, input.lift));
 }
@@ -779,7 +787,8 @@ export class FlightController {
     const adjustment = input.throttleAdjust ?? 0;
     const accelerating =
       !guidance && adjustment !== 0 && !input.brake && input.throttlePreset !== 'min';
-    const scale = this.accelerationScale;
+    // Scale both the requested velocity lead and the available thrust.
+    const scale = this.accelerationScale * pilotRate(input, 1);
     const response = CONTINUOUS_DRIVE.response;
     if (input.brake || input.throttlePreset === 'min') this.clearThrottle();
     else if (accelerating) {
@@ -841,7 +850,7 @@ export class FlightController {
     const braking =
       speed > targetSpeed ||
       (guidance ? this.velocity.dot(this.translation) < 0 : forwardSpeed * setSpeed < 0);
-    let rate = driveRate(speed, braking) * (braking ? brakes : scale);
+    let rate = driveRate(speed, braking) * (braking ? brakes * pilotRate(input, -1) : scale);
     if (braking && speed > 0) {
       // Cut positive longitudinal thrust immediately when braking, preserving steering.
       const thrust = this.driveAcceleration.dot(this.velocity) / speed;
@@ -1066,12 +1075,12 @@ export class FlightController {
     this.distance += this.speed * dt;
   }
 
-  getTelemetry(): FlightTelemetry {
+  getTelemetry(input?: Readonly<FlightInput>): FlightTelemetry {
     this.forward.set(0, 0, -1).applyQuaternion(this.orientation);
     const acceleration = this.flightMode === 'travel' ? this.longitudinalAcceleration : 0;
     const stop =
       this.flightMode === 'travel'
-        ? continuousStop(this.speed, this.brakingScale, acceleration)
+        ? continuousStop(this.speed, this.brakingScale * pilotRate(input, -1), acceleration)
         : null;
     return {
       speed: this.speed,

@@ -238,7 +238,7 @@ describe('exploration input integration', () => {
     expect(session.exploration.jump.phase).toBe('ALIGNMENT');
   });
 
-  it('fires in Main without a switch and leaves G and Shift unbound', () => {
+  it('fires in Main without a switch and ignores G and Shift alone', () => {
     expect(session.controller.weaponsEnabled).toBe(true);
     key('Space');
     key('KeyG');
@@ -248,6 +248,24 @@ describe('exploration input integration', () => {
     expect(session.controller.snapshot().assistance).toBe(true);
     expect(session.controller.isBoosting).toBe(false);
     expect(session.combat.simulation.events.some((event) => event.kind === 'fired')).toBe(true);
+  });
+
+  it('updates the Main stop estimate when Shift changes during a held brake', () => {
+    session.controller.relocate(new Vector3(0, 1_500_000, 0), new Quaternion(), 100000);
+    session.combat.simulation.player.sync();
+    key('KeyS');
+    advance(0.2);
+    const normal = useFlightStore.getState().telemetry.brakingDistance;
+    key('ShiftLeft');
+    advance(0.2);
+    const shifted = useFlightStore.getState().telemetry.brakingDistance;
+    expect(shifted).toBeLessThan(normal * 0.7);
+    release('ShiftLeft');
+    advance(0.2);
+    const released = useFlightStore.getState().telemetry;
+    expect(released.brakingDistance).toBeGreaterThan(shifted);
+    expect(released.speed).toBeLessThan(100000);
+    expect(session.controller.isBoosting).toBe(false);
   });
 
   it.each([false, true])('warns without overriding pilot speed (autopilot %s)', (auto) => {
@@ -281,7 +299,7 @@ describe('exploration input integration', () => {
     expect(useFlightStore.getState().destinationFuel).toBeNull();
   });
 
-  it('ignores double W and applies double S on the next flight tick', () => {
+  it('accelerates after double W, cancels with S and still stops on double S', () => {
     session.controller.relocate(new Vector3(0, 1_500_000, 0), new Quaternion());
     session.combat.simulation.player.sync();
     const tap = (code: string) => {
@@ -293,14 +311,15 @@ describe('exploration input integration', () => {
     session.advance(1 / 240);
     expect(session.controller.throttleSetting).toBe(0);
     session.advance(1 / 240);
-    expect(session.controller.throttleSetting).toBe(0);
-    key('KeyW');
-    advance(0.25);
-    release('KeyW');
     expect(session.controller.throttleSetting).toBeGreaterThan(0);
+    const initial = session.controller.speed;
+    advance(0.25);
+    expect(session.controller.speed).toBeGreaterThan(initial);
     expect(session.controller.getTelemetry().boosting).toBe(false);
     const speed = session.controller.speed;
     tap('KeyS');
+    advance(0.2);
+    expect(session.controller.speed).toBeCloseTo(speed);
     tap('KeyS');
     advance(1 / 120);
     expect(session.controller.throttleSetting).toBe(0);
@@ -308,6 +327,47 @@ describe('exploration input integration', () => {
     advance(2);
     expect(session.controller.speed).toBeLessThan(speed);
     expect(session.controller.throttleSetting).toBe(0);
+  });
+
+  it('ends hands-free acceleration at the fitted limit', () => {
+    const limit = session.controller.travelMaxSpeed;
+    session.controller.relocate(new Vector3(0, 1_500_000, 0), new Quaternion(), limit - 100);
+    session.combat.simulation.player.sync();
+    key('KeyW');
+    release('KeyW');
+    key('KeyW');
+    release('KeyW');
+    expect(session.automaticThrottle).toBe('accelerate');
+    key('ShiftLeft');
+    release('ShiftLeft');
+    advance(0.5);
+    expect(session.controller.speed).toBeCloseTo(limit);
+    expect(session.automaticThrottle).toBeNull();
+    expect(session.fastThrottle).toBe(false);
+  });
+
+  it('toggles automatic braking after release and clears it at rest', () => {
+    session.controller.relocate(new Vector3(0, 1_500_000, 0), new Quaternion(), 5000);
+    session.combat.simulation.player.sync();
+    for (const code of ['KeyS', 'KeyS', 'ShiftRight']) {
+      key(code);
+      release(code);
+    }
+    advance(0.25);
+    expect(session.automaticThrottle).toBe('brake');
+    expect(session.fastThrottle).toBe(true);
+    const fast = useFlightStore.getState().telemetry.brakingDistance;
+    key('ShiftLeft');
+    release('ShiftLeft');
+    advance(0.2);
+    expect(session.fastThrottle).toBe(false);
+    expect(useFlightStore.getState().telemetry.brakingDistance).toBeGreaterThan(fast);
+    key('ShiftRight');
+    release('ShiftRight');
+    advance(8);
+    expect(session.controller.speed).toBeCloseTo(0);
+    expect(session.automaticThrottle).toBeNull();
+    expect(session.fastThrottle).toBe(false);
   });
 
   it('cycles all four views with C and ignores held-key repeats', () => {

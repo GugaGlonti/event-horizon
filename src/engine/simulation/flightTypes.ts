@@ -19,6 +19,7 @@ export interface FlightInput {
   throttleAdjust: number | null;
   /** One-shot stop. The legacy 'max' wire value is ignored. */
   throttlePreset: SublightThrottlePreset | null;
+  /** Shift rate modifier for manual or automatic W/S. Direct AI thrust retains its boost command. */
   boost: boolean;
   /** Slows velocity and lowers stored throttle; yields to reverse at zero stored throttle. */
   brake: boolean;

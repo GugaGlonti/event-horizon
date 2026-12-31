@@ -618,6 +618,14 @@ export class FlightSession {
     return this.autopilotRequest !== undefined;
   }
 
+  get automaticThrottle() {
+    return this.manager?.automaticThrottle ?? null;
+  }
+
+  get fastThrottle() {
+    return this.input.boost;
+  }
+
   get autopilotContactId() {
     return this.autopilotRequest?.kind === 'contact' ? this.autopilotRequest.id : null;
   }
@@ -1642,6 +1650,8 @@ export class FlightSession {
     this.restoreOfflineFleet();
     const store = useFlightStore.getState();
     store.publishTelemetry(this.controller.getTelemetry());
+    // Planetary forces can leave a tiny residual velocity at a commanded stop.
+    const atRest = () => this.controller.speed < 0.1;
     const manager = new FlightInputManager(target, {
       onActiveChange: (active) => {
         // A temporary focus pause preserves the route, including an automatic approach.
@@ -1655,7 +1665,14 @@ export class FlightSession {
         this.syncPilotKeys();
       },
       onCamera: store.toggleCamera,
-      canReverse: () => this.controller.speed < 0.1 || this.controller.throttleSetting < 0,
+      canReverse: () => atRest() || this.controller.throttleSetting < 0,
+      canContinueThrottle: (action) =>
+        !this.controller.flightLocked &&
+        !this.autopilotRequest?.hold &&
+        this.controller.fuelFraction > 0 &&
+        (action === 'accelerate'
+          ? this.controller.speed < this.controller.travelMaxSpeed - 1e-6
+          : !atRest()),
       onWeapon: (slot) => this.combat.selectWeapon(slot),
       onStop: () => this.setAutopilotHold(true),
       onResume: () => this.setAutopilotHold(false),
@@ -3264,7 +3281,10 @@ export class FlightSession {
       this.telemetryElapsed += Math.min(delta, GAME_CONFIG.maxFrameTime);
       if (this.telemetryElapsed >= GAME_CONFIG.telemetryInterval) {
         state.publishTelemetry(
-          { ...this.controller.getTelemetry(), fuelBurnRate: this.multiplayer.fuelBurnRate },
+          {
+            ...this.controller.getTelemetry(this.input),
+            fuelBurnRate: this.multiplayer.fuelBurnRate,
+          },
           this.telemetryElapsed,
         );
         this.publishPlanetary();
@@ -3288,7 +3308,7 @@ export class FlightSession {
       this.orientation.slerpQuaternions(this.previousOrientation, this.currentOrientation, alpha);
       this.telemetryElapsed += Math.min(delta, GAME_CONFIG.maxFrameTime);
       if (this.telemetryElapsed >= GAME_CONFIG.telemetryInterval) {
-        state.publishTelemetry(this.controller.getTelemetry(), this.telemetryElapsed);
+        state.publishTelemetry(this.controller.getTelemetry(this.input), this.telemetryElapsed);
         this.publishPlanetary();
         this.telemetryElapsed %= GAME_CONFIG.telemetryInterval;
         this.combat.publish();

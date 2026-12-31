@@ -1,12 +1,15 @@
 import type { WeaponSlot } from '@/engine/combat/combatTypes';
 import { createFlightInput, type SublightThrottlePreset } from '@/engine/simulation/flightTypes';
 
+export type AutomaticThrottle = 'accelerate' | 'brake';
+
 interface InputCallbacks {
   onActiveChange: (active: boolean) => void;
   onCamera: () => void;
   onWeapon: (slot: WeaponSlot) => void;
   /** Reverse requires a fresh press at rest. */
   canReverse: () => boolean;
+  canContinueThrottle: (action: AutomaticThrottle) => boolean;
   onStop?: () => void;
   onResume?: () => boolean;
   onManualSteering?: () => void;
@@ -40,6 +43,8 @@ const FLIGHT_KEYS = new Set([
   ...WEAPON_KEYS.keys(),
   'KeyW',
   'KeyS',
+  'ShiftLeft',
+  'ShiftRight',
   'KeyC',
   'Space',
 ]);
@@ -51,6 +56,8 @@ export class FlightInputManager {
   private readonly keys = new Set<string>();
   private readonly input = createFlightInput();
   private lastThrottleTap: { code: string; time: number } | null = null;
+  private automatic: AutomaticThrottle | null = null;
+  private fast = false;
   private throttlePreset: SublightThrottlePreset | null = null;
   private active = false;
   private keyboardBlocked = false;
@@ -108,23 +115,31 @@ export class FlightInputManager {
       return;
     event.preventDefault();
     if (event.repeat) return;
+    if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
+      if (this.automatic && !this.keys.has(event.code)) this.fast = !this.fast;
+    }
     if (event.code === 'KeyW' || event.code === 'KeyS') {
       const { code, timeStamp } = event;
       if (this.keys.has(code)) return;
       // The first W after a hold restores cruise without adjusting the saved throttle.
       if (code === 'KeyW' && this.callbacks.onResume?.()) return;
-      const opposite = code === 'KeyW' ? 'KeyS' : 'KeyW';
-      this.input.reverse =
-        code === 'KeyS' && !this.keys.has(opposite) && this.callbacks.canReverse();
-      if (this.keys.has(opposite) || code === 'KeyW') this.lastThrottleTap = null;
+      const forward = code === 'KeyW';
+      const opposed = this.keys.has(forward ? 'KeyS' : 'KeyW');
+      this.input.reverse = !forward && !this.automatic && !opposed && this.callbacks.canReverse();
+      if (this.automatic === (forward ? 'brake' : 'accelerate')) this.clearThrottleShortcut();
+      if (opposed) this.lastThrottleTap = null;
       else if (
         this.lastThrottleTap?.code === code &&
         timeStamp - this.lastThrottleTap.time <= THROTTLE_DOUBLE_TAP_MS
       ) {
-        this.throttlePreset = 'min';
-        this.callbacks.onStop?.();
-        this.lastThrottleTap = null;
+        this.clearThrottleShortcut();
         this.input.reverse = false;
+        if (!forward) {
+          this.throttlePreset = 'min';
+          this.callbacks.onStop?.();
+        }
+        const action = forward ? 'accelerate' : 'brake';
+        if (this.callbacks.canContinueThrottle(action)) this.automatic = action;
         return;
       } else this.lastThrottleTap = { code, time: timeStamp };
     }
@@ -147,6 +162,10 @@ export class FlightInputManager {
     return STEERING_KEYS.some((key) => this.keys.has(key));
   }
 
+  get automaticThrottle() {
+    return this.automatic;
+  }
+
   get firing() {
     return this.active && this.keys.has('Space');
   }
@@ -163,6 +182,8 @@ export class FlightInputManager {
   }
 
   clearThrottleShortcut() {
+    this.automatic = null;
+    this.fast = false;
     this.lastThrottleTap = null;
     this.throttlePreset = null;
   }
@@ -172,8 +193,17 @@ export class FlightInputManager {
     this.input.pitch = Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp'));
     this.input.yaw = Number(keys.has('KeyE')) - Number(keys.has('KeyQ'));
     this.input.roll = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'));
-    this.input.throttleAdjust = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
-    this.input.throttlePreset = this.throttlePreset;
+    if (this.automatic && !this.callbacks.canContinueThrottle(this.automatic))
+      this.clearThrottleShortcut();
+    // Auto acceleration repeats W. Auto braking keeps the existing zero-speed
+    // selection and only needs another stop command while requesting harder braking.
+    const manual = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
+    this.input.throttleAdjust = this.automatic === 'accelerate' ? 1 : this.automatic ? 0 : manual;
+    this.input.boost = this.automatic
+      ? this.fast
+      : manual !== 0 && !this.input.reverse && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
+    this.input.throttlePreset =
+      this.automatic === 'brake' && this.fast ? 'min' : this.throttlePreset;
     this.throttlePreset = null;
     this.input.strafe = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
     this.input.lift = Number(keys.has('KeyR')) - Number(keys.has('KeyV'));

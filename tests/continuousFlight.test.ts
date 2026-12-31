@@ -97,6 +97,44 @@ describe('Continuous manual flight', () => {
     expect(fly(ship, 1, { throttleAdjust: 1 })).toBeLessThan(100000);
   });
 
+  it.each([100, 5000, 75000])('applies 1.5× to the fitted drive and brakes at %i m/s', (speed) => {
+    for (const throttleAdjust of [1, -1]) {
+      const normal = kestrel(speed);
+      const shifted = kestrel(speed);
+      const change = fly(normal, dt, { throttleAdjust }) - speed;
+      const faster = fly(shifted, dt, { throttleAdjust, boost: true }) - speed;
+      expect(Math.sign(change)).toBe(throttleAdjust);
+      expect(faster / change).toBeCloseTo(1.5, 8);
+      expect(fly(shifted, 0.5)).toBeCloseTo(speed + faster);
+    }
+  });
+
+  it('keeps the fitted ceiling and reverse independent of Shift', () => {
+    const ship = kestrel();
+    ship.configure({ ...PLAYER_SHIP.flight, travelMaxSpeed: 42000, travelAccelerationScale: 0.8 });
+    expect(fly(ship, 45, { throttleAdjust: 1, boost: true })).toBe(42000);
+    expect(fly(ship, 1, { throttleAdjust: 1 })).toBe(42000);
+    const reverse = { throttleAdjust: -1, reverse: true };
+    expect(fly(kestrel(), 0.5, { ...reverse, boost: true })).toBe(fly(kestrel(), 0.5, reverse));
+  });
+
+  it('uses the same braking curve for automatic and manual fast stops', () => {
+    const automatic = { throttlePreset: 'min' as const, boost: true };
+    const manual = { throttleAdjust: -1, boost: true };
+    expect(fly(kestrel(5000), 2, automatic)).toBeCloseTo(fly(kestrel(5000), 2, manual));
+  });
+
+  it('predicts a held Shift+S stop and restores normal braking when Shift is released', () => {
+    const ship = kestrel(100000);
+    const input = { ...createFlightInput(), throttleAdjust: -1, boost: true };
+    fly(ship, 1, input);
+    const forecast = ship.getTelemetry(input);
+    const standard = ship.getTelemetry({ ...input, boost: false });
+    expect(forecast.brakingDistance).toBeLessThan(standard.brakingDistance);
+    expect(fly(ship, 30, input)).toBe(0);
+    expect(ship.getTelemetry().distance - forecast.distance).toBeCloseTo(forecast.brakingDistance);
+  });
+
   it.each([0, 4950, 5100, 75000])(
     'brakes on the first tick after sustained thrust from %i',
     (start) => {

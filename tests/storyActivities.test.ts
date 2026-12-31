@@ -199,21 +199,40 @@ describe('nonblocking radio activity', () => {
           expect(s.fleet.story?.active).toBeTruthy();
         }
         const samples = [];
+        let timeStamp = 0;
         for (const [type, code, ticks] of [
           ['keydown', 'KeyW', 150],
           ['keyup', 'KeyW', 10],
           ['keydown', 'KeyS', 5],
           ['keyup', 'KeyS', 10],
+          ['keydown', 'KeyW', 1],
+          ['keyup', 'KeyW', 1],
+          ['keydown', 'KeyW', 0],
+          ['keyup', 'KeyW', 5],
+          ['keydown', 'ShiftLeft', 0],
+          ['keyup', 'ShiftLeft', 5],
+          ['keydown', 'KeyS', 1],
+          ['keyup', 'KeyS', 1],
+          ['keydown', 'KeyS', 0],
+          ['keyup', 'KeyS', 5],
+          ['keydown', 'ShiftRight', 0],
+          ['keyup', 'ShiftRight', 5],
         ] as const) {
-          keys.dispatchEvent(Object.assign(new Event(type), { code }));
+          const event = Object.assign(new Event(type), { code });
+          Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+          keys.dispatchEvent(event);
           for (let i = 0; i < ticks; i++) s.advance(0.1);
+          timeStamp += ticks * 100;
           samples.push([
             s.controller.speed,
             s.controller.throttleSetting,
             s.controller.fuelFraction,
+            s.automaticThrottle,
+            s.fastThrottle,
           ]);
         }
         expect(samples[0]?.[0]).toBeGreaterThan(900);
+        expect(samples.at(-1)?.slice(-2)).toEqual(['brake', true]);
         return samples;
       } finally {
         detach();
