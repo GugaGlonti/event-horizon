@@ -30,7 +30,12 @@ export function saveAppearance(value: Appearance) {
 }
 
 const coats = { Slate: '#303948', Cinnamon: '#bf643b', Silver: '#939aa8', Espresso: '#603a38' };
-const suits = { Lagoon: '#127779', Rescue: '#d54923', Cobalt: '#3258bd', Orchid: '#904491' };
+export const harnessColors = {
+  Lagoon: '#127779',
+  Rescue: '#d54923',
+  Cobalt: '#3258bd',
+  Orchid: '#904491',
+};
 const badges = { Gold: '#ffbd58', Chrome: '#b9e2ff', Jade: '#47ffc8' };
 
 // Match the named paint islands and rigid joint weights in crew.py. Only the
@@ -41,7 +46,7 @@ export function dressPilot(scene: Object3D, look: Appearance) {
   // The GLB keeps dye slots in U and baked light in V. Keep the shading
   // intact even when two adjacent vertices have different occlusion.
   const cream = new Color('#f2eadc');
-  const dyes = [null, fur, new Color(suits[look.harness]), new Color(badges[look.badge])];
+  const dyes = [null, fur, new Color(harnessColors[look.harness]), new Color(badges[look.badge])];
   scene.traverse((part) => {
     if (!(part instanceof SkinnedMesh)) return;
     const geometry = part.geometry.clone();
@@ -71,7 +76,7 @@ export function dressPilot(scene: Object3D, look: Appearance) {
     look.helmet === 'Flight cap' && head
       ? new Mesh(
           new SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, 1.35),
-          new MeshStandardMaterial({ color: suits[look.harness], roughness: 0.62 }),
+          new MeshStandardMaterial({ color: harnessColors[look.harness], roughness: 0.62 }),
         )
       : null;
   if (cap && head) {

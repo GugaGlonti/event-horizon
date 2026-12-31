@@ -121,9 +121,14 @@ const glassFinish = /* glsl */ `
   vec3 reflected = outgoingLight-totalEmissiveRadiance;
   reflected += (light+lamps+uCabinTint*.012)*(.04+.34*opening+.35*rail+.68*rim);
   reflected += (.055+light+lamps)*wear;
+  // Printed switch legends share the atlas but sit on matte recessed plates.
+  if (vLens.z < -7.) {
+    outgoingLight = totalEmissiveRadiance*(.45+.22*day) + reflected*.16;
+  } else {
   // Limit even a direct solar glint so alarms retain contrast.
   reflected = reflected/(1.+6.*reflected);
   outgoingLight = totalEmissiveRadiance*(.54+.34*shade-.14*wear)
                 + reflected*(.48+.52*shade);
+  }
   #include <opaque_fragment>
 `;
