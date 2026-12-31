@@ -5,6 +5,7 @@ import {
   travelLimit,
 } from '@/engine/simulation/config';
 import type { FlightConfig } from '@/engine/simulation/flightTypes';
+import type { PlanetBraking } from '@/engine/simulation/planetBraking';
 import type { Position3 } from '@/engine/world/worldTypes';
 
 export type SpeedTrend = 'accelerating' | 'decelerating' | 'steady';
@@ -48,12 +49,31 @@ export function formatRouteTime(estimate: number | null) {
 }
 
 export const BRAKE_NOW_SECONDS = 2;
+export const PREPARE_BRAKE_SECONDS = 5;
+
+// Give the pilot time to read the plot before the central five-second warning.
+export function cockpitBrakePlot(
+  cue: Pick<PlanetBraking, 'path' | 'brakeIn'> & { braking: boolean },
+) {
+  return cue.path === 'approach' && (cue.braking || (cue.brakeIn !== null && cue.brakeIn <= 20));
+}
 
 /** The dial spans the fitted speed range. Engine power saturates much earlier. */
 export function throttleFraction(setting: number, maximum: number, reverse: number) {
   const speed = setting * (maximum / MAX_SUBLIGHT_THROTTLE);
   const limit = setting < 0 ? reverse : maximum;
   return limit > 0 ? Math.min(1, Math.abs(speed) / limit) : 0;
+}
+
+/** Before brake application plot the latest start. Under load plot the projected stop. */
+export function brakePlot(contact: number, stop: number, braking: boolean) {
+  const margin = contact - stop;
+  if (margin <= 0) return { phase: 'late', margin, fraction: null } as const;
+  return {
+    phase: braking ? 'stopping' : 'coasting',
+    margin,
+    fraction: (braking ? stop : margin) / contact,
+  } as const;
 }
 
 export function formatBrakeTime(seconds: number) {

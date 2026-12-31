@@ -274,8 +274,14 @@ ground. **Stop** estimates how far the ship would travel while braking in vacuum
 **Brake in** estimates how long you can coast before starting that stop, using the
 projected path of the ship. A clear flyby or opening range has no brake countdown.
 
+On the trajectory, the ship points toward the predicted contact marked **×**. The double
+line is the last estimated point to begin braking. While braking, it moves to the predicted
+stop position. The clearance or shortfall is measured along your current path, so it can
+differ from your height above the ground. The flyby sketch indicates a miss without
+estimating a precise minimum clearance.
+
 **Prepare to brake** appears at five seconds. At two seconds **Brake now** prompts
-you to press S. A separate timer shows time to impact. If you have too little
+you to press S. The impact countdown appears alongside the braking cue. If you have too little
 room to stop, turn away while you still can. Clearing the target with **X** leaves
 impact warnings active. The guidance never operates the controls. Leave a margin
 for reaction time, steering, gravity and atmospheric drag. **Vertical stop** refers

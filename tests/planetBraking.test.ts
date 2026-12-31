@@ -80,6 +80,8 @@ describe('Manual planet braking guidance', () => {
     expect(cue?.brakeIn).toBeGreaterThan(0.7);
     expect(cue?.brakeIn).toBeLessThan(1);
     expect(cue?.surfaceDistance).toBeLessThan(stop);
+    expect(cue?.contactDistance).toBeGreaterThan(stop);
+    expect(cue?.contactDistance).toBeCloseTo((collision().warning?.seconds ?? 0) * speed, -1);
     expect(forecast(p, velocity.clone().multiplyScalar(-1))).toMatchObject({
       path: 'receding',
       brakeIn: null,
@@ -100,6 +102,7 @@ describe('Manual planet braking guidance', () => {
     expect(forecast(p, v)?.path).toBe('flyby');
     for (let i = 0; i < 240; i++) {
       expect(forecast(p, v)?.brakeIn).toBeNull();
+      expect(forecast(p, v)?.contactDistance).toBeNull();
       p.addScaledVector(v, 0.1);
     }
     expect(forecast(p, v)?.path).toBe('receding');

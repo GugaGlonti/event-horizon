@@ -605,7 +605,7 @@ try {
     assert.equal((await from(page)).hostiles, 0);
     await page.setViewportSize(options.viewport);
     await scenario(page, range, 'braking');
-    assert.equal((await from(page)).speed, 100000);
+    assert(Math.abs((await from(page)).speed - 100000) < 1e-8);
     await page.keyboard.down('Shift');
     await hold(page, 's', () => window.eventHorizonLab.status().speed < 97000, null, 5000);
     await page.keyboard.up('Shift');

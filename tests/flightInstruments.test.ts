@@ -5,6 +5,8 @@ import { FLIGHT_CONFIG, MAX_SUBLIGHT_THROTTLE } from '@/engine/simulation/config
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import {
+  brakePlot,
+  cockpitBrakePlot,
   formatRouteTime,
   fuelRangeAtSetting,
   getFuelRange,
@@ -15,11 +17,42 @@ import {
 import { useFlightStore } from '@/stores/flightStore';
 
 describe('Slipstream instruments', () => {
+  it('only brings the cockpit plot up on a closing path near the brake point or during braking', () => {
+    const cue = { path: 'approach', brakeIn: 20, braking: false } as const;
+    expect(cockpitBrakePlot(cue)).toBe(true);
+    expect(cockpitBrakePlot({ ...cue, brakeIn: 20.1 })).toBe(false);
+    expect(cockpitBrakePlot({ ...cue, brakeIn: null })).toBe(false);
+    expect(cockpitBrakePlot({ ...cue, brakeIn: 0 })).toBe(true);
+    expect(cockpitBrakePlot({ ...cue, brakeIn: 30, braking: true })).toBe(true);
+    for (const path of ['receding', 'flyby', 'stationary'] as const) {
+      expect(cockpitBrakePlot({ ...cue, path, braking: true })).toBe(false);
+    }
+  });
+
   it('distinguishes selected speed from saturated engine power in either direction', () => {
     expect(throttleFraction(1, 100000, 50)).toBeCloseTo(0.05);
     expect(throttleFraction(MAX_SUBLIGHT_THROTTLE, 120000, 50)).toBe(1);
     expect(throttleFraction(-25 / 5000, 100000, 50)).toBeCloseTo(0.5);
     expect(throttleFraction(0, 0, 0)).toBe(0);
+  });
+
+  it('separates the last brake point from the stopping point on one path', () => {
+    expect(brakePlot(800000, 600000, false)).toEqual({
+      phase: 'coasting',
+      margin: 200000,
+      fraction: 0.25,
+    });
+    expect(brakePlot(800000, 600000, true)).toEqual({
+      phase: 'stopping',
+      margin: 200000,
+      fraction: 0.75,
+    });
+    expect(brakePlot(250000, 600000, true)).toEqual({
+      phase: 'late',
+      margin: -350000,
+      fraction: null,
+    });
+    expect(brakePlot(0, 0, false).fraction).toBeNull();
   });
 });
 

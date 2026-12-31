@@ -12,6 +12,8 @@ export interface PlanetBraking {
   readonly name: string;
   readonly surfaceDistance: number;
   readonly stopDistance: number;
+  /** Along the current velocity vector, independent of radial altitude. */
+  readonly contactDistance: number | null;
   readonly path: 'stationary' | 'receding' | 'flyby' | 'approach';
   /** Coasting time remaining before a straight stop would reach contact. */
   readonly brakeIn: number | null;
@@ -85,6 +87,7 @@ export function planetBraking(
     name: body.name,
     surfaceDistance: Math.max(0, offset.length() - body.radius - height),
     stopDistance,
+    contactDistance: null,
     brakeIn: null,
   };
   const speed = velocity.length();
@@ -92,5 +95,10 @@ export function planetBraking(
   if (offset.dot(velocity) >= 0) return { ...result, path: 'receding' };
   const seconds = contactTime(environment, body, position, velocity, offset, radius);
   if (seconds === null) return { ...result, path: 'flyby' };
-  return { ...result, path: 'approach', brakeIn: seconds - stopDistance / speed };
+  return {
+    ...result,
+    path: 'approach',
+    contactDistance: seconds * speed,
+    brakeIn: seconds - stopDistance / speed,
+  };
 }
