@@ -244,6 +244,23 @@ describe('Single-throttle autopilot', () => {
     expect(ship.speed).toBeCloseTo(8000, 0);
   });
 
+  it('round-trips an independent Arena opponent and restricts it to live encounters', () => {
+    const arena = resolveRealm('combat-arena', true);
+    const duel = arena?.scenarios.find((s) => s.id === 'duel');
+    const practice = arena?.scenarios.find((s) => s.id === 'practice');
+    const selection = {
+      realmId: 'combat-arena',
+      scenarioId: 'duel',
+      setup: { trialShip: 'swift', opponentShip: 'mule' },
+    } as const;
+    expect(withTrialShip(duel, 'swift', 'combat-arena', 'mule')).toMatchObject(selection.setup);
+    const url = testUrl(new URL('http://localhost'), testFields(selection) ?? {});
+    expect(readTestLink(url.searchParams)).toEqual(selection);
+    expect(() => withTrialShip(practice, undefined, 'combat-arena', 'swift')).toThrow();
+    expect(() => withTrialShip(duel, undefined, 'combat-arena', '__proto__')).toThrow();
+    expect(() => withTrialShip(duel, undefined, 'flight-range', 'swift')).toThrow();
+  });
+
   it('only accepts catalogue hulls on single-throttle starts and round-trips the link', () => {
     const range = resolveRealm('flight-range', true);
     expect(() =>

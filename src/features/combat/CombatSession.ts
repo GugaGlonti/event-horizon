@@ -2,12 +2,12 @@ import { Quaternion, Vector3 } from 'three';
 import { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import { carrier, destroyer } from '@/engine/combat/capital';
 import { combatGuidance } from '@/engine/combat/combatGuidance';
-import type { WeaponSlot } from '@/engine/combat/combatTypes';
+import type { ShipConfig, WeaponSlot } from '@/engine/combat/combatTypes';
 import { Encounter, type EncounterPlan, type EncounterSlot } from '@/engine/combat/Encounter';
 import { encounterSpace } from '@/engine/combat/encounterSpace';
 import { addSystemObstacles } from '@/engine/combat/systemObstacles';
 import { missileCanLock } from '@/engine/combat/weapons';
-import { EQUIPMENT, SLOT_IDS } from '@/engine/fleet/definitions';
+import { EQUIPMENT, FLAK_CAPACITY, MISSILE_CAPACITY, SLOT_IDS } from '@/engine/fleet/definitions';
 import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
 import { COMBAT_ARENA_ID, type RealmMetadata } from '@/engine/realms/realmDirectory';
 import type { FlightController } from '@/engine/simulation/FlightController';
@@ -25,6 +25,7 @@ import {
   PRACTICE_TARGET,
   TARGETING_CONFIG,
 } from './config';
+import { DuelReview } from './DuelReview';
 
 /** Adapts world definitions and low-frequency UI to the pure gameplay simulation. */
 export class CombatSession {
@@ -40,6 +41,8 @@ export class CombatSession {
   readonly combatEnabled: boolean;
   readonly manualEncounters: boolean;
   readonly plan: EncounterPlan | undefined;
+  private readonly opponent: ShipConfig;
+  private review: DuelReview | undefined;
   private readonly command: {
     flight: FlightInput;
     fire: boolean;
@@ -54,10 +57,12 @@ export class CombatSession {
     realm?: RealmMetadata,
     player = PLAYER_SHIP,
     plan?: EncounterPlan,
+    opponent = ENEMY_SHIP,
   ) {
     this.combatEnabled = realm?.combat ?? true;
     const arena = import.meta.env.DEV && realm?.id === COMBAT_ARENA_ID;
     this.plan = arena ? plan : undefined;
+    this.opponent = arena ? opponent : ENEMY_SHIP;
     this.manualEncounters = arena && !plan;
     this.simulation = new CombatSimulation(player, AI_CONFIG, controller, TARGETING_CONFIG);
     this.command = { flight: input, fire: false, weapon: 1 };
@@ -75,6 +80,10 @@ export class CombatSession {
     this.simulation.player.controller.environment = this.simulation.environment;
     this.simulation.clearEncounter();
     this.encounter.reset(world.definition.id);
+    this.review =
+      this.plan?.kind === 'waves' && this.plan.sizes.length === 1 && this.plan.sizes[0] === 1
+        ? new DuelReview(this.simulation.player.config, this.opponent)
+        : undefined;
     addSystemObstacles(world, this.simulation.obstacles);
     this.simulation.player.sync();
     this.status = this.combatEnabled ? 'Sector clear' : 'Range ready';
@@ -92,6 +101,7 @@ export class CombatSession {
     this.traffic?.clear();
     this.simulation.clearEncounter();
     this.audio.stop();
+    this.review = undefined;
     this.status = 'Encounter left behind';
     this.publish();
   }
@@ -117,6 +127,11 @@ export class CombatSession {
   reset(world: SystemRuntime) {
     this.command.weapon = 1;
     this.simulation.respawn(ENCOUNTER_CONFIG.spawnProtection);
+    if (this.plan || this.manualEncounters) {
+      this.simulation.player.heat = 0;
+      this.simulation.player.missiles = MISSILE_CAPACITY;
+      this.simulation.player.flak = FLAK_CAPACITY;
+    }
     this.setWorld(world);
   }
 
@@ -135,12 +150,13 @@ export class CombatSession {
     const player = this.simulation.player;
     if (!encounterSpace(this.simulation, player)) return false;
     const index = slot.index;
+    const hull = practice ? PRACTICE_TARGET : this.opponent;
     if (slot.home) {
       // Keep the original patrol assignment. Retry occupied positions on the scheduler.
       this.point.fromArray(slot.home);
       return (
         this.point.distanceTo(player.position) >= ENCOUNTER_CONFIG.spawnDistance &&
-        this.safe(this.point, ENEMY_SHIP.radius)
+        this.safe(this.point, hull.radius)
       );
     }
     for (let attempt = 0; attempt < 48; attempt++) {
@@ -157,7 +173,7 @@ export class CombatSession {
         )
         .applyQuaternion(player.orientation)
         .add(player.position);
-      if (this.safe(this.point, ENEMY_SHIP.radius)) return true;
+      if (this.safe(this.point, hull.radius)) return true;
     }
     return false;
   }
@@ -169,7 +185,7 @@ export class CombatSession {
     this.orientation.setFromUnitVectors(this.forward, this.direction);
     return (
       this.simulation.spawn(
-        practice ? PRACTICE_TARGET : ENEMY_SHIP,
+        practice ? PRACTICE_TARGET : this.opponent,
         this.point,
         this.orientation,
         practice,
@@ -243,7 +259,9 @@ export class CombatSession {
         const wave = this.encounter.wave;
         this.status =
           this.plan.sizes.length === 1
-            ? 'Dogfight'
+            ? this.plan.sizes[0] === 1
+              ? 'Duel'
+              : 'Dogfight'
             : `Wave ${wave}/${this.plan.sizes.length}${next === null ? '' : ` in ${Math.ceil(next)}s`}`;
         return;
       }
@@ -284,6 +302,7 @@ export class CombatSession {
       this.simulation.player.health.destroyed ? [] : [this.simulation.player.position],
     );
     this.simulation.step(this.command, dt);
+    this.review?.sample(this.simulation, dt);
     // Conservative collision iteration limits must not change analytical world trajectories.
     for (const obstacle of this.simulation.obstacles) {
       if (obstacle.kind !== 'celestial') continue;
@@ -340,6 +359,7 @@ export class CombatSession {
     useCombatStore.setState({
       readout: {
         radar,
+        ...(this.review && { review: this.review.snapshot() }),
         weapon: player.weapon,
         ...(player.config.fit
           ? {

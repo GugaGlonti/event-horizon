@@ -32,6 +32,9 @@ export interface RealmScenario {
   /** Flight Range starting speed in m/s or the selected fit's ceiling. */
   readonly continuousStart?: number | 'max';
   readonly trialShip?: ShipModelId;
+  readonly opponentShip?: ShipModelId;
+  readonly trialCargo?: number;
+  readonly opponentCargo?: number;
   /** Initial local navigation lock, without engaging autopilot. */
   readonly initialTarget?: string;
   readonly group?: string;
@@ -69,6 +72,7 @@ export interface RealmSelection {
 
 export interface ScenarioSetup {
   readonly trialShip?: string;
+  readonly opponentShip?: string;
   readonly time?: number;
   readonly altitude?: number;
   readonly heading?: number;

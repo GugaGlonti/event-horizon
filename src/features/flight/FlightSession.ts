@@ -12,7 +12,7 @@ import type { WalkingDestination } from '@/engine/characters/walkingRoutes';
 import type { VisitTarget } from '@/engine/characters/walkingTargets';
 import { raid } from '@/engine/combat/capital';
 import type { CombatEffect, CombatShip } from '@/engine/combat/combatTypes';
-import { PLAYER_SHIP } from '@/engine/combat/config';
+import { ENEMY_SHIP, PLAYER_SHIP } from '@/engine/combat/config';
 import { validTarget } from '@/engine/combat/targeting';
 import type { Face } from '@/engine/fleet/career';
 import { battleCredit, visit } from '@/engine/fleet/commerce';
@@ -842,6 +842,7 @@ export class FlightSession {
     }
     if (scenario) this.scenario = scenario;
     let player = PLAYER_SHIP;
+    let opponent = ENEMY_SHIP;
     if (
       this.developerTools &&
       !realm.metadata.multiplayer &&
@@ -849,7 +850,9 @@ export class FlightSession {
       (realm.metadata.id === COMBAT_ARENA_ID ||
         (realm.metadata.id === 'flight-range' && scenario.continuousStart !== undefined))
     ) {
-      player = flightRangeShip(scenario.trialShip);
+      player = flightRangeShip(scenario.trialShip, scenario.trialCargo);
+      if (realm.metadata.id === COMBAT_ARENA_ID && scenario.opponentShip)
+        opponent = flightRangeShip(scenario.opponentShip, scenario.opponentCargo);
       this.controller.configure(player.flight, player.planetary);
     }
     if (scenarioTime !== undefined) this.scenarioTime = scenarioTime;
@@ -860,6 +863,7 @@ export class FlightSession {
       realm.metadata,
       player,
       scenario?.encounter,
+      opponent,
     );
     this.combat.audio.connect(this.audioMix);
     this.exploration = new ExplorationSession(

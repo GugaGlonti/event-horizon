@@ -888,7 +888,12 @@ or the squadron on your right. The zone markers show group sizes. The HUD counts
 Clear your lock with **X** to find the return marker. There is no combat shortcut on **B**.
 
 Open **Test controls → Scenario** to change your [training mode](playtesting/README.md#combat-arena)
-or ship. Target practice, Dogfight and Survival end when you destroy the final ship.
+or ship. Pick **Opponent · factory fit** to face a different model. **Duel** gives
+you one opponent and **Dogfight** gives you three. Target practice, Duel, Dogfight
+and Survival end when you destroy the final ship. Choose **Maximum cargo** in
+either ship list to practice with a loaded hull. During a Duel, open **Test controls**
+to see time on target, the last time it took to regain aim and damage dealt and taken.
+You can also read the result after the fight, before resetting the scenario.
 Select Custom or Asteroid field to stage a drone or a patrol of 1–10 ships from Test controls.
 
 Destroyed patrol ships return after **12 seconds** with the same IDs and three seconds

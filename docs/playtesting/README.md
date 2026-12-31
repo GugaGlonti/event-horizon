@@ -21,21 +21,21 @@ Scroll horizontally over the cards, use the mouse wheel or drag the bar beneath 
 Search matches all available realms, including Main. Click anywhere on a card to enter.
 With a card focused, use Left/Right or Home/End to move between realms and Enter to launch.
 
-| Realm                          | Use it to test                                                                                         | Starting scenarios                                                                                  |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Main Universe                  | Compatibility, full-distance travel, normal flight, landing and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |
-| Story & Missions               | [Start a chapter or find a contact](#story--missions), fly and inspect the journal                     | Continue the tab's trial or start fresh at Manta Pad 01                                             |
-| Flight Range                   | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | [Single throttle](#flight-range), original course, braking, Pelagos and Kestrel inspection          |
-| Asset Library                  | Inspect architecture, production models and usage                                                      | Construction scenes, 3D showroom and statistics                                                     |
-| Characters & Interiors         | Customize a pilot or test movement, boarding and crew interactions                                     | Open Asset Library → Characters & Interiors for the stage, walking courses and parked visits        |
-| Shipyard & Fleet               | Buy and refit ships, trade and issue squadron orders                                                   | Shipyard approach, repairs, insurance and Daybreak                                                  |
-| Planets & Terrain              | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Eight Pelagos starts, a Lyra → Pelagos handoff, Concord, Cairn, Serein, Rime, Pyra and Nacre        |
-| Cities & Weather               | City generation, district streaming, approach and weather                                              | Port Helios high approach, low flyover and active weather, plus Serein at day, dawn, dusk and night |
-| Landing & Docking              | Assisted approach, pad reservations, geometry clearance and takeoff                                    | Solara Orbital hangar, Vesper external berth and a Pelagos surface pad                              |
-| Combat Arena                   | Practice, production AI patrols, collidable asteroid traversal and combat rendering                    | [Patrol zones, practice, dogfight, survival, custom and debris](#combat-arena)                      |
-| Hyperspace & Multiplayer       | Masked destination handoff, failure recovery, rings, reconnect, contention, PvP and cooperative combat | Solara, Vesper and Aether with shortened chart distances, plus a Nacre ring start                   |
-| Sandbox                        | Bounded experiments with debris and existing planetary and station layouts                             | Up to eight collidable rocks, Pelagos with custom altitude and heading, or Solara Orbital           |
-| [Performance](#performance)    | Compare saved rendering benchmarks, flight stages and screenshots                                      | Read-only reports from Solara Orbital, Port Helios and the Flight Range                             |
+| Realm                       | Use it to test                                                                                         | Starting scenarios                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Main Universe               | Compatibility, full-distance travel, normal flight, landing and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |
+| Story & Missions            | [Start a chapter or find a contact](#story--missions), fly and inspect the journal                     | Continue the tab's trial or start fresh at Manta Pad 01                                             |
+| Flight Range                | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | [Single throttle](#flight-range), original course, braking, Pelagos and Kestrel inspection          |
+| Asset Library               | Inspect architecture, production models and usage                                                      | Construction scenes, 3D showroom and statistics                                                     |
+| Characters & Interiors      | Customize a pilot or test movement, boarding and crew interactions                                     | Open Asset Library → Characters & Interiors for the stage, walking courses and parked visits        |
+| Shipyard & Fleet            | Buy and refit ships, trade and issue squadron orders                                                   | Shipyard approach, repairs, insurance and Daybreak                                                  |
+| Planets & Terrain           | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Eight Pelagos starts, a Lyra → Pelagos handoff, Concord, Cairn, Serein, Rime, Pyra and Nacre        |
+| Cities & Weather            | City generation, district streaming, approach and weather                                              | Port Helios high approach, low flyover and active weather, plus Serein at day, dawn, dusk and night |
+| Landing & Docking           | Assisted approach, pad reservations, geometry clearance and takeoff                                    | Solara Orbital hangar, Vesper external berth and a Pelagos surface pad                              |
+| Combat Arena                | Practice, production AI patrols, collidable asteroid traversal and combat rendering                    | [Patrol zones, practice, duel, dogfight, survival, custom and debris](#combat-arena)                |
+| Hyperspace & Multiplayer    | Masked destination handoff, failure recovery, rings, reconnect, contention, PvP and cooperative combat | Solara, Vesper and Aether with shortened chart distances, plus a Nacre ring start                   |
+| Sandbox                     | Bounded experiments with debris and existing planetary and station layouts                             | Up to eight collidable rocks, Pelagos with custom altitude and heading, or Solara Orbital           |
+| [Performance](#performance) | Compare saved rendering benchmarks, flight stages and screenshots                                      | Read-only reports from Solara Orbital, Port Helios and the Flight Range                             |
 
 The `panels` browser suite exercises scenario selectors and resets in flight realms.
 The `controls` suite checks the Main HUD, arena encounters, on-foot controls and chamber shortcuts.
@@ -43,14 +43,24 @@ The `controls` suite checks the Main HUD, arena encounters, on-foot controls and
 ## Combat Arena
 
 Launch [Patrol zones](http://127.0.0.1:43170/?realm=combat-arena&scenario=patrol) in development.
-Use **Test controls → Scenario** or **Esc → Laboratory** to select a mode and a factory ship.
-Choose **Start scenario** to apply both. **Reset scenario** repeats the current setup.
+Use **Test controls → Scenario** or **Esc → Laboratory** to select a drill and your ship.
+**Opponent · factory fit** lets you keep the default Corsairs or pick the same factory
+model for all opposing fighters. **Maximum cargo** in either ship list loads the most
+whole tonnes allowed by the factory fit’s storage and mass limits. Target practice
+always uses a drone. Factory ships start with full magazines and a cold gun.
+Choose **Start scenario** to apply the selections. **Reset scenario** repeats the current setup.
 
 - **Patrol zones** starts at rest with a 900 m clear area. Fly straight toward two scouts,
   left toward three interceptors or right toward five fighters. The numbers mark patrol sizes.
   The HUD counts contacts within sensor range. **N** cycles them and **X** releases
   the lock to see zone markers again. Head back toward **Safe start** to break contact.
 - **Target practice** puts a stationary drone 260 m ahead. Destroy it once, then reset to repeat.
+- [Duel](http://127.0.0.1:43170/?realm=combat-arena&scenario=duel) starts with one fighter.
+  Fly a [Swift](http://127.0.0.1:43170/?realm=combat-arena&scenario=duel&trialShip=swift)
+  and a [loaded Mule](http://127.0.0.1:43170/?realm=combat-arena&scenario=duel&trialShip=mule:loaded)
+  against the same Corsair. Open **Test controls → Duel review** to see how long you
+  stayed on target, how long the last recovery took and how much damage each pilot
+  sustained. The result freezes on victory or defeat and clears on reset.
 - **Dogfight** starts with three nearby fighters and ends when all three are destroyed.
 - **Survival** starts with two fighters. Clear each wave to face three, five, seven and finally ten.
   There are eight seconds between waves. Hull damage carries over.
@@ -58,7 +68,7 @@ Choose **Start scenario** to apply both. **Reset scenario** repeats the current 
   Fly solo or use **Hostile count → Start patrol** for 1–10 enemies. **Practice target**
   stages a drone. The fixed debris course keeps its eight collidable rocks.
 
-Run the `arena` browser suite to check the peaceful starts, all six modes, hull selection,
+Run the `arena` browser suite to check the peaceful starts, all seven modes, pilot and opponent selection,
 weapons, targeting, and the absence of a combat shortcut on **B**.
 
 ## Flight Range

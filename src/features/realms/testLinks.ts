@@ -50,6 +50,7 @@ const fields = [
   'port',
   'hull',
   'trialShip',
+  'opponentShip',
   'actor',
   'clip',
   'lineup',
@@ -76,8 +77,13 @@ export function readTestLink(params: URLSearchParams): LauncherSelection | undef
   const realmId = realm.id;
   const scenarioId = params.get('scenario');
   if (realmId === 'structure-lab' || !scenarioId) return { realmId };
-  const setup: Partial<Record<NumericSetup, number>> & { trialShip?: string } = {};
+  const setup: Partial<Record<NumericSetup, number>> & {
+    trialShip?: string;
+    opponentShip?: string;
+  } = {};
   const model = params.get('trialShip');
+  const opponent = params.get('opponentShip');
+  if (realmId === 'combat-arena' && opponent) setup.opponentShip = opponent;
   if ((realmId === 'flight-range' || realmId === 'combat-arena') && model) setup.trialShip = model;
   for (const key of setupKeys) {
     const raw = params.get(key);

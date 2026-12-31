@@ -1,6 +1,6 @@
 import { AI_CONFIG, ENCOUNTER_CONFIG, PLAYER_SHIP } from '@/engine/combat/config';
 import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
-import { deriveShip, factoryFit } from '@/engine/fleet/shipFit';
+import { deriveShip, factoryFit, fitStats } from '@/engine/fleet/shipFit';
 import { navigationContacts } from '@/engine/navigation/contacts';
 import { travelLimit } from '@/engine/simulation/config';
 import { SYSTEMS } from '@/engine/world/systems';
@@ -100,7 +100,7 @@ export function validateRealm(realm: RealmDefinition) {
     )
       throw new Error('Invalid scenario identity, time or system.');
     ids.add(scenario.id);
-    if (scenario.trialShip !== undefined) withTrialShip(scenario, scenario.trialShip, metadata.id);
+    withTrialShip(scenario, scenario.trialShip, metadata.id, scenario.opponentShip);
     const plan = scenario.encounter;
     if (plan) {
       const validCount = (n: number) =>
@@ -202,23 +202,46 @@ export function validateRealm(realm: RealmDefinition) {
 }
 
 /** A disposable factory fit, without provisioning a pilot or loading a saved fleet. */
-export function flightRangeShip(model?: ShipModelId) {
-  return model ? deriveShip(factoryFit(model)) : PLAYER_SHIP;
+export function flightRangeShip(model?: ShipModelId, cargo = 0) {
+  if (!model) return PLAYER_SHIP;
+  const fit = factoryFit(model);
+  return deriveShip(cargo ? { ...fit, cargo } : fit);
+}
+
+export function factoryPayload(model: ShipModelId) {
+  const { mass, cargo } = fitStats(factoryFit(model));
+  return Math.max(0, Math.min(cargo, Math.floor(SHIP_MODELS[model].maxMass - mass + 1e-8)));
+}
+
+function trialSelection(value: string, arena: boolean) {
+  const loaded = arena && value.endsWith(':loaded');
+  const id = loaded ? value.slice(0, -':loaded'.length) : value;
+  if (!Object.hasOwn(SHIP_MODELS, id)) throw Error('Invalid trial ship selection.');
+  const model = id as ShipModelId;
+  return { model, cargo: loaded ? factoryPayload(model) : 0 };
 }
 
 export function withTrialShip(
   scenario: RealmScenario | undefined,
   model: string | undefined,
   realmId?: RealmId,
+  opponent?: string,
 ): RealmScenario | undefined {
-  if (!model) return scenario;
+  if (!model && !opponent) return scenario;
+  const arena = realmId === COMBAT_ARENA_ID;
   if (
     !scenario ||
-    (scenario.continuousStart === undefined && realmId !== COMBAT_ARENA_ID) ||
-    !Object.hasOwn(SHIP_MODELS, model)
+    (scenario.continuousStart === undefined && !arena) ||
+    (opponent && (!arena || scenario.encounter?.kind === 'practice'))
   )
     throw new Error('Invalid trial ship selection.');
-  return { ...scenario, trialShip: model as ShipModelId };
+  const pilot = model && trialSelection(model, arena);
+  const rival = opponent && trialSelection(opponent, arena);
+  return {
+    ...scenario,
+    ...(pilot && { trialShip: pilot.model, trialCargo: pilot.cargo }),
+    ...(rival && { opponentShip: rival.model, opponentCargo: rival.cargo }),
+  };
 }
 
 export function withScenarioAsteroids(

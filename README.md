@@ -77,7 +77,7 @@ Main Universe still opens through the realm picker.
 
 [Combat Arena](docs/playtesting/README.md#combat-arena) opens in clear space.
 Follow the scout, interceptor or squadron marker to engage a patrol. Open **Test controls**
-to change ships or switch to target practice, dogfight, survival, custom encounters or asteroids.
+to change ships or switch to target practice, duel, dogfight, survival, custom encounters or asteroids.
 Flight Range stays clear for handling and weapon tests.
 
 The read-only [Performance](docs/playtesting/README.md#performance) view compares saved

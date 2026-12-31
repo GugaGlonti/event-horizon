@@ -246,7 +246,92 @@ describe('integrated combat lifecycle', () => {
     expect(replacement?.health.invulnerability).toBeGreaterThan(2);
   });
 
-  it('runs finite practice, dogfight and survival presets without manual enemies', () => {
+  it.each(['duel', 'dogfight'])('presses a moving target and permits escape in %s', (mode) => {
+    for (const speed of [150, 600]) {
+      flyRealm(COMBAT_ARENA_ID, mode);
+      const sim = session.combat.simulation;
+      const { player } = sim;
+      player.controller.relocate(player.position, player.orientation, speed, 'travel');
+      player.sync();
+      player.health.invulnerability = 50;
+      const fighters = [...sim.ships.values()].filter((s) => s.team === 'hostile');
+      expect(fighters).toHaveLength(mode === 'duel' ? 1 : 3);
+      const idle = { flight: createFlightInput(), fire: false };
+      let hits = 0,
+        spacing = Infinity,
+        excursion = 0;
+      const states = new Set<string>();
+      for (let tick = 0; tick < 40 * 120; tick++) {
+        sim.step(idle, dt);
+        for (const e of sim.events) {
+          if (e.kind === 'impact' && e.targetId === player.id) hits++;
+        }
+        sim.events.length = 0;
+        for (const ship of fighters) {
+          states.add(ship.aiState);
+          excursion = Math.max(excursion, ship.position.distanceTo(ship.home));
+          for (const other of fighters)
+            if (other !== ship)
+              spacing = Math.min(spacing, ship.position.distanceTo(other.position));
+        }
+      }
+      if (speed === 150) expect(hits).toBeGreaterThan(0);
+      else {
+        expect(states.has('pursue')).toBe(true);
+        expect(hits).toBe(0);
+      }
+      expect(states.has('disengage')).toBe(true);
+      expect(excursion).toBeLessThan(AI_CONFIG.disengageRange);
+      if (mode === 'dogfight') expect(spacing).toBeGreaterThan(30);
+      for (const ship of fighters) {
+        expect(ship.aiState).toBe('patrol');
+        expect(ship.command.fire).toBe(false);
+      }
+    }
+  });
+
+  it('counts only confirmed damage and freezes the Duel review through victory until reset', () => {
+    flyRealm(COMBAT_ARENA_ID, 'duel');
+    const sim = session.combat.simulation;
+    const target = sim.ships.get(sim.targetId ?? '');
+    if (!target) throw Error('Missing duelist');
+    const read = () => {
+      session.combat.publish();
+      return useCombatStore.getState().readout.review;
+    };
+    target.stationary = true;
+    const place = (x: number) => {
+      target.controller.relocate(new Vector3(x, 0, -400), new Quaternion(), 0, 'travel');
+      target.sync();
+    };
+    place(0);
+    sim.damage(target, 100, 'player');
+    advance(0.5);
+    expect(read()?.dealt).toBe(0);
+    expect(read()?.onTarget).toBeCloseTo(0.5);
+    place(300);
+    advance(0.4);
+    place(0);
+    advance(0.1);
+    expect(read()?.recovery).toBeCloseTo(0.4);
+    target.health.invulnerability = sim.player.health.invulnerability = 0;
+    sim.damage(sim.player, 12, target.id);
+    sim.damage(target, 20, 'player');
+    advance(0.2);
+    expect(read()).toMatchObject({ dealt: 20, taken: 12 });
+    sim.damage(target, 500, 'player');
+    advance(dt);
+    const result = read();
+    expect(result).toMatchObject({ dealt: 100, taken: 12, outcome: 'Cleared' });
+    advance(1);
+    expect(read()).toEqual(result);
+    session.reset();
+    expect(read()).toMatchObject({ dealt: 0, taken: 0, elapsed: 0 });
+    flyRealm(COMBAT_ARENA_ID, 'dogfight');
+    expect(read()).toBeUndefined();
+  });
+
+  it('runs finite practice, duel, dogfight and survival presets without manual enemies', () => {
     flyRealm(COMBAT_ARENA_ID, 'practice');
     key('Space');
     advance(1.5);
@@ -254,6 +339,7 @@ describe('integrated combat lifecycle', () => {
     expect(session.combat.encounter.mode).toBe('complete');
     expect(session.combat.simulation.kills).toBe(1);
     for (const [mode, sizes] of [
+      ['duel', [1]],
       ['dogfight', [3]],
       ['survival', [2, 3, 5, 7, 10]],
     ] as const) {

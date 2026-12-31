@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { AiState, WeaponSlot } from '@/engine/combat/combatTypes';
 import type { PowerMode } from '@/engine/fleet/definitions';
+import type { DuelReview } from '@/features/combat/DuelReview';
 
 export interface TargetReadout {
   readonly id: string;
@@ -14,6 +15,7 @@ export interface TargetReadout {
   readonly state: AiState | 'practice' | 'pvp';
 }
 export interface CombatReadout {
+  readonly review?: ReturnType<DuelReview['snapshot']>;
   readonly radar: {
     readonly range: number;
     readonly contacts: readonly {

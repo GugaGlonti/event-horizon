@@ -3,9 +3,10 @@ import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
 import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
 import type { RealmScenario, ScenarioSetup } from '@/engine/realms/realmTypes';
-import { flightRangeShip } from '@/engine/realms/realmWorlds';
+import { factoryPayload, flightRangeShip } from '@/engine/realms/realmWorlds';
 import { travelLimit } from '@/engine/simulation/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { useCombatStore } from '@/stores/combatStore';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { saveInspection } from './inspectionStorage';
 import { panelInput } from './TestRealmPanel';
@@ -23,6 +24,38 @@ export function useOfflineLab() {
   return useMultiplayerStore((state) => state.status === 'offline' || state.status === 'error');
 }
 
+function DuelResults() {
+  const review = useCombatStore((state) => state.readout.review);
+  if (!review) return null;
+  const seconds = (value: number) => `${value.toFixed(1)} s`;
+  return (
+    <section
+      aria-label="Duel review"
+      className="col-span-full border-y border-line py-2 leading-5 tabular-nums"
+    >
+      <div className="flex justify-between text-instrument uppercase">
+        <h3>Duel review · {review.outcome}</h3>
+        <span>{seconds(review.elapsed)}</span>
+      </div>
+      <p className="text-copy">
+        {review.pilot} vs {review.opponent}
+      </p>
+      <dl className="grid grid-cols-[auto_1fr_auto_1fr] gap-x-4">
+        <dt>On target</dt>
+        <dd className="text-right text-phosphor">{seconds(review.onTarget)}</dd>
+        <dt className="pl-2">Last recovery</dt>
+        <dd className="text-right text-phosphor">
+          {review.recovery === null ? '—' : seconds(review.recovery)}
+        </dd>
+        <dt>Damage dealt</dt>
+        <dd className="text-right text-phosphor">{Math.round(review.dealt)}</dd>
+        <dt className="pl-2">Damage taken</dt>
+        <dd className="text-right text-phosphor">{Math.round(review.taken)}</dd>
+      </dl>
+    </section>
+  );
+}
+
 export function ScenarioControls({
   session,
   onScenario,
@@ -35,17 +68,31 @@ export function ScenarioControls({
   const input = compact ? panelInput : menuInput;
   const [selected, setSelected] = useState(scenario?.id ?? '');
   const [trialShip, setTrialShip] = useState(setup?.trialShip ?? '');
+  const [opponentShip, setOpponentShip] = useState(setup?.opponentShip ?? '');
   const [fits] = useState(() =>
     arena || session.realm.metadata.id === 'flight-range'
       ? [undefined, ...(Object.keys(SHIP_MODELS) as ShipModelId[])].map((model) => {
           const hull = flightRangeShip(model);
           return {
+            cargo: arena && model ? factoryPayload(model) : 0,
             id: model ?? '',
             name: hull.name,
             speed: (travelLimit(hull.flight) / 1000).toFixed(1),
           };
         })
       : [],
+  );
+  const loaded = arena && (
+    <optgroup label="Maximum cargo">
+      {fits.map(
+        ({ id, name, cargo }) =>
+          cargo > 0 && (
+            <option key={id} value={`${id}:loaded`}>
+              {name} · {cargo} t cargo
+            </option>
+          ),
+      )}
+    </optgroup>
   );
   const [time, setTime] = useState(setup?.time?.toString() ?? '');
   const [altitude, setAltitude] = useState(setup?.altitude?.toString() ?? '');
@@ -54,6 +101,7 @@ export function ScenarioControls({
   const selectedPreset = session.realm.scenarios.find((entry) => entry.id === selected);
   const chooseShip = arena || selectedPreset?.continuousStart !== undefined;
   const plan = selectedPreset?.encounter;
+  const chooseOpponent = arena && plan?.kind !== 'practice';
   const surfaceSetup = selectedPreset?.location.kind === 'surface';
   const asteroidSetup = selectedPreset?.configurableAsteroids === true;
   const asteroidLimit = ENCOUNTER_CONFIG.asteroids;
@@ -92,6 +140,7 @@ export function ScenarioControls({
       {!compact && (
         <legend className="px-2 uppercase tracking-wide text-instrument">Scenario setup</legend>
       )}
+      {arena && <DuelResults />}
       <label className={compact ? 'col-span-full min-w-0' : undefined}>
         Scenario
         <select
@@ -124,7 +173,9 @@ export function ScenarioControls({
               ? 'One stationary drone, 260 m ahead. Reset to repeat the drill.'
               : plan?.kind === 'waves'
                 ? plan.sizes.length === 1
-                  ? 'Start in combat. Destroy the patrol to finish. No reinforcements.'
+                  ? plan.sizes[0] === 1
+                    ? 'Fight one pilot. Open Test controls to review the pass.'
+                    : 'Start in combat. Destroy the patrol to finish. No reinforcements.'
                   : `Start in combat. Clear ${plan.sizes.join(' → ')} fighters with ${ENCOUNTER_CONFIG.arrivalDelay} seconds between waves.`
                 : 'Start without enemies. Use the encounter controls after launch to add a patrol or a practice drone.'}
         </p>
@@ -142,6 +193,28 @@ export function ScenarioControls({
                 {name} · {speed} km/s
               </option>
             ))}
+            {loaded}
+          </select>
+        </label>
+      )}
+      {chooseOpponent && (
+        <label className="col-span-full">
+          Opponent · factory fit
+          <select
+            className={input}
+            value={opponentShip}
+            onChange={(event) => setOpponentShip(event.target.value)}
+          >
+            <option value="">Corsair</option>
+            {fits.map(
+              ({ id, name }) =>
+                id && (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ),
+            )}
+            {loaded}
           </select>
         </label>
       )}
@@ -224,6 +297,7 @@ export function ScenarioControls({
           onClick={() =>
             onScenario(selected, {
               ...(chooseShip && trialShip ? { trialShip } : {}),
+              ...(chooseOpponent && opponentShip ? { opponentShip } : {}),
               ...(time !== '' ? { time: Number(time) } : {}),
               ...(surfaceSetup && altitude !== '' ? { altitude: Number(altitude) } : {}),
               ...(surfaceSetup && heading !== '' ? { heading: Number(heading) } : {}),

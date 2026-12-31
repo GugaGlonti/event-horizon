@@ -1182,6 +1182,14 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
             encounter: { kind: 'practice' },
           },
           {
+            id: 'duel',
+            name: 'Duel · 1 fighter',
+            group: 'Combat modes',
+            systemId: arena.id,
+            location: { kind: 'arrival' },
+            encounter: { kind: 'waves', sizes: [1] },
+          },
+          {
             id: 'dogfight',
             name: 'Dogfight · 3 fighters',
             group: 'Combat modes',

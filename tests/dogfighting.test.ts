@@ -14,6 +14,12 @@ import { lateralSpeedLimit } from '@/engine/navigation/autopilotSpeed';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { Prediction } from '@/engine/network/Prediction';
+import {
+  factoryPayload,
+  flightRangeShip,
+  resolveRealm,
+  withTrialShip,
+} from '@/engine/realms/realmWorlds';
 import { FLIGHT_STEP_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
@@ -312,5 +318,24 @@ describe('Fitted combat review', () => {
     expect(sight.solve(pilot, target)).toBe(false);
     pilot.weapon = 2;
     expect(sight.solve(pilot, target)).toBe(false);
+  });
+
+  it('keeps both Arena loads within fitted mass and storage limits', () => {
+    const duel = resolveRealm('combat-arena', true)?.scenarios.find((s) => s.id === 'duel');
+    for (const id of Object.keys(SHIP_MODELS) as ShipModelId[]) {
+      const cargo = factoryPayload(id);
+      const loaded = flightRangeShip(id, cargo);
+      expect(loaded.mass).toBeCloseTo(flightRangeShip(id).mass + cargo);
+      expect(fitStats({ ...factoryFit(id), cargo }).error).toBeNull();
+      expect(fitStats({ ...factoryFit(id), cargo: cargo + 1 }).error).toBeTruthy();
+    }
+    expect(withTrialShip(duel, 'swift:loaded', 'combat-arena', 'mule:loaded')).toMatchObject({
+      trialShip: 'swift',
+      trialCargo: 1,
+      opponentShip: 'mule',
+      opponentCargo: 10,
+    });
+    expect(() => withTrialShip(duel, 'mule:loaded', 'flight-range')).toThrow();
+    expect(() => withTrialShip(duel, 'swift', 'combat-arena', 'mule:overweight')).toThrow();
   });
 });

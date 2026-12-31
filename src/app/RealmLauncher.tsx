@@ -202,6 +202,7 @@ export function RealmLauncher() {
               : preset,
             setup?.trialShip,
             realm.metadata.id,
+            setup?.opponentShip,
           );
           const startSystemId =
             scenario?.systemId ??
