@@ -61,6 +61,30 @@ function flyRealm(id: string = COMBAT_ARENA_ID, start?: string) {
 }
 
 describe('integrated combat lifecycle', () => {
+  it('projects local radar contacts in the ship frame and clears stale tracks', () => {
+    const { simulation } = session.combat;
+    const { player, targetRange } = simulation;
+    const { x, y, z, w } = player.orientation;
+    const position = new Vector3(targetRange / 4, targetRange / 8, -targetRange / 2)
+      .applyQuaternion(new Quaternion(x, y, z, w))
+      .add(player.position);
+    const ship = simulation.spawn(ENEMY_SHIP, position, new Quaternion());
+    if (!ship) throw Error('Missing radar contact');
+    const sample = () => {
+      session.combat.publish();
+      return useCombatStore.getState().readout.radar.contacts.find((track) => track.id === ship.id);
+    };
+    const track = sample();
+    expect(track?.hostile).toBe(true);
+    expect(track?.right).toBeCloseTo(0.25);
+    expect(track?.aft).toBeCloseTo(-0.5);
+    expect(track?.elevation).toBeCloseTo(0.125);
+    ship.transferring = true;
+    expect(sample()).toBeUndefined();
+    ship.transferring = false;
+    ship.position.x += 3 * targetRange;
+    expect(sample()).toBeUndefined();
+  });
   it.each(['event-horizon', 'fleet-lab', 'transition-range', 'sandbox', 'flight-range'])(
     'blocks manual patrols and practice without changing modes in %s',
     (id) => {

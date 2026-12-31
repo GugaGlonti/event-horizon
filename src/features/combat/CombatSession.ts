@@ -14,7 +14,7 @@ import type { FlightInput } from '@/engine/simulation/flightTypes';
 import { AmbientTraffic } from '@/engine/stations/AmbientTraffic';
 import { StationSimulation } from '@/engine/stations/StationSimulation';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
-import { useCombatStore } from '@/stores/combatStore';
+import { type CombatReadout, useCombatStore } from '@/stores/combatStore';
 import { CombatAudio } from './CombatAudio';
 import {
   AI_CONFIG,
@@ -304,22 +304,44 @@ export class CombatSession {
     this.encounter.clear();
   }
 
+  // Sample the same sensor volume as targeting, in ship space at HUD cadence.
+  private radar(): CombatReadout['radar'] {
+    const { player, ships, targetRange: range } = this.simulation;
+    const contacts: CombatReadout['radar']['contacts'][number][] = [];
+    if (range > 0 && ships.size > 1) {
+      const { x, y, z, w } = player.orientation;
+      this.orientation.set(x, y, z, w).invert();
+      for (const ship of ships.values()) {
+        if (ship === player || ship.health.destroyed || ship.transferring) continue;
+        this.point.subVectors(ship.position, player.position);
+        if (this.point.lengthSq() > range * range) continue;
+        this.point.applyQuaternion(this.orientation).divideScalar(range);
+        contacts.push({
+          id: ship.id,
+          hostile: ship.team === 'hostile',
+          right: this.point.x,
+          aft: this.point.z,
+          elevation: this.point.y,
+        });
+      }
+    }
+    return { range, contacts };
+  }
+
   publish() {
     const simulation = this.simulation,
       player = simulation.player;
     const target = simulation.targetId ? simulation.ships.get(simulation.targetId) : null;
     const gun = player.config.fit?.equipment[SLOT_IDS.indexOf('weapon')];
-    const hostiles = [...simulation.ships.values()].filter(
-      (ship) =>
-        ship.team === 'hostile' &&
-        (this.plan?.kind !== 'zones' ||
-          (!ship.health.destroyed &&
-            !ship.transferring &&
-            ship.position.distanceToSquared(player.position) <= simulation.targetRange ** 2)),
-    ).length;
+    const radar = this.radar();
+    const hostiles =
+      this.plan?.kind === 'zones'
+        ? radar.contacts.filter((track) => track.hostile).length
+        : [...simulation.ships.values()].filter((s) => s.team === 'hostile').length;
     this.updateStatus(hostiles);
     useCombatStore.setState({
       readout: {
+        radar,
         weapon: player.weapon,
         ...(player.config.fit
           ? {

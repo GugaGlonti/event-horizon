@@ -630,6 +630,9 @@ stationary asteroids the brake hint also requires room for a full stop. Clearing
 navigation target removes its braking cue and leaves independent impact warnings
 active. No advisory writes controls.
 
+`CombatSession.publish` samples the existing ship set within sensor range, rotates offsets
+into the pilot's frame and publishes normalized radar coordinates alongside combat telemetry.
+
 `FlightSession` runs physics at 120 Hz, caps catch-up to 0.1 seconds/12 ticks, and discards suspension
 backlog. Previous/current endpoints interpolate the presented logical pose. Reset replaces both
 endpoints and increments a revision so the camera snaps. Jump handoffs replace the endpoints while

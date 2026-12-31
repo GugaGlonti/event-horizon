@@ -11,6 +11,16 @@ export interface TargetReadout {
   readonly state: AiState | 'practice' | 'pvp';
 }
 export interface CombatReadout {
+  readonly radar: {
+    readonly range: number;
+    readonly contacts: readonly {
+      id: string;
+      hostile: boolean;
+      right: number;
+      aft: number;
+      elevation: number;
+    }[];
+  };
   readonly shieldsEnabled: boolean;
   readonly weaponsEnabled: boolean;
   readonly weapon: WeaponSlot;
@@ -54,6 +64,7 @@ interface CombatState {
 }
 export const useCombatStore = create<CombatState>()(() => ({
   readout: {
+    radar: { range: 0, contacts: [] },
     shieldsEnabled: true,
     weaponsEnabled: true,
     weapon: 1,
