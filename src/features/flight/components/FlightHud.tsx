@@ -583,7 +583,8 @@ function FlightInstruments({
     >
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-space/15 via-space/5 to-transparent"
+        className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-space/15 via-space/5 to-transparent transition-opacity duration-500 motion-reduce:transition-none"
+        style={{ opacity: busy ? 0 : 1 }}
       />
       {!away && testPanel}
       {!away && !busy && <FpsCounter />}
