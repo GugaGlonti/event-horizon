@@ -11,11 +11,17 @@ export function useFlightCursor(view: RefObject<HTMLElement | null>, enabled: bo
     const show = () => {
       window.clearTimeout(timer);
       scene.classList.remove('cursor-none');
+      scene.removeAttribute('data-panel-intent');
     };
-    const restart = () => {
+    const restart = (event?: Event) => {
       show();
       if (!document.hidden && document.hasFocus()) {
-        timer = window.setTimeout(() => scene.classList.add('cursor-none'), 2000);
+        if (event instanceof PointerEvent && event.type === 'pointermove' && event.clientY <= 110)
+          scene.setAttribute('data-panel-intent', '');
+        timer = window.setTimeout(() => {
+          scene.classList.add('cursor-none');
+          scene.removeAttribute('data-panel-intent');
+        }, 2000);
       }
     };
 

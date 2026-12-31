@@ -1,25 +1,28 @@
-import { InstrumentHeading } from '@/components/ui/InstrumentHeading';
 import { navigationContacts } from '@/engine/navigation/contacts';
 import { formatBearing, formatDistance } from '@/features/exploration/components/LocalSystemMap';
 import { isNavigationContextAction } from '@/features/flight/contextAction';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import {
-  BRAKE_NOW_SECONDS,
-  formatBrakeTime,
-  formatRouteTime,
-} from '@/features/flight/flightInstruments';
+import { cockpitBrakePlot, formatRouteTime } from '@/features/flight/flightInstruments';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { bodyLabel } from '../mapContacts';
+import { BrakingTrajectory } from './BrakingTrajectory';
+import { FlightRadar } from './FlightRadar';
 
 export function NavigationHud({
   session,
-  compact,
+  radio,
+  parked,
+  recessed,
   controls,
+  details,
 }: {
   session: FlightSession;
-  compact: boolean;
+  radio: boolean;
+  parked: boolean;
+  recessed: boolean;
   controls: boolean;
+  details: boolean;
 }) {
   const systemId = useExplorationStore((state) => state.systemId);
   const navigation = useExplorationStore((state) => state.navigation);
@@ -51,6 +54,13 @@ export function NavigationHud({
   const ground = departure ? null : navigation.groundTrack;
   const bearing = waypoint ?? navigation;
   const followed = session.shipLock;
+  const planRoute =
+    parked &&
+    !destination &&
+    !followed &&
+    (!target ||
+      target.id === session.planetaryReadout?.zoneId ||
+      target.id === session.stationReadout?.stationId);
   const name =
     (departure?.contactName && destination
       ? `${departure.contactName} / ${destination.name}`
@@ -86,13 +96,11 @@ export function NavigationHud({
               ? `${formatDistance(directRange)} / ${arrival === 'Hold' ? 'TO HOLD' : 'APPROACH'}`
               : waypoint
                 ? formatDistance(waypoint.distance)
-                : approach
-                  ? `${formatDistance(approach.surfaceDistance)} / SURFACE`
-                  : ground
-                    ? `${formatDistance(ground.range)} GND / ${formatBearing(ground.bearing)}`
-                    : target
-                      ? `${formatDistance(navigation.surfaceDistance)} / ${target.kind === 'station' ? 'RANGE' : 'SURFACE'}`
-                      : 'M / SELECT CONTACT';
+                : ground
+                  ? `${formatDistance(ground.range)} GND / ${formatBearing(ground.bearing)}`
+                  : target
+                    ? `${formatDistance(navigation.surfaceDistance)} / ${target.kind === 'station' ? 'RANGE' : 'SURFACE'}`
+                    : 'M / SELECT CONTACT';
   const contactClass = followed
     ? 'SHIP / FOLLOW'
     : waypoint
@@ -108,182 +116,179 @@ export function NavigationHud({
     ? status.reason
     : ((action?.kind === 'release-autopilot' ? action.detail : null) ??
       (feedback?.message === action?.label ? null : feedback?.message));
+  const showPlot = approach && (!recessed || cockpitBrakePlot(approach));
+  const showCourse = !recessed || waypoint || followed || ground;
+  const radar = !parked && (
+    <FlightRadar bearing={target || waypoint ? bearing : null} auto={!!status} compact={radio} />
+  );
   if (session.combat.plan || session.combat.manualEncounters)
     return (
-      <section aria-label="Arena mode" className="self-end text-right text-copy">
-        <h2 className="font-mono text-xs uppercase tracking-widest text-phosphor">
-          Combat &amp; Debris
-        </h2>
-        <p className="text-xl font-semibold">{session.scenario?.name}</p>
-        <p className="text-xs text-phosphor-dim">Test controls to change mode</p>
-      </section>
+      <>
+        {recessed ? <div className="sr-only">{radar}</div> : radar}
+        <section aria-label="Arena mode" className="col-end-[-1] self-end text-right text-copy">
+          <h2 className="font-mono text-xs uppercase tracking-widest text-phosphor">
+            Combat &amp; Debris
+          </h2>
+          <p className="text-xl font-semibold">{session.scenario?.name}</p>
+          <p className="text-xs text-phosphor-dim">Test controls to change mode</p>
+        </section>
+      </>
     );
   return (
-    <section aria-label="Navigation target" className="w-full min-w-0 max-w-88">
-      <InstrumentHeading>
-        <span>Navigation</span>
-        <span className="ml-auto text-phosphor/60">
-          {status || resume || action?.kind === 'release-autopilot'
-            ? 'AUTO'
-            : target || waypoint || followed
-              ? 'TRACK'
-              : 'FREE'}
-        </span>
-      </InstrumentHeading>
-      <div className="flex items-center gap-3">
-        <svg
-          viewBox="0 0 100 100"
-          className={`aspect-square max-w-1/2 max-[1150px]:max-w-[38%] shrink-0 text-phosphor/80 [@media(max-height:650px)]:w-30 ${compact ? 'w-35' : 'w-36'}`}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="0.7"
-          aria-hidden="true"
-        >
-          <circle cx="50" cy="50" r="44" />
-          <circle cx="50" cy="50" r="30" opacity="0.3" />
-          <circle cx="50" cy="50" r="14" opacity="0.3" />
-          <path d="M50 0v100M0 50h100M19 19l62 62M19 81l62-62" opacity="0.25" />
-          <path d="m45 54 5-11 5 11-5-3Z" fill="currentColor" />
-          {(target || waypoint) && (
-            <g
-              transform={`translate(${50 + bearing.bearingX * 36} ${50 + bearing.bearingY * 36})`}
-              className={status ? 'text-phosphor' : 'text-instrument'}
-            >
-              <path d="M-5-3v-2h3m4 0h3v2M5 3v2H2m-4 0h-3V3" strokeWidth="1.5" />
-              {status ? (
-                <path d="M0-3 3 0 0 3-3 0Z" fill="currentColor" />
-              ) : (
-                <circle r="1.5" fill="currentColor" />
-              )}
-            </g>
-          )}
-        </svg>
-        <div
-          className={`min-w-0 flex-1 ${approach ? 'bg-space/70 shadow-[0_0_12px_7px] shadow-space/70' : ''}`}
-        >
+    <>
+      {recessed ? <div className="sr-only">{radar}</div> : !radio && radar}
+      <section
+        aria-label="Navigation target"
+        className="col-end-[-1] min-w-0 w-full self-end justify-self-end text-right text-copy tabular-nums"
+      >
+        <div className={recessed ? 'sr-only' : 'flex items-center justify-between gap-1'}>
+          {radio && !recessed && radar}
+          <h2 className="min-w-0 flex-1 truncate font-mono text-xs font-semibold uppercase tracking-[.12em] text-phosphor">
+            <span>
+              <span className="sr-only">Local space : </span>
+              {system?.name}
+            </span>{' '}
+            / {parked || target || waypoint || followed ? 'Navigation' : 'Free flight'}
+          </h2>
+        </div>
+        {showCourse && (
           <button
             type="button"
             onClick={() => session.exploration.openMap(waypoint ? 'galaxy' : 'local')}
             aria-label="Choose navigation target"
-            className="pointer-events-auto block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-focus"
+            title={planRoute ? 'Plan a route' : name}
+            className="pointer-events-auto block w-full cursor-pointer text-right focus-visible:outline-2 focus-visible:outline-focus"
           >
-            <span className="block truncate text-base tracking-wider text-phosphor max-[1150px]:text-sm">
-              {name}
-            </span>
-            <span className="mt-1 block text-xs text-instrument">{range}</span>
-            {ground && (
-              <span className="mt-1 block text-[10px] text-phosphor-dim">
+            {planRoute ? (
+              <span className="text-sm text-copy">
+                Plan a route{' '}
+                <kbd className="rounded bg-phosphor/15 px-1.5 font-mono text-phosphor">M</kbd>
+              </span>
+            ) : (
+              <>
+                <span
+                  className={
+                    recessed
+                      ? 'block truncate text-sm font-semibold'
+                      : 'block truncate text-[clamp(22px,2.6vw,34px)] font-semibold tracking-tight'
+                  }
+                >
+                  {name}
+                </span>
+                {approach ? (
+                  <span className="flex justify-between gap-2 text-sm">
+                    <span className="text-phosphor-dim">Surface</span>
+                    <strong>{formatDistance(approach.surfaceDistance)}</strong>
+                  </span>
+                ) : (
+                  <span className="block text-sm text-copy">{range}</span>
+                )}
+              </>
+            )}
+            {!planRoute && ground && (
+              <span className="mt-1 block text-xs text-phosphor-dim">
                 {formatDistance(ground.elevation)} TARGET ELEV
               </span>
             )}
           </button>
-          {approach ? (
-            <section
-              aria-label="Planet braking"
-              className="mt-1 text-[11px] leading-4 tabular-nums"
+        )}
+        {!planRoute &&
+          (approach
+            ? showPlot && (
+                <>
+                  {recessed && !showCourse && (
+                    <p className="sr-only">
+                      <span>{approach.name} / Surface</span>
+                      <strong>{formatDistance(approach.surfaceDistance)}</strong>
+                    </p>
+                  )}
+                  <BrakingTrajectory cue={approach} contactClass={contactClass} details={details} />
+                </>
+              )
+            : (details ||
+                ((!status || waypoint) && (navigation.behind || !!waypoint || !!followed))) && (
+                <p className="mt-2 text-xs leading-4 text-phosphor-dim">{contactClass}</p>
+              ))}
+        {action && (
+          <div className="mt-1 flex items-center justify-end gap-3">
+            <button
+              data-cockpit-tools={action.kind === 'target' && !waypoint ? '' : undefined}
+              type="button"
+              aria-keyshortcuts={resume ? 'Tab W' : 'Tab'}
+              aria-label={
+                resume
+                  ? 'Resume autopilot'
+                  : action.kind === 'release-autopilot'
+                    ? 'Release autopilot'
+                    : action.label
+              }
+              title={action.detail ?? action.label}
+              onClick={session.contextAction}
+              className="pointer-events-auto flex min-h-7 min-w-0 cursor-pointer items-center gap-2 text-left text-[13px] text-phosphor hover:text-focus focus-visible:outline-2 focus-visible:outline-focus"
             >
-              <p className="text-phosphor-dim">Stop ≈ {formatDistance(approach.stopDistance)}</p>
-              <p
-                className={
-                  approach.brakeIn !== null && approach.brakeIn <= BRAKE_NOW_SECONDS
-                    ? 'text-combat'
-                    : 'text-phosphor'
-                }
-              >
-                {approach.brakeIn !== null
-                  ? approach.brakeIn <= 0
-                    ? 'Past brake point'
-                    : `Brake in ${formatBrakeTime(approach.brakeIn)}`
-                  : approach.path === 'flyby'
-                    ? 'Clear flyby'
-                    : approach.path === 'receding'
-                      ? 'Range opening'
-                      : contactClass}
-              </p>
-            </section>
-          ) : (
-            (!status || waypoint) && (
-              <p className="mt-2 text-[10px] leading-4 text-phosphor-dim">{contactClass}</p>
-            )
-          )}
-          {action && (
-            <div className="mt-1.5 flex items-center gap-1">
+              <kbd className="order-last shrink-0 rounded bg-phosphor/15 px-1.5 font-mono text-[11px] leading-5 text-phosphor">
+                {resume ? 'TAB / W' : 'TAB'}
+              </kbd>
+              <span className="truncate">{action.label}</span>
+            </button>
+            {status && !resume && session.canHold && (
               <button
                 type="button"
-                aria-keyshortcuts={resume ? 'Tab W' : 'Tab'}
-                aria-label={
-                  resume
-                    ? 'Resume autopilot'
-                    : action.kind === 'release-autopilot'
-                      ? 'Release autopilot'
-                      : action.label
-                }
-                title={action.detail ?? action.label}
-                onClick={session.contextAction}
-                className="pointer-events-auto flex min-h-7 min-w-0 cursor-pointer items-center gap-1.5 text-left text-[10px] text-phosphor hover:text-focus focus-visible:outline-2 focus-visible:outline-focus"
+                aria-label="Hold position"
+                title="Double-tap S to hold position"
+                onClick={() => session.setAutopilotHold(true)}
+                className="pointer-events-auto shrink-0 cursor-pointer text-xs text-phosphor hover:text-focus focus-visible:outline-2 focus-visible:outline-focus"
               >
-                <kbd className="shrink-0 rounded-xs border border-current/50 px-1 text-[9px] leading-4 text-instrument">
-                  {resume ? 'TAB / W' : 'TAB'}
-                </kbd>
-                <span className="truncate">{action.label}</span>
+                <kbd className="rounded bg-phosphor/15 px-1.5 text-[9px] text-instrument">S S</kbd>{' '}
+                Hold
               </button>
-              {status && !resume && session.canHold && (
-                <button
-                  type="button"
-                  aria-label="Hold position"
-                  title="Double-tap S to hold position"
-                  onClick={() => session.setAutopilotHold(true)}
-                  className="pointer-events-auto shrink-0 cursor-pointer text-[10px] text-phosphor hover:text-focus focus-visible:outline-2 focus-visible:outline-focus"
-                >
-                  <kbd className="rounded-xs border border-current/50 px-1 text-[9px] text-instrument">
-                    S S
-                  </kbd>{' '}
-                  Hold
-                </button>
-              )}
-              {waypoint && (
-                <button
-                  type="button"
-                  aria-label="Cancel departure guidance"
-                  title="Cancel departure"
-                  onClick={() => session.exploration.cancelJump('Departure cancelled.')}
-                  className="pointer-events-auto grid size-6 shrink-0 cursor-pointer place-items-center text-phosphor-dim hover:text-instrument focus-visible:outline-2 focus-visible:outline-focus"
-                >
-                  <span aria-hidden="true">×</span>
-                </button>
-              )}
-            </div>
-          )}
-          {status && (
-            <p className="text-[10px] leading-4 text-instrument" role="status">
-              {status.stage === 'Set throttle' ? 'W / Set throttle' : status.stage}
-              <span className="block truncate text-phosphor-dim">
-                {berth ? 'Berth' : `Arrival / ${arrival}`}
-                {status.port && ` / ${status.port}`}
-              </span>
-            </p>
-          )}
-          {showEta && status?.stage !== 'Holding' && (
-            <p className="text-[10px] leading-4 text-instrument tabular-nums">
-              <span className="text-phosphor-dim">ETA</span> {eta ?? '—'}
-              {cruiseSpeed > 0 && (
-                <span className="ml-2 text-phosphor-dim">{Math.round(cruiseSpeed)} m/s max</span>
-              )}
-              {status?.brakeIn != null && status.brakeIn > 0 && status.stage === 'Cruising' && (
-                <span className="block">Brake in {formatDistance(status.brakeIn)}</span>
-              )}
-            </p>
-          )}
-          {detail && (
-            <p
-              role="status"
-              className={`text-[10px] leading-3 ${feedback?.status === 'blocked' ? 'text-instrument' : 'text-phosphor-dim'}`}
-            >
-              {detail}
-            </p>
-          )}
-        </div>
-      </div>
-    </section>
+            )}
+            {waypoint && (
+              <button
+                type="button"
+                aria-label="Cancel departure guidance"
+                title="Cancel departure"
+                onClick={() => session.exploration.cancelJump('Departure cancelled.')}
+                className="pointer-events-auto grid size-6 shrink-0 cursor-pointer place-items-center text-phosphor-dim hover:text-instrument focus-visible:outline-2 focus-visible:outline-focus"
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
+          </div>
+        )}
+        {status && (!recessed || status.stage === 'Set throttle') && (
+          <p className="text-[13px] leading-5 text-phosphor" role="status">
+            {resume
+              ? 'Holding'
+              : status.stage === 'Set throttle'
+                ? 'W / Set throttle'
+                : status.stage}
+            <span className={recessed ? 'sr-only' : 'block truncate text-phosphor-dim'}>
+              {berth ? 'Berth' : `Arrival / ${arrival}`}
+              {status.port && ` / ${status.port}`}
+            </span>
+          </p>
+        )}
+        {!recessed && showEta && !resume && status?.stage !== 'Holding' && (
+          <p className="text-[13px] leading-5 text-copy tabular-nums">
+            <span className="text-phosphor-dim">ETA</span> {eta ?? '—'}
+            {details && cruiseSpeed > 0 && (
+              <span className="ml-2 text-phosphor-dim">{Math.round(cruiseSpeed)} m/s max</span>
+            )}
+            {status?.brakeIn != null && status.brakeIn > 0 && status.stage === 'Cruising' && (
+              <span className="block">Brake in {formatDistance(status.brakeIn)}</span>
+            )}
+          </p>
+        )}
+        {detail && !(parked && detail === 'Landed') && (
+          <p
+            role="status"
+            className={`text-xs leading-3 ${feedback?.status === 'blocked' ? 'text-instrument' : 'text-phosphor-dim'}`}
+          >
+            {detail}
+          </p>
+        )}
+      </section>
+    </>
   );
 }

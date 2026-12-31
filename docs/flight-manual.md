@@ -150,12 +150,12 @@ chart and in the contact list select the planet. On its globe, select a portrait
 beside the **Port Helios** star to highlight the port and see who’s in Arrivals.
 
 The local chart displays every celestial body, approximate player position, and surface distances.
-Moon orbits are enlarged for legibility. The flight HUD shows the target's name/type, surface distance, course alignment, and
-camera-relative markers. Put a contact inside the shared reticle and press
-**Tab** when its marker displays the **TAB** cue. The reticle picks the closest eligible marker to
-its centre. Mint side chevrons identify a Travel candidate, turquoise chevrons with a centre square
-identify a lock, and lime chevrons with an upward route cue mark **AUTO**. Hostile ships use amber
-candidate chevrons and a coral lock with a centre square. **X** clears the selected target.
+Moon orbits are enlarged for legibility. The flight HUD shows the target and range.
+Open **Details** for its type and course alignment. Put a contact inside the shared reticle
+and press **Tab** when its marker displays the **TAB** cue. The reticle picks the closest
+eligible marker to its centre. Open brackets identify a candidate. A diamond marks a lock
+and an upward arrow marks the autopilot destination. Hostile candidates are amber and
+locked hostiles are coral. **X** clears the selected target.
 
 Visible contacts have small dots. The HUD labels the reticle candidate and the current lock.
 Off-screen locks use edge cues, with **AFT** indicating a contact behind the camera. Markers
@@ -249,14 +249,8 @@ inside maps and from focused controls. See [flight measurements](milestones/mile
 
 ## Instruments and collision warnings
 
-The interface is a 1980s flight terminal: green phosphor displays, a throttle dial,
-an amber seven-segment heading readout, segmented engine gauges, a bearing scope, and an airframe readout.
-Flight instruments float over the scene with short reference rules, slim gauges, and a quiet header;
-the briefing, survey charts, and warnings retain framed terminal panels. Controls share visible
-keyboard focus. The header FPS counter shows rendered frames per second, averaged and refreshed
-every half second, in both offline and multiplayer flight. The chevrons below **THR**
-show **Accel** or **Brake** as speed changes, including in reverse. **Auto Accel** and
-**Auto Brake** identify automatic maneuvers. An amber **×1.5** marks the higher rate.
+In chase view, **Slipstream** keeps heading, pilot control and immediate warnings above the sight.
+Pitch appears as you tilt. Ship condition and fuel stay at the upper left.
 
 Press **C** from chase view to enter the cockpit. All twelve ships show speed,
 throttle, fuel and ship condition on physical instruments. On a reserved berth approach,
@@ -277,6 +271,39 @@ The cockpit keeps routine flight data on the dash. Look at the top of the naviga
 panel for pitch and heading, vertical speed on approach and ETA on autopilot. The overhead
 strip reports changes such as autopilot stage, weapon selection and gear deployment.
 Its lamp turns green with the gear down. Amber and red take priority for braking and danger.
+
+The glass shows contact cues, immediate actions, hazards and final landing guidance.
+On a closing path to the selected planet the braking plot appears with 20 seconds to
+the last safe braking point, or while braking. The central warning takes over the
+countdown at five seconds. A clear flyby leaves the plot off the glass.
+
+Move the pointer to the top edge to reveal the cockpit controls. Keyboard focus also
+reveals them. **M**, **Y** and **C** work while the controls are hidden.
+
+Select **Details** beside the ship name for engine power, acceleration, speed limit, fuel
+estimates, FPS, control hints and additional guidance. Select it again to return to the
+contextual view. Changing the display has no effect on flight or autopilot.
+
+- During combat the weapon area expands to show heat, ammunition and contacts.
+- During descent, altitude and vertical speed appear. Near the surface, ground speed
+  and landing corrections help you line up. Select a nearby station to check free berths.
+- Once parked, takeoff and available services take priority. **Details** restores the
+  full flight instruments. Damage, low fuel and collision alerts appear automatically.
+
+- **Lower left** — The outer ticks show the selected percentage of fitted forward or reverse
+  speed. The inner arc uses a logarithmic speed scale for fine adjustments near a dock.
+  The number in the centre is actual speed. Engine power can reach 100% before the ship
+  reaches top speed. The chevrons below **THR** show **Accel** or **Brake** as
+  speed changes, including in reverse. **Auto Accel** and **Auto Brake** identify
+  automatic maneuvers. An amber **×1.5** marks the higher rate.
+- **Lower centre** — The radar shows ships within the indicated sensor range. Forward is up.
+  Triangles mark hostiles, dots mark other ships and a ring marks the selected combat target.
+  A stem shows displacement above or below the ship's plane. The navigation bracket shows
+  the direction to steer, independent of radar range.
+- **Lower right** — Select the destination name to open the chart. The action below it
+  changes with the lock, departure clearance and autopilot state.
+
+Controls share visible keyboard focus. The FPS counter refreshes every half second.
 Speed trends update at 10 Hz and clear on pause. Reduced motion removes animation. A static
 CRT texture adds scanlines to selected flight instruments without covering the world. The bundled
 Share Tech Mono font is distributed under the SIL Open Font License; see
@@ -314,7 +341,7 @@ refresh at 20 Hz and the escape-path search runs at 10 Hz. The warning turns red
 During an evasive maneuver, the countdown changes to **Close pass** while the projected path is
 still within a 12 m clearance margin of the same hazard.
 Faint gates show the path if you hold your current inputs. A bracket marks where the best tested
-turn could put you at the encounter. The warning readout compares your measured turn rate with
+turn could put you at the encounter. **Details** compares your measured turn rate with
 the available rate and the held course's clearance with the best estimate. The **S Brake** cue
 appears when holding S opens a clear path with more room. Nearby traffic is checked along each path.
 In cockpit view, the gates and traffic marks stay inside the windshield. Off-screen impacts keep
@@ -854,7 +881,7 @@ Player respawn and reset restart the selected drill. Leaving cancels pending rei
 
 Tab locks the hostile ship marked inside the reticle within sensor range. N cycles nearby
 hostiles and X clears both targets.
-The combat HUD groups the target, weapon readiness and missile lock above the defense gauges.
+Target status appears below the ship gauges. Weapon readiness and missile lock appear on the right.
 Secondary planetary readouts dim in combat with active contacts, and descent and terrain warnings
 stay visible. Tab still moves keyboard focus through buttons and map controls when those controls
 have focus. Coral brackets follow the selected ship. Edge markers and **AFT / TURN** identify

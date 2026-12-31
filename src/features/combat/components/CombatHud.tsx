@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { ContactMarkerSymbol } from '@/components/ui/ContactMarkerSymbol';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import type { Career } from '@/engine/fleet/career';
 import { shipModel } from '@/engine/fleet/definitions';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { OperationsHud } from '@/features/fleet/OperationsHud';
@@ -26,11 +27,6 @@ export function CombatHud({ session }: { session: FlightSession }) {
   const jump = useExplorationStore((state) => state.jump.phase);
   const busy = jump !== 'IDLE' && jump !== 'COOLDOWN';
   const offscreenLabel = rearView ? 'FORE' : 'AFT / TURN';
-  const weaponWarning = readout.systems?.ammunitionEmpty
-    ? 'Ammunition depleted'
-    : readout.systems?.heatLimited
-      ? 'Cooling down'
-      : null;
   const missileLock = readout.weapon === 2 && readout.missileLocked;
   if (overlay || busy) return null;
   if (readout.dead) {
@@ -60,147 +56,6 @@ export function CombatHud({ session }: { session: FlightSession }) {
         className="pointer-events-none absolute inset-0 border-4 border-instrument"
         style={{ opacity: readout.damage * 0.6 }}
       />
-      <section
-        aria-label="Combat systems"
-        className="pointer-events-auto absolute top-36 left-8 w-56 max-h-[calc(100svh-390px)] overflow-y-auto overscroll-contain text-xs tracking-wider [@media(max-height:650px)]:top-28"
-      >
-        {fleet.profile && <OperationsHud session={session} career={fleet.profile.career} />}
-        <section
-          aria-label="Combat target and weapon status"
-          className="mb-2 border-y border-line bg-linear-to-r from-console/90 to-console/55 px-2.5 py-2"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="min-w-0 truncate text-sm text-instrument" title={readout.target?.name}>
-              {readout.target?.name ?? 'No target'}
-            </p>
-            {readout.target && (
-              <p className="shrink-0 text-[10px] tabular-nums text-phosphor-dim">
-                {Math.round(readout.target.distance)} m
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[10px]">
-            <p className="text-phosphor-dim">
-              {readout.target?.state ?? `${readout.hostiles} hostile contacts`}
-            </p>
-            {readout.weapon === 2 && (
-              <p className={missileLock ? 'text-instrument' : 'text-phosphor-dim'}>
-                {missileLock ? 'Missile locked' : 'Missile unguided'}
-              </p>
-            )}
-          </div>
-          <p className="mt-1 text-[10px] text-instrument">
-            {readout.weaponsEnabled
-              ? weaponWarning
-                ? weaponWarning
-                : readout.weaponCooldown > 0
-                  ? 'Weapon cycling'
-                  : 'Weapon ready'
-              : 'Weapons / standby'}
-          </p>
-          {readout.target && (
-            <div className="grid grid-cols-2 gap-3 text-[10px] text-phosphor-dim">
-              <DefenseGauge label="TGT shield" value={readout.target.shields} />
-              <DefenseGauge label="TGT hull" value={readout.target.hull} />
-            </div>
-          )}
-        </section>
-        <p
-          className={`mb-2 [@media(max-height:650px)]:mb-1 ${readout.damage > 0 ? 'text-instrument' : 'text-phosphor-dim'}`}
-        >
-          Defense{' '}
-          {readout.damage > 0
-            ? '/ Incoming damage'
-            : readout.invulnerable
-              ? '/ Protected'
-              : '/ Live'}
-        </p>
-        <div className="grid grid-cols-2 items-center gap-3">
-          {readout.shieldsEnabled ? (
-            <DefenseGauge label="Shield" value={readout.shields} />
-          ) : (
-            <p className="text-instrument">Shields offline</p>
-          )}
-          <DefenseGauge label="Hull" value={readout.hull} />
-        </div>
-        <p className="mt-3 text-[10px] text-phosphor-dim [@media(max-height:650px)]:mt-1">
-          WEAPON /{' '}
-          {readout.weapon === 1 && readout.systems
-            ? readout.systems.primary
-            : WEAPON_CHOICES.find((choice) => choice.slot === readout.weapon)?.label}
-        </p>
-        <fieldset
-          aria-label="Weapon selection"
-          className="pointer-events-auto mt-1 flex items-center gap-1"
-        >
-          {WEAPON_CHOICES.map(({ slot, label }) => (
-            <InstrumentButton
-              key={slot}
-              variant="hud"
-              aria-label={`Select ${label} (${slot})`}
-              aria-pressed={readout.weapon === slot}
-              onClick={() => session.combat.selectWeapon(slot)}
-              className="min-h-7 px-1.5 py-1 text-[11px]"
-            >
-              {slot}
-            </InstrumentButton>
-          ))}
-          <span className="ml-1 text-[10px] text-instrument">
-            {readout.weaponsEnabled
-              ? (weaponWarning ??
-                (readout.weaponCooldown > 0
-                  ? `${(Math.ceil(readout.weaponCooldown * 10) / 10).toFixed(1)}S`
-                  : 'READY'))
-              : 'OFFLINE'}
-          </span>
-        </fieldset>
-        {readout.systems && (
-          <section aria-label="Spacecraft systems" className="mt-1 text-[10px] text-phosphor-dim">
-            <p>
-              Heat {Math.ceil(readout.systems.heat)}% · {readout.systems.power}
-            </p>
-            <p>
-              {readout.systems.missiles} missiles · {readout.systems.flak} flak
-            </p>
-            {readout.systems.condition < 100 && (
-              <p className="text-instrument">Component condition {readout.systems.condition}%</p>
-            )}
-          </section>
-        )}
-        {readout.weapon === 3 && readout.weaponsEnabled && (
-          <div className="mt-1 text-[10px] text-instrument">
-            <p>
-              {readout.weaponCharge > 0
-                ? `CHARGING ${Math.round(readout.weaponCharge * 100)}%`
-                : readout.weaponCooldown > 0
-                  ? 'RELOADING'
-                  : 'HOLD SPACE / CHARGE'}
-            </p>
-            <meter
-              className="sr-only"
-              aria-label="Railgun charge"
-              value={readout.weaponCharge}
-              min={0}
-              max={1}
-            />
-            <div aria-hidden="true" className="mt-1 h-1 bg-instrument/15">
-              <div
-                className="h-full bg-instrument"
-                style={{ width: `${readout.weaponCharge * 100}%` }}
-              />
-            </div>
-          </div>
-        )}
-        {readout.weapon === 4 && (
-          <p className="mt-1 text-[10px] text-instrument">CLOSE RANGE / 325 M</p>
-        )}
-        <p className="mt-2 max-w-56 text-[10px] leading-4 text-phosphor-dim [@media(max-height:650px)]:hidden">
-          {readout.status} / {readout.kills} kills
-        </p>
-        <p className="mt-2 text-[10px] text-phosphor-dim [@media(max-height:650px)]:hidden">
-          {readout.weaponsEnabled && 'SPACE / FIRE · '}N / NEXT · X / CLEAR
-        </p>
-      </section>
       {marker && (
         <>
           <div
@@ -233,21 +88,35 @@ export function CombatHud({ session }: { session: FlightSession }) {
   );
 }
 
-function DefenseGauge({ label, value }: { label: string; value: number }) {
+export function CombatTarget({
+  session,
+  career,
+}: {
+  session: FlightSession;
+  career: Career | undefined;
+}) {
+  const target = useCombatStore((state) => state.readout.target);
   return (
-    <div className="mt-1.5 [@media(max-height:650px)]:mt-1">
-      <div className="flex justify-between gap-2">
-        <span>{label}</span>
-        <span>{Math.ceil(value * 100)}%</span>
-      </div>
-      <meter className="sr-only" aria-label={label} min={0} max={1} value={value} />
-      <div aria-hidden="true" className="mt-1 h-1 bg-phosphor/15 [@media(max-height:650px)]:mt-0.5">
-        <div
-          className={value < 0.25 ? 'h-full bg-instrument' : 'h-full bg-phosphor/80'}
-          style={{ width: `${value * 100}%` }}
-        />
-      </div>
-    </div>
+    <section aria-label="Combat target and weapon status" className="mt-2 text-xs text-copy">
+      {target && (
+        <div className="mb-1 space-y-1 bg-space/70 px-2 py-1">
+          <div className="flex items-center justify-between gap-2">
+            <p
+              className="min-w-0 truncate font-semibold text-marker-combat-locked"
+              title={target.name}
+            >
+              {target.name}
+            </p>
+            <p className="shrink-0">
+              {Math.round(target.distance)} m · {target.state}
+            </p>
+          </div>
+          <SystemGauge label="TGT shield" value={target.shields} />
+          <SystemGauge label="TGT hull" value={target.hull} />
+        </div>
+      )}
+      {career && <OperationsHud session={session} career={career} />}
+    </section>
   );
 }
 
@@ -298,5 +167,162 @@ export function SystemGauge({
       </div>
       <span className="text-right font-mono text-copy">{Math.ceil(value * 100)}%</span>
     </div>
+  );
+}
+
+export function WeaponPanel({
+  session,
+  details,
+  recessed,
+}: {
+  session: FlightSession;
+  details: boolean;
+  recessed: boolean;
+}) {
+  const readout = useCombatStore((state) => state.readout);
+  const systems = readout.systems;
+  const weaponWarning = readout.systems?.ammunitionEmpty
+    ? 'Ammunition depleted'
+    : readout.systems?.heatLimited
+      ? 'Cooling down'
+      : null;
+
+  const engaged =
+    readout.hostiles > 0 ||
+    !!readout.target ||
+    readout.damage > 0 ||
+    readout.reinforcements !== null;
+  const showLoad =
+    details ||
+    engaged ||
+    readout.weapon !== 1 ||
+    readout.weaponCooldown > 0 ||
+    !!systems?.heat ||
+    !!weaponWarning;
+  const name =
+    readout.weapon === 1 && systems
+      ? systems.primary
+      : WEAPON_CHOICES.find((choice) => choice.slot === readout.weapon)?.label;
+  return (
+    <section aria-label="Combat systems" className="text-xs leading-tight text-copy">
+      <div data-cockpit-tools="">
+        <div className="flex items-center justify-between gap-2">
+          <svg viewBox="0 0 24 16" aria-hidden="true" className="w-5 shrink-0 fill-phosphor">
+            <path d="M0 15 9 1h5L5 15Zm10 0 9-14h5l-9 14Z" />
+          </svg>
+          <h2 className="flex-1 truncate text-sm font-semibold" title={name}>
+            {name}
+          </h2>
+          <span
+            className={`font-mono uppercase tracking-wider ${weaponWarning ? 'text-instrument' : 'text-phosphor'}`}
+          >
+            {!readout.weaponsEnabled
+              ? 'Standby'
+              : (weaponWarning ??
+                (readout.weaponCooldown > 0
+                  ? `${(Math.ceil(readout.weaponCooldown * 10) / 10).toFixed(1)} s`
+                  : 'Ready'))}
+          </span>
+        </div>
+        {systems && (
+          <section aria-label="Spacecraft systems">
+            <div
+              aria-hidden="true"
+              className="my-1.5 h-1 bg-phosphor/20 [mask-image:repeating-linear-gradient(90deg,black_0_4.8%,transparent_4.8%_6.25%)]"
+            >
+              <div
+                className={systems.heatLimited ? 'h-full bg-combat' : 'h-full bg-phosphor'}
+                style={{ width: `${systems.heat}%` }}
+              />
+            </div>
+            {showLoad && (
+              <div className="flex justify-between text-phosphor-dim">
+                <p>
+                  Heat {Math.ceil(systems.heat)}% · {systems.power}
+                </p>
+                <p>
+                  {systems.missiles} missiles · {systems.flak} flak
+                </p>
+              </div>
+            )}
+            {systems.condition < 100 && (
+              <p className="text-instrument">Component condition {systems.condition}%</p>
+            )}
+          </section>
+        )}
+        <div className="flex items-center justify-between gap-2">
+          <fieldset aria-label="Weapon selection" className="pointer-events-auto flex items-center">
+            {WEAPON_CHOICES.map(({ slot, label }) => (
+              <InstrumentButton
+                key={slot}
+                variant="hud"
+                aria-label={`Select ${label} (${slot})`}
+                aria-pressed={readout.weapon === slot}
+                onClick={() => session.combat.selectWeapon(slot)}
+                className="min-h-6! px-2! py-0! text-[11px]!"
+              >
+                {slot}
+              </InstrumentButton>
+            ))}
+          </fieldset>
+
+          {details || engaged ? (
+            <span className="text-right text-phosphor-dim">
+              {readout.hostiles} hostile contacts · {readout.kills} kills
+            </span>
+          ) : systems && !showLoad ? (
+            <span className="text-right text-phosphor-dim">Power · {systems.power}</span>
+          ) : null}
+        </div>
+        {(details || engaged || !['Sector clear', 'Range ready'].includes(readout.status)) && (
+          <div className="flex flex-wrap justify-between gap-x-2 text-xs text-phosphor-dim">
+            <p>{readout.status}</p>
+            {(details || engaged) && (
+              <p className="font-mono">
+                {readout.weaponsEnabled && 'Space Fire · '}N Next · X Clear
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+      {recessed && (
+        <div className="text-right text-instrument" role="status">
+          {readout.hostiles > 0 && <p>Hostile contacts · {readout.hostiles}</p>}
+          {weaponWarning && <p>{weaponWarning}</p>}
+        </div>
+      )}
+      {readout.weapon === 2 && (
+        <p className="text-instrument">
+          {readout.missileLocked ? 'Missile locked' : 'Missile unguided'}
+        </p>
+      )}
+      {readout.weapon === 3 && readout.weaponsEnabled && (
+        <div className="mt-1 text-[10px] text-instrument">
+          <p>
+            {readout.weaponCharge > 0
+              ? `CHARGING ${Math.round(readout.weaponCharge * 100)}%`
+              : readout.weaponCooldown > 0
+                ? 'RELOADING'
+                : 'HOLD SPACE / CHARGE'}
+          </p>
+          <meter
+            className="sr-only"
+            aria-label="Railgun charge"
+            value={readout.weaponCharge}
+            min={0}
+            max={1}
+          />
+          <div aria-hidden="true" className="mt-1 h-1 bg-instrument/15">
+            <div
+              className="h-full bg-instrument"
+              style={{ width: `${readout.weaponCharge * 100}%` }}
+            />
+          </div>
+        </div>
+      )}
+      {readout.weapon === 4 && (
+        <p className="mt-1 text-[10px] text-instrument">CLOSE RANGE / 325 M</p>
+      )}
+    </section>
   );
 }

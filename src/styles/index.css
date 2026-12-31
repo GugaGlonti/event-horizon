@@ -195,6 +195,31 @@
   }
 }
 
+/* Slipstream keeps the sight clear while shading instruments over bright terrain. */
+.slipstream {
+  --inset: clamp(16px, 3vw, 56px);
+  --wing: clamp(245px, 26vw, 360px);
+  --nav-clearance: clamp(235px, 32vh, 300px);
+  text-shadow:
+    0 1px 3px #01060e,
+    0 0 5px #01060e;
+}
+.slipstream-shade {
+  background:
+    linear-gradient(#01070ed6, transparent 31%, transparent 62%, #020912da),
+    radial-gradient(ellipse 36% 40% at 8% 87%, #020d18be, transparent),
+    radial-gradient(ellipse 38% 44% at 93% 85%, #020d18cc, transparent),
+    radial-gradient(ellipse 40% 42% at 0% 12%, #020d18c7, transparent),
+    radial-gradient(ellipse 40% 42% at 100% 12%, #020d18c7, transparent);
+}
+.slipstream[data-parked] [data-flight-reticle] {
+  visibility: hidden;
+}
+.slipstream .slipstream-alert {
+  transform: perspective(160px) rotateX(-15deg);
+  background: linear-gradient(color-mix(in srgb, currentColor 14%, #060c14), #060c14dc);
+}
+
 /* Leave the live camera visible between the ship readouts and the footer. */
 .flight-menu-scene {
   background:
@@ -211,4 +236,53 @@
 .flight-viewport:has(~ [data-overview="chase"]) {
   translate: min(11vw, 10rem) -18%;
   mask-image: linear-gradient(black 88%, transparent);
+}
+
+/* The physical deck supplies the lower vignette and the recessed instruments. */
+.slipstream[data-flight-deck] .slipstream-shade {
+  background: none;
+}
+/* The central warning owns the countdown once it takes priority over the plot. */
+.slipstream[data-flight-deck]:has([data-braking-warning]) [data-brake-countdown] {
+  display: none;
+}
+/* Keep the controls in the keyboard order and stable under a moving pointer. */
+.slipstream[data-flight-deck] [data-cockpit-tools] {
+  opacity: 0;
+}
+.flight-viewport[data-panel-intent] ~ .slipstream[data-flight-deck] [data-cockpit-tools],
+.slipstream[data-flight-deck] [data-cockpit-tools]:is(:hover, :focus-visible),
+.slipstream[data-flight-deck]
+  header:has([data-cockpit-tools]:hover, [data-cockpit-tools] :focus-visible)
+  [data-cockpit-tools] {
+  opacity: 1;
+  background: linear-gradient(90deg, #01070e99, #01070e66);
+}
+.slipstream[data-flight-deck]:not([data-combat-lighting])
+  [data-sight]:not([data-candidate])
+  [data-aim] {
+  visibility: hidden;
+}
+.slipstream[data-flight-deck] {
+  --wing: clamp(222px, 21vw, 320px);
+}
+.slipstream[data-flight-deck^="foundry-"] {
+  --color-phosphor: #ffce77;
+  --color-phosphor-dim: #ffe4ab;
+}
+.slipstream[data-flight-deck^="aster-"] {
+  --color-phosphor: #a4e7ff;
+  --color-phosphor-dim: #c2eaff;
+}
+.slipstream[data-flight-deck^="cinder-"] {
+  --color-phosphor: #ff977e;
+  --color-phosphor-dim: #ffd1b6;
+}
+
+.slipstream[data-flight-deck]
+  [aria-label="Test realm controls"]:has(button[aria-expanded="false"]) {
+  translate: -19vw;
+}
+.slipstream[data-flight-deck] [data-flight-reticle] {
+  filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 1px #000);
 }

@@ -112,8 +112,8 @@ Shields remain available throughout flight.
 Near-surface lift and station pad capture retain their shared procedures.
 
 Run the `continuous` and `autopilot` browser suites for the configured starts.
-Use `main-flight` in Main to check throttle hold, braking, route hold, resume and docking
-at Solara Orbital. Use `main-landing` for Pelagos touchdown and takeoff and `main` for a jump.
+Use `main-flight` in Main to check the contextual HUD, the Details control, throttle hold,
+braking, route hold, resume and docking at Solara Orbital. Use `main-landing` for Pelagos touchdown and takeoff and `main` for a jump.
 See [13.13](../milestones/milestone-13.13.md) for measurements and open tuning questions.
 
 ## Performance

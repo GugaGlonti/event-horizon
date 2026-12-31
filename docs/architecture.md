@@ -630,8 +630,15 @@ stationary asteroids the brake hint also requires room for a full stop. Clearing
 navigation target removes its braking cue and leaves independent impact warnings
 active. No advisory writes controls.
 
+Slipstream draws the brake point from the same forecast's along-path contact distance.
+The remaining coasting fraction and the stopping fraction use that distance as their
+denominator. Radial altitude stays a separate readout. The dial normalizes signed selected
+speed against the fitted forward or reverse ceiling. Engine power keeps its own spool.
 `CombatSession.publish` samples the existing ship set within sensor range, rotates offsets
 into the pilot's frame and publishes normalized radar coordinates alongside combat telemetry.
+`FlightHud` owns the local Details disclosure. Surface instruments use the published approach
+stage, ground clearance, flight phase and pass classification. The selected route controls
+berth information. Critical alerts do not depend on disclosure state.
 
 `FlightSession` runs physics at 120 Hz, caps catch-up to 0.1 seconds/12 ticks, and discards suspension
 backlog. Previous/current endpoints interpolate the presented logical pose. Reset replaces both
@@ -659,7 +666,7 @@ pose. The camera follows that same blend. Ordinary remote flight keeps its
 150 ms extrapolation limit.
 
 Flight speed trends compare consecutive scalar speed publications and their elapsed time, with a
-small dead band for settled-speed noise. ACCEL/DECEL lamps work in reverse as well as forward and
+small dead band for settled-speed noise. Acceleration indicators work in reverse as well as forward and
 clear on pause or discontinuous pose handoffs. Instrument motion runs in CSS, with steady labels
 and a reduced-motion fallback; it adds no per-frame React or store updates.
 

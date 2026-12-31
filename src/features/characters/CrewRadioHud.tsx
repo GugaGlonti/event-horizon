@@ -6,12 +6,20 @@ import { Portrait } from '@/features/fleet/Portrait';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { SpokenCaption } from './SpokenCaption';
 
-const subject = 'text-[11px] tracking-[0.18em] text-instrument';
+const subject = 'text-[11px] tracking-[0.18em] text-phosphor';
 const keycap =
-  'inline-grid min-w-5 place-items-center border border-instrument/60 px-1 text-[11px] leading-4 text-instrument';
+  'inline-grid min-w-5 place-items-center border border-phosphor/60 px-1 text-[11px] leading-4 text-phosphor';
 const keepControls = (event: React.MouseEvent) => event.preventDefault();
 
-export function CrewRadioHud({ session, view }: { session: FlightSession; view: RadioView }) {
+export function CrewRadioHud({
+  session,
+  view,
+  compact,
+}: {
+  session: FlightSession;
+  view: RadioView;
+  compact: boolean;
+}) {
   const { call } = view;
   function option(slot: number, label: string) {
     return (
@@ -31,15 +39,15 @@ export function CrewRadioHud({ session, view }: { session: FlightSession; view: 
   return (
     <aside
       aria-label="Crew radio"
-      className="pointer-events-auto relative z-10 border-y border-instrument/70 bg-linear-to-r from-[#070b0b] via-[#0b1210]/98 to-[#090e0d]/95 px-5 pb-1 font-mono text-phosphor uppercase shadow-[0_0_36px_#000b] max-[1100px]:px-3"
+      className="pointer-events-auto relative z-10 border-t border-phosphor/70 bg-linear-to-r from-space via-console/98 to-space/95 px-5 pb-1 font-mono text-phosphor uppercase shadow-[0_0_36px_#000b] max-[1100px]:px-3"
     >
       <header className="flex items-center gap-3 py-1">
-        <span className="instrument-hatch h-2 w-8 bg-instrument/80" aria-hidden="true" />
+        <span className="instrument-hatch h-2 w-8 bg-phosphor/80" aria-hidden="true" />
         <h2 className={subject}>Crew radio</h2>
         <span className="text-[11px] tracking-[0.18em] text-phosphor-dim">
           / {session.exploration.world.definition.name}
         </span>
-        <span className="h-px flex-1 bg-instrument/30" />
+        <span className="h-px flex-1 bg-phosphor/30" />
         <InstrumentButton
           variant="hud"
           aria-keyshortcuts="Y"
@@ -47,7 +55,7 @@ export function CrewRadioHud({ session, view }: { session: FlightSession; view: 
           onMouseDown={keepControls}
           className="min-h-6! px-1! py-0!"
         >
-          <kbd className="text-instrument">Y</kbd> Close
+          <kbd className="text-phosphor">Y</kbd> Close
         </InstrumentButton>
       </header>
       {call ? (
@@ -61,7 +69,7 @@ export function CrewRadioHud({ session, view }: { session: FlightSession; view: 
             revealed={!!call.revealed}
             onReveal={() => session.revealRadio(view)}
           />
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-1 border-t border-instrument/25">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-1 border-t border-phosphor/25">
             {call.contact.replies.map((reply, index) => option(index, reply.question))}
             {option(2, 'Replay line')}
             {option(3, 'End call')}
@@ -69,8 +77,10 @@ export function CrewRadioHud({ session, view }: { session: FlightSession; view: 
         </>
       ) : (
         <>
-          <p className="mb-2 text-lg normal-case text-[#fff1ce]">Who do you want to call?</p>
-          <div className="grid grid-cols-4 gap-3 pb-3">
+          <p className="mb-2 font-sans text-lg font-semibold normal-case text-copy">
+            Who do you want to call?
+          </p>
+          <div className={compact ? 'grid grid-cols-2 gap-1 pb-1' : 'grid grid-cols-4 gap-3 pb-3'}>
             {radioContacts.map(({ speaker }, index) => {
               const person = roster[speaker];
               return (
@@ -79,11 +89,13 @@ export function CrewRadioHud({ session, view }: { session: FlightSession; view: 
                   aria-keyshortcuts={String(index + 5)}
                   onMouseDown={keepControls}
                   onClick={() => session.radioOption(view, index)}
-                  className="relative flex-col gap-1! border-instrument/30! bg-space/60! px-1! hover:border-instrument! hover:bg-instrument/10!"
+                  className={`relative gap-1! border-phosphor/30! bg-space/60! px-1! hover:border-phosphor! hover:bg-phosphor/10! ${compact ? 'justify-start! py-1!' : 'flex-col'}`}
                 >
-                  <kbd className={`absolute top-2 left-2 ${keycap}`}>{index + 5}</kbd>
-                  <Portrait face={speaker} size={70} />
-                  <span className="text-base tracking-widest text-instrument">
+                  <kbd className={compact ? keycap : `absolute top-2 left-2 ${keycap}`}>
+                    {index + 5}
+                  </kbd>
+                  <Portrait face={speaker} size={compact ? 36 : 70} />
+                  <span className="font-sans text-base font-semibold normal-case tracking-normal text-copy">
                     <span className="sr-only">Call </span>
                     {person.name}
                   </span>

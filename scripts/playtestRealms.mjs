@@ -704,7 +704,7 @@ try {
     assert.equal(await mode.count(), 0);
     await leave(page);
     await enter(page, mainId);
-    await page.getByText('W / S · Speed', { exact: true }).waitFor();
+    await page.getByRole('meter', { name: 'Throttle' }).waitFor();
     assert.equal(await toggle.count(), 0);
     assert.equal(await mode.count(), 0);
     await leave(page);
@@ -766,7 +766,7 @@ try {
     const panel = page.getByRole('complementary', { name: 'Test realm controls' });
     await enter(page, mainId);
     const mode = button(page, 'Switch Sublight or Combat mode');
-    await page.getByText('W / S · Speed', { exact: true }).waitFor();
+    await page.getByRole('meter', { name: 'Throttle' }).waitFor();
     assert.equal(await toggle.count(), 0);
     await page.keyboard.press('b');
     await delay(250);
@@ -2934,8 +2934,23 @@ try {
     await checkOverview();
     await page.keyboard.press('Escape');
     report.checks.push({ overview: true, expandAndRestore: 3, remotePreview: 'Rime Survey' });
-    await page.getByText('W / S · Speed', { exact: true }).waitFor();
+    await page.getByRole('meter', { name: 'Throttle' }).waitFor();
     assert.equal(await button(page, 'Switch Sublight or Combat mode').count(), 0);
+    const details = button(page, 'Instrument details');
+    const landing = page.getByRole('region', { name: 'Landing guidance' });
+    const hints = page.getByText('W / S · Speed', { exact: true });
+    assert.equal(await details.getAttribute('aria-expanded'), 'false');
+    assert.equal(await landing.count(), 0);
+    assert.equal(await hints.count(), 0);
+    await page.screenshot({ path: join(output, 'cruise.jpg') });
+    await details.click();
+    await landing.getByText(/free berths/).waitFor();
+    await hints.waitFor();
+    await page.getByText(/Engine power/).waitFor();
+    await page.screenshot({ path: join(output, 'details.jpg') });
+    await details.click();
+    await landing.waitFor({ state: 'hidden' });
+    await hints.waitFor({ state: 'hidden' });
     const speed = page.locator('output[aria-label="Speed"]');
     const readSpeed = async () => Number(await speed.textContent());
     await page.keyboard.down('w');
@@ -2956,6 +2971,7 @@ try {
     );
     await engageDocking(page);
     await button(page, 'Release autopilot').waitFor();
+    await landing.waitFor();
     await page.waitForFunction(
       () => Number(document.querySelector('output[aria-label="Speed"]')?.textContent) > 35,
     );
@@ -3343,7 +3359,10 @@ try {
         'Expected fitted maximum speed after arrival',
       );
       await page.locator('meter[aria-label="Throttle"][value="1"]').waitFor({ state: 'attached' });
-      await page.locator('meter[aria-label="Boost"][value="1"]').waitFor({ state: 'attached' });
+      await page
+        .getByRole('region', { name: 'Flight telemetry' })
+        .getByText('THR 100%', { exact: true })
+        .waitFor();
       report.checks.push({
         arrival: id,
         exposure: rendering.exposure,

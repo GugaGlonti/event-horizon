@@ -151,7 +151,7 @@ export function MultiplayerHud({ session }: { session: FlightSession }) {
         className={
           session.visit?.access.away
             ? 'absolute bottom-16 left-4 bg-space/85 px-2'
-            : 'absolute top-22 left-8 max-w-[calc(100%-4rem)]'
+            : 'absolute top-0 right-4 max-w-[calc(50%_-_7rem)] bg-space/85 px-2'
         }
       >
         <div
@@ -169,7 +169,7 @@ export function MultiplayerHud({ session }: { session: FlightSession }) {
           </p>
           <InstrumentButton
             variant="hud"
-            className="pointer-events-auto min-h-5 shrink-0 px-0 py-0.5 text-[10px]"
+            className="pointer-events-auto min-h-5! shrink-0 px-2! py-0! text-[11px]!"
             onClick={session.disconnectMultiplayer}
             aria-label="Disconnect multiplayer"
           >

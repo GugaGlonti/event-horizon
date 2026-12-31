@@ -105,17 +105,11 @@ export function ContextActionPrompt({
       ? (Math.atan2(departure.bearingX, -departure.bearingY) * 180) / Math.PI
       : 0;
   const showFeedback = feedback && feedback.message !== label && feedback.message !== detail;
-  const border = departure
-    ? 'border-instrument/50 border-l-instrument'
-    : available
-      ? 'border-phosphor/40 border-l-phosphor'
-      : 'border-line';
-
   const content = (
     <>
       <span
         aria-hidden="true"
-        className={`relative grid size-6 shrink-0 place-items-center border border-current/35 bg-current/10 ${departure ? 'text-instrument' : ''}`}
+        className={`relative grid size-5 shrink-0 place-items-center ${departure ? 'text-instrument' : ''}`}
       >
         {followingWaypoint ? (
           departure.behind ? (
@@ -130,14 +124,12 @@ export function ContextActionPrompt({
           <span className={glyphs[glyph]} />
         )}
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0">
         <span className={`block truncate leading-4 ${departure ? 'text-instrument' : ''}`}>
           {label}
         </span>
         {detail && (
-          <span className="block truncate text-[10px]/3 font-normal text-phosphor-dim">
-            {detail}
-          </span>
+          <span className="block text-xs font-normal normal-case text-phosphor-dim">{detail}</span>
         )}
       </span>
     </>
@@ -146,24 +138,22 @@ export function ContextActionPrompt({
   return (
     <div className="flex w-full max-w-88 flex-col items-center gap-1">
       {label && (
-        <div
-          className={`flex w-full items-center border border-l-2 bg-linear-to-r from-console via-console/95 to-console/85 ${border}`}
-        >
+        <div className="flex max-w-full items-center justify-center bg-linear-to-r from-transparent via-space/75 to-transparent px-3">
           {available ? (
             <InstrumentButton
               variant="hud"
               aria-keyshortcuts="Tab"
               title={detail ? `${label} · ${detail}` : label}
               onClick={onConfirm}
-              className="pointer-events-auto min-h-9 min-w-0 flex-1 justify-start gap-2 px-2 py-1 text-left active:bg-phosphor/15"
+              className="pointer-events-auto min-w-0 gap-2 px-2! py-1! text-sm! normal-case! tracking-normal! text-center active:bg-phosphor/15"
             >
               {content}
-              <kbd className="flex shrink-0 items-center gap-1 border border-b-2 border-current/55 bg-current/10 px-1.5 py-0.5 text-[10px] leading-none text-instrument">
-                TAB <span className="text-xs">⇥</span>
+              <kbd className="shrink-0 rounded bg-phosphor/15 px-1.5 font-mono text-[11px] leading-5 text-phosphor">
+                TAB
               </kbd>
             </InstrumentButton>
           ) : (
-            <div className="flex min-h-9 min-w-0 flex-1 items-center gap-2 px-2 py-1 text-xs tracking-wide text-phosphor-dim">
+            <div className="flex min-h-9 min-w-0 items-center gap-2 px-2 py-1 text-center text-sm text-copy">
               {content}
             </div>
           )}

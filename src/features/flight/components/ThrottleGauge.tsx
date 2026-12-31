@@ -75,6 +75,7 @@ const Dial = memo(function Dial({
 });
 
 export function ThrottleGauge({
+  recessed,
   details,
   speed,
   maximum,
@@ -94,6 +95,7 @@ export function ThrottleGauge({
   fast: boolean;
   stop: string;
   limit: string | null;
+  recessed: boolean;
   active: boolean;
   details: boolean;
 }) {
@@ -110,7 +112,11 @@ export function ThrottleGauge({
   return (
     <section
       aria-label="Flight telemetry"
-      className="flex flex-col items-center justify-self-start text-center text-copy tabular-nums"
+      className={
+        recessed
+          ? 'sr-only'
+          : 'flex flex-col items-center justify-self-start text-center text-copy tabular-nums'
+      }
     >
       <div className="relative grid size-[clamp(150px,min(23vw,35vh),300px)] place-items-center text-phosphor [container-type:inline-size]">
         <Dial fraction={fraction} speed={speed} maximum={maximum} />

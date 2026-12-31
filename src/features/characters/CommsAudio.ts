@@ -111,6 +111,10 @@ export class CommsAudio {
   };
   notice = () => (this.active ? messages[this.active] : null);
 
+  get collisionNotice() {
+    return this.active === 'collision';
+  }
+
   private publish(id: Message | null) {
     if (this.active === id) return;
     this.active = id;

@@ -105,6 +105,10 @@ or **Rime Survey** in **Layout**, then enter **Explore on foot** to ride it.
 
 ## Controls
 
+Press **C** from chase view to see your ship’s [cockpit instruments](docs/flight-manual.md#instruments-and-collision-warnings).
+All twelve ships have distinct flight decks. Move the pointer to the top of the cockpit
+to reveal the panel controls. **Details** restores the full instrument overlay.
+
 | Keys                        | Flying                             | Keys                      | Actions                      |
 | --------------------------- | ---------------------------------- | ------------------------- | ---------------------------- |
 | <kbd>W</kbd> / <kbd>S</kbd> | Throttle up / down                 | <kbd>M</kbd>              | Open or close the map        |
@@ -118,6 +122,12 @@ or **Rime Survey** in **Layout**, then enter **Explore on foot** to ride it.
 
 In **Chase**, hold the left mouse button and drag to orbit your ship. The camera returns
 behind the ship two seconds after you release the button.
+
+In chase view the [Slipstream HUD](docs/flight-manual.md#instruments-and-collision-warnings) puts throttle
+and speed on the left, radar in the centre and navigation on the right. Select a planet to
+see where braking must begin along your flight path. You control when to brake or turn.
+Combat, descent and docking readouts appear as needed. Select **Details** beside the
+ship name to expand the instruments.
 
 Press **Esc** to see your ship, target and gauges, open Operations or Shipyard, or change
 settings. **Map** opens the same charts as **M** inside the menu. Close the map to

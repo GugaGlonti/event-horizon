@@ -35,7 +35,7 @@ export function DestructionScreen({
         <div className="destruction-band relative py-4 sm:py-6">
           <h2
             id="destruction-title"
-            className="destruction-title text-[clamp(2.5rem,10vw,7.5rem)] leading-none font-bold tracking-[0.04em]"
+            className="destruction-title font-sans text-[clamp(2.5rem,9vw,7rem)] leading-none font-semibold tracking-tight"
           >
             DESTROYED
           </h2>
@@ -44,7 +44,7 @@ export function DestructionScreen({
           <p className="text-xs tracking-[0.14em] text-combat uppercase">
             {kills} {kills === 1 ? 'contact' : 'contacts'} destroyed
           </p>
-          <p className="mt-2 text-sm leading-relaxed text-copy">
+          <p className="mt-2 font-sans text-base leading-relaxed text-copy">
             {recovery
               ? recovery.credits >= recovery.cost
                 ? `Recover your spacecraft and installed equipment for ${recovery.cost.toLocaleString('en-US')} CR.`

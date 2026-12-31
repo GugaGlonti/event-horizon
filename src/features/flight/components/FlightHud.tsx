@@ -5,11 +5,10 @@ import {
   type Ref,
   type RefObject,
   useRef,
+  useState,
   useSyncExternalStore,
 } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
-import { InstrumentHeading } from '@/components/ui/InstrumentHeading';
-import { SegmentReadout } from '@/components/ui/SegmentReadout';
 import { MANUFACTURERS } from '@/engine/fleet/definitions';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { smoothRamp } from '@/engine/navigation/HyperspaceController';
@@ -17,7 +16,12 @@ import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { BoardingHud } from '@/features/characters/BoardingHud';
 import { CrewRadioHud } from '@/features/characters/CrewRadioHud';
 import { SpokenCaption } from '@/features/characters/SpokenCaption';
-import { CombatHud } from '@/features/combat/components/CombatHud';
+import {
+  CombatHud,
+  CombatTarget,
+  SystemGauge,
+  WeaponPanel,
+} from '@/features/combat/components/CombatHud';
 import { HyperspaceLaneMap } from '@/features/exploration/components/HyperspaceLaneMap';
 import { HyperspaceStatus } from '@/features/exploration/components/HyperspaceStatus';
 import { formatDistance } from '@/features/exploration/components/LocalSystemMap';
@@ -34,8 +38,6 @@ import { CollisionReadout } from '@/features/flight/components/CollisionReadout'
 import { ContextActionControl } from '@/features/flight/components/ContextActionControl';
 import { FlightMenu } from '@/features/flight/components/FlightMenu';
 import { FpsCounter } from '@/features/flight/components/FpsCounter';
-import { ShipSchematic } from '@/features/flight/components/ShipSchematic';
-import { ThrottleGauge } from '@/features/flight/components/ThrottleGauge';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { getFuelRange } from '@/features/flight/flightInstruments';
 import { useCombatLighting } from '@/features/flight/useCombatLighting';
@@ -51,10 +53,11 @@ import { usePlanetaryStore } from '@/stores/planetaryStore';
 import { useSceneStore } from '@/stores/sceneStore';
 import { useStationStore } from '@/stores/stationStore';
 import { RenderingDiagnostics } from './RenderingDiagnostics';
+import { ThrottleGauge } from './ThrottleGauge';
 
-const gaugeSegments = Array.from({ length: 24 }, (_, position) => position);
-const compassTicks = Array.from({ length: 25 }, (_, position) => position);
-
+const compassTicks = Array.from({ length: 41 }, (_, tick) => tick).map((tick) => (
+  <span key={tick} className={tick % 5 ? 'w-px h-1 bg-phosphor/40' : 'w-px h-2.5 bg-phosphor/80'} />
+));
 function formatBurnRate(rate: number | null) {
   if (rate === null) return '—';
   return `${(rate * 100).toFixed(4)}%/s`;
@@ -63,45 +66,6 @@ function formatBurnRate(rate: number | null) {
 function formatSpeed(speed: number) {
   return speed >= 1000 ? `${(speed / 1000).toFixed(1)} km/s` : `${Math.round(speed)} m/s`;
 }
-
-const Meter = memo(function Meter({
-  label,
-  value,
-  amber = false,
-}: {
-  label: string;
-  value: number;
-  amber?: boolean;
-}) {
-  return (
-    <div className={amber ? 'text-instrument' : 'text-phosphor'}>
-      <div className="mb-1.5 flex justify-between gap-3 text-[11px] tracking-wider">
-        <span>{label}</span>
-        <span>
-          {Math.round(value * 100)
-            .toString()
-            .padStart(3, '0')}
-          %
-        </span>
-      </div>
-      <meter aria-label={label} value={value} min={0} max={1} className="sr-only" />
-      <div aria-hidden="true" className="relative h-1.5">
-        <div className="flex h-full gap-1">
-          {gaugeSegments.map((segment) => (
-            <span
-              key={segment}
-              className={`h-full flex-1 bg-current motion-safe:transition-opacity motion-safe:duration-150 ${value * gaugeSegments.length > segment ? 'opacity-90' : 'opacity-10'}`}
-            />
-          ))}
-        </div>
-        <span
-          className="absolute -bottom-1 h-0.5 w-1.5 -translate-x-full bg-current motion-safe:transition-[left] motion-safe:duration-150 motion-safe:ease-linear"
-          style={{ left: `${Math.max(0, Math.min(1, value)) * 100}%` }}
-        />
-      </div>
-    </div>
-  );
-});
 
 function FuelWarning() {
   return (
@@ -115,201 +79,70 @@ function FuelWarning() {
   );
 }
 
-// The parent samples session state at HUD cadence. Pass the displayed scalars
-// so unrelated guidance updates do not rebuild unchanged instrument trees.
-const Orientation = memo(function Orientation({
-  heading,
-  pitch,
-  readoutColor,
-}: {
-  heading: number;
-  pitch: string;
-  readoutColor: string;
-}) {
+const Orientation = memo(function Orientation({ heading }: { heading: number }) {
   return (
-    <section
-      aria-label="Orientation"
-      className="w-64 max-w-full text-center min-[1000px]:-order-1 [@media(max-height:650px)]:hidden"
-    >
-      <div aria-hidden="true" className="flex justify-between px-2 text-[10px] text-phosphor-dim">
-        {[-60, -30, 0, 30, 60].map((offset) => (
-          <span key={offset}>{((heading + offset + 360) % 360).toString().padStart(3, '0')}</span>
-        ))}
+    <section aria-label="Orientation" className="w-full max-w-[22rem] text-center font-mono">
+      <div className="grid grid-cols-5 items-baseline text-xs text-phosphor-dim">
+        {[-20, -10, 0, 10, 20].map((offset) => {
+          const angle = String((heading + offset + 360) % 360).padStart(3, '0');
+          return offset === 0 ? (
+            <output
+              aria-label="Heading"
+              aria-live="off"
+              className="text-lg leading-tight text-copy"
+              key={offset}
+            >
+              {angle}°
+            </output>
+          ) : (
+            <span aria-hidden="true" key={offset}>
+              {angle}
+            </span>
+          );
+        })}
       </div>
-      <div
-        aria-hidden="true"
-        className="relative mt-1 flex justify-between border-b border-phosphor/25 px-3"
-      >
-        <span className="absolute -top-1 left-1/2 -translate-x-1/2 border-x-3 border-t-4 border-x-transparent border-t-instrument" />
-        {compassTicks.map((tick) => (
-          <span key={tick} className={`w-px bg-phosphor/50 ${tick % 6 === 0 ? 'h-2' : 'h-1'}`} />
-        ))}
+      <div aria-hidden="true" className="mx-[10%] flex justify-between">
+        {compassTicks}
       </div>
-      <div className="mx-auto mt-3 flex w-fit items-center gap-3">
-        <span className="text-[10px] tracking-widest">
-          HDG
-          <br />
-          DEG
-        </span>
-        <SegmentReadout
-          label="Heading"
-          value={heading.toString().padStart(3, '0')}
-          className={`h-6 ${readoutColor}`}
-        />
-        <span className="text-[10px] text-phosphor-dim">
-          PITCH
-          <br />
-          <span className="text-phosphor">{pitch}°</span>
-        </span>
-      </div>
+      <div className="mx-auto size-0 border-x-[5px] border-b-[6px] border-x-transparent border-b-phosphor" />
     </section>
   );
 });
 
-function SpeedScale({
-  speed,
-  acceleration,
-  maximum,
-}: {
-  speed: number;
-  acceleration: number;
-  maximum: number;
-}) {
-  // Equal spacing for each decade keeps small docking adjustments visible.
-  const fraction = Math.log10(1 + speed / 10) / Math.log10(1 + maximum / 10);
+function Defenses() {
+  const combat = useCombatStore((state) => state.readout);
   return (
-    <div className="space-y-1 text-[10px] tabular-nums">
-      <div className="flex justify-between">
-        <span>Drive</span>
-        <span className="text-instrument">
-          {Math.round(acceleration) > 0 ? '+' : ''}
-          {Math.round(acceleration)} m/s²
-        </span>
-      </div>
-      <div className="h-1.5 bg-phosphor/15" aria-hidden="true">
-        <div className="h-full bg-phosphor" style={{ width: `${Math.min(1, fraction) * 100}%` }} />
-      </div>
-      <div className="relative flex justify-between text-phosphor-dim">
-        <span>0</span>
-        {[100, 1000, 10000].map(
-          (tick) =>
-            tick < maximum / 3 && (
-              <span
-                key={tick}
-                className="absolute -translate-x-1/2"
-                style={{
-                  left: `${(100 * Math.log10(1 + tick / 10)) / Math.log10(1 + maximum / 10)}%`,
-                }}
-              >
-                {tick >= 1000 ? `${tick / 1000}k` : tick}
-              </span>
-            ),
-        )}
-        <span>{maximum >= 1000 ? `${Math.round(maximum / 100) / 10}k` : Math.round(maximum)}</span>
-      </div>
-    </div>
+    <>
+      {combat.shieldsEnabled ? (
+        <SystemGauge label="Shield" value={combat.shields} />
+      ) : (
+        <p className="text-instrument">Shields offline</p>
+      )}
+      <SystemGauge label="Hull" value={combat.hull} />
+    </>
   );
 }
 
-const Propulsion = memo(function Propulsion({
-  hidden,
-  active,
-  fuel,
-  maximum,
-  speed,
-  acceleration,
-  fuelWarning,
-  destinationFuel,
-  burnRate,
-  range,
-}: {
-  hidden: boolean;
-  active: boolean;
-  fuel: number;
-  maximum: number;
-  speed: number;
-  acceleration: number | undefined;
-  fuelWarning: boolean;
-  destinationFuel: boolean;
-  burnRate: string;
-  range: string;
-}) {
+function DefenseWarnings() {
+  const combat = useCombatStore((state) => state.readout);
   return (
-    <section hidden={hidden} aria-label="Ship systems" className="min-w-0 max-w-72">
-      <InstrumentHeading>Propulsion</InstrumentHeading>
-      <div className="space-y-3">
-        <SpeedScale maximum={maximum} speed={speed} acceleration={acceleration ?? 0} />
-        <div>
-          <Meter
-            label={fuel <= 0 ? 'FUEL EMPTY' : 'FUEL'}
-            value={fuel}
-            amber={fuelWarning || fuel < 0.15}
-          />
-          <dl className="mt-2 grid grid-cols-2 gap-x-2 text-[10px] tracking-wide tabular-nums">
-            <div>
-              <dt className="text-phosphor-dim">Burn rate</dt>
-              <dd className="text-instrument">{burnRate}</dd>
-            </div>
-            <div
-              title={
-                destinationFuel
-                  ? 'Estimated range at the selected speed'
-                  : 'Remaining distance at the current speed and burn rate'
-              }
-            >
-              <dt className="text-phosphor-dim">{destinationFuel ? 'Set range' : 'Est. range'}</dt>
-              <dd className="text-instrument">{range}</dd>
-            </div>
-          </dl>
-        </div>
-        {active && fuelWarning && <FuelWarning />}
-      </div>
-    </section>
+    <>
+      {combat.damage > 0 && <p>Incoming damage</p>}
+      {combat.hull < 0.18 && <p>Hull critical</p>}
+      {!combat.shieldsEnabled ? (
+        <p>Shields offline</p>
+      ) : (
+        combat.shields < 0.18 && <p>{combat.shields <= 0 ? 'Shields down' : 'Shields low'}</p>
+      )}
+    </>
   );
-});
-
-const Airframe = memo(function Airframe({
-  hidden,
-  registration,
-  modelClass,
-  assistance,
-  enginePower,
-}: {
-  hidden: boolean;
-  registration: string;
-  modelClass: string | undefined;
-  assistance: boolean;
-  enginePower: number;
-}) {
-  return (
-    <section hidden={hidden} aria-label="Airframe configuration" className="min-w-0">
-      <InstrumentHeading>{registration}</InstrumentHeading>
-      <div className="flex items-center gap-2">
-        {modelClass ? (
-          <p className="mr-3 min-w-0 max-w-[42%] text-[10px] text-phosphor-dim">{modelClass}</p>
-        ) : (
-          <ShipSchematic className="h-20 w-[45%] text-phosphor/60" />
-        )}
-        <dl className="space-y-3 text-[10px]">
-          <div>
-            <dt className="text-phosphor-dim">STABILIZER</dt>
-            <dd>{assistance ? 'ENGAGED' : 'OFF'}</dd>
-          </div>
-          <div>
-            <dt className="text-phosphor-dim">ENGINE POWER</dt>
-            <dd className="text-phosphor">{Math.round(enginePower * 100)}%</dd>
-          </div>
-        </dl>
-      </div>
-    </section>
-  );
-});
+}
 
 interface FlightHudProps {
   flightView: RefObject<HTMLDivElement | null>;
   session: FlightSession;
   markersRef: Ref<NavigationMarkerView>;
-  guidanceRef: Ref<CollisionGuidanceView>;
+  guidanceRef: RefObject<CollisionGuidanceView | null>;
   onLeave: () => void;
   laboratory?: ReactNode;
   testSetup: FlightTestSetup;
@@ -349,7 +182,15 @@ function FlightInstruments({
   laboratory,
   testSetup,
 }: FlightHudProps) {
+  const [details, setDetails] = useState(false);
+  const targetId = useExplorationStore((state) => state.navigation.targetId);
+  const defenseAlert = useCombatStore(({ readout }) =>
+    readout.damage > 0 ? 'Incoming damage' : readout.invulnerable ? 'Protected' : null,
+  );
+  const holding = useFlightStore((state) => state.contextAction?.kind === 'resume-autopilot');
+  const impactWarning = useFlightStore((state) => !!state.collisionWarning);
   const instruments = useRef<HTMLDivElement>(null);
+  const rightInstruments = useRef<HTMLDivElement>(null);
   const scanlines = useSceneStore((state) => state.scanlines);
   const combatLighting = useCombatLighting();
   const combatContact = useCombatStore(
@@ -363,10 +204,10 @@ function FlightInstruments({
   const phase = useFlightStore((state) => state.phase);
   const notice = useFlightStore((state) => state.notice);
   const pauseMenuOpen = useFlightStore((state) => state.pauseMenuOpen);
+  const fittedDeck = useFlightStore((state) => state.fittedDeck);
   const cameraMode = useFlightStore((state) => state.cameraMode);
   const toggleCamera = useFlightStore((state) => state.toggleCamera);
   const ready = useFlightStore((state) => state.rendererReady);
-  const systemId = useExplorationStore((state) => state.systemId);
   const mapOpen = useExplorationStore((state) => Boolean(state.overlay));
   const departure = useExplorationStore((state) => Boolean(state.departure));
   const jumpPhase = useExplorationStore((state) => state.jump.phase);
@@ -377,6 +218,10 @@ function FlightInstruments({
   );
   const instrumentOpacity = 1 - smoothRamp(0, 0.36, alignmentProgress);
   const planet = usePlanetaryStore((state) => state.readout);
+  const passing = useFlightStore(
+    ({ planetBraking: cue }) =>
+      !!cue && cue.bodyId === planet?.bodyId && (cue.path === 'flyby' || cue.path === 'receding'),
+  );
   const station = useStationStore((state) => state.readout);
   const busy = jumpPhase !== 'IDLE' && jumpPhase !== 'COOLDOWN';
   const fleet = useSyncExternalStore(
@@ -399,19 +244,24 @@ function FlightInstruments({
       !session.radioView &&
       !session.visit?.access.away,
   );
+  const inlineComms = !session.visit?.access.away && cameraMode !== 'cinematic';
   const announcement = message && ready && !pauseMenuOpen && !mapOpen && !busy && (
     <div
       role={message.kind === 'warning' ? 'alert' : 'status'}
       data-comms={message.kind}
-      className={`pointer-events-none absolute inset-x-0 top-[16%] z-30 mx-auto w-fit max-w-[36%] ${session.visit?.access.away && session.visit.outdoors ? 'max-[1220px]:left-96 max-[1220px]:max-w-[46%]' : ''} border-l-2 border-instrument bg-space/95 px-4 py-2 text-center font-mono normal-case text-[#fff1ce]`}
+      className={`pointer-events-none z-30 mx-auto w-fit border-l-2 border-instrument bg-space/95 text-center font-mono normal-case text-[#fff1ce] ${inlineComms ? 'flex items-baseline gap-2 px-2 py-1 text-sm' : 'absolute inset-x-0 top-[16%] max-w-[36%] px-4 py-2 text-base'} ${session.visit?.access.away && session.visit.outdoors ? 'max-[1220px]:left-96 max-[1220px]:max-w-[46%]' : ''}`}
     >
-      <p className="text-xs uppercase tracking-[0.18em] text-instrument">{message.channel}</p>
-      <p className="text-base leading-tight">{message.text}</p>
+      <p className="shrink-0 text-xs uppercase tracking-[0.12em] text-instrument">
+        {message.channel}
+      </p>
+      <p className="leading-tight">{message.text}</p>
     </div>
   );
+  const deck = cameraMode === 'cockpit' && !details && !dead ? fittedDeck : null;
+  const onGlass = !!deck;
   const radio =
     session.radioView && !pauseMenuOpen && !mapOpen && ready && !busy ? (
-      <CrewRadioHud session={session} view={session.radioView} />
+      <CrewRadioHud compact={onGlass} session={session} view={session.radioView} />
     ) : hail && ready && !busy && !pauseMenuOpen && !mapOpen && message?.kind !== 'warning' ? (
       <aside
         aria-label="Mission radio"
@@ -539,21 +389,29 @@ function FlightInstruments({
   const travelMode = planet?.travelMode ?? 'normal';
   const drive = telemetry.continuousDrive;
   const sublight = travelMode !== 'surface';
-  const landed = planet?.phase === 'landed';
-  let speedMode = 'Manual flight';
+  const landed = planet?.phase === 'landed' || station?.phase === 'landed';
+  const parked = landed && !details && !combatContact;
+  let speedMode = telemetry.assistance ? 'Stabilized' : 'Stabilizer off';
   if (landed) speedMode = 'Landed · ground speed';
   else if (travelMode === 'surface') speedMode = 'Surface coast';
-  else if (session.autopilotActive) speedMode = 'Autopilot';
+  else if (session.autopilotActive) speedMode = holding ? 'Holding' : 'En route';
   else if (drive?.reversing) speedMode = 'Reverse';
   else if (planet && planet.altitude < SURFACE_FLIGHT_CONFIG.liftMaxAltitude) {
     if (planet.clearance < 500) speedMode = 'Low altitude';
-    else
+    else if (
+      details ||
+      (!passing &&
+        telemetry.speed >
+          (planet.density > 0
+            ? session.controller.planetaryConfig.handlingSpeed
+            : session.controller.orbitalSpeed))
+    )
       speedMode =
         planet.density > 0
           ? `Air · suggested ${formatSpeed(session.controller.planetaryConfig.handlingSpeed)}`
           : `Orbit · suggested ${formatSpeed(session.controller.orbitalSpeed)}`;
   }
-  const speed = landed ? planet.groundSpeed : telemetry.speed;
+  const speed = landed && planet ? planet.groundSpeed : telemetry.speed;
   const displaySpeed = Math.round(aligning ? session.journey.departureSpeed : speed)
     .toString()
     .padStart(3, '0');
@@ -568,6 +426,9 @@ function FlightInstruments({
     station?.stationId &&
     (station.phase !== 'none' ||
       (station.distance < 5000 &&
+        (details ||
+          station.stationId === targetId ||
+          station.stationId === session.autopilotStation?.id) &&
         (!session.autopilotActive || session.autopilotStation?.id === station.stationId)))
       ? station
       : null;
@@ -578,7 +439,7 @@ function FlightInstruments({
     (!nearbyStation || nearbyStation.phase === 'none')
       ? planet
       : null;
-  const system = session.exploration.systems.find((candidate) => candidate.id === systemId);
+
   const { x, y, z, w } = session.orientation;
   const heading =
     Math.round(
@@ -589,69 +450,195 @@ function FlightInstruments({
   const pitch = aligning
     ? (Math.asin(Math.max(-1, Math.min(1, 2 * (w * x - y * z)))) * 180) / Math.PI
     : telemetry.pitch;
-  const readoutColor = combatLighting ? 'text-combat' : 'text-instrument';
-  const statusLamp = combatLighting
-    ? 'bg-combat shadow-[0_0_8px_var(--color-combat)]'
-    : `bg-phosphor ${active ? 'hud-heartbeat' : ''}`;
-
+  const combatSystems = showGuidance && !dead && session.combat.combatEnabled;
+  const airframe = deployedModel
+    ? MANUFACTURERS[deployedModel.manufacturer].name
+    : 'Kestrel flight systems / MK.VII';
+  const registration = deployed?.registration || deployed?.name || deployedModel?.name || 'KST-01';
+  const flightHudClass = 'slipstream pointer-events-none absolute inset-0 text-phosphor';
   const flightHud = (
     <div
+      className={flightHudClass}
       hidden={pauseMenuOpen && !mapOpen}
-      className="phosphor-glow pointer-events-none absolute inset-0 font-mono uppercase text-phosphor"
       style={{
         opacity:
           !busy && !combatLighting && planet && (planet.solarElevation ?? 90) < -6 ? 0.88 : 1,
         transition: reduced ? 'none' : 'opacity 1.4s',
       }}
       data-combat-lighting={combatLighting || undefined}
+      data-parked={parked || undefined}
+      data-flight-deck={deck ?? undefined}
     >
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-space/15 via-space/5 to-transparent transition-opacity duration-500 motion-reduce:transition-none"
+        className="slipstream-shade absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none"
         style={{ opacity: busy ? 0 : 1 }}
       />
       {!away && testPanel}
-      {!away && !busy && <FpsCounter />}
-      {!away && announcement}
+      {!away && !busy && details && <FpsCounter />}
       <CollisionGuidance ref={guidanceRef} />
       <HyperspaceLaneMap exploration={session.exploration} />
       <header
-        className="absolute inset-x-8 top-6 flex items-start justify-between gap-x-4"
+        className="absolute inset-x-[var(--inset)] top-6 grid grid-cols-[var(--wing)_1fr_var(--wing)] items-start gap-3 text-xs"
         inert={busy}
         style={{ opacity: busy ? (aligning && !reduced ? instrumentOpacity : 0) : 1 }}
         data-scanlines={scanlines || undefined}
       >
-        <div className="flex min-h-9 min-w-0 items-center gap-3">
+        <section
+          aria-label="Airframe configuration"
+          className={
+            details || combatContact ? 'min-w-0' : 'min-w-0 max-w-[clamp(215px,22vw,320px)]'
+          }
+        >
+          <h1 data-cockpit-tools="">
+            <button
+              type="button"
+              aria-label="Instrument details"
+              aria-expanded={details}
+              title={details ? 'Return to contextual instruments' : 'Show all instrument details'}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => setDetails(!details)}
+              className="pointer-events-auto flex w-full items-center gap-3 border-b border-phosphor/35 pb-2 font-mono text-base font-semibold uppercase tracking-widest text-copy hover:text-focus focus-visible:outline-2 focus-visible:outline-focus cursor-pointer"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="-17 -10 34 17"
+                className="w-8 shrink-0 fill-phosphor"
+              >
+                <path d="M-16 5 -9 -6H-4L-11 5ZM-8 5 0 -9 8 5H3L0 0 -3 5ZM11 5 4 -6H9L16 5Z" />
+              </svg>
+              <span className="truncate">{deployed?.name || registration}</span>
+              <span className="ml-auto flex items-center gap-1 text-xs tracking-wide text-phosphor-dim">
+                Details
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 12 8"
+                  className={`w-3 stroke-phosphor ${details ? 'rotate-180' : ''}`}
+                  fill="none"
+                  strokeWidth="1.5"
+                >
+                  <path d="M1 1l5 5 5-5" />
+                </svg>
+              </span>
+            </button>
+          </h1>
+          <section aria-label="Ship systems" className={onGlass ? 'sr-only' : 'mt-2 space-y-1'}>
+            {combatSystems && <Defenses />}
+            <SystemGauge
+              label={telemetry.fuel <= 0 ? 'Fuel empty' : 'Fuel'}
+              value={telemetry.fuel}
+              warning={!!fuelWarning || telemetry.fuel < 0.15}
+            />
+            {combatSystems && defenseAlert && (
+              <p className="text-right font-mono text-xs text-instrument">{defenseAlert}</p>
+            )}
+            {(details || fuelWarning || telemetry.fuel < 0.15) && (
+              <div className="flex flex-wrap justify-between gap-x-1 text-xs text-phosphor-dim">
+                <span>Burn rate {formatBurnRate(fuelBurnRate)}</span>
+                <span
+                  title={
+                    destinationFuel
+                      ? 'Estimated range at the selected speed'
+                      : 'Remaining distance at the current speed and burn rate'
+                  }
+                >
+                  {destinationFuel ? 'Set range' : 'Est. range'}{' '}
+                  {fuelRange === null ? '—' : formatDistance(fuelRange)}
+                </span>
+              </div>
+            )}
+            {details && (
+              <div className="text-xs text-phosphor-dim">
+                <p>
+                  {registration} · {deployedModel?.class || 'Event Horizon'}
+                </p>
+                <p>{airframe}</p>
+                <p>Stabilizer {telemetry.assistance ? 'engaged' : 'off'}</p>
+              </div>
+            )}
+            {!onGlass && active && fuelWarning && <FuelWarning />}
+          </section>
+          {onGlass && active && (
+            <div className="space-y-1 font-mono text-sm text-instrument" role="status">
+              {combatSystems && <DefenseWarnings />}
+              {telemetry.fuel <= 0 ? (
+                <p>Fuel empty</p>
+              ) : fuelWarning ? (
+                <FuelWarning />
+              ) : telemetry.fuel < 0.15 ? (
+                <p>Fuel low</p>
+              ) : null}
+            </div>
+          )}
+          {combatSystems && <CombatTarget session={session} career={fleet.profile?.career} />}
+        </section>
+        <div
+          className={
+            parked ? 'invisible' : onGlass ? 'sr-only' : 'flex flex-col items-center gap-1'
+          }
+        >
+          <Orientation heading={heading} />
+          <div className="mt-1 flex items-center justify-center gap-3 font-mono uppercase tracking-widest">
+            {(details || Math.abs(pitch) >= 1) && (
+              <span>
+                Pitch {pitch >= 0 ? '+' : ''}
+                {Math.round(pitch)}°
+              </span>
+            )}
+            <span
+              className={`flex items-center gap-2 text-sm font-bold ${session.autopilotActive ? 'text-phosphor' : 'text-copy'}`}
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="-12 -10 24 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                className="w-5 text-phosphor"
+              >
+                <path d="M0 -9 8 7 0 3 -8 7ZM-11 -7H-6M6 -7H11" />
+              </svg>
+              {session.autopilotActive ? 'Autopilot' : landed ? 'Landed' : 'Manual'}
+            </span>
+          </div>
           <div
-            aria-hidden="true"
-            className="border-r border-line pr-3 text-base tracking-tighter text-phosphor/60"
+            className={
+              details || combatLighting || !active
+                ? 'flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-phosphor-dim'
+                : 'sr-only'
+            }
           >
-            EH
-          </div>
-          <div>
-            <h1 className="text-sm tracking-[0.22em]">Event Horizon</h1>
-            <p className="mt-1 text-[10px] tracking-[0.1em] text-phosphor-dim">
-              {deployedModel
-                ? MANUFACTURERS[deployedModel.manufacturer].name
-                : 'Kestrel flight systems / MK.VII'}
-            </p>
+            <span
+              aria-hidden="true"
+              className={`size-1.5 rounded-full bg-phosphor ${active ? 'hud-heartbeat' : ''}`}
+            />
+            <span role="status">
+              {combatLighting ? 'Combat Active' : active ? 'Flight active' : 'Standby'}
+            </span>
+            {details && <span>W / S · Speed</span>}
           </div>
         </div>
-        <div className="hidden pt-1 text-right text-[11px] tracking-wider min-[1100px]:block">
-          <p className="text-[10px] text-phosphor-dim">Sector 07 / charted reaches</p>
-          <p className="mt-1 text-instrument">Local space : {system?.name}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-x-4 whitespace-nowrap">
-          <nav aria-label="Flight panels" className="pointer-events-auto flex gap-2">
+        <div
+          ref={rightInstruments}
+          className="col-start-3 flex max-h-[calc(100svh_-_var(--nav-clearance))] min-w-0 flex-col"
+        >
+          {combatSystems && !parked && (
+            <WeaponPanel session={session} details={details} recessed={onGlass} />
+          )}
+          <nav
+            data-cockpit-tools=""
+            aria-label="Flight panels"
+            className="pointer-events-auto mt-1 flex items-center justify-between border-t border-phosphor/35 font-mono uppercase [&_button]:text-phosphor-dim [&_button:hover]:text-focus"
+          >
             <InstrumentButton
               variant="hud"
               aria-label="Open map"
               aria-keyshortcuts="M"
               disabled={!ready || busy || !session.exploration.canOpenMap()}
               onClick={() => session.exploration.openMap()}
-              className="min-w-0"
+              className="min-w-0 px-1! py-0! min-h-7!"
             >
-              <kbd className="text-instrument">M</kbd> Map
+              <kbd className="text-phosphor">M</kbd> Map
             </InstrumentButton>
             <InstrumentButton
               variant="hud"
@@ -662,40 +649,33 @@ function FlightInstruments({
               onMouseDown={(event) => event.preventDefault()}
               onClick={session.toggleRadio}
               title="Crew radio"
+              className="px-1! py-0! min-h-7!"
             >
-              <kbd className="text-instrument">Y</kbd> Radio
+              <kbd className="text-phosphor">Y</kbd> Radio
             </InstrumentButton>
-            {active && (
-              <span className="self-center text-[10px] tracking-wider text-phosphor-dim">
-                <kbd className="text-instrument">ESC</kbd> Pause
-              </span>
+            {!busy && (
+              <InstrumentButton
+                variant="hud"
+                aria-label={`Switch camera (${cameraLabel})`}
+                className="px-1! py-0! min-h-7!"
+                aria-keyshortcuts="C"
+                onClick={toggleCamera}
+              >
+                <kbd className="text-phosphor">C</kbd> {cameraLabel}
+              </InstrumentButton>
             )}
+            {active && details && <span className="text-[11px] text-phosphor-dim">Esc Pause</span>}
           </nav>
-          {!busy && (
-            <div className="flex min-h-8 items-center gap-x-3 text-[10px] tracking-wider">
-              <p className="flex items-center gap-2">
-                <span aria-hidden="true" className={`size-1.5 shrink-0 ${statusLamp}`} />
-                <span
-                  role="status"
-                  className={combatLighting ? `font-bold ${readoutColor}` : undefined}
-                >
-                  {combatLighting ? 'Combat Active' : active ? 'Flight active' : 'Standby'}
-                </span>
-              </p>
-              <div className="pointer-events-auto flex gap-2">
-                <button
-                  type="button"
-                  aria-label={`Switch camera (${cameraLabel})`}
-                  onClick={toggleCamera}
-                  className="cursor-pointer px-1 py-2 hover:text-instrument focus-visible:outline-2 focus-visible:outline-focus"
-                >
-                  <kbd className="text-instrument">C</kbd> / {cameraLabel}
-                </button>
-                <span className="border-l border-line px-2 py-2 text-instrument">
-                  W / S · Speed
-                </span>
-              </div>
-            </div>
+          {showGuidance && (
+            <PlanetaryHud
+              session={session}
+              details={details}
+              recessed={onGlass}
+              planet={surfaceGuidance}
+              passing={passing}
+              station={nearbyStation}
+              combatPriority={combatLighting && combatContact}
+            />
           )}
         </div>
       </header>
@@ -707,16 +687,16 @@ function FlightInstruments({
           className="transition-opacity duration-100 motion-reduce:transition-none"
           style={{ opacity: instrumentOpacity }}
         >
-          <div className="absolute inset-x-8 top-36 z-10 flex flex-col items-center gap-2 min-[1000px]:top-24 min-[1000px]:[@media(max-height:650px)]:top-20">
-            <CollisionReadout active={showGuidance && !departure}>
+          <div
+            className={`absolute inset-x-0 ${onGlass ? 'top-[16%]' : 'top-[max(115px,20%)]'} z-10 mx-auto flex max-w-[40%] flex-col items-center gap-2`}
+          >
+            <CollisionReadout active={showGuidance && !departure} expanded={details}>
               {showGuidance && <ContextActionControl session={session} />}
             </CollisionReadout>
+            {!away &&
+              !(impactWarning && !departure && session.comms.collisionNotice) &&
+              announcement}
             {!away && access}
-            <Orientation
-              heading={heading}
-              pitch={`${pitch >= 0 ? '+' : ''}${Math.round(pitch)}`}
-              readoutColor={readoutColor}
-            />
             {notice && phase !== 'ready' && !pauseMenuOpen && !mapOpen && (
               <p
                 role="status"
@@ -728,21 +708,30 @@ function FlightInstruments({
           </div>
           <div
             ref={instruments}
-            className={`absolute inset-x-8 bottom-4 grid items-end gap-x-6 ${radio ? 'grid-cols-[minmax(0,1fr)_26%]' : 'grid-cols-[1fr_1.1fr_1.3fr_0.8fr]'}`}
+            className={`absolute inset-x-[var(--inset)] ${onGlass ? 'bottom-[38%]' : 'bottom-3'} grid items-end gap-x-4 ${radio ? 'grid-cols-[minmax(0,1fr)_26%] items-end' : 'grid-cols-[var(--wing)_1fr_var(--wing)]'}`}
           >
             {!away && radio && (
-              <div className="min-w-0">
-                <div className="flex items-center gap-5 bg-space/80 px-3 py-1 text-xs">
-                  <span>{displaySpeed} m/s</span>
-                  <span>Fuel {Math.round(telemetry.fuel * 100)}%</span>
-                  {fuelWarning && <FuelWarning />}
-                </div>
+              <div
+                className={
+                  onGlass
+                    ? 'pointer-events-auto relative z-10 max-h-[43svh] min-w-0 max-w-[42vw] overflow-y-auto [&_[data-radio-caption]]:text-base [&_img]:max-w-20 [&_img]:max-h-20'
+                    : 'min-w-0'
+                }
+              >
+                {!onGlass && (
+                  <div className="flex items-center gap-5 bg-space/80 px-3 py-1 text-xs">
+                    <span>{displaySpeed} m/s</span>
+                    <span>Fuel {Math.round(telemetry.fuel * 100)}%</span>
+                    {fuelWarning && <FuelWarning />}
+                  </div>
+                )}
                 {radio}
               </div>
             )}
-            {!radio && (
+            {!radio && !parked && (
               <ThrottleGauge
-                details
+                recessed={onGlass}
+                details={details}
                 active={active}
                 speed={aligning ? session.journey.departureSpeed : speed}
                 speedMode={speedMode}
@@ -760,40 +749,34 @@ function FlightInstruments({
                 }
               />
             )}
-            <Propulsion
-              hidden={!!radio}
-              active={active}
-              fuel={telemetry.fuel}
-              maximum={session.controller.travelMaxSpeed}
-              speed={speed}
-              acceleration={drive?.acceleration}
-              fuelWarning={!!fuelWarning}
-              destinationFuel={!!destinationFuel}
-              burnRate={formatBurnRate(fuelBurnRate)}
-              range={fuelRange === null ? '—' : formatDistance(fuelRange)}
-            />
-            <NavigationHud session={session} compact={!sublight} controls={showGuidance} />
-            <Airframe
-              hidden={!!radio}
-              registration={
-                deployed?.registration || deployed?.name || deployedModel?.name || 'KST-01'
-              }
-              modelClass={deployedModel?.class}
-              assistance={telemetry.assistance}
-              enginePower={telemetry.throttle}
+            {parked && !onGlass && !radio && station?.phase !== 'landed' && (
+              <section aria-label="Flight telemetry" className="text-sm text-phosphor-dim">
+                <span>Landed · ground speed</span>{' '}
+                <output aria-label="Speed" aria-live="off" className="text-copy">
+                  {Math.round(speed)}
+                </output>{' '}
+                m/s
+              </section>
+            )}
+            <NavigationHud
+              session={session}
+              recessed={onGlass}
+              parked={parked}
+              details={details}
+              radio={!!radio}
+              controls={showGuidance}
             />
           </div>
-          <NavigationMarkers session={session} ref={markersRef} instruments={instruments} />
+          <NavigationMarkers
+            deck={onGlass ? deck : null}
+            session={session}
+            ref={markersRef}
+            instruments={instruments}
+            rightInstruments={rightInstruments}
+            guidanceRef={guidanceRef}
+          />
         </div>
       </Activity>
-      {showGuidance && (
-        <PlanetaryHud
-          session={session}
-          planet={surfaceGuidance}
-          station={nearbyStation}
-          combatPriority={combatLighting && combatContact}
-        />
-      )}
       {!dead && session.combat.combatEnabled && <CombatHud session={session} />}
       <RenderingDiagnostics />
       <HyperspaceStatus exploration={session.exploration} />
