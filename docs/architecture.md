@@ -771,9 +771,10 @@ NPCs are removed on destruction; player death is retained until explicit respawn
 NPCs, 192 projectiles, 32 rail traces, 96 effects, 128 gameplay events and eight encounter asteroids.
 The renderer adds at most 1,152 short-lived spark/debris instances and 192 bolt halos. Gameplay events
 have a monotonic event ID, explicit simulation time, ship ID and tuple position, with typed fire,
-impact, damage, destruction and spawn payloads. Damage includes source identity and actual shield/
-hull loss; a destroyed ship cannot emit duplicate destruction or damage events. Effects/audio remain
-independent of this bounded event history.
+impact, damage, destruction and spawn payloads. Damage includes source identity and actual shield
+and hull loss. The authority marks the hit that emptied a shield and identifies missile contacts
+on the corresponding impact events. Both flags are optional in protocol 34. A destroyed ship
+cannot emit duplicate destruction or damage events.
 
 `CombatSimulation.snapshot()`, `FlightController.snapshot()` and `Encounter.snapshot()` return
 plain, detached JSON data, including tuples, configurations, commands, health, weapon cooldown and

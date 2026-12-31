@@ -1,5 +1,13 @@
+import { SLOT_IDS } from '@/engine/fleet/definitions';
 import { Vector3 } from '@/engine/math/linear';
-import type { CombatShip } from './combatTypes';
+import type { CombatShip, GunType } from './combatTypes';
+
+const gunSlot = SLOT_IDS.indexOf('weapon');
+/** Capture the installed gun at launch. A round can outlive its owner or fitting. */
+export function fittedGun(fit: CombatShip['config']['fit']): GunType {
+  const part = fit?.equipment[gunSlot];
+  return part === 'heavy-cannon' ? 'arc' : part === 'repeater' ? 'repeater' : 'pulse';
+}
 
 /** A selected hostile must be alive, in range and within the forward acquisition cone. */
 export function missileCanLock(ship: CombatShip, target: CombatShip | undefined) {

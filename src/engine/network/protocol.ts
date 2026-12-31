@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CombatEvent } from '@/engine/combat/combatTypes';
+import { type CombatEvent, IMPACT_WEAPONS } from '@/engine/combat/combatTypes';
 import { COMBAT_ENTITY_LIMITS } from '@/engine/combat/config';
 import {
   fitSchema,
@@ -291,12 +291,20 @@ const eventBase = { id: scalar, time: scalar, shipId: id, position: vec };
 const eventSchema = z.discriminatedUnion('kind', [
   z.object({ ...eventBase, kind: z.enum(['spawned', 'destroyed']), sourceId: id.nullable() }),
   z.object({ ...eventBase, kind: z.literal('fired'), weapon: slot }),
-  z.object({ ...eventBase, kind: z.literal('impact'), sourceId: id, targetId: id.nullable() }),
+  z.object({
+    ...eventBase,
+    kind: z.literal('impact'),
+    sourceId: id,
+    targetId: id.nullable(),
+    missile: z.literal(true).optional(),
+    armament: z.enum(IMPACT_WEAPONS).optional(),
+  }),
   z.object({
     ...eventBase,
     kind: z.literal('damage'),
     sourceId: id.nullable(),
     shields: scalar,
+    shieldCollapsed: z.literal(true).optional(),
     hull: scalar,
   }),
 ]);

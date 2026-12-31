@@ -28,6 +28,40 @@ const moving = (seq: number) => ({
   flight: { ...neutralInput().flight, throttleAdjust: 1 },
 });
 describe('shared multiplayer rules', () => {
+  it('carries exact shield depletion and missile contacts through validated Main snapshots', () => {
+    const world = new MultiplayerWorld('solara');
+    const { ship } = world.addPlayer('one', 'One');
+    const { simulation } = world;
+    ship.health.invulnerability = 0;
+    simulation.damage(ship, 35, 'enemy');
+    simulation.damage(ship, 65, 'enemy');
+    simulation.damage(ship, 10, 'enemy');
+    const snapshot = world.snapshot('one', 6000);
+    const { events } = snapshotSchema.parse(snapshot);
+    const hits = events.filter((event) => event.kind === 'damage');
+    expect(hits.map((hit) => [hit.shields, hit.hull, !!hit.shieldCollapsed])).toEqual([
+      [35, 0, false],
+      [65, 0, true],
+      [0, 10, false],
+    ]);
+    snapshot.events.push({
+      id: 100,
+      kind: 'impact',
+      missile: true,
+      sourceId: 'enemy',
+      targetId: ship.id,
+      shipId: 'enemy',
+      position: [0, 0, 0],
+      time: 0,
+    });
+    expect(snapshotSchema.parse(snapshot).events.at(-1)).toMatchObject({ missile: true });
+    expect(
+      snapshotSchema.safeParse({
+        ...snapshot,
+        events: [{ ...hits[1], shieldCollapsed: 'yes' }],
+      }).success,
+    ).toBe(false);
+  });
   it('matches renderer quaternion/vector conventions without loading renderer math in simulation', () => {
     const q = new Quaternion().setFromAxisAngle(new Vector3(1, 2, 3).normalize(), 1.2);
     const three = new ThreeQuaternion().setFromAxisAngle(new ThreeVector(1, 2, 3).normalize(), 1.2);

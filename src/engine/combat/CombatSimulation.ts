@@ -28,7 +28,7 @@ import { impactDamage } from './damage';
 import { FleetBattle } from './FleetBattle';
 import { ShipAi } from './ShipAi';
 import { leadTime, nearestAhead, squadmates, type TargetingConfig, validTarget } from './targeting';
-import { flakDirection, missileCanLock } from './weapons';
+import { fittedGun, flakDirection, missileCanLock } from './weapons';
 
 /** Authoritative gameplay state. No renderer, browser, stores, clocks or async work. */
 export class CombatSimulation {
@@ -228,6 +228,7 @@ export class CombatSimulation {
       kind: 'damage',
       sourceId,
       shields: beforeShield - ship.health.shields,
+      ...(shield && ship.health.shields === 0 && { shieldCollapsed: true }),
       hull: beforeHull - ship.health.hull,
     });
     if (ship.sections && point) breach(ship, point, beforeHull - ship.health.hull);
@@ -276,6 +277,7 @@ export class CombatSimulation {
       .multiplyScalar(speed);
     this.projectiles.push({
       kind: 'gun',
+      gun: 'battery',
       id: ++this.sequence,
       owner: ship.id,
       team: ship.team,
@@ -343,6 +345,7 @@ export class CombatSimulation {
       if (this.hitDetected)
         this.event(ship.id, this.end, {
           kind: 'impact',
+          armament: 'rail',
           sourceId: ship.id,
           targetId: this.hitShip?.id ?? null,
         });
@@ -431,7 +434,7 @@ export class CombatSimulation {
           inheritedVelocity: ship.velocity.clone().multiplyScalar(config.velocityInheritance),
           turnRate: ship.config.missile.turnRate,
         });
-      else this.projectiles.push({ ...state, kind: 'gun' });
+      else this.projectiles.push({ ...state, kind: 'gun', gun: fittedGun(ship.config.fit) });
       this.effect(ship.weapon === 2 ? 'missile-launch' : 'shot', this.point, ship.team);
       this.event(ship.id, this.point, { kind: 'fired', weapon: ship.weapon });
     }
@@ -577,8 +580,10 @@ export class CombatSimulation {
       if (this.hitDetected) {
         this.event(shot.owner, shot.position, {
           kind: 'impact',
+          armament: shot.kind === 'gun' ? (shot.gun ?? 'pulse') : shot.kind,
           sourceId: shot.owner,
           targetId: this.hitShip?.id ?? null,
+          ...(shot.kind === 'missile' && { missile: true }),
         });
         if (this.hitShip) this.damage(this.hitShip, shot.damage, shot.owner, shot.position);
         this.effect(shot.kind === 'missile' ? 'detonation' : 'impact', shot.position, shot.team);

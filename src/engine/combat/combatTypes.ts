@@ -202,6 +202,18 @@ export interface Obstacle {
   readonly previous: Vector3;
   readonly velocity: Vector3;
 }
+export const IMPACT_WEAPONS = [
+  'pulse',
+  'repeater',
+  'arc',
+  'battery',
+  'missile',
+  'flak',
+  'rail',
+] as const;
+export type ImpactWeapon = (typeof IMPACT_WEAPONS)[number];
+export type GunType = Exclude<ImpactWeapon, 'rail' | 'missile' | 'flak'>;
+
 interface ProjectileState {
   readonly id: number;
   readonly owner: string;
@@ -217,7 +229,8 @@ interface ProjectileState {
 }
 export type Projectile = ProjectileState &
   (
-    | { readonly kind: 'gun' | 'flak' }
+    | { readonly kind: 'gun'; readonly gun?: GunType }
+    | { readonly kind: 'flak' }
     | {
         readonly kind: 'missile';
         targetId: string | null;
@@ -256,11 +269,18 @@ export interface CombatEffect {
 export type CombatEventDetail =
   | { readonly kind: 'spawned' | 'destroyed'; readonly sourceId: string | null }
   | { readonly kind: 'fired'; readonly weapon: WeaponSlot }
-  | { readonly kind: 'impact'; readonly sourceId: string; readonly targetId: string | null }
+  | {
+      readonly kind: 'impact';
+      readonly sourceId: string;
+      readonly targetId: string | null;
+      readonly missile?: true | undefined;
+      readonly armament?: ImpactWeapon | undefined;
+    }
   | {
       readonly kind: 'damage';
       readonly sourceId: string | null;
       readonly shields: number;
+      readonly shieldCollapsed?: true | undefined;
       readonly hull: number;
     };
 export type CombatEvent = {
