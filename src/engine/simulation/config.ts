@@ -133,6 +133,11 @@ export const CONTINUOUS_DRIVE = {
   airResistance: 0.00015,
   steeringFalloff: 1_500,
   turnSlope: 0.45,
+  // Peak sideways authority relative to fitted jet thrust. Blend the faster
+  // response back to cruise between one and four times fitted strafe speed.
+  vectoring: 1.35,
+  maneuverFalloff: 4,
+  lateralResponse: 0.16,
   orbitalFraction: 0.03,
   strafeFalloff: 750,
   // Speed, forward acceleration, braking acceleration.

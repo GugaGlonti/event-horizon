@@ -396,7 +396,8 @@ function FlightInstruments({
   if (landed) speedMode = 'Landed · ground speed';
   else if (travelMode === 'surface') speedMode = 'Surface coast';
   else if (session.autopilotActive) speedMode = holding ? 'Holding' : 'En route';
-  else if (drive?.reversing) speedMode = 'Reverse';
+  else if (drive?.reversing)
+    speedMode = telemetry.selectedThrottle < 0 ? 'Reverse' : 'Drifting aft';
   else if (planet && planet.altitude < SURFACE_FLIGHT_CONFIG.liftMaxAltitude) {
     if (planet.clearance < 500) speedMode = 'Low altitude';
     else if (

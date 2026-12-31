@@ -372,7 +372,7 @@ describe('Solo Main pilot', () => {
     const anchor = session.controller.surface.anchor;
     // Angle the camera slightly to pass between the two moraine fields.
     for (let i = 0; i < 7; i++)
-      visit.access.tick(1 / 120, { ...neutralWalk, orbit: (-0.1 * 120) / (2.35 * 7) });
+      visit.access.tick(1 / 120, { ...neutralWalk, orbit: (-0.09 * 120) / (2.35 * 7) });
     const run = { ...neutralWalk, right: -1, forward: -1, run: true };
     const travel = (access: typeof visit.access, reached: () => boolean, home?: BankWalk) => {
       for (let i = 0; i < 640 * 120; i++) {

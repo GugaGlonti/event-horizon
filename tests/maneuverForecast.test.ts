@@ -54,11 +54,16 @@ describe('collision maneuver guidance', () => {
         },
       ]);
 
-    const blocked = approach(730);
+    // The fitted Kestrel can now clear the old 730 m case by braking into
+    // the turn. Coarse integration incorrectly reported 590 m as clear too.
+    const blocked = approach(590);
     expect(blocked?.critical).toBe(true);
     expect(blocked?.best.obstruction?.name).toBe(rock.name);
     expect(blocked?.brake).toBe(false);
 
+    const combined = approach(730);
+    expect(combined?.critical).toBe(false);
+    expect(combined?.best.obstruction).toBeNull();
     const evasion = approach(790);
     expect(evasion?.critical).toBe(false);
     expect(evasion?.best.obstruction).toBeNull();
@@ -73,6 +78,37 @@ describe('collision maneuver guidance', () => {
     const stop = ship.getTelemetry().brakingDistance;
     expect(approach(stop + 2)?.brake).toBe(false);
     expect(approach(stop + 12)?.brake).toBe(true);
+  });
+
+  it('matches a full-rate braking turn on either side of the critical gap', () => {
+    const { ship, origin, rock, sample } = fixture();
+    const rotation = new Quaternion();
+    ship.relocate(origin, rotation, 500, 'travel');
+    const obstacle = (gap: number) => ({
+      ...rock,
+      radius: 3000,
+      position: origin.clone().add(new Vector3(0, 0, -(3005 + gap))),
+    });
+    const close = obstacle(590);
+    const far = obstacle(730);
+    const blocked = sample(cruise, [close]);
+    const clear = sample(cruise, [far]);
+    const position = new Vector3();
+    const brake = { ...cruise, throttleAdjust: -1 };
+    const turn = { ...brake, pitch: 1, lift: 1 };
+    const dt = FLIGHT_STEP_CONFIG.fixedStep;
+    let closeGap = Infinity;
+    let farGap = Infinity;
+    for (let tick = 0; tick < 4 / dt; tick++) {
+      ship.step(tick < 0.8 / dt ? turn : brake, dt);
+      ship.copyTransform(position, rotation);
+      closeGap = Math.min(closeGap, position.distanceTo(close.position) - close.radius - 5);
+      farGap = Math.min(farGap, position.distanceTo(far.position) - far.radius - 5);
+    }
+    expect(closeGap).toBeLessThan(0);
+    expect(farGap).toBeGreaterThan(0);
+    expect(blocked?.critical).toBe(true);
+    expect(clear?.best.obstruction).toBeNull();
   });
 
   it('finds room to turn or brake while predicting the motion from held controls', () => {

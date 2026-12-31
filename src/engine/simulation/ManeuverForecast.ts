@@ -6,6 +6,7 @@ import {
   type CollisionContact,
   type CollisionForecast,
 } from './collisionForecast';
+import { FLIGHT_STEP_CONFIG } from './config';
 import type { FlightController } from './FlightController';
 import { createFlightInput, type FlightInput } from './flightTypes';
 import { ManeuverClearance, type ManeuverPoint, type PathClearance } from './maneuverClearance';
@@ -121,6 +122,7 @@ export class ManeuverForecast {
       active: Readonly<FlightInput>,
       changeAt = horizon,
       followThrough = cruise,
+      step = INTEGRATION_STEP_SECONDS,
     ): ManeuverPath => {
       this.preview.restore(state);
       this.position.copy(start);
@@ -132,13 +134,10 @@ export class ManeuverForecast {
         // Refresh local gravity and atmospheric handling as the path moves through the field.
         if (points.length % 8 === 1) environment.sample(this.position, this.conditions);
         const next = Math.min(horizon, seconds + PATH_STEP_SECONDS);
-        while (seconds < next) {
-          const dt = Math.min(INTEGRATION_STEP_SECONDS, next - seconds);
-          this.preview.previewMotion(
-            seconds < changeAt ? active : followThrough,
-            dt,
-            this.conditions,
-          );
+        while (seconds < next - 1e-10) {
+          const turning = seconds < changeAt - 1e-10;
+          const dt = Math.min(step, next - seconds, turning ? changeAt - seconds : Infinity);
+          this.preview.previewMotion(turning ? active : followThrough, dt, this.conditions);
           seconds += dt;
           if (seconds <= RATE_WINDOW_SECONDS) {
             this.preview.copyVelocity(this.sampledVelocity);
@@ -149,6 +148,7 @@ export class ManeuverForecast {
             this.recentVelocity.copy(this.sampledVelocity);
           }
         }
+        seconds = next;
         this.preview.copyTransform(this.position, this.orientation);
         points.push({ position: this.position.clone(), seconds });
       }
@@ -182,7 +182,14 @@ export class ManeuverForecast {
     let critical = latestImpact <= COLLISION_IMMINENT_SECONDS;
     if (critical) {
       for (const turn of turns) {
-        const path = rollOut({ ...brakeInput, ...turn }, turnDuration, brakeInput);
+        // At the last chance to evade, the coarser preview can overestimate
+        // how quickly the fitted jets redirect a braking ship.
+        const path = rollOut(
+          { ...brakeInput, ...turn },
+          turnDuration,
+          brakeInput,
+          FLIGHT_STEP_CONFIG.fixedStep,
+        );
         availableCourseRate = Math.max(availableCourseRate, path.peakCourseRate);
         if (comparePaths(path, best) > 0) best = path;
       }

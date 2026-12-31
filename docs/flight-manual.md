@@ -192,6 +192,12 @@ Tap **W** for small changes close to a pad. **S** brakes immediately. Release it
 hold a lower speed or double-tap it to stop. Press and hold **S** again from rest
 to reverse. The same controls work in combat. **G** has no flight action.
 
+For a tight turn, brake before the pass, release **S**, then turn and use **A** or
+**D** to strafe. Try 150 m/s in a factory Peregrine. A heavier load takes more room
+to turn. Better maneuvering thrusters help you change direction faster. If your nose
+swings past your direction of travel, **Drifting aft** means you still have momentum
+from the pass. Check **THR** for forward throttle or **REV** for powered reverse.
+
 Hold **Shift + W** for 1.5× acceleration or **Shift + S** for 1.5× braking. Release
 **Shift** to return to the normal rate. Top speed and reverse stay the same.
 

@@ -195,8 +195,8 @@ describe('Sublight autopilot', () => {
     'plans turns at the speed the fitted jets can sustain (scale %s)',
     (scale) => {
       const ship = new FlightController({ ...PLAYER_SHIP.flight, travelBrakingScale: scale });
-      for (const speed of [500, 5_000, 5_001, 50_000, 100_000]) {
-        const radius = speed ** 2 / (ship.turnAcceleration(speed) * scale);
+      for (const speed of [40, 150, 300, 500, 5_000, 5_001, 50_000, 100_000]) {
+        const radius = speed ** 2 / ship.turnAcceleration(speed);
         expect(lateralSpeedLimit(radius, ship)).toBeCloseTo(speed, 6);
       }
       expect(lateralSpeedLimit(10_000_000, ship)).toBe(SUBLIGHT_CONFIG.boostMaxSpeed);

@@ -134,13 +134,49 @@ export class FlightController {
     return 0.18 + 1.12 / (1 + speed / CONTINUOUS_DRIVE.steeringFalloff);
   }
 
+  private maneuverWeight(speed: number) {
+    const jets = this.config.combatManeuvering;
+    if (!jets || jets.strafeMaxSpeed <= 0) return 0;
+    const t = MathUtils.clamp(
+      (speed / jets.strafeMaxSpeed - 1) / (CONTINUOUS_DRIVE.maneuverFalloff - 1),
+      0,
+      1,
+    );
+    return 1 - t * t * (3 - 2 * t);
+  }
+
+  private strafeLimit(weight: number) {
+    const jets = this.config.combatManeuvering ?? this.config;
+    return this.config.strafeMaxSpeed + weight * (jets.strafeMaxSpeed - this.config.strafeMaxSpeed);
+  }
+
+  get strafeSpeed() {
+    const speed = this.speed;
+    return (
+      this.strafeLimit(this.maneuverWeight(speed)) / (1 + speed / CONTINUOUS_DRIVE.strafeFalloff)
+    );
+  }
+
+  get cruiseTurnBase() {
+    return this.config.strafeAcceleration * this.brakingScale;
+  }
+
+  /** Fitted lateral acceleration in m/s². Jets already account for mass and agility. */
   turnAcceleration(speed: number) {
-    return this.config.strafeAcceleration + CONTINUOUS_DRIVE.turnSlope * speed;
+    const jets = this.config.combatManeuvering?.strafeAcceleration ?? 0;
+    return Math.max(
+      jets * CONTINUOUS_DRIVE.vectoring,
+      this.cruiseTurnBase + CONTINUOUS_DRIVE.turnSlope * this.brakingScale * speed,
+    );
   }
 
   get steeringRate() {
+    return this.steeringRateAt(this.speed);
+  }
+
+  steeringRateAt(speed: number) {
     const [pitch, yaw] = this.config.maxAngularSpeed;
-    return Math.min(pitch, yaw) * this.steeringScale(this.speed);
+    return Math.min(pitch, yaw) * this.steeringScale(speed);
   }
 
   get planetaryConfig() {
@@ -605,8 +641,11 @@ export class FlightController {
       !travel && !brakingForCombat && !surfaceTravel
         ? (config.combatManeuvering ?? config)
         : config;
+    const weight = travel && !surfaceTravel ? this.maneuverWeight(previousSpeed) : 0;
+    const jets = config.combatManeuvering ?? maneuvering;
     const damping = this.assistance
-      ? maneuvering.assistedAngularDamping
+      ? maneuvering.assistedAngularDamping +
+        weight * (jets.assistedAngularDamping - maneuvering.assistedAngularDamping)
       : config.unassistedAngularDamping;
     const acceleration = maneuvering.angularAcceleration;
     const sublight = (travel || brakingForCombat) && !surfaceTravel;
@@ -625,7 +664,7 @@ export class FlightController {
         this.angularVelocity.x,
         input.pitch,
         limit[0] * handling * steering,
-        acceleration[0] * steering,
+        (acceleration[0] + weight * (jets.angularAcceleration[0] - acceleration[0])) * steering,
         damping,
         dt,
       ),
@@ -633,7 +672,7 @@ export class FlightController {
         this.angularVelocity.y,
         -input.yaw,
         limit[1] * handling * steering,
-        acceleration[1] * steering,
+        (acceleration[1] + weight * (jets.angularAcceleration[1] - acceleration[1])) * steering,
         damping,
         dt,
       ),
@@ -641,7 +680,7 @@ export class FlightController {
         this.angularVelocity.z,
         -input.roll,
         limit[2] * handling * steering,
-        acceleration[2] * steering,
+        (acceleration[2] + weight * (jets.angularAcceleration[2] - acceleration[2])) * steering,
         damping,
         dt,
       ),
@@ -661,7 +700,7 @@ export class FlightController {
 
     this.forward.set(0, 0, -1).applyQuaternion(this.orientation);
     if (travel) {
-      this.stepSublight(input, dt);
+      this.stepSublight(input, dt, weight);
       if (sample && density > 0) {
         this.lateral.copy(this.velocity).sub(sample.velocity).sub(sample.wind);
         const drag = CONTINUOUS_DRIVE.airResistance * density * this.lateral.length() * dt;
@@ -780,11 +819,14 @@ export class FlightController {
       this.coastWithoutFuel(FLIGHT_RESPONSE.combatCoastBraking, spool, dt - poweredDt);
   }
 
-  private stepSublight(input: Readonly<FlightInput>, dt: number) {
+  private stepSublight(input: Readonly<FlightInput>, dt: number, weight: number) {
     const speed = this.speed;
     const guidance = input.guidedVelocity;
     const forwardSpeed = this.velocity.dot(this.forward);
     const adjustment = input.throttleAdjust ?? 0;
+    // A turn can put the velocity behind the nose. Only a deliberate reverse
+    // command may start a negative setting. W can still ease out of reverse.
+    const reverse = !guidance && (this.selectedThrottle < 0 || (adjustment < 0 && input.reverse));
     const accelerating =
       !guidance && adjustment !== 0 && !input.brake && input.throttlePreset !== 'min';
     // Scale both the requested velocity lead and the available thrust.
@@ -840,7 +882,7 @@ export class FlightController {
       this.translation
         .set(input.brake ? 0 : input.strafe, input.brake ? 0 : input.lift, 0)
         .clampLength(0, 1)
-        .multiplyScalar(this.config.strafeMaxSpeed * translationScale)
+        .multiplyScalar(this.strafeLimit(weight) * translationScale)
         .applyQuaternion(this.orientation)
         .addScaledVector(this.forward, setSpeed)
         .clampLength(0, limit);
@@ -860,18 +902,27 @@ export class FlightController {
     this.translation.sub(this.velocity);
     this.requestedAcceleration.copy(this.translation).multiplyScalar(1 / response);
     const correction = this.translation.length();
-    if (speed > 0 && correction > 0) {
-      // The steering jets respond sooner than the main drive.
-      const along = this.translation.dot(this.velocity) / speed;
-      const alignment = along / correction;
-      const lateralShare = Math.max(0, 1 - alignment * alignment);
-      this.lateral.copy(this.translation).addScaledVector(this.velocity, -along / speed);
+    if (correction > 0) {
+      // Use the hull axes for a strafe, even from rest. Blend toward the
+      // velocity frame for fast passes, where the nose can turn before the ship.
+      const along = speed > 0 ? this.translation.dot(this.velocity) / speed : 0;
+      const axial = this.translation.dot(this.forward);
+      const side = Math.max(0, 1 - (axial / correction) ** 2);
+      const cross = speed > 0 ? Math.max(0, 1 - (along / correction) ** 2) : 0;
+      const lateralShare = cross + weight * (side - cross);
+      this.lateral.copy(this.translation).addScaledVector(this.forward, -axial);
       this.requestedAcceleration.addScaledVector(
         this.lateral,
-        1 / FLIGHT_RESPONSE.translation - 1 / response,
+        weight * (1 / CONTINUOUS_DRIVE.lateralResponse - 1 / response),
       );
-      const turn = this.turnAcceleration(speed);
-      rate += (turn * brakes - rate) * lateralShare;
+      if (speed > 0 && weight < 1) {
+        this.lateral.copy(this.translation).addScaledVector(this.velocity, -along / speed);
+        this.requestedAcceleration.addScaledVector(
+          this.lateral,
+          (1 - weight) * (1 / FLIGHT_RESPONSE.translation - 1 / response),
+        );
+      }
+      rate += (this.turnAcceleration(speed) - rate) * lateralShare;
       spool += (FLIGHT_RESPONSE.steering - spool) * lateralShare;
     }
     this.requestedAcceleration.clampLength(0, rate);
@@ -883,9 +934,7 @@ export class FlightController {
       this.selectedThrottle =
         MathUtils.clamp(
           this.velocity.dot(this.forward),
-          guidance || (adjustment < 0 && !input.reverse && forwardSpeed >= 0)
-            ? 0
-            : -this.config.reverseMaxSpeed,
+          reverse ? -this.config.reverseMaxSpeed : 0,
           this.travelMaxSpeed,
         ) / this.throttleSpeed;
     }

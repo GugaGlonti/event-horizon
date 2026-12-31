@@ -172,7 +172,7 @@ function lab() {
   return s;
 }
 describe('nonblocking radio activity', () => {
-  it('matches Main throttle, braking and fuel with a radio mission active', () => {
+  it('matches Main throttle, braking, maneuvering and fuel with a radio mission active', () => {
     const keys = new EventTarget();
     vi.stubGlobal('window', keys);
     vi.stubGlobal(
@@ -233,6 +233,23 @@ describe('nonblocking radio activity', () => {
         }
         expect(samples[0]?.[0]).toBeGreaterThan(900);
         expect(samples.at(-1)?.slice(-2)).toEqual(['brake', true]);
+        // After the stop, compare a powered turn and a lateral correction.
+        for (let i = 0; i < 100; i++) s.advance(0.1);
+        for (const [type, code, ticks] of [
+          ['keydown', 'KeyW', 36],
+          ['keydown', 'KeyE', 20],
+          ['keyup', 'KeyW', 0],
+          ['keyup', 'KeyE', 4],
+          ['keydown', 'KeyA', 5],
+          ['keyup', 'KeyA', 6],
+        ] as const) {
+          keys.dispatchEvent(Object.assign(new Event(type), { code }));
+          for (let i = 0; i < ticks; i++) s.advance(0.1);
+          const state = s.controller.snapshot();
+          expect(state.selectedThrottle).toBeGreaterThanOrEqual(0);
+          samples.push([...state.velocity, ...state.orientation]);
+        }
+        expect(s.controller.speed).toBeGreaterThan(50);
         return samples;
       } finally {
         detach();

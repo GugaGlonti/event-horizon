@@ -36,11 +36,14 @@ export function turnSpeed(radius: number, ship: FlightController) {
 /** Solve v² = radius × a(v) at the planned turn, independent of the current speed. */
 export function lateralSpeedLimit(radius: number, ship: FlightController) {
   const scaledRadius = radius * ship.brakingScale;
-  const base = ship.turnAcceleration(0);
+  // Invert both bounds of the shared turn curve, including the fitted sideways jets.
   const slope = scaledRadius * CONTINUOUS_DRIVE.turnSlope;
   return Math.min(
     ship.travelMaxSpeed,
-    slope / 2 + Math.sqrt((slope / 2) ** 2 + scaledRadius * base),
+    Math.max(
+      Math.sqrt(radius * ship.turnAcceleration(0)),
+      slope / 2 + Math.sqrt((slope / 2) ** 2 + radius * ship.cruiseTurnBase),
+    ),
   );
 }
 
