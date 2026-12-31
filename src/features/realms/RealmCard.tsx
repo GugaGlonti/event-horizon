@@ -163,26 +163,25 @@ export function RealmCard({
         focus-visible:after:border-2 focus-visible:after:border-focus
         ${
           main
-            ? 'border-phosphor/80 bg-[#18150c] hover:bg-[#272010] [--color-phosphor:#ffda70] [--color-phosphor-dim:#d6bb7c] [--color-focus:#fff0af]'
-            : 'border-line bg-[#08110f] hover:bg-[#0f241a]'
+            ? 'border-phosphor/75 bg-phosphor/10 hover:bg-phosphor/15'
+            : 'border-line/80 bg-console hover:bg-phosphor/5'
         }`}
     >
-      <span className="relative block w-full mask-b-from-50% bg-[#0e201c]" aria-hidden="true">
+      <span className="relative block w-full mask-b-from-50% bg-space" aria-hidden="true">
         <img
           src={`/assets/realms/${artwork}.webp`}
           width="880"
           height="520"
           alt=""
           draggable={false}
-          className={`h-[clamp(4rem,27svh-6.75rem,10rem)] w-full object-cover @xs:h-[clamp(11rem,25svh,14rem)]
-            ${main ? '[filter:sepia(1)_saturate(2)]' : ''}`}
+          className="h-[clamp(4rem,27svh-6.75rem,10rem)] w-full object-cover @xs:h-[clamp(11rem,25svh,14rem)]"
         />
         <span className="absolute inset-0 bg-[repeating-linear-gradient(transparent_0_2px,#0002_2px_3px)]" />
         <span
           className={`absolute inset-x-0 top-0 flex h-[55%] items-baseline gap-2
             bg-linear-to-b from-console/75 via-console/60 via-[1.75rem] to-transparent px-3 pt-2.5 @xs:px-4.5 @xs:pt-3.5
             text-xs/4 font-bold uppercase tracking-widest @xs:text-[13px] text-shadow-[0_1px_3px_black]
-            ${main ? 'text-phosphor' : 'text-instrument'}`}
+            ${main ? 'text-phosphor' : 'text-phosphor-dim'}`}
         >
           <span
             className={`size-2 border ${main ? 'bg-current shadow-[0_0_8px_currentColor]' : ''}`}
@@ -192,17 +191,17 @@ export function RealmCard({
         </span>
       </span>
       <span
-        className={`mx-2.5 mt-1 text-[clamp(1rem,8cqw,1.375rem)] font-bold leading-tight tracking-tight
-          @xs:mx-4.5 @xs:mt-2 @xs:text-[1.625rem] ${main ? 'text-phosphor' : 'text-[#d6ffe0]'}`}
+        className={`mx-2.5 mt-1 font-sans text-[clamp(1rem,8cqw,1.375rem)] font-bold leading-tight tracking-tight
+          @xs:mx-4.5 @xs:mt-2 @xs:text-[1.625rem] ${main ? 'text-phosphor' : 'text-copy'}`}
       >
         {title}
       </span>
       <span
         id={`details-${realm.id}`}
         className={`mx-2.5 mt-1.5 flex grow flex-col gap-2 pb-2.5 text-[13px]/4
-          @xs:mx-4.5 @xs:gap-4 @xs:pb-3 @xs:text-sm ${main ? 'text-[#e7daba]' : 'text-[#a1c9af]'}`}
+          @xs:mx-4.5 @xs:gap-4 @xs:pb-3 @xs:text-sm text-phosphor-dim`}
       >
-        <span className="max-w-[38ch] text-pretty">{description}</span>
+        <span className="max-w-[38ch] font-sans text-pretty">{description}</span>
         <span className="mt-auto text-[11px]/3.5 uppercase tracking-wide text-phosphor-dim">
           {realm.multiplayer ? 'Offline / Multiplayer' : 'Offline'} ·{' '}
           {main ? (resume ? 'Saved' : 'Saves system') : archive ? 'Read only' : 'Disposable'}

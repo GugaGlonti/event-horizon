@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DeckBrand } from '@/components/ui/DeckBrand';
 import { FullscreenButton } from '@/components/ui/Fullscreen';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { MAIN_REALM_ID, REALMS, realmAvailable } from '@/engine/realms/realmDirectory';
@@ -46,33 +47,15 @@ export function RealmPicker({
   return (
     <main
       aria-label="Realm selection"
-      className="flex min-h-svh items-center bg-space bg-[radial-gradient(ellipse_at_82%_0%,#14362e,transparent_58%)] font-mono text-phosphor"
+      className="flex min-h-svh items-center deck-backdrop font-mono text-copy"
     >
       <div
         className={`mx-auto w-full min-w-0 px-[3vw] py-3 [@media(max-height:680px)]:py-1.5 ${testsEnabled ? 'max-w-[110rem]' : 'max-w-lg'}`}
       >
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-3">
           <div>
-            <p className="flex items-center gap-2.5 text-xs uppercase tracking-[0.28em] text-phosphor-dim">
-              <svg
-                aria-hidden="true"
-                width="31"
-                height="21"
-                viewBox="0 0 31 21"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                className="text-phosphor"
-              >
-                <g transform="rotate(-24 15.5 10.5)">
-                  <circle cx="15.5" cy="10.5" r="8.5" />
-                  <ellipse cx="15.5" cy="10.5" rx="15.6" ry="3.3" />
-                  <path d="M10 8a6 6 0 0 1 11 0" fill="currentColor" stroke="none" />
-                </g>
-              </svg>
-              Event Horizon
-            </p>
-            <h1 className="mt-2 text-[clamp(2.375rem,4vw,3.5rem)] font-bold leading-none tracking-tight">
+            <DeckBrand />
+            <h1 className="mt-2 font-sans text-[clamp(2rem,3.5vw,3rem)] font-semibold leading-none tracking-tight">
               Select realm
             </h1>
           </div>
