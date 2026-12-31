@@ -9,6 +9,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import spacecraft
 import fleet_frames
+from flight_controls import station
 from model import empty, mesh
 
 # Port half of each surround and the coaming, looking forward.
@@ -52,12 +53,6 @@ def build(root, eye, ship):
     mule = ship in ('mule','gantry','nomad')
     harrow = ship in ('harrow','bastion','rampart')
     ceramic = ship in ('wayfarer','parallax','finch')
-    # Keep the pilot's fabric independently dyeable on the seat instance.
-    cloth = bpy.data.materials['Composite'].copy()
-    cloth.name = 'FlightSuit'
-    fabric = cloth.node_tree.nodes.get('Principled BSDF')
-    fabric.inputs['Roughness'].default_value = .79
-    fabric.inputs['Metallic'].default_value = 0
     paint = 'Porcelain' if ceramic else 'Composite'
     trim = 'OxideRed' if harrow else 'SafetyAmber' if mule else 'MarinePaint'
     lamp = 'Indicator' if harrow or mule else 'Ion'
@@ -261,43 +256,6 @@ def build(root, eye, ship):
             disc(x,-69,28,14,rim,4,24)
             bar(x,-58,30,3,12,'Porcelain')
 
-    def grip(side):
-        nonlocal base, parent
-        # Leave the offset cab and outboard survey readouts clear of the hands.
-        x = {'mule':528, 'nomad':548, 'gantry':553, 'parallax':608,
-             'finch':570, 'swift':567}.get(ship, 591)
-        y = {'peregrine': -349, 'mule': -335, 'harrow': -347, 'wayfarer': -354,
-             'swift': -362, 'osprey': -347, 'gantry': -368, 'nomad': -366,
-             'bastion': -351, 'rampart': -359, 'parallax': -346, 'finch': -370}[ship]
-        place(side*x, y, 585, -side*.15)
-        parent = empty('Control_throttle' if side < 0 else 'Control_stick', base, interior)
-        base = Vector((0,0,0))
-        bar(0,-29,16,80,224,dark,71,16)
-        bar(0,54,30,106,82,paint,72,13)
-        if side > 0:
-            disc(-15,68,38,17,dark,9,24)
-            disc(-15,68,44,12,'OxideRed',8,20)
-            for j in range(3):
-                bar(19,54+j*8,32,14,3,lamp if j==2 else rim)
-        else:
-            bar(0,70,37,82,20,dark,10,3)
-            for k in range(-3,4):
-                bar(k*10,70,38,4,11,lamp if k==0 else rim)
-            for q in (-1,1):
-                bar(47*q,56,35,10,54,trim,16,4)
-        # Pressure glove with individual padded knuckles wrapped around the control.
-        glove = 'FlightSuit'
-        bar(side*46,-66,66,103,158,'Composite',85,31,side*.19)
-        bar(side*51,-86,104,104,38,glove,32,12,side*.19)
-        bar(side*51,-74,108,100,6,'Aluminum',8,2,side*.19)
-        for j in range(4):
-            x,y = side*(39+4*j), 18-j*24
-            bar(x,y,71-j,82-5*j,28,glove,41,12,side*.12)
-            bar(x+side*13,y,75-j,37,17,dark,9,4,side*.12)
-        bar(-side*13,-17,94,40,104,dark,55,18,side*.54)
-        bar(-side*16,-8,97,35,80,glove,32,14,side*.54)
-        bar(-side*28,12,101,27,25,dark,12,6,side*.54)
-
     for side in (-1,1):
         place(0,0,1110)
         points = [(side*x,y) for x,y in CANOPY[ship]]
@@ -387,7 +345,7 @@ def build(root, eye, ship):
                 rail(a,b,9,16,trim,side*23)
         demister(side)
         switches(side)
-        grip(side)
+        station(interior, origin, ship, side, trim, lamp)
     place(0,414,800)
     w = 495 if mule else 380 if harrow else 229
     bar(0,0,0,w+22,84,dark,69,11)

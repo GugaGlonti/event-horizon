@@ -6,6 +6,7 @@
     "role": "Interceptor with twin swept drive booms",
     "source": "assets-source/flight_decks.py",
     "sourceDependencies": [
+      "assets-source/flight_controls.py",
       "assets-source/fleet_frames.py",
       "assets-source/spacecraft.py",
       "assets-source/airframe.py"
@@ -21,6 +22,7 @@
     "role": "Industrial courier with protected cargo spine and twin work pods",
     "source": "assets-source/flight_decks.py",
     "sourceDependencies": [
+      "assets-source/flight_controls.py",
       "assets-source/fleet_frames.py",
       "assets-source/spacecraft.py",
       "assets-source/airframe.py"
@@ -39,6 +41,7 @@
     "lods": 3,
     "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
     "sourceDependencies": [
+      "assets-source/flight_controls.py",
       "assets-source/fleet_frames.py",
       "assets-source/spacecraft.py",
       "assets-source/airframe.py"
@@ -54,6 +57,7 @@
     "lods": 3,
     "paint": ["OxideRed", "Composite", "Porcelain"],
     "sourceDependencies": [
+      "assets-source/flight_controls.py",
       "assets-source/fleet_frames.py",
       "assets-source/spacecraft.py",
       "assets-source/airframe.py"
@@ -69,6 +73,7 @@
     "lods": 3,
     "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
     "sourceDependencies": [
+      "assets-source/flight_controls.py",
       "assets-source/fleet_frames.py",
       "assets-source/spacecraft.py",
       "assets-source/airframe.py"
@@ -84,6 +89,7 @@
     "lods": 3,
     "paint": ["SafetyAmber", "MarinePaint", "Aluminum"],
     "sourceDependencies": [
+      "assets-source/flight_controls.py",
       "assets-source/fleet_frames.py",
       "assets-source/spacecraft.py",
       "assets-source/airframe.py"
@@ -99,6 +105,7 @@
     "lods": 3,
     "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
     "sourceDependencies": [
+      "assets-source/flight_controls.py",
       "assets-source/fleet_frames.py",
       "assets-source/spacecraft.py",
       "assets-source/airframe.py"
@@ -114,6 +121,7 @@
     "lods": 3,
     "paint": ["OxideRed", "Composite", "Porcelain"],
     "sourceDependencies": [
+      "assets-source/flight_controls.py",
       "assets-source/fleet_frames.py",
       "assets-source/spacecraft.py",
       "assets-source/airframe.py"
@@ -129,6 +137,7 @@
     "lods": 3,
     "paint": ["OxideRed", "Composite", "Porcelain"],
     "sourceDependencies": [
+      "assets-source/flight_controls.py",
       "assets-source/fleet_frames.py",
       "assets-source/spacecraft.py",
       "assets-source/airframe.py"
@@ -144,6 +153,7 @@
     "lods": 3,
     "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
     "sourceDependencies": [
+      "assets-source/flight_controls.py",
       "assets-source/fleet_frames.py",
       "assets-source/spacecraft.py",
       "assets-source/airframe.py"
@@ -159,6 +169,7 @@
     "lods": 3,
     "paint": ["SafetyAmber", "MarinePaint", "Aluminum"],
     "sourceDependencies": [
+      "assets-source/flight_controls.py",
       "assets-source/fleet_frames.py",
       "assets-source/spacecraft.py",
       "assets-source/airframe.py"
@@ -174,6 +185,7 @@
     "lods": 3,
     "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
     "sourceDependencies": [
+      "assets-source/flight_controls.py",
       "assets-source/fleet_frames.py",
       "assets-source/spacecraft.py",
       "assets-source/airframe.py"

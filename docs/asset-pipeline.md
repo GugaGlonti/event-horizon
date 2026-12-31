@@ -322,9 +322,13 @@ After changing the shared recipe, run `npm run assets:generate -- spacecraft --b
 and copy the matching editable blend from `.asset-work/<id>/` to `assets-source/editable/`.
 The original hull recipes still supply the exterior, seat, rig, camera and collision proxy.
 Keep the `Display_*` empties directly under `Interior`. Their exported local X and Y scales
-are the aperture width and height in metres. The two `Control_*` pivots move the grips
-and gloves together on the pilot's clone. Keep the Nomad's translated Interior frame
-when positioning both the display faces and the controls. The atlas has space for
+are the aperture width and height in metres. `assets-source/flight_controls.py` fits
+the two fixed sockets to each station. Its fit table measures half-spacing, reach
+and drop in millimetres from the eye, and inward cant in radians. Keep `PawRestL`
+under `Control_throttle` and `PawRestR` under `Control_stick`. In the exported scene,
+local Y gives the 300 mm lever length and Z gives the 45 mm grip radius. The live
+pilot skin follows these anchors. Keep the Nomad's translated Interior frame
+when positioning the display faces, the controls and the forearms. The atlas has space for
 three main instruments and three strips including identification.
 
 The Asset Library shows the unpowered cabin. In flight, one canvas texture supplies the
@@ -351,10 +355,12 @@ starts at 1920 × 1080 and flown at 1024 × 650 in the authored spacecraft trial
 Separate checks covered the Gantry berth approach, Parallax transit and buying
 and launching the Swift in offline Main. A stationary Gantry in Spacecraft Trials
 on the same hardware and sample settings measured 16.7 ms median and p95.
-The Asset Library cockpit inspection across all twelve ships at 1440 × 900 and
-DPR 1 reported 17–19 calls and 24,452–30,044 triangles including the showroom.
-The inspection omits the powered instrument pass. The cockpit rollout did not
-repeat multiplayer or long-duration frame pacing checks.
+With the paired levers, Asset Library cockpit inspection across all twelve ships
+at 1440 × 900 and DPR 1 reported 23–26 calls and 35,128–43,132 triangles including
+the showroom. The previous cabins measured 17–19 calls and 24,452–30,044 triangles.
+The inspection omits powered instruments and the live forearm mesh. Solo Main checks
+at 1600 × 900 covered reverse, acceleration, pitch, roll and braking. These checks
+did not measure multiplayer or long-duration frame pacing.
 
 ## Verification and limits
 
