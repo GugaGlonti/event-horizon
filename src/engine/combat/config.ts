@@ -110,6 +110,10 @@ export const ENCOUNTER_CONFIG = {
   spawnProtection: 3,
   retryDelay: 2,
 } as const;
+// Reference radii in metres for a close pass in clear space.
+// Leave a quarter of lateral thrust for changing heading and correcting drift.
+export const COMBAT_TURN = { innerRadius: 75, outerRadius: 100, lateralShare: 0.75 } as const;
+
 export const TARGETING_CONFIG = { range: 3500, aheadAngle: Math.PI / 3 } as const;
 
 /** Simulation budgets also enforced by the snapshot schema. */

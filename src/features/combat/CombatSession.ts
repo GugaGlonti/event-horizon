@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import { carrier, destroyer } from '@/engine/combat/capital';
+import { combatGuidance } from '@/engine/combat/combatGuidance';
 import type { WeaponSlot } from '@/engine/combat/combatTypes';
 import { Encounter, type EncounterPlan, type EncounterSlot } from '@/engine/combat/Encounter';
 import { encounterSpace } from '@/engine/combat/encounterSpace';
@@ -376,7 +377,7 @@ export class CombatSession {
                 ? target.config.name
                 : (this.targetNames?.get(target.id) ??
                   `${target.config.name} ${target.id.split(':').at(-1)}`),
-              distance: target.position.distanceTo(player.position),
+              ...combatGuidance(player, target),
               shields: target.controller.shieldsEnabled
                 ? target.health.shields / Math.max(1, target.config.defense.shields)
                 : 0,

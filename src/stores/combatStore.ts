@@ -6,6 +6,9 @@ export interface TargetReadout {
   readonly id: string;
   readonly name: string;
   readonly distance: number;
+  readonly closingSpeed: number;
+  readonly ownSpeed: number;
+  readonly turnBand: { readonly low: number; readonly high: number } | null;
   readonly shields: number;
   readonly hull: number;
   readonly state: AiState | 'practice' | 'pvp';

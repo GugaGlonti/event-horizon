@@ -898,7 +898,17 @@ Player respawn and reset restart the selected drill. Leaving cancels pending rei
 
 Tab locks the hostile ship marked inside the reticle within sensor range. N cycles nearby
 hostiles and X clears both targets.
-Target status appears below the ship gauges. Weapon readiness and missile lock appear on the right.
+Target status appears below the ship gauges. **Closing** means the range is shrinking.
+**Opening** means it is growing. At the closest point of a crossing pass you can see
+**Steady 0 m/s** even when both ships are moving fast.
+
+Compare **Your speed** with **Tight turn**. The bright section of the bar marks the
+suggested speeds for a close turn in clear space. The marker turns amber above the band.
+For a tighter pass, brake before the turn and release **S** as the marker enters
+the band. A factory Peregrine shows 127–154 m/s and a factory Mule shows 86–113 m/s.
+Changing thrusters or cargo changes this advice. You can always fly faster to break away.
+
+Weapon readiness and missile lock appear on the right.
 Secondary planetary readouts dim in combat with active contacts, and descent and terrain warnings
 stay visible. Tab still moves keyboard focus through buttons and map controls when those controls
 have focus. Coral brackets follow the selected ship. Edge markers and **AFT / TURN** identify

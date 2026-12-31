@@ -6,7 +6,7 @@ import { shipModel } from '@/engine/fleet/definitions';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { OperationsHud } from '@/features/fleet/OperationsHud';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import { useCombatStore } from '@/stores/combatStore';
+import { type TargetReadout, useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { WEAPON_CHOICES } from '../config';
@@ -88,6 +88,48 @@ export function CombatHud({ session }: { session: FlightSession }) {
   );
 }
 
+function TurnGuide({ target }: { target: TargetReadout }) {
+  const band = target.turnBand;
+  if (!band || band.high <= 0) return null;
+  const low = Math.round(band.low);
+  const high = Math.round(band.high);
+  const speed = Math.round(target.ownSpeed);
+  const scale = 100 / (band.high * 1.5);
+  const above = speed > high;
+  return (
+    <section aria-label="Combat speed guidance" className="mt-2 pb-1 font-mono">
+      <div className="flex justify-between gap-1">
+        <p>
+          <span className="block text-[11px] uppercase tracking-wider text-phosphor-dim">
+            Your speed
+          </span>
+          <span className={`text-sm font-semibold ${above ? 'text-instrument' : 'text-copy'}`}>
+            {speed} m/s
+          </span>
+        </p>
+        <p className="text-right">
+          <span className="block text-[11px] uppercase tracking-wider text-phosphor-dim">
+            Tight turn
+          </span>
+          <span className="text-sm font-semibold text-phosphor">
+            {low === high ? high : `${low}–${high}`} m/s
+          </span>
+        </p>
+      </div>
+      <div aria-hidden="true" className="relative mt-1.5 h-1 bg-phosphor/15">
+        <div
+          className="absolute h-full min-w-px bg-phosphor"
+          style={{ left: `${band.low * scale}%`, width: `${(band.high - band.low) * scale}%` }}
+        />
+        <div
+          className={`absolute -top-0.5 h-2 w-0.5 -translate-x-1/2 ring-1 ring-space ${above ? 'bg-instrument' : 'bg-copy'}`}
+          style={{ left: `${Math.min(100, target.ownSpeed * scale)}%` }}
+        />
+      </div>
+    </section>
+  );
+}
+
 export function CombatTarget({
   session,
   career,
@@ -96,6 +138,7 @@ export function CombatTarget({
   career: Career | undefined;
 }) {
   const target = useCombatStore((state) => state.readout.target);
+  const rate = Math.round(Math.abs(target?.closingSpeed ?? 0));
   return (
     <section aria-label="Combat target and weapon status" className="mt-2 text-xs text-copy">
       {target && (
@@ -107,12 +150,17 @@ export function CombatTarget({
             >
               {target.name}
             </p>
-            <p className="shrink-0">
-              {Math.round(target.distance)} m · {target.state}
+            <p className="shrink-0 uppercase tracking-wider">{target.state}</p>
+          </div>
+          <div className="flex flex-wrap justify-between gap-x-1 font-mono">
+            <p>Range {Math.round(target.distance)} m</p>
+            <p>
+              {rate === 0 ? 'Steady' : target.closingSpeed > 0 ? 'Closing' : 'Opening'} {rate} m/s
             </p>
           </div>
           <SystemGauge label="TGT shield" value={target.shields} />
           <SystemGauge label="TGT hull" value={target.hull} />
+          <TurnGuide target={target} />
         </div>
       )}
       {career && <OperationsHud session={session} career={career} />}

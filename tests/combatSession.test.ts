@@ -61,6 +61,42 @@ function flyRealm(id: string = COMBAT_ARENA_ID, start?: string) {
 }
 
 describe('integrated combat lifecycle', () => {
+  it('tracks closing, crossing and opening on the current Main lock without changing flight', () => {
+    const { simulation } = session.combat;
+    const { player } = simulation;
+    const ahead = simulation.spawn(
+      ENEMY_SHIP,
+      player.position.clone().add(new Vector3(300, 400, 0)),
+      new Quaternion(),
+    );
+    const aft = simulation.spawn(
+      ENEMY_SHIP,
+      player.position.clone().add(new Vector3(-300, -400, 0)),
+      new Quaternion(),
+    );
+    if (!ahead || !aft) throw Error('Missing targets');
+    player.velocity.set(60, 80, 0);
+    ahead.velocity.set(30, 40, 1000);
+    const before = player.controller.snapshot();
+    const read = () => useCombatStore.getState().readout.target;
+    key('KeyN');
+    expect(read()).toMatchObject({ id: ahead.id, distance: 500, closingSpeed: 50, ownSpeed: 100 });
+    const band = read()?.turnBand;
+    expect(band).toBeTruthy();
+    ahead.velocity.set(60, 80, -400);
+    session.combat.publish();
+    expect(read()?.closingSpeed).toBe(0);
+    key('KeyN', 'keyup');
+    key('KeyN');
+    expect(read()).toMatchObject({ id: aft.id, closingSpeed: -100, turnBand: band });
+    aft.position.copy(player.position);
+    session.combat.publish();
+    expect(read()?.closingSpeed).toBe(0);
+    key('KeyX');
+    expect(read()).toBeNull();
+    expect(player.controller.snapshot()).toEqual(before);
+  });
+
   it('projects local radar contacts in the ship frame and clears stale tracks', () => {
     const { simulation } = session.combat;
     const { player, targetRange } = simulation;

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { combatGuidance } from '@/engine/combat/combatGuidance';
 import { CombatShip } from '@/engine/combat/combatTypes';
 import { ENEMY_SHIP } from '@/engine/combat/config';
 import { WeaponSight } from '@/engine/combat/targeting';
@@ -151,6 +152,47 @@ describe('Fitted dogfighting', () => {
       }
     },
   );
+});
+
+describe('Combat speed guidance', () => {
+  const target = new CombatShip('other', 'hostile', ENEMY_SHIP);
+  it('keeps the top of each fitted band flyable through a full yaw reversal', () => {
+    for (const id of Object.keys(SHIP_MODELS) as ShipModelId[]) {
+      const fit = factoryFit(id);
+      const pilot = new CombatShip('pilot', 'player', deriveShip(fit), launch(fit, 0));
+      const band = combatGuidance(pilot, target).turnBand;
+      if (!band) throw Error(id);
+      expect(band.low).toBeGreaterThan(0);
+      expect(band.high).toBeGreaterThan(band.low);
+      const ship = launch(fit, band.high);
+      const turn = halfTurn(ship);
+      expect(turn.offset, id).toBeLessThan(220);
+      expect(turn.slip, id).toBeLessThan(Math.PI / 6);
+      expect(ship.speed, id).toBeGreaterThan(band.high * 0.95);
+    }
+  });
+
+  it('tracks refits while locked and stays independent of speed and throttle', () => {
+    const pilot = new CombatShip('pilot', 'player', deriveShip(starter), launch(starter, 150));
+    const read = () => combatGuidance(pilot, target).turnBand;
+    const initial = read();
+    if (!initial) throw Error('Missing turn guidance');
+    pilot.controller.relocate(new Vector3(), new Quaternion(), 5000, 'travel');
+    pilot.sync();
+    expect(read()).toEqual(initial);
+    pilot.configure(deriveShip({ ...starter, cargo: 2 }));
+    expect(read()?.high).toBeLessThan(initial.high);
+    pilot.configure(deriveShip(tuned));
+    expect(read()?.low).toBeGreaterThan(initial.low);
+    expect(read()?.high).toBeGreaterThan(initial.high);
+    pilot.configure({ ...pilot.config, flight: { ...pilot.config.flight, travelMaxSpeed: 70 } });
+    expect(read()).toEqual({ low: 70, high: 70 });
+    pilot.controller.flightLocked = true;
+    expect(read()).toBeNull();
+    pilot.controller.flightLocked = false;
+    pilot.controller.setFuel(0);
+    expect(read()).toBeNull();
+  });
 });
 
 describe('Fitted combat review', () => {
