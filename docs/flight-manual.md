@@ -943,6 +943,11 @@ level. Hold S and the engine note falls with your speed. Chase view emphasizes C
 exhaust. In the cockpit, Eclipse's hum comes forward and the canopy muffles the wind.
 Airflow responds to atmospheric density and air-relative speed.
 
+Redshift takes over from Perihelion as the hyperdrive charges. In chase view, listen for
+the tunnel currents sweeping past the ship. The cockpit softens the crossing impacts and
+brings out the hull vibration. On arrival, the engine note returns under the braking sound
+and continues as you regain control. The map has a separate hyperdrive sound setting.
+
 **Combat audio on/off** controls weapon cues and nearby ships. The Rivet gun has a short metallic
 report, and Fuse flak fires a rolling cluster of cracks. The Gravity railgun swells through the
 pilot's live 0.8-second charge before its low, concussive discharge. The buildup cuts off if the

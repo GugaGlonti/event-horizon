@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRACTICE_TARGET } from '@/engine/combat/config';
 import { Vector3 } from '@/engine/math/linear';
-import { HYPERSPACE_ENTRY, HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
+import {
+  HYPERSPACE_ENTRY,
+  HYPERSPACE_EXIT,
+  HYPERSPACE_TIMING,
+} from '@/engine/navigation/HyperspaceController';
 import { MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { missileInbound } from '@/features/combat/audio/missileThreat';
@@ -334,11 +338,45 @@ describe('engine audio session boundaries', () => {
     expect(update.mock.lastCall?.[2]).toBe(true);
     for (let frame = 0; frame < 30; frame++) session.advance(0.1);
     expect(update.mock.lastCall?.[2]).toBe(false);
-    const frames = Math.ceil((session.exploration.jump.journeyDuration + 0.5) * 60);
+    const jump = session.exploration.jump;
+    const frames = Math.ceil((jump.journeyDuration + 0.5) * 60);
+    let exitLevel = 0;
+    let overlap = 0;
+    let held = false;
+    const hyper = vi.spyOn(session.exploration.audio, 'update');
+    useFlightStore.getState().toggleCamera();
     for (let frame = 0; frame < frames; frame++) {
+      if (jump.phase === 'EXITING' && !held) {
+        session.advance(0.1);
+        expect(update.mock.lastCall?.[2]).toBe(false);
+        expect(jump.elapsed).toBe(0);
+        held = true;
+      }
       session.exploration.markArrivalReady(session.exploration.world.definition.id);
       session.advance(1 / 60);
+      if (jump.phase !== 'EXITING') continue;
+      const call = update.mock.lastCall;
+      if (jump.progress <= HYPERSPACE_EXIT.brakingStart) {
+        expect(call?.[2]).toBe(false);
+        continue;
+      }
+      expect(hyper.mock.lastCall?.[2]).toBe(true);
+      expect(call?.[0]).toMatchObject({
+        speed: session.controller.travelMaxSpeed,
+        throttle: 1,
+        driveEffort: 0,
+        cockpit: true,
+      });
+      expect(call?.[2]).toBe(true);
+      expect(call?.[4]).toBe(true);
+      const level = call?.[3] ?? 0;
+      expect(level).toBeGreaterThanOrEqual(exitLevel);
+      expect(level - exitLevel).toBeLessThan(0.02);
+      exitLevel = level;
+      overlap++;
     }
+    expect(overlap).toBeGreaterThan(150);
+    expect(exitLevel).toBeCloseTo(1, 3);
     expect(session.exploration.world.definition.id).toBe('vesper');
     expect(useFlightStore.getState().phase).toBe('flying');
     expect(update.mock.lastCall?.[2]).toBe(true);

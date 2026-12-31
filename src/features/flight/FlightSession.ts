@@ -879,6 +879,7 @@ export class FlightSession {
         steeringRate: () => this.controller.steeringRate,
         brakingScale: () => this.controller.brakingScale,
         travelMaxSpeed: () => this.controller.travelMaxSpeed,
+        isCockpit: () => useFlightStore.getState().cameraMode === 'cockpit',
         onPause: this.suspendFlight,
         onTargetChange: () => {
           this.pin = null;
@@ -2673,6 +2674,16 @@ export class FlightSession {
       const level =
         jump.phase === 'ALIGNMENT' ? 1 - 0.35 * load : 0.65 * (1 - smoothRamp(0, 1, jump.charge));
       this.engineAudio.update(input, delta, audible && level > 0, level, true);
+    } else if (jump.phase === 'EXITING') {
+      // The controller is parked during the analytical exit. Spin up at the same
+      // speed and cruise load that onRestore hands back to the pilot.
+      const release = 1 - jump.intensity;
+      input.speed = input.maxSpeed;
+      input.throttle = 1;
+      input.requestedThrottle = input.maxSpeed / this.controller.throttleSpeed;
+      input.driveEffort = input.braking = input.translation = 0;
+      input.density = input.atmosphericSpeed = 0;
+      this.engineAudio.update(input, delta, audible && release > 0, release, true);
     } else this.engineAudio.update(input, delta, audible && flying);
     this.alertAudio.update(
       state.collisionWarning,

@@ -11,7 +11,8 @@ const rms = (samples) =>
   Math.sqrt(samples.reduce((sum, sample) => sum + sample ** 2, 0) / samples.length);
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const reels = {};
-for (const name of ['airflow', 'hyperdrive', 'hyperdrive-entry', 'hyperdrive-exit']) {
+const includeAirflow = process.argv[3] !== '--hyperdrive-only';
+for (const name of includeAirflow ? ['airflow', 'Redshift-drive'] : ['Redshift-drive']) {
   const bytes = await readFile(join(sourceDirectory, `${name}.wav`));
   let channels = 0;
   let sampleRate = 0;
@@ -61,15 +62,6 @@ function sourceWindow(reel, start, seconds, channel) {
   return samples;
 }
 
-function osc(time, frequency) {
-  return Math.sin(tau * frequency * time);
-}
-
-// Structure-borne layers place the Foley in the same airframe.
-const chassis = {
-  transit: (t) => (osc(t, 48) * 0.082 + osc(t, 75) * 0.038) * (0.91 + osc(t, 6.6) * 0.09),
-};
-
 function wave(left, right) {
   const bytes = Buffer.alloc(44 + left.length * 4);
   bytes.write('RIFF');
@@ -101,38 +93,40 @@ const flight = {
     level: 0.153,
   },
 };
+// The Redshift master excludes the preview's Perihelion crossfades. The live ship
+// supplies those at its actual departure and arrival speeds.
 const hyperdrive = {
   spool: {
-    reel: 'hyperdrive',
-    start: 0.23,
-    seconds: 3.48,
-    loop: true,
-    pass: [64, 4200],
-    level: 0.154,
+    reel: 'Redshift-drive',
+    start: 0.65,
+    seconds: 3.3,
+    pass: [28, 9500],
+    level: 0.145,
+    tail: 0.055,
   },
   transit: {
-    reel: 'hyperdrive',
-    start: 4.13,
-    seconds: 3.6,
+    reel: 'Redshift-drive',
+    start: 6.05,
+    seconds: 7.1,
     loop: true,
-    pass: [35, 1550],
-    level: 0.173,
+    overlap: 0.76,
+    pass: [26, 10500],
+    level: 0.14,
   },
   entry: {
-    reel: 'hyperdrive-entry',
-    start: 0.305,
-    seconds: 1.15,
-    pass: [31, 6200],
-    level: 0.147,
+    reel: 'Redshift-drive',
+    start: 3.955,
+    seconds: 2.15,
+    pass: [24, 11500],
+    level: 0.145,
   },
   exit: {
-    reel: 'hyperdrive-exit',
-    start: 0.298,
-    seconds: 1.27,
-    pass: [34, 5000],
-    level: 0.12,
-    attack: 0.022,
-    decay: 0.63,
+    reel: 'Redshift-drive',
+    start: 15.11,
+    seconds: 2.62,
+    pass: [24, 11500],
+    level: 0.145,
+    tail: 0.38,
   },
 };
 
@@ -141,7 +135,7 @@ async function master(feature, stems) {
   const files = [];
   for (const [name, profile] of Object.entries(stems)) {
     const reel = reels[profile.reel];
-    const lead = profile.loop ? 0.16 : 0;
+    const lead = profile.loop ? (profile.overlap ?? 0.16) : 0;
     const length = Math.round(profile.seconds * rate);
     const overlap = Math.round(lead * rate);
     const left = filter(
@@ -159,10 +153,9 @@ async function master(feature, stems) {
     const delay = Math.round(rate * 0.008);
     const amp = 0.19 / sourceRms;
     for (let index = 0; index < left.length; index++) {
-      const body = chassis[name]?.(index / rate) ?? 0;
       const width = (detail[index] - (detail[index - delay] ?? 0)) * 0.16;
-      left[index] = Math.tanh((left[index] + width) * amp + body);
-      right[index] = Math.tanh((right[index] - width) * amp + body);
+      left[index] = Math.tanh((left[index] + width) * amp);
+      right[index] = Math.tanh((right[index] - width) * amp);
     }
     const channels = [left, right].map((samples) => {
       if (overlap) {
@@ -184,9 +177,8 @@ async function master(feature, stems) {
       if (profile.loop) return cooked.map((sample) => sample - dc);
 
       const attack = rate * (profile.attack ?? 0.003);
-      const decay = profile.decay ? Math.exp(-1 / (rate * profile.decay)) : 1;
-      const envelope = (index) =>
-        Math.min(1, index / attack, (length - 1 - index) / (rate * 0.11)) * decay ** index;
+      const tail = rate * (profile.tail ?? 0.11);
+      const envelope = (index) => Math.min(1, index / attack, (length - 1 - index) / tail);
       return cooked.map((sample, index) => (sample - dc) * envelope(index));
     });
     const peak = channels.reduce(
@@ -231,5 +223,5 @@ async function master(feature, stems) {
   await writeFile(manifestUrl, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
-await master('flight', flight);
+if (includeAirflow) await master('flight', flight);
 await master('exploration', hyperdrive);

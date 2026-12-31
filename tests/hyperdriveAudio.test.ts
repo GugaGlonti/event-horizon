@@ -20,6 +20,8 @@ class Parameter {
 class AudioNodeStub {
   gain = new Parameter();
   frequency = new Parameter();
+  pan = new Parameter();
+  loop = false;
   playbackRate = new Parameter();
   Q = new Parameter();
   threshold = new Parameter();
@@ -40,9 +42,11 @@ class AudioContextStub {
   destination = new AudioNodeStub();
   sources: AudioNodeStub[] = [];
   gains: AudioNodeStub[] = [];
+  filters: AudioNodeStub[] = [];
+  panners: AudioNodeStub[] = [];
   resume = vi.fn(async () => {});
   close = vi.fn(async () => {});
-  decodeAudioData = vi.fn(async (_bytes: ArrayBuffer) => ({ duration: 1 }));
+  decodeAudioData = vi.fn(async (_bytes: ArrayBuffer) => ({ duration: 3.3 }));
   constructor() {
     AudioContextStub.instances.push(this);
   }
@@ -60,7 +64,14 @@ class AudioContextStub {
     return this.createOscillator();
   }
   createBiquadFilter() {
-    return new AudioNodeStub();
+    const node = new AudioNodeStub();
+    this.filters.push(node);
+    return node;
+  }
+  createStereoPanner() {
+    const node = new AudioNodeStub();
+    this.panners.push(node);
+    return node;
   }
   createDynamicsCompressor() {
     return new AudioNodeStub();
@@ -136,7 +147,9 @@ describe('recorded hyperdrive layers', () => {
     expect(stub.sources).toHaveLength(0);
     recordings.start(context, context.destination);
     await vi.waitFor(() => expect(recordings.ready).toBe(true));
-    // Only the continuous loops start after decoding. No stale entry one-shot is queued.
+    // Only the tunnel loops. The charge must wait for the current departure clock.
+    expect(stub.sources[0]?.start).not.toHaveBeenCalled();
+    expect(stub.sources[1]?.start).toHaveBeenCalledOnce();
     expect(stub.sources).toHaveLength(2);
     recordings.dispose();
   });
@@ -152,7 +165,7 @@ describe('recorded hyperdrive layers', () => {
     });
     stub.decodeAudioData.mockImplementation(async () => {
       await pending;
-      return { duration: 1 };
+      return { duration: 3.3 };
     });
     recordings.start(context, context.destination);
     await vi.waitFor(() => expect(stub.decodeAudioData).toHaveBeenCalledTimes(4));
@@ -185,6 +198,31 @@ describe('recorded hyperdrive layers', () => {
     }
   });
 
+  it('waits through long turns and skips a charge that loads after the departure hit', async () => {
+    const recordings = new HyperdriveRecordings(async () => assetBytes());
+    const context = new AudioContext();
+    const stub = AudioContextStub.instances[0];
+    if (!stub) throw Error('Missing context');
+    const jump = new HyperspaceController();
+    jump.request('solara', 'vesper', ['solara', 'vesper'], 48.5, 12);
+    recordings.start(context, context.destination);
+    await vi.waitFor(() => expect(recordings.ready).toBe(true));
+    const charge = stub.sources[0];
+    jump.elapsed = 8;
+    recordings.update(jump);
+    expect(charge?.start).not.toHaveBeenCalled();
+    jump.elapsed = 10;
+    recordings.update(jump);
+    expect(charge?.start.mock.lastCall?.[1]).toBeCloseTo(0.55);
+    recordings.start(context, context.destination);
+    await vi.waitFor(() => expect(recordings.ready).toBe(true));
+    jump.phase = 'ACCELERATING';
+    jump.elapsed = 1.9;
+    recordings.update(jump);
+    expect(stub.sources[2]?.start).not.toHaveBeenCalled();
+    recordings.dispose();
+  });
+
   it('matches the late alignment spool to acceleration onset and releases after arrival reveal', async () => {
     const recordings = new HyperdriveRecordings(async () => assetBytes());
     const context = new AudioContext();
@@ -199,24 +237,33 @@ describe('recorded hyperdrive layers', () => {
     const alignmentGain = stub.gains[0]?.gain.setTargetAtTime.mock.lastCall?.[0];
     expect(alignmentGain).toBeGreaterThan(0);
     jump.phase = 'ACCELERATING';
-    let previousRate = 0;
+    const spool = stub.sources[0];
+    expect(spool?.loop).toBe(false);
+    expect(spool?.start).toHaveBeenCalledOnce();
+    expect(spool?.start.mock.lastCall?.[1]).toBeCloseTo(3.3 + 0.05 - 1.8);
+    recordings.setSuspended(true);
+    expect(spool?.playbackRate.setValueAtTime).toHaveBeenLastCalledWith(0, 0);
+    recordings.setSuspended(false);
+    expect(spool?.playbackRate.setValueAtTime).toHaveBeenLastCalledWith(1, 0);
     let previousGain = 0;
     for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
       jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * HYPERSPACE_ENTRY.ignitionStart * progress;
       recordings.update(jump);
-      const rate = stub.sources[0]?.playbackRate.setTargetAtTime.mock.lastCall?.[0];
       const gain = stub.gains[0]?.gain.setTargetAtTime.mock.lastCall?.[0];
       if (progress === 0) expect(gain).toBe(alignmentGain);
-      expect(rate).toBeGreaterThan(previousRate);
+      expect(spool?.start).toHaveBeenCalledOnce();
       expect(gain).toBeGreaterThan(previousGain);
-      previousRate = rate;
       previousGain = gain;
     }
+    jump.elapsed = 1.79;
+    recordings.update(jump);
+    expect(stub.gains[0]?.gain.setTargetAtTime.mock.lastCall?.[0]).toBe(0);
     jump.phase = 'HYPERSPACE';
     jump.elapsed = 0;
     recordings.update(jump);
     const transitGain = stub.gains[1]?.gain.setTargetAtTime.mock.lastCall?.[0];
-    expect(transitGain).toBeGreaterThan(0.5);
+    expect(transitGain).toBeGreaterThan(0);
+    expect(transitGain).toBeLessThan(previousGain);
     jump.phase = 'EXITING';
     jump.elapsed = 0;
     recordings.update(jump);
@@ -369,6 +416,40 @@ describe('hyperdrive audio lifecycle', () => {
     audio.update(jump, false);
     expect(context.sources).toHaveLength(afterExit);
     audio.dispose();
+  });
+
+  it('narrows the moving tunnel and brings the hull forward inside the cockpit', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        arrayBuffer: async () => new ArrayBuffer(16),
+      })),
+    );
+    const audio = new HyperdriveAudio();
+    audio.start();
+    const context = AudioContextStub.instances[0];
+    if (!context) throw Error('Missing context');
+    await vi.waitFor(() => expect(context.sources).toHaveLength(4));
+    const jump = new HyperspaceController();
+    jump.phase = 'HYPERSPACE';
+    jump.elapsed = jump.flightElapsed = 1.5;
+    const pan = () => Math.abs(context.panners[0]?.pan.setTargetAtTime.mock.lastCall?.[0]);
+    const cutoff = () => context.filters[0]?.frequency.setTargetAtTime.mock.lastCall?.[0];
+    const hull = () => context.gains[2]?.gain.setTargetAtTime.mock.lastCall?.[0];
+    audio.update(jump, false);
+    const outsidePan = pan();
+    const outsideCutoff = cutoff();
+    const outsideHull = hull();
+    expect(outsidePan).toBeGreaterThan(0);
+    audio.update(jump, false, true);
+    expect(pan()).toBeLessThan(outsidePan);
+    expect(cutoff()).toBeLessThan(outsideCutoff);
+    expect(hull()).toBeGreaterThan(outsideHull);
+    expect(context.sources).toHaveLength(5);
+    audio.dispose();
+    expect(context.panners[0]?.disconnect).toHaveBeenCalledOnce();
+    expect(context.filters[0]?.disconnect).toHaveBeenCalledOnce();
   });
 
   it('deepens the existing field bed as the first luminous bank passes', () => {

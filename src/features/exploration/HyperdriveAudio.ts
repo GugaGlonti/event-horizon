@@ -1,8 +1,4 @@
-import {
-  HYPERSPACE_EXIT,
-  type HyperspaceController,
-  smoothRamp,
-} from '@/engine/navigation/HyperspaceController';
+import { type HyperspaceController, smoothRamp } from '@/engine/navigation/HyperspaceController';
 import { HyperdriveRecordings } from '@/features/exploration/audio/HyperdriveRecordings';
 import {
   renderHyperdriveBed,
@@ -27,6 +23,7 @@ export class HyperdriveAudio {
   private readonly sources: AudioBufferSourceNode[] = [];
   private readonly nodes: AudioNode[] = [];
   private master: GainNode | null = null;
+  private canopy: BiquadFilterNode | null = null;
   private mutedInBackground = false;
   private converter: Bed | null = null;
   private field: Bed | null = null;
@@ -67,6 +64,11 @@ export class HyperdriveAudio {
       const master = context.createGain();
       master.gain.value = 0;
       this.master = master;
+      const canopy = context.createBiquadFilter();
+      this.canopy = canopy;
+      canopy.type = 'lowpass';
+      canopy.frequency.value = 14000;
+      canopy.Q.value = 0.65;
       const highpass = context.createBiquadFilter();
       highpass.type = 'highpass';
       highpass.frequency.value = 29;
@@ -77,12 +79,19 @@ export class HyperdriveAudio {
       limiter.ratio.value = 4;
       limiter.attack.value = 0.005;
       limiter.release.value = 0.19;
-      this.nodes.push(master, highpass, limiter);
-      master.connect(highpass).connect(limiter).connect(context.destination);
+      this.nodes.push(master, canopy, highpass, limiter);
+      master.connect(canopy).connect(highpass).connect(limiter).connect(context.destination);
       const rate = Math.min(32000, context.sampleRate);
       this.buffers ??= this.synthesize(rate, context);
       this.converter = this.voice(context, master, this.buffers.converter, 0, true);
-      this.field = this.voice(context, master, this.buffers.field, 0, true);
+      // Keep structural vibration below the moving detail in the stereo recording.
+      const hull = context.createBiquadFilter();
+      hull.type = 'lowpass';
+      hull.frequency.value = 140;
+      hull.Q.value = 0.5;
+      hull.connect(master);
+      this.nodes.push(hull);
+      this.field = this.voice(context, hull, this.buffers.field, 0, true);
       this.recordings.start(context, master);
     } catch {
       this.stop();
@@ -107,7 +116,7 @@ export class HyperdriveAudio {
 
   private voice(
     context: AudioContext,
-    master: GainNode,
+    master: AudioNode,
     buffer: AudioBuffer,
     level: number,
     loop: boolean,
@@ -124,7 +133,7 @@ export class HyperdriveAudio {
     return { source, gain };
   }
 
-  update(jump: HyperspaceController, suspended: boolean) {
+  update(jump: HyperspaceController, suspended: boolean, cockpit = false) {
     if (!this.context || !this.master || !this.converter || !this.field || !this.buffers) return;
     const time = this.context.currentTime;
     const aligning = jump.phase === 'ALIGNMENT';
@@ -135,20 +144,25 @@ export class HyperdriveAudio {
       time,
       0.04,
     );
+    this.recordings.setSuspended(suspended);
     if (suspended) return;
-    this.recordings.update(jump);
-    const reinforcement = this.recordings.ready ? 0.22 : 1;
+    this.canopy?.frequency.setTargetAtTime(cockpit ? 1350 : 14000, time, 0.1);
+    sampleJumpTurbulence(jump, this.turbulence);
+    const rumble = this.turbulence.impact;
+    this.recordings.update(jump, cockpit, this.turbulence.sway, rumble);
+    const reinforcement = this.recordings.ready ? (cockpit ? 0.23 : 0.085) : 1;
     const exiting = jump.phase === 'EXITING';
     const charge = jump.charge;
     const ignition = jump.ignition;
-    const release = exiting
-      ? 1 - smoothRamp(HYPERSPACE_EXIT.brakingStart, HYPERSPACE_EXIT.settle, jump.progress)
-      : 1;
-    sampleJumpTurbulence(jump, this.turbulence);
-    const rumble = this.turbulence.impact;
+    const release = exiting ? jump.intensity : 1;
+    const age = jumpImpactAge(jump);
+    const dip =
+      jump.phase === 'ACCELERATING'
+        ? 1 - smoothRamp(-0.15, -0.05, age) + smoothRamp(0, 0.3, age)
+        : 1;
     this.converter.source.playbackRate.setTargetAtTime(0.54 + charge ** 2 * 0.91, time, 0.07);
     this.converter.gain.gain.setTargetAtTime(
-      (0.11 + charge * 0.23) * (1 - ignition) * reinforcement,
+      (0.11 + charge * 0.23) * (1 - ignition) * reinforcement * dip,
       time,
       0.05,
     );
@@ -158,11 +172,11 @@ export class HyperdriveAudio {
       0.1,
     );
     this.field.gain.gain.setTargetAtTime(
-      (0.032 * charge + 0.48 * ignition) * release * reinforcement + rumble * 0.27,
+      ((0.032 * charge + 0.48 * ignition) * release * dip + rumble * 0.27) * reinforcement,
       time,
       rumble > 0 ? 0.025 : 0.06,
     );
-    const crossing = jumpImpactAge(jump) >= 0;
+    const crossing = age >= 0;
     if ((!exiting && crossing && !this.ignited) || (exiting && crossing && !this.exited)) {
       if (!this.recordings.impact(exiting)) {
         this.voice(
@@ -192,6 +206,7 @@ export class HyperdriveAudio {
     this.sources.length = 0;
     this.nodes.length = 0;
     this.master = null;
+    this.canopy = null;
     this.converter = this.field = null;
     this.ignited = false;
     this.exited = false;

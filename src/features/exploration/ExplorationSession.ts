@@ -28,6 +28,7 @@ interface Callbacks {
   steeringRate?: () => number;
   brakingScale?: () => number;
   travelMaxSpeed?: () => number;
+  isCockpit?: () => boolean;
   onPause: () => void;
   onMapChange: (open: boolean) => void;
   onDepart: (
@@ -612,7 +613,7 @@ export class ExplorationSession {
       }
       this.publish();
     }
-    if (this.jump.busy) this.audio.update(this.jump, false);
+    if (this.jump.busy) this.audio.update(this.jump, false, this.callbacks.isCockpit?.());
     if (this.arrivalElapsed > 0) {
       this.arrivalElapsed -= dt;
       if (this.arrivalElapsed <= 0) useExplorationStore.setState({ arrival: null });

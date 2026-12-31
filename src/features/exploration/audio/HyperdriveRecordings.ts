@@ -1,5 +1,7 @@
 import {
+  HYPERSPACE_ENTRY,
   HYPERSPACE_EXIT,
+  HYPERSPACE_TIMING,
   type HyperspaceController,
   smoothRamp,
 } from '@/engine/navigation/HyperspaceController';
@@ -10,8 +12,11 @@ import {
   loadHyperdriveAssets,
 } from '@/features/exploration/audio/hyperdriveAssets';
 
+// Separate the last rising note from the pressure strike at the visual lunge.
+const PRE_IMPACT_GAP = 0.05;
+
 type Stems = Record<HyperdriveStem, AudioBuffer>;
-interface Loop {
+interface Track {
   source: AudioBufferSourceNode;
   gain: GainNode;
 }
@@ -26,8 +31,11 @@ export class HyperdriveRecordings {
   private buffers: Stems | null = null;
   private context: AudioContext | null = null;
   private output: AudioNode | null = null;
-  private spool: Loop | null = null;
-  private transit: Loop | null = null;
+  private spool: Track | null = null;
+  private transit: Track | null = null;
+  private pan: StereoPannerNode | null = null;
+  private charging = false;
+  private paused = false;
   private readonly sources: AudioBufferSourceNode[] = [];
   private readonly gains: GainNode[] = [];
   private generation = 0;
@@ -64,8 +72,12 @@ export class HyperdriveRecordings {
       .then((buffers) => {
         if (!buffers || generation !== this.generation || this.context !== context) return;
         this.buffers = buffers;
-        this.spool = this.loop(buffers.spool);
-        this.transit = this.loop(buffers.transit);
+        this.pan = context.createStereoPanner();
+        this.pan.connect(output);
+        this.spool = this.track(context, buffers.spool, output);
+        this.transit = this.track(context, buffers.transit, this.pan);
+        this.transit.source.loop = true;
+        this.transit.source.start();
       })
       .catch(() => {
         if (generation === this.generation) this.stop();
@@ -88,53 +100,74 @@ export class HyperdriveRecordings {
     }
   }
 
-  private loop(buffer: AudioBuffer): Loop | null {
-    const context = this.context;
-    if (!context || !this.output) return null;
+  private track(context: AudioContext, buffer: AudioBuffer, output: AudioNode): Track {
     const source = context.createBufferSource();
     const gain = context.createGain();
     source.buffer = buffer;
-    source.loop = true;
     gain.gain.value = 0;
-    source.connect(gain).connect(this.output);
+    source.connect(gain).connect(output);
     this.sources.push(source);
     this.gains.push(gain);
-    source.start();
     return { source, gain };
   }
 
-  update(jump: HyperspaceController) {
-    if (!this.context || !this.spool || !this.transit) return;
+  setSuspended(paused: boolean) {
+    if (this.paused === paused || !this.context) return;
+    this.paused = paused;
+    // Keep the recorded rise and impact tails in place while the pilot holds a solo jump.
+    for (const source of this.sources) {
+      if (!source.loop)
+        source.playbackRate.setValueAtTime(paused ? 0 : 1, this.context.currentTime);
+    }
+  }
+
+  update(jump: HyperspaceController, cockpit = false, sway = 0, crest = 0) {
+    if (!this.context || !this.spool || !this.transit || !this.buffers) return;
     const time = this.context.currentTime;
-    const charge = jump.charge;
-    const ignition = jump.ignition;
-    const release =
-      jump.phase === 'EXITING'
-        ? 1 - smoothRamp(HYPERSPACE_EXIT.brakingStart, HYPERSPACE_EXIT.settle, jump.progress)
-        : 1;
-    const active = jump.busy;
-    const spool = active ? (0.19 + charge * 0.67) * (1 - ignition) : 0;
-    const transit = active ? (0.012 + charge * 0.034 + ignition * 0.67) * release : 0;
-    this.spool.gain.gain.setTargetAtTime(spool, time, 0.045);
-    this.spool.source.playbackRate.setTargetAtTime(0.58 + charge ** 2 * 0.83, time, 0.06);
+    // Redshift's charge already climbs in pitch. Join it in progress for short
+    // turns or late decoding, and leave the last 50 ms clear for the launch hit.
+    const departing = jump.phase === 'ALIGNMENT' || jump.phase === 'ACCELERATING';
+    const remaining =
+      (jump.phase === 'ALIGNMENT' ? jump.duration('ALIGNMENT') : 0) +
+      HYPERSPACE_TIMING.ACCELERATING * HYPERSPACE_ENTRY.impactStart -
+      jump.elapsed;
+    if (departing && !this.charging && remaining > PRE_IMPACT_GAP) {
+      const offset = this.buffers.spool.duration + PRE_IMPACT_GAP - remaining;
+      if (offset >= 0) {
+        this.spool.source.start(0, offset);
+        this.charging = true;
+      }
+    }
+    const spool =
+      departing && this.charging
+        ? (0.32 + 0.23 * jump.charge) * smoothRamp(0.04, 0.14, remaining)
+        : 0;
+    this.spool.gain.gain.setTargetAtTime(spool, time, 0.025);
+
+    // The whiteout and any destination hold stay under the tunnel. Let the
+    // braking strike take over once the destination has been revealed.
+    const exiting = jump.phase === 'EXITING';
+    const release = exiting ? jump.intensity : 1;
+    const approach = exiting ? smoothRamp(0, HYPERSPACE_EXIT.brakingStart, jump.progress) : 0;
+    const transit = (0.2 + 0.24 * approach + 0.1 * crest) * jump.ignition * release;
     this.transit.gain.gain.setTargetAtTime(transit, time, 0.06);
     this.transit.source.playbackRate.setTargetAtTime(
-      0.71 + jump.intensity * 0.15 + release * 0.14,
+      0.89 + jump.intensity * 0.11 + 0.15 * approach - 0.055 * crest,
       time,
       0.09,
     );
+    this.pan?.pan.setTargetAtTime(sway * (cockpit ? 0.1 : 0.42), time, 0.12);
   }
 
   /** A missed cue uses synthesis immediately; decoded assets never replay stale impacts. */
   impact(exiting: boolean) {
     if (!this.context || !this.output || !this.buffers) return false;
-    const source = this.context.createBufferSource();
-    const gain = this.context.createGain();
-    source.buffer = exiting ? this.buffers.exit : this.buffers.entry;
-    gain.gain.value = exiting ? 0.88 : 1;
-    source.connect(gain).connect(this.output);
-    this.sources.push(source);
-    this.gains.push(gain);
+    const { source, gain } = this.track(
+      this.context,
+      exiting ? this.buffers.exit : this.buffers.entry,
+      this.output,
+    );
+    gain.gain.value = exiting ? 0.6 : 0.68;
     source.start();
     return true;
   }
@@ -152,6 +185,9 @@ export class HyperdriveRecordings {
     for (const gain of this.gains) gain.disconnect();
     this.sources.length = 0;
     this.gains.length = 0;
+    this.pan?.disconnect();
+    this.pan = null;
+    this.charging = this.paused = false;
     this.context = null;
     this.output = null;
     this.buffers = null;

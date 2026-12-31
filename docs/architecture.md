@@ -1037,15 +1037,18 @@ Screen readers announce each journey phase. A held journey shows HOLD on the lan
 menu provides the abort control. `HyperdriveAudio` owns the gesture-resumed context
 and master compressor.
 `audio/HyperdriveRecordings` fetches four bundled WAV stems on mount without opening a context,
-then decodes/caches them per context. The spool fades in during alignment
-and rises in pitch during early acceleration. Its loop crossfades into a low airframe bed across
-ignition. The departure contactor and arrival brake cues each fire once.
-Exit audio waits for reveal progress, including while renderer readiness holds the scene opaque.
+then decodes and caches them per context. Redshift starts its recorded rise according to the
+remaining time to the lunge, seeking into the rise on shorter turns or late decode. The entry
+and braking strikes follow the camera impacts. Only the tunnel loops. Its stereo position and
+pressure follow the moving cloud banks. Cockpit filtering narrows the movement and emphasizes
+hull vibration. Perihelion carries the turn, fades through charge and returns at the fitted
+cruise speed as jump intensity falls. A destination readiness hold keeps the tunnel audible
+and defers both the braking strike and the engine crossfade.
 Synthesized converter and airframe loops reinforce the sampled beds and carry playback through
 fetch or decode failure. Two bounded synthesized strikes cover unavailable crossing samples. Audio
 loading is independent of simulation and renderer readiness.
 
-Suspension mutes the master and defers cue triggering until the journey resumes. Abort stops/disconnects
+Suspension mutes the master, freezes recorded one-shots and defers new cues until the journey resumes. Abort stops/disconnects
 all voices and invalidates late decode callbacks; encoded/decoded buffers survive for the next jump.
 Teardown additionally aborts fetching, releases caches and closes the context. A missed sampled cue
 uses synthesis immediately and is never replayed when decoding finishes. The next mount can prepare

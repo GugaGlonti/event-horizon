@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 describe('bundled spacecraft samples', () => {
   it.each([
     ...['spool', 'transit', 'entry', 'exit'].map(
-      (name) => ['exploration', name, name === 'spool' || name === 'transit'] as const,
+      (name) => ['exploration', name, name === 'transit'] as const,
     ),
     ...['idle', 'turbine', 'boost', 'jets', 'airflow', 'engage', 'release'].map(
       (name) => ['flight', name, !['engage', 'release'].includes(name)] as const,

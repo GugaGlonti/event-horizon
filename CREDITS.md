@@ -68,11 +68,12 @@ OpenAI AudioGen. The game serves edited PCM16 WAVs at 32 kHz. The adjacent `asse
 files record source and output SHA-256 hashes, durations, levels and loop settings. The original
 source reels are kept outside the repository.
 
-- Foundry machinery uses separate idle, turbine, boost, braking jet, boost engagement and release
-  recordings. The turbine also supplies the nearby ship voices. Canopy airflow comes from its own
-  source reel.
-- Hyperdrive pairs a loaded rotary converter with a lower airframe vibration bed. A bright
-  electrical flare marks entry, and a descending pressure wave marks exit braking.
+- Perihelion combines Ironclad's mechanical pulse, Eclipse's magnetic hum and Caldera's
+  exhaust and low rumble. Foundry supplies the retrojets and the turbine for nearby ships.
+  Canopy airflow comes from its own source reel.
+- Redshift combines Gravity Well's pressure transients, Prism's resonances and Stormfront's
+  turbulence. The isolated drive master omits the preview's Perihelion layer so the live
+  ship can supply its own departure and arrival audio.
 - The approved combat recordings are Rivet for the gun, Whistler for the missile, Gravity for the
   railgun and Fuse for flak. The gun is edited to 140 ms, the railgun has a separate 0.8-second
   charge and discharge, and the missile pairs a stereo ignition with a mono motor loop for spatial
@@ -80,8 +81,8 @@ source reels are kept outside the repository.
 - Combat impacts, nearby-engine fallback and fallback weapon attacks use deterministic procedural
   synthesis. The hyperdrive also has synthesized fallback beds and one-shots.
 
-To remaster airflow and hyperdrive, pass the directory containing the approved `airflow.wav`,
-`hyperdrive.wav`, `hyperdrive-entry.wav` and `hyperdrive-exit.wav` reels.
+To remaster airflow and hyperdrive, pass the directory containing the approved `airflow.wav`
+and `Redshift-drive.wav` reels. Append `--hyperdrive-only` to process just Redshift.
 
 ```sh
 node scripts/build-flight-audio.mjs /path/to/source-reels

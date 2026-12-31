@@ -1,50 +1,48 @@
 {
   "format": "32000 Hz stereo PCM16",
   "sources": {
-    "hyperdrive.wav": "9ea875d54de3b6d842ad1ed70122ff188eb99e7e9b8d07082693c0cea565b9f9",
-    "hyperdrive-entry.wav": "760692f318a8068e9993050c4de697c0d9920250ae30665e19495f4019d356d8",
-    "hyperdrive-exit.wav": "a8d7d86b37dd1233b59595935b1c1dcd4563d7f77e13efb9ff5d8664737de041"
+    "Redshift-drive.wav": "950714762c745c3ac95af0a09b72d27df8e283f1aa532b5379790b082bc55fa2"
   },
   "files": [
     {
       "name": "spool",
-      "source": "hyperdrive",
-      "start": 0.23,
-      "seconds": 3.48,
-      "loop": true,
-      "peak": 0.5424,
-      "rms": 0.154,
-      "sha256": "b6275c212d1ff79e0c255d6b8ed983f977dee72fab06e1a3a46ea11be70d28f1"
+      "source": "Redshift-drive",
+      "start": 0.65,
+      "seconds": 3.3,
+      "loop": false,
+      "peak": 0.5369,
+      "rms": 0.145,
+      "sha256": "47d3d16e97d5b4526846a0d8f8043dece2738f3c5bb3b27c65baf8f17b8287fc"
     },
     {
       "name": "transit",
-      "source": "hyperdrive",
-      "start": 4.13,
-      "seconds": 3.6,
+      "source": "Redshift-drive",
+      "start": 6.05,
+      "seconds": 7.1,
       "loop": true,
-      "peak": 0.6855,
-      "rms": 0.173,
-      "sha256": "5d7a84dd72dba7376e5ca042292b46dd1600e6105ac481d600be9374756b815f"
+      "peak": 0.5429,
+      "rms": 0.14,
+      "sha256": "ef135ccb503c37ba7938d79ccabd16a5225db0243e1840316f4f2ed8ab677f45"
     },
     {
       "name": "entry",
-      "source": "hyperdrive-entry",
-      "start": 0.305,
-      "seconds": 1.15,
+      "source": "Redshift-drive",
+      "start": 3.955,
+      "seconds": 2.15,
       "loop": false,
-      "peak": 0.7158,
-      "rms": 0.147,
-      "sha256": "dfcfbd2e6b4c861de55e433288d7b91a197b2f3bb849d72907281373000da0a3"
+      "peak": 0.6156,
+      "rms": 0.145,
+      "sha256": "70e64569e5c011ffe7b7ec9bff5cecd6b72b633192c954919c4cdbe760168ec4"
     },
     {
       "name": "exit",
-      "source": "hyperdrive-exit",
-      "start": 0.298,
-      "seconds": 1.27,
+      "source": "Redshift-drive",
+      "start": 15.11,
+      "seconds": 2.62,
       "loop": false,
-      "peak": 0.5208,
-      "rms": 0.12,
-      "sha256": "a71152399cc44d1b3ced11c868ef31b0d1380c44fb4829f20c22665eccf6dc9f"
+      "peak": 0.6588,
+      "rms": 0.145,
+      "sha256": "41dcea909ef1e04c2d62923b5571b8d0fd7a25b89bad57babb7a8a3804c07fc3"
     }
   ]
 }
