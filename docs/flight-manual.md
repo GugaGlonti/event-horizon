@@ -19,6 +19,9 @@
 | ← / →         | Roll left/right                                          |
 | Q / E         | Yaw left/right                                           |
 | W / S         | Accelerate / brake. Press S again from rest to reverse   |
+| Shift + W / S | 1.5× acceleration / braking at the same top speed        |
+| W W           | Accelerate to top speed automatically. S cancels         |
+| Shift         | Toggle 1× / 1.5× during auto acceleration or braking     |
 | S S           | Double-tap to stop or hold position on autopilot         |
 | A / D         | Strafe left/right in the ship’s local frame              |
 | Space         | Hold to fire the selected weapon                         |
@@ -164,14 +167,23 @@ for each realm. Multiplayer keeps running either way.
 Hold **W** to accelerate and release to keep the speed you reached in clear space.
 Tap **W** for small changes close to a pad. **S** brakes immediately. Release it to
 hold a lower speed or double-tap it to stop. Press and hold **S** again from rest
-to reverse. The same controls work in combat. **G** and **Shift** have no flight action.
+to reverse. The same controls work in combat. **G** has no flight action.
+
+Hold **Shift + W** for 1.5× acceleration or **Shift + S** for 1.5× braking. Release
+**Shift** to return to the normal rate. Top speed and reverse stay the same.
+
+Double-tap **W** to keep accelerating after release until you reach your fitted
+top speed. Press **S** once to cancel or double-tap **S** to brake to a stop.
+Each automatic maneuver starts at 1×. Tap **Shift** to switch to 1.5×, then tap it
+again to return to 1×. The selection clears when you cancel or reach the target speed.
 
 The speed scale spans the full range of your fitted ship. **Engine power** shows
 drive output. Keep holding **W** to accelerate even after power reaches 100%. A starter Kestrel reaches
 100,000 m/s. Other hulls, engine upgrades and wear change the limit. Turning and
 strafing become less effective as speed rises. You choose how fast to fly around
 a planet. Air resistance can slow you down. Check **Stop** before an approach.
-A Kestrel at top speed needs about 602 km and 25 seconds to stop in clear space.
+At top speed in clear space, a Kestrel needs about 602 km and 25 seconds to stop
+with **S**, or 402 km and 16 seconds with **Shift + S**. The estimate updates as you brake.
 
 Engine power builds and tapers as speed changes. Weapons follow their cooldowns, and the railgun
 charges before firing. Shields regenerate after a delay following damage.
@@ -214,16 +226,15 @@ inside maps and from focused controls. See [flight measurements](milestones/mile
 
 ## Instruments and collision warnings
 
-The interface is a 1980s flight terminal: green phosphor displays, amber seven-segment speed
-and heading readouts, segmented engine gauges, a bearing scope, and an airframe readout.
+The interface is a 1980s flight terminal: green phosphor displays, a throttle dial,
+an amber seven-segment heading readout, segmented engine gauges, a bearing scope, and an airframe readout.
 Flight instruments float over the scene with short reference rules, slim gauges, and a quiet header;
 the briefing, survey charts, and warnings retain framed terminal panels. Controls share visible
 keyboard focus. The header FPS counter shows rendered frames per second, averaged and refreshed
-every half second, in both offline and multiplayer flight. Green ACCEL and amber DECEL lamps blink
-with actual speed changes, including in reverse; directional chevrons, a speed tape, engine gauge
-cursors and a flight-status pulse animate
-the live instruments. Speed trends use the existing 10 Hz telemetry cadence, settle at steady speed,
-and clear on pause. Reduced motion keeps lamps steady and removes animation/transitions. A static
+every half second, in both offline and multiplayer flight. The chevrons below **THR**
+show **Accel** or **Brake** as speed changes, including in reverse. **Auto Accel** and
+**Auto Brake** identify automatic maneuvers. An amber **×1.5** marks the higher rate.
+Speed trends update at 10 Hz and clear on pause. Reduced motion removes animation. A static
 CRT texture adds scanlines to selected flight instruments without covering the world. The bundled
 Share Tech Mono font is distributed under the SIL Open Font License; see
 [`public/assets/fonts/OFL-ShareTechMono.txt`](../public/assets/fonts/OFL-ShareTechMono.txt).

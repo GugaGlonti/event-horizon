@@ -9,18 +9,26 @@ for comparing factory hulls on the same Solara route.
 ## 13.13.1 · Continuous manual flight — verified in simulation
 
 - W builds forward speed. S cuts forward thrust and brakes immediately. Releasing
-  either key holds the achieved forward speed in clear space. Tap W repeatedly for
-  precision. Double-tap S for a full stop. Press and hold S from rest for reverse.
+  either key holds the achieved forward speed in clear space. Tap W once for
+  precision. Double-tap W to accelerate to the fitted limit. S cancels automatic
+  acceleration. Double-tap S for a full stop. Press and hold S from rest for reverse.
 - The shared controller interpolates drive and braking limits from actual speed.
   Steering and lateral authority decrease progressively. Fuel cost still increases
-  at high speed. Shift and G have no flight action while piloting.
+  at high speed. G has no flight action while piloting.
+- Hold Shift with W for 1.5× acceleration or S for 1.5× braking. The stop estimate
+  follows the active braking rate. Reverse keeps its normal rate.
+- Each automatic maneuver starts at 1×. Tap Shift to toggle 1.5× until cancellation
+  or completion. The velocity gauge shows Auto Accel or Auto Brake and adds an amber
+  ×1.5 on the same line whenever the higher rate is active.
 - Keep the reference Kestrel's 100,000 m/s ceiling.
   Verify bounded reverse, steering, fuel exhaustion, speed hold, the first brake tick,
   and monotonically increasing stops through 5,000 m/s.
 
 At 120 Hz in straight, unobstructed vacuum with the initial Kestrel tuning, a 100 ms W
 tap reached 1.38 m/s. Holding W from rest reached the ceiling in 50.62 seconds.
-These are simulation times. Stops below start with a zero-speed command at steady cruise.
+Holding Shift+W reached the same ceiling in 33.98 seconds. From 100,000 m/s at
+steady cruise, holding Shift+S stopped the ship in 16.35 seconds over 402.08 km.
+These are simulation times. The table shows normal braking from steady cruise.
 
 | Initial speed | Time to rest |  Distance |
 | ------------: | -----------: | --------: |
@@ -130,8 +138,8 @@ the ship. Protocol 34 retains legacy fields. Run matching client and server buil
 
 ### Checks in the local Main checkout
 
-- The `main-flight` browser replay checked W/S speed hold, the retired mode and
-  boost keys, double-S stop, map routing, autopilot hold, W resume and docking
+- The `main-flight` browser replay checked W/S speed hold, G and Shift alone,
+  double-S stop, map routing, autopilot hold, W resume and docking
   at Solara Orbital. `main-landing` checked manual Pelagos touchdown and takeoff.
   `main` jumped to Vesper and restored the destination after leaving and re-entering.
   The successful runs used 1366 × 768 and reported no browser errors or warnings.
@@ -143,6 +151,27 @@ the ship. Protocol 34 retains legacy fields. Run matching client and server buil
   fitted arrival speed and predicted braking on all twelve factory hulls.
   Real-socket tests covered reverse, guidance, travel and landing. The full
   hull matrix ran in simulation. It did not use twelve separate browser clients.
+
+### Manual flight and automatic throttle checks
+
+Main keyboard checks covered held Shift with W/S, double-W acceleration, single-S
+cancellation, double-S braking, switching rates in both directions, and clearing
+the rate at rest. In Flight Range the Kestrel accelerated automatically to 100,000 m/s
+and braked automatically to zero. The gauge returned to Steady at both ends.
+Auto Brake ×1.5 fit on one line at 1024 × 650 and 1024 × 600.
+
+A five-second local space-combat sample used `LOAD_SECONDS=5 npm run test:load -- 2 8 16`
+on macOS with Node 22.20.0. The server and bots shared a process. The bots held normal
+thrust. Binary rates exclude WebSocket and TCP headers. This measures the default
+workload only. Other work was running on the machine.
+An earlier three-second run during the full test suite recorded 18 overruns and
+a 723 ms p95 acknowledgement at 16 pilots. These samples cannot establish capacity.
+
+| Pilots | Mean / max tick (ms) | Overruns | CPU (% of one core) | RSS (MiB) | Up / down (KiB/s per client) | p95 input ack (ms) |
+| -----: | -------------------: | -------: | ------------------: | --------: | ---------------------------: | -----------------: |
+|      2 |        7.03 / 103.61 |        3 |                23.1 |     171.7 |                  4.7 / 201.7 |                 67 |
+|      8 |         8.88 / 65.59 |        2 |                37.0 |     194.9 |                  5.1 / 477.0 |                 75 |
+|     16 |        11.46 / 66.54 |        3 |                57.2 |     259.0 |                  4.9 / 772.8 |                 98 |
 
 ### Short local load check
 
