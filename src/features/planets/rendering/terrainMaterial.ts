@@ -47,9 +47,14 @@ export function setTerrainDraw(
   }
 }
 
-export function createTerrainDetail() {
-  const size = 128,
-    pixels = new Uint8Array(size * size * 4);
+// The seed and dimensions are independent of the planet. Bake the 64 KiB
+// fallback once when flight code loads, outside a live system handoff.
+// Only CPU data is shared. Each terrain still owns its mutable GPU texture.
+const detailSize = 128;
+const detailPixels = bakeTerrainDetail(detailSize);
+
+function bakeTerrainDetail(size: number) {
+  const pixels = new Uint8Array(size * size * 4);
   const value = (x: number, y: number) => {
     const a = (x / size) * Math.PI * 2,
       b = (y / size) * Math.PI * 2;
@@ -94,7 +99,11 @@ export function createTerrainDetail() {
         pixels[i + 3] = Math.round(z * 255);
       }
   }
-  const texture = new DataTexture(pixels, size, size, RGBAFormat);
+  return pixels;
+}
+
+export function createTerrainDetail() {
+  const texture = new DataTexture(detailPixels.slice(), detailSize, detailSize, RGBAFormat);
   texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.minFilter = LinearMipmapLinearFilter;
   texture.magFilter = LinearFilter;

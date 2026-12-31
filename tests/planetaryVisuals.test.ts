@@ -41,6 +41,7 @@ import type {
   PlanetWorkerResponse,
 } from '@/features/planets/rendering/planetGenerationJobs';
 import { bakeSurfaceFace } from '@/features/planets/rendering/surfaceBake';
+import { createTerrainDetail } from '@/features/planets/rendering/terrainMaterial';
 import {
   PLANET_VISUAL_BYTES,
   reserveVisualBytes,
@@ -710,4 +711,19 @@ describe('generation lifetime and performance accounting', () => {
     capture.push(500);
     expect(capture.report().valid).toBe(false);
   });
+});
+
+it('reuses the baked terrain pattern without sharing texture state across handoffs', () => {
+  const source = createTerrainDetail();
+  const destination = createTerrainDetail();
+  try {
+    expect(source).not.toBe(destination);
+    expect(source.image.data).not.toBe(destination.image.data);
+    expect(source.image.data).toHaveLength(128 * 128 * 4);
+    expect(source.image.data).toEqual(destination.image.data);
+    expect(destination.generateMipmaps).toBe(true);
+  } finally {
+    source.dispose();
+    destination.dispose();
+  }
 });
