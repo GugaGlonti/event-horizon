@@ -189,6 +189,17 @@ export class ManeuverForecast {
       critical =
         best.obstruction !== null && best.obstruction.seconds <= COLLISION_IMMINENT_SECONDS;
     }
+    // A clear preview of the next few seconds can still end in a collision
+    // further along the same line. Check the full stop before suggesting S.
+    const hazard = forecast.hazard;
+    const fixedObstacle =
+      forecast.warning &&
+      (hazard?.kind === 'terrain' || hazard?.kind === 'body'
+        ? !environment.world.definition.bodies.find((body) => body.id === hazard.id)?.orbit
+        : hazard?.kind === 'asteroid' &&
+          contacts.some(
+            (contact) => contact.id === hazard.id && contact.velocity.lengthSq() === 0,
+          ));
     return {
       held,
       best,
@@ -199,6 +210,9 @@ export class ManeuverForecast {
       brake:
         !braking.obstruction &&
         braking.clearance >= BRAKE_ADVANTAGE_M &&
+        (!fixedObstacle ||
+          forecast.end.distanceTo(start) >=
+            this.ship.getTelemetry().brakingDistance + BRAKE_ADVANTAGE_M) &&
         (held.obstruction !== null || braking.clearance - held.clearance >= BRAKE_ADVANTAGE_M),
     };
   }

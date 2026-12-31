@@ -47,6 +47,13 @@ export function formatRouteTime(estimate: number | null) {
   return `${hours ? `${hours}:` : ''}${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
+export const BRAKE_NOW_SECONDS = 2;
+
+export function formatBrakeTime(seconds: number) {
+  if (seconds < 0.1) return '<0.1 s';
+  return seconds < 60 ? `${seconds.toFixed(1)} s` : formatRouteTime(seconds);
+}
+
 /** Speed magnitude works in forward/reverse; a small dead band rejects settled-speed noise. */
 export function getSpeedTrend(previousSpeed: number, speed: number, seconds: number): SpeedTrend {
   if (

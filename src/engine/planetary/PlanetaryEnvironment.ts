@@ -15,10 +15,14 @@ import {
   terrainNormal,
 } from './terrain';
 
-interface SurfaceNearPass {
+const TERRAIN_TRACE_STEPS = 128;
+const ADVISORY_TRACE_STEPS = 512;
+
+interface TerrainQuery {
   readonly bodyId?: string;
   readonly elapsed?: number;
-  readonly clearance: number;
+  /** Omit for unsafe impacts. A clearance query includes gentle contacts, even at zero margin. */
+  readonly clearance?: number;
 }
 
 export class SurfaceSample {
@@ -134,9 +138,9 @@ export class PlanetaryEnvironment {
     start: Readonly<Vector3>,
     end: Readonly<Vector3>,
     seconds: number,
-    nearPass?: SurfaceNearPass,
+    query?: TerrainQuery,
   ) {
-    return this.traceTerrain(start, end, SURFACE_FLIGHT_CONFIG.contactClearance, seconds, nearPass);
+    return this.traceTerrain(start, end, SURFACE_FLIGHT_CONFIG.contactClearance, seconds, query);
   }
 
   private traceTerrain(
@@ -144,18 +148,20 @@ export class PlanetaryEnvironment {
     end: Readonly<Vector3>,
     radius: number,
     seconds: number,
-    nearPass?: SurfaceNearPass,
+    query?: TerrainQuery,
   ) {
     let earliest: { fraction: number; body: CelestialDefinition } | null = null;
     const direction = new Vector3(),
       point = new Vector3(),
       offset = new Vector3(),
       inverse = new Quaternion();
-    const clearanceRadius = radius + (nearPass?.clearance ?? 0);
+    const clearanceRadius = radius + (query?.clearance ?? 0);
+    const impact = seconds > 0 && query?.clearance === undefined;
+    const limit = impact ? ADVISORY_TRACE_STEPS : TERRAIN_TRACE_STEPS;
     for (const body of this.world.definition.bodies) {
-      if (!body.terrain || (nearPass?.bodyId && body.id !== nearPass.bodyId)) continue;
-      const currentTime = this.world.time + (nearPass?.elapsed ?? 0);
-      const center = nearPass?.elapsed
+      if (!body.terrain || (query?.bodyId && body.id !== query.bodyId)) continue;
+      const currentTime = this.world.time + (query?.elapsed ?? 0);
+      const center = query?.elapsed
         ? this.world.bodyPositionAt(body, currentTime, point)
         : this.world.positions.get(body.id);
       if (!center) continue;
@@ -171,7 +177,7 @@ export class PlanetaryEnvironment {
         inverse.identity();
       }
       const length = direction.length();
-      if (!length && !nearPass) continue;
+      if (!length && query?.clearance === undefined) continue;
       const broad = sweepSphere(
         offset.x,
         offset.y,
@@ -186,14 +192,21 @@ export class PlanetaryEnvironment {
       const slopeBound =
         1 + (6 * body.terrain.relief * body.terrain.frequency * body.terrain.octaves) / body.radius;
       let t = broad;
+      // For the advisory, distribute the sample budget across just the chord
+      // inside the broad sphere. Only an observed contact can trigger a cue.
+      const exit =
+        impact && length
+          ? Math.min(1, (-2 * offset.dot(direction)) / direction.lengthSq() - broad)
+          : 1;
+      let minimumStep = 1e-8;
       let iteration = 0;
-      for (; iteration < 128 && t <= (earliest?.fraction ?? 1); iteration++) {
+      for (; iteration < limit && t <= (earliest?.fraction ?? 1); iteration++) {
         point.copy(offset).addScaledVector(direction, t);
         const distance = point.length();
         point.divideScalar(distance || 1).applyQuaternion(inverse);
         const clearance = distance - body.radius - surfaceHeight(body, point) - clearanceRadius;
         if (clearance <= 0.002) {
-          if (seconds > 0 && !nearPass) {
+          if (impact) {
             const liquid = terrainHeight(body, point) <= waterLevel(body, point);
             const normal = liquid ? point : terrainNormal(body, point);
             if (-direction.dot(normal) <= SURFACE_FLIGHT_CONFIG.impactSpeedThreshold * seconds)
@@ -202,12 +215,15 @@ export class PlanetaryEnvironment {
           earliest = { fraction: t, body };
           break;
         }
-        t += Math.max(1e-8, clearance / (length * slopeBound));
+        if (impact && iteration + 1 === TERRAIN_TRACE_STEPS)
+          minimumStep = Math.max(minimumStep, (exit - t) / (limit - TERRAIN_TRACE_STEPS));
+        t += Math.max(minimumStep, clearance / (length * slopeBound));
       }
       // A nearly tangent sweep may exhaust the work budget. Hold at the last safe point.
       if (
-        (seconds === 0 || nearPass?.elapsed !== undefined) &&
-        iteration === 128 &&
+        (seconds === 0 || query?.elapsed !== undefined) &&
+        !impact &&
+        iteration === limit &&
         t <= (earliest?.fraction ?? 1)
       )
         earliest = { fraction: t, body };

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { collisionSeverity } from '@/engine/simulation/collisionForecast';
 import { MAX_MANEUVER_CLEARANCE } from '@/engine/simulation/maneuverClearance';
 import { GAME_CONFIG } from '@/features/flight/config';
+import { BRAKE_NOW_SECONDS, formatBrakeTime } from '@/features/flight/flightInstruments';
 import { useFlightStore } from '@/stores/flightStore';
 
 const colors = {
@@ -27,11 +28,16 @@ export function CollisionReadout({
 }) {
   const warning = useFlightStore((state) => (active ? state.collisionWarning : null));
   const advisory = useFlightStore((state) => (active ? state.collisionAdvisory : null));
+  const planet = useFlightStore((state) => (active ? state.planetBraking : null));
   const forward = useFlightStore((state) => state.cameraMode !== 'rear');
   const severity = warning ? collisionSeverity(warning) : 'caution';
   const critical = severity === 'critical';
   const hazard = warning?.name ?? advisory?.closePass;
   const details = forward && !critical ? advisory?.maneuver : null;
+  const selectedHazard = planet && warning?.bodyId === planet.bodyId;
+  const brakeIn = planet && (!hazard || selectedHazard) && !critical ? planet.brakeIn : null;
+  const showBrake = brakeIn !== null && brakeIn <= 5;
+  const suggestBrake = details?.brake && !selectedHazard;
   const countdown = warning
     ? `${Math.max(GAME_CONFIG.collisionForecastInterval, warning.seconds).toFixed(2)} s`
     : null;
@@ -43,7 +49,7 @@ export function CollisionReadout({
   const status = [
     advisory?.closePass && `Close pass. ${advisory.closePass}.`,
     details?.crossing && `Held path crosses ${details.crossing}.`,
-    details?.brake && (inMap ? 'Close the map with M, then hold S to brake.' : 'Hold S to brake.'),
+    suggestBrake && (inMap ? 'Close the map with M, then hold S to brake.' : 'Hold S to brake.'),
   ]
     .filter(Boolean)
     .join(' ');
@@ -56,6 +62,26 @@ export function CollisionReadout({
       <span role="status" className="sr-only">
         {status}
       </span>
+      {showBrake && (
+        <section
+          aria-label="Braking warning"
+          className={`border-x-2 bg-space/85 px-4 py-1 text-sm font-bold tracking-wider tabular-nums ${brakeIn <= BRAKE_NOW_SECONDS ? 'border-combat text-combat' : 'border-instrument text-instrument'}`}
+        >
+          <span role="alert">
+            {inMap && 'M · Close map / '}
+            {brakeIn <= 0
+              ? 'Turn away · Too late to stop'
+              : planet?.braking
+                ? 'Braking'
+                : brakeIn <= BRAKE_NOW_SECONDS
+                  ? 'S · Brake now'
+                  : 'Prepare to brake'}
+          </span>
+          {' / '}
+          {planet?.name}
+          {brakeIn > 0 && ` · ${formatBrakeTime(brakeIn)} left`}
+        </section>
+      )}
       {hazard && (
         <section
           aria-label="Collision guidance"
@@ -70,7 +96,10 @@ export function CollisionReadout({
             {countdown ? (
               <span className="shrink-0 text-lg/5 tabular-nums">
                 {countdown}
-                <span className="sr-only"> to impact</span>
+                <span className={selectedHazard && showBrake ? 'text-[11px]' : 'sr-only'}>
+                  {' '}
+                  to impact
+                </span>
               </span>
             ) : (
               <span className="shrink-0 text-xs tracking-wide">Close pass</span>
@@ -103,7 +132,7 @@ export function CollisionReadout({
                   m
                 </dd>
               </div>
-              {details.brake && (
+              {suggestBrake && (
                 <div className="flex items-baseline gap-1 text-instrument">
                   <dt>
                     {inMap && (
@@ -121,7 +150,7 @@ export function CollisionReadout({
         </section>
       )}
       {children && (
-        <div hidden={Boolean(hazard)} className="contents">
+        <div hidden={Boolean(hazard) || showBrake} className="contents">
           {children}
         </div>
       )}

@@ -60,6 +60,7 @@ describe('collision forecast', () => {
     expect(
       forecastCollision(position, new Vector3(0, -500, 0), 5, environment, []).warning,
     ).toEqual({
+      bodyId: star.id,
       name: star.name,
       seconds: 2,
     });

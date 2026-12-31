@@ -3,7 +3,11 @@ import { navigationContacts } from '@/engine/navigation/contacts';
 import { formatBearing, formatDistance } from '@/features/exploration/components/LocalSystemMap';
 import { isNavigationContextAction } from '@/features/flight/contextAction';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import { formatRouteTime } from '@/features/flight/flightInstruments';
+import {
+  BRAKE_NOW_SECONDS,
+  formatBrakeTime,
+  formatRouteTime,
+} from '@/features/flight/flightInstruments';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { bodyLabel } from '../mapContacts';
@@ -22,6 +26,11 @@ export function NavigationHud({
   const ship = useExplorationStore((state) => state.chart.ship);
   const departure = useExplorationStore((state) => state.departure);
 
+  const braking = useFlightStore((state) => state.planetBraking);
+  const approach =
+    braking && braking.bodyId === navigation.targetId && !departure && !session.shipLock
+      ? braking
+      : null;
   const contextAction = useFlightStore((state) => state.contextAction);
   const contextFeedback = useFlightStore((state) => state.contextFeedback);
   const cruiseSpeed = session.autopilotCruiseSpeed ?? 0;
@@ -77,11 +86,13 @@ export function NavigationHud({
               ? `${formatDistance(directRange)} / ${arrival === 'Hold' ? 'TO HOLD' : 'APPROACH'}`
               : waypoint
                 ? formatDistance(waypoint.distance)
-                : ground
-                  ? `${formatDistance(ground.range)} GND / ${formatBearing(ground.bearing)}`
-                  : target
-                    ? `${formatDistance(navigation.surfaceDistance)} / ${target.kind === 'station' ? 'RANGE' : 'SURFACE'}`
-                    : 'M / SELECT CONTACT';
+                : approach
+                  ? `${formatDistance(approach.surfaceDistance)} / SURFACE`
+                  : ground
+                    ? `${formatDistance(ground.range)} GND / ${formatBearing(ground.bearing)}`
+                    : target
+                      ? `${formatDistance(navigation.surfaceDistance)} / ${target.kind === 'station' ? 'RANGE' : 'SURFACE'}`
+                      : 'M / SELECT CONTACT';
   const contactClass = followed
     ? 'SHIP / FOLLOW'
     : waypoint
@@ -137,7 +148,9 @@ export function NavigationHud({
             </g>
           )}
         </svg>
-        <div className="min-w-0 flex-1">
+        <div
+          className={`min-w-0 flex-1 ${approach ? 'bg-space/70 shadow-[0_0_12px_7px] shadow-space/70' : ''}`}
+        >
           <button
             type="button"
             onClick={() => session.exploration.openMap(waypoint ? 'galaxy' : 'local')}
@@ -154,8 +167,34 @@ export function NavigationHud({
               </span>
             )}
           </button>
-          {(!status || waypoint) && (
-            <p className="mt-2 text-[10px] leading-4 text-phosphor-dim">{contactClass}</p>
+          {approach ? (
+            <section
+              aria-label="Planet braking"
+              className="mt-1 text-[11px] leading-4 tabular-nums"
+            >
+              <p className="text-phosphor-dim">Stop ≈ {formatDistance(approach.stopDistance)}</p>
+              <p
+                className={
+                  approach.brakeIn !== null && approach.brakeIn <= BRAKE_NOW_SECONDS
+                    ? 'text-combat'
+                    : 'text-phosphor'
+                }
+              >
+                {approach.brakeIn !== null
+                  ? approach.brakeIn <= 0
+                    ? 'Past brake point'
+                    : `Brake in ${formatBrakeTime(approach.brakeIn)}`
+                  : approach.path === 'flyby'
+                    ? 'Clear flyby'
+                    : approach.path === 'receding'
+                      ? 'Range opening'
+                      : contactClass}
+              </p>
+            </section>
+          ) : (
+            (!status || waypoint) && (
+              <p className="mt-2 text-[10px] leading-4 text-phosphor-dim">{contactClass}</p>
+            )
           )}
           {action && (
             <div className="mt-1.5 flex items-center gap-1">

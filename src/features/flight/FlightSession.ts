@@ -72,6 +72,7 @@ import {
   type FlightMode,
 } from '@/engine/simulation/flightTypes';
 import { ManeuverForecast, type ManeuverPreview } from '@/engine/simulation/ManeuverForecast';
+import { planetBraking } from '@/engine/simulation/planetBraking';
 import { type GameplayAction, performGameplayAction } from '@/engine/simulation/shipActions';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
 import { stationForTarget } from '@/engine/stations/stationTypes';
@@ -248,30 +249,58 @@ export class FlightSession {
     this.landingGear.update(this.combat.simulation, planet);
     usePlanetaryStore.setState({ readout: planet });
     const pad = this.landingContext(readout);
+    const { player } = this.combat.simulation;
+    const environment = this.forecastEnvironment;
+    const manual = !this.autopilotActive && !this.shipLock && planet.travelMode !== 'surface';
+    const guidance =
+      manual && environment
+        ? planetBraking(
+            environment,
+            this.exploration.navigation.targetId,
+            player.position,
+            player.velocity,
+            player.radius,
+            useFlightStore.getState().telemetry.brakingDistance,
+          )
+        : null;
     useFlightStore.setState({
       contextAction: this.contextSuggestion(pad),
       destinationFuel: this.destinationFuel(),
+      planetBraking: guidance && { ...guidance, braking: this.controller.brakingEffort > 0.01 },
     });
   }
+
+  private get forecastEnvironment() {
+    const { environment, player } = this.combat.simulation;
+    const { network, enabled } = this.multiplayer;
+    if (
+      !environment ||
+      useFlightStore.getState().phase !== 'flying' ||
+      this.exploration.jump.busy ||
+      player.health.destroyed ||
+      player.transferring ||
+      this.controller.flightLocked ||
+      this.controller.surface.phase !== 'flying' ||
+      (enabled && (!network.active || network.latest?.systemId !== environment.world.definition.id))
+    )
+      return null;
+    return environment;
+  }
+
   private updateCollisionForecast(delta: number) {
     const state = useFlightStore.getState();
     const simulation = this.combat.simulation;
-    const { environment, player } = simulation;
-    const network = this.multiplayer.network;
-    const snapshot = this.multiplayer.enabled && network.active ? network.latest : null;
-    const canForecast =
-      state.phase === 'flying' &&
-      !this.exploration.jump.busy &&
-      !player.health.destroyed &&
-      !player.transferring &&
-      !this.controller.flightLocked &&
-      this.controller.surface.phase === 'flying' &&
-      (!this.multiplayer.enabled || snapshot?.systemId === environment?.world.definition.id);
-    if (!canForecast || !environment) {
+    const { player } = simulation;
+    const environment = this.forecastEnvironment;
+    if (!environment) {
       if (this.forecast || this.collisionForecastElapsed || this.collisionManeuverElapsed)
         this.clearCollisionForecast();
-      if (state.collisionWarning || state.collisionAdvisory)
-        useFlightStore.setState({ collisionWarning: null, collisionAdvisory: null });
+      if (state.collisionWarning || state.collisionAdvisory || state.planetBraking)
+        useFlightStore.setState({
+          collisionWarning: null,
+          collisionAdvisory: null,
+          planetBraking: null,
+        });
       return;
     }
 
@@ -288,6 +317,7 @@ export class FlightSession {
 
     const previousHazard = this.forecast?.hazard;
     const previousManeuver = this.maneuver;
+    const snapshot = this.multiplayer.enabled ? this.multiplayer.network.latest : null;
     const contacts = [...flightCollisionContacts(simulation, snapshot ?? undefined)];
     const forecast = forecastCollision(
       player.position,
@@ -827,6 +857,7 @@ export class FlightSession {
         onTargetChange: () => {
           this.pin = null;
           this.trackedShip = null;
+          useFlightStore.setState({ planetBraking: null });
           this.disengageAutopilot();
         },
         onMapChange: (open) => {

@@ -16,6 +16,7 @@ interface CollisionHazard {
 }
 
 export interface CollisionWarning {
+  readonly bodyId?: string;
   readonly name: string;
   readonly seconds: number;
   readonly critical?: true;
@@ -145,7 +146,13 @@ export function forecastCollision(
     considerImpact(station.fraction, 'station', station.stationId, name);
   }
   const warning = first.hazard
-    ? { name: first.hazard.name, seconds: first.fraction * horizon }
+    ? {
+        name: first.hazard.name,
+        seconds: first.fraction * horizon,
+        ...((first.hazard.kind === 'body' || first.hazard.kind === 'terrain') && {
+          bodyId: first.hazard.id,
+        }),
+      }
     : null;
   if (!warning && trackedHazard?.kind === 'terrain') {
     closePass =

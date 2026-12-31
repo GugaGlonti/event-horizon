@@ -137,6 +137,42 @@ describe('flight presentation boundaries', () => {
     }
   });
 
+  it('warns before impact in Main while leaving speed and course under pilot control', () => {
+    const session = new FlightSession();
+    const world = session.exploration.world;
+    const center = world.positions.get('pelagos');
+    const body = world.definition.bodies.find((candidate) => candidate.id === 'pelagos');
+    if (!center || !body) throw Error('Missing Main start planet');
+    const origin = center.clone();
+    origin.z += body.radius + 1_100_000;
+    session.controller.relocate(origin, new Quaternion(), 100_000);
+    useFlightStore.getState().setFlightActive(true);
+    session.advance(0.1);
+    const early = useFlightStore.getState();
+    expect(early.planetBraking).toMatchObject({
+      bodyId: 'pelagos',
+      path: 'approach',
+      braking: false,
+    });
+    expect(early.planetBraking?.brakeIn).toBeCloseTo(4.9, 1);
+    expect(early.collisionWarning).toBeNull();
+
+    // Coast past the last braking point. Guidance must not alter thrust or engage a route.
+    for (let frame = 0; frame < 51; frame++) session.advance(0.1);
+    const late = useFlightStore.getState();
+    expect(late.planetBraking?.brakeIn).toBeLessThan(0);
+    expect(late.collisionWarning?.bodyId).toBe('pelagos');
+    expect(late.collisionWarning?.seconds).toBeCloseTo(5.8, 1);
+    expect(session.autopilotActive).toBe(false);
+    expect(session.controller.speed).toBeCloseTo(100_000);
+    expect(session.combat.simulation.player.position.z).toBeCloseTo(origin.z - 520_000);
+    session.exploration.selectTarget(null);
+    session.advance(0.1);
+    expect(useFlightStore.getState().planetBraking).toBeNull();
+    expect(useFlightStore.getState().collisionWarning?.bodyId).toBe('pelagos');
+    expect(session.collisionManeuver?.brake).toBe(false);
+  });
+
   it('tracks impact and close-pass guidance through map use until the course is clear', () => {
     const session = new FlightSession();
     const position = new FlightVector(12_000_000, 10_000_000, 12_000_000);

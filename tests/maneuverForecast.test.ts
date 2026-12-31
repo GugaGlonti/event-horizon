@@ -49,28 +49,30 @@ describe('collision maneuver guidance', () => {
       sample(cruise, [
         {
           ...rock,
-          radius: 1500,
-          position: origin.clone().add(new Vector3(0, 0, -(1505 + gap))),
+          radius: 3000,
+          position: origin.clone().add(new Vector3(0, 0, -(3005 + gap))),
         },
       ]);
 
-    const blocked = approach(380);
+    const blocked = approach(730);
     expect(blocked?.critical).toBe(true);
     expect(blocked?.best.obstruction?.name).toBe(rock.name);
     expect(blocked?.brake).toBe(false);
 
-    const evasion = approach(420);
+    const evasion = approach(790);
     expect(evasion?.critical).toBe(false);
     expect(evasion?.best.obstruction).toBeNull();
 
     // Braking buys time before it has enough clearance for a brake hint.
-    for (const gap of [450, 455]) {
+    for (const gap of [768, 772]) {
       const maneuver = approach(gap);
       expect(maneuver?.best.obstruction?.name).toBe(rock.name);
       expect(maneuver?.brake).toBe(false);
       expect(maneuver?.critical).toBe(false);
     }
-    expect(approach(460)?.brake).toBe(true);
+    const stop = ship.getTelemetry().brakingDistance;
+    expect(approach(stop + 2)?.brake).toBe(false);
+    expect(approach(stop + 12)?.brake).toBe(true);
   });
 
   it('finds room to turn or brake while predicting the motion from held controls', () => {

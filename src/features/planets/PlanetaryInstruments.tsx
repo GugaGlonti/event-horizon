@@ -5,6 +5,7 @@ import {
   formatVerticalSpeed,
   landingAttitudeCue,
 } from '@/features/planets/descentTape';
+import { useFlightStore } from '@/stores/flightStore';
 
 const labelClassName = 'text-[9px] leading-3 tracking-wider text-phosphor-dim';
 
@@ -17,7 +18,11 @@ export function PlanetaryInstruments({
 }) {
   const approach = planet.phase === 'flying';
   const finalApproach = planet.phase !== 'taking-off' && planet.approachStage === 'FINAL APPROACH';
-  const brake = approach && planet.brakeNow;
+  const passing = useFlightStore(
+    ({ planetBraking: cue }) =>
+      cue?.bodyId === planet.bodyId && (cue.path === 'flyby' || cue.path === 'receding'),
+  );
+  const brake = approach && !passing && planet.brakeNow;
   const coasting = approach && planet.travelMode === 'surface';
   const verticalSpeed = planet.verticalSpeed;
   const tape = descentTape(verticalSpeed, planet.descentLimit);
@@ -122,7 +127,7 @@ export function PlanetaryInstruments({
         </div>
       </dl>
 
-      {(approach || (planet.descentEta !== null && planet.phase !== 'landed')) && (
+      {!passing && (approach || (planet.descentEta !== null && planet.phase !== 'landed')) && (
         <div className="mt-2 border-t border-phosphor/20 pt-1.5 text-[10px] tracking-wide">
           <div className="flex flex-wrap items-baseline justify-end gap-x-3 gap-y-0.5">
             {approach && (
@@ -140,7 +145,9 @@ export function PlanetaryInstruments({
           </div>
           {approach && (finalApproach || planet.verticalSpeed < -3) && (
             <p className="mt-0.5 text-phosphor-dim">
-              {planet.verticalSpeed < -3 && <>Stop {formatDistance(planet.brakingDistance)} / </>}
+              {planet.verticalSpeed < -3 && (
+                <>Vertical stop {formatDistance(planet.brakingDistance)} / </>
+              )}
               <span className="text-instrument">
                 Descent limit {planet.descentLimit.toFixed(planet.descentLimit < 3 ? 1 : 0)} m/s
               </span>
