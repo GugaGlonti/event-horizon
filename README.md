@@ -15,7 +15,7 @@
   <a href="#development">Development</a>
 </p>
 
-![Kestrel banks through blue hyperspace currents on the way to Vesper, trailing twin arcs of light](docs/verification/tunnel/hyperspace-currents.jpg)
+![Kestrel trails twin blue jets through the hyperspace tunnel to Vesper](docs/screenshots/hyperspace.jpg)
 
 <p align="center">
   <strong>10</strong> star systems &nbsp; · &nbsp; <strong>48</strong> landable worlds and moons
@@ -50,15 +50,17 @@ The ship exits hyperspace on the Solara side of Rime and lands on a reserved pad
 
 ## Screenshots
 
-|                            [Arrival in Vesper](docs/flight-manual.md#hyperspace)                             |                                [Sunset over Elysium](docs/milestones/milestone-9.5.2.md)                                |
-| :----------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------: |
-|    ![The rings of Nacre and nearby moons seen from the chase camera](docs/verification/night/arrival.jpg)    | ![Kestrel flying between pink cloud banks toward the setting sun](docs/verification/milestone-9.5.2/sky-dusk-after.jpg) |
-|                         **[Silver Run, Pelagos](docs/milestones/milestone-9.5.md)**                          |                              **[Port Helios at night](docs/milestones/milestone-10.1.md)**                              |
-| ![Low flight above the river between forested hills](docs/verification/milestone-9.5.2/river-mist-after.jpg) |       ![Cockpit view of illuminated towers along the Port Helios waterfront](docs/verification/night/cockpit.jpg)       |
+|         [Peregrine cockpit](docs/flight-manual.md#instruments-and-collision-warnings)          |                                 [Arrival in Vesper](docs/flight-manual.md#hyperspace)                                 |
+| :--------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------: |
+| ![Solara Orbital above Pelagos through the P-8 canopy](docs/screenshots/peregrine-cockpit.jpg) |   ![Kestrel emerging from hyperspace between ringed Nacre and the star Vesper](docs/screenshots/vesper-arrival.jpg)   |
+|                 **[Sunset over Elysium](docs/milestones/milestone-9.5.2.md)**                  |                              **[Silver Run, Pelagos](docs/milestones/milestone-9.5.md)**                              |
+|  ![A Peregrine flying through pink storm clouds at dusk](docs/screenshots/elysium-sunset.jpg)  |              ![Low flight along a river winding through forested hills](docs/screenshots/silver-run.jpg)              |
+|                   **[Daybreak escort](docs/operations.md#a-flight-to-try)**                    |                      **[On foot beside the Peregrine](docs/flight-manual.md#walking-at-a-port)**                      |
+| ![Kestrel firing at a Halberd alongside Daybreak above Pelagos](docs/screenshots/daybreak.jpg) | ![The canine pilot beside the parked Peregrine on Manta Pad 01 at Solara Orbital](docs/screenshots/solara-hangar.jpg) |
 
 [Watch the hyperspace comparison](docs/verification/tunnel/comparison.mp4) ·
 [Browse the ten systems](docs/flight-manual.md#the-charted-reaches) ·
-[Recreate these flights in Test Realms](docs/playtesting/README.md)
+[Explore the Test Realm scenarios](docs/playtesting/README.md)
 
 Visit [Rime Survey and the Listening Post](docs/rime-survey.md) in Vesper.
 
