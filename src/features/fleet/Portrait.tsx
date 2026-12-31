@@ -1,4 +1,4 @@
-import { type ComponentProps, createElement, useState } from 'react';
+import { type ComponentProps, createElement, type Ref, useState } from 'react';
 import { type Face, roster } from '@/engine/fleet/career';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
@@ -6,10 +6,12 @@ export const moods = ['neutral', 'serious', 'happy', 'angry', 'stressed'] as con
 export type Mood = (typeof moods)[number];
 export function Portrait({
   face,
+  image,
   size = 56,
   mode = 'still',
   mood = 'neutral',
 }: {
+  image?: Ref<HTMLImageElement> | undefined;
   face: Face;
   size?: number;
   mode?: 'still' | 'talk' | 'idle' | 'laugh';
@@ -38,6 +40,7 @@ export function Portrait({
     );
   return (
     <img
+      ref={image}
       alt={roster[face].name}
       draggable={false}
       width={size}

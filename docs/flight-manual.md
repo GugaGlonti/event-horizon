@@ -310,6 +310,22 @@ display. Speed and throttle stay visible along its bottom edge.
 Select **Return** for automatic flight and combat instruments. Use **Full HUD** for
 expanded diagnostics, FPS, control hints and additional guidance. In Chase, **Details**
 opens these directly. Select **Details** again to close them.
+In a fitted cockpit, click the controls on the physical panels or use the same keyboard
+shortcuts as in Chase. Select **Return** if you have pinned an instrument page.
+
+- Click **Y COM** on the left switch panel to open the radio on the navigation display.
+  Click a portrait, a reply or a playback key. **Y** closes the radio and restores the
+  previous page. The overhead strip shows speed and throttle during ordinary flight calls.
+- With a station selected, the right panel beside the gear lamp shows the current **Tab**
+  action. Click it to start automatic landing, resume or abort as offered. **SS HOLD**
+  appears on the left while holding is available. The overhead strip reports free berths
+  near the station, then docking phase and alignment.
+- Once parked, the navigation display shows available services. Select **Repair ship**
+  to check the quote before confirming a paid repair. At surface ports, choose **Suit**
+  to check exposure and change gear. **Services** returns to the berth. On open terrain
+  the instrument shows local conditions and suit choices directly.
+- Select **F Exit ship** when available or **Tab Take off** when offered. Switching
+  displays alone leaves flight and autopilot unchanged.
 
 - During combat the weapon area expands to show heat, ammunition and contacts.
 - During descent, altitude and vertical speed appear. Near the surface, ground speed
@@ -649,8 +665,8 @@ and keep walking. Your berth stays reserved.
 
 ### Crew radio
 
-Press **Y** in flight or on foot. You can also click **Radio** in the flight
-header. Use **5** for Pip, **6** for Socket, **7** for Miso or **8** for Juniper.
+Press **Y** in flight or on foot. Click **Y COM** in a fitted cockpit or **Radio**
+in the Chase header. Use **5** for Pip, **6** for Socket, **7** for Miso or **8** for Juniper.
 You can keep steering or walking during a call.
 
 | Key   | During a call                           |

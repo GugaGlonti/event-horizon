@@ -243,8 +243,10 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
     const walker = access.mode === 'walking' ? access.walker : null;
     const p = walker ? view.walk.interpolate(walker.previous, walker.pose, alpha) : pose;
     view.canopy?.open(pose.canopy);
-    const inside =
-      !access.away && !session.inspection && useFlightStore.getState().cameraMode === 'cockpit';
+    // The fitted cockpit already owns the seated pilot and controls. The full
+    // boarding seat intersects its instruments until the exterior takes over.
+    const { cameraMode, fittedDeck } = useFlightStore.getState();
+    const inside = !access.away && !session.inspection && cameraMode === 'cockpit' && !fittedDeck;
     mask?.set(inside);
     suit.current?.update(access.away ? visit.outdoors?.pilot.suit : undefined);
     actor.visible = access.away || inside || !!owner?.visible;

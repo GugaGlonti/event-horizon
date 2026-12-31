@@ -54,6 +54,8 @@ import { instrumentPages, useFlightStore } from '@/stores/flightStore';
 import { usePlanetaryStore } from '@/stores/planetaryStore';
 import { useSceneStore } from '@/stores/sceneStore';
 import { useStationStore } from '@/stores/stationStore';
+import { DeckBerth, DeckRadio } from '../cockpit/DeckTerminal';
+import { dockingSwitch } from '../cockpit/terminal';
 import { RenderingDiagnostics } from './RenderingDiagnostics';
 import { ShipSchematic } from './ShipSchematic';
 import { ThrottleGauge } from './ThrottleGauge';
@@ -222,6 +224,7 @@ function FlightInstruments({
       !!cue && cue.bodyId === planet?.bodyId && (cue.path === 'flyby' || cue.path === 'receding'),
   );
   const station = useStationStore((state) => state.readout);
+  const action = useFlightStore((state) => state.contextAction);
   const busy = jumpPhase !== 'IDLE' && jumpPhase !== 'COOLDOWN';
   const fleet = useSyncExternalStore(
     session.fleet.subscribe,
@@ -266,7 +269,7 @@ function FlightInstruments({
   };
   const radio =
     session.radioView && !pauseMenuOpen && !mapOpen && ready && !busy ? (
-      <CrewRadioHud compact={onGlass} session={session} view={session.radioView} />
+      <CrewRadioHud session={session} view={session.radioView} />
     ) : hail && ready && !busy && !pauseMenuOpen && !mapOpen && message?.kind !== 'warning' ? (
       <aside
         aria-label="Mission radio"
@@ -438,6 +441,12 @@ function FlightInstruments({
         (!session.autopilotActive || session.autopilotStation?.id === station.stationId)))
       ? station
       : null;
+  const physical = !away && cameraMode === 'cockpit' && !!fittedDeck && !dead;
+  const dockedConsole = physical && landed;
+  const dockSwitch =
+    physical && !!dockingSwitch(action, station?.stationId ?? null, !!session.autopilotStation);
+  const terminal = physical && showGuidance && !pauseMenuOpen && ready;
+  const berth = dockedConsole && !radio && !page;
   const surfaceGuidance =
     showGuidance &&
     planet &&
@@ -491,6 +500,18 @@ function FlightInstruments({
         className="slipstream-shade absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none"
         style={{ opacity: busy ? 0 : 1 }}
       />
+      {terminal &&
+        (radio ? (
+          <DeckRadio session={session} />
+        ) : berth ? (
+          <DeckBerth
+            session={session}
+            key={station?.portId ?? planet?.bodyId}
+            station={nearbyStation?.phase === 'landed' ? nearbyStation : null}
+            body={planet?.bodyName ?? 'Surface'}
+            zone={planet?.zoneId ?? null}
+          />
+        ) : null)}
       {!away && testPanel}
       {!away && !busy && details && <FpsCounter />}
       <CollisionGuidance ref={guidanceRef} />
@@ -715,7 +736,11 @@ function FlightInstruments({
               onMouseDown={(event) => event.preventDefault()}
               onClick={session.toggleRadio}
               title="Crew radio"
-              className="px-1! py-0! min-h-7!"
+              className={
+                physical
+                  ? 'sr-only pointer-events-none! focus-visible:not-sr-only'
+                  : 'px-1! py-0! min-h-7!'
+              }
             >
               <kbd className="text-phosphor">Y</kbd> Radio
             </InstrumentButton>
@@ -732,7 +757,7 @@ function FlightInstruments({
             )}
             {active && details && <span className="text-[11px] text-phosphor-dim">Esc Pause</span>}
           </nav>
-          {showGuidance && (
+          {showGuidance && !dockedConsole && (
             <PlanetaryHud
               session={session}
               details={details}
@@ -757,13 +782,19 @@ function FlightInstruments({
             className={`absolute inset-x-0 ${onGlass ? 'top-[16%]' : 'top-[max(115px,20%)]'} z-10 mx-auto flex max-w-[40%] flex-col items-center gap-2`}
           >
             <CollisionReadout active={showGuidance && !departure} expanded={details}>
-              {showGuidance && <ContextActionControl session={session} />}
+              {showGuidance && (
+                <ContextActionControl
+                  session={session}
+                  recessShipAction={dockedConsole || dockSwitch}
+                />
+              )}
             </CollisionReadout>
             {!away &&
+              !(physical && message?.kind === 'confirmation') &&
               !(impactWarning && !departure && session.comms.collisionNotice) &&
               announcement}
-            {!away && access}
-            {notice && phase !== 'ready' && !pauseMenuOpen && !mapOpen && (
+            {!away && !dockedConsole && access}
+            {notice && !berth && phase !== 'ready' && !pauseMenuOpen && !mapOpen && (
               <p
                 role="status"
                 className="w-max max-w-md border border-instrument/50 bg-console/95 px-3 py-2 text-center text-xs normal-case text-instrument max-[520px]:max-w-full"
@@ -776,21 +807,13 @@ function FlightInstruments({
             ref={instruments}
             className={`absolute inset-x-[var(--inset)] ${onGlass ? 'bottom-[38%]' : 'bottom-3'} grid items-end gap-x-4 ${radio ? 'grid-cols-[minmax(0,1fr)_26%] items-end' : 'grid-cols-[var(--wing)_1fr_var(--wing)]'}`}
           >
-            {!away && radio && (
-              <div
-                className={
-                  onGlass
-                    ? 'pointer-events-auto relative z-10 max-h-[43svh] min-w-0 max-w-[42vw] overflow-y-auto [&_[data-radio-caption]]:text-base [&_img]:max-w-20 [&_img]:max-h-20'
-                    : 'min-w-0'
-                }
-              >
-                {!onGlass && (
-                  <div className="flex items-center gap-5 bg-space/80 px-3 py-1 text-xs">
-                    <span>{displaySpeed} m/s</span>
-                    <span>Fuel {Math.round(telemetry.fuel * 100)}%</span>
-                    {fuelWarning && <FuelWarning />}
-                  </div>
-                )}
+            {!away && !physical && radio && (
+              <div className="min-w-0">
+                <div className="flex items-center gap-5 bg-space/80 px-3 py-1 text-xs">
+                  <span>{displaySpeed} m/s</span>
+                  <span>Fuel {Math.round(telemetry.fuel * 100)}%</span>
+                  {fuelWarning && <FuelWarning />}
+                </div>
                 {radio}
               </div>
             )}
@@ -830,6 +853,7 @@ function FlightInstruments({
               parked={parked}
               details={details}
               radio={!!radio}
+              dockSwitch={dockSwitch}
               controls={showGuidance}
             />
           </div>

@@ -10,7 +10,7 @@ export function RepairShip({ session }: { session: FlightSession }) {
   return <RepairOrder session={session} />;
 }
 
-function RepairOrder({ session }: { session: FlightSession }) {
+export function useRepairOrder(session: FlightSession) {
   const { profile, pending } = useSyncExternalStore(
     session.fleet.subscribe,
     session.fleet.getSnapshot,
@@ -20,22 +20,38 @@ function RepairOrder({ session }: { session: FlightSession }) {
   useEffect(() => {
     if (offer) return () => session.cancelRepair(offer);
   }, [session, offer]);
-  if (!offer || !profile)
+  const price = offer?.repair ?? 0;
+  const affordable = !!offer && price > 0 && price <= offer.credits;
+  return {
+    pending: !!pending,
+    offer: profile ? offer : null,
+    price,
+    affordable,
+    request() {
+      if (profile) show(session.requestRepair());
+      else session.shipAction({ kind: 'service', service: 'repair' });
+    },
+    confirm() {
+      if (offer && affordable) session.confirmRepair(offer);
+      show(null);
+    },
+    cancel: () => show(null),
+  };
+}
+
+function RepairOrder({ session }: { session: FlightSession }) {
+  const { pending, offer, price, affordable, request, confirm, cancel } = useRepairOrder(session);
+  if (!offer)
     return (
       <InstrumentButton
         variant="hud"
         className="normal-case! text-sm!"
-        disabled={!!pending}
-        onClick={() => {
-          if (profile) show(session.requestRepair());
-          else session.shipAction({ kind: 'service', service: 'repair' });
-        }}
+        disabled={pending}
+        onClick={request}
       >
         Repair Ship
       </InstrumentButton>
     );
-  const price = offer.repair ?? 0;
-  const affordable = price <= offer.credits;
   return (
     <section
       aria-label="Ship repairs"
@@ -49,21 +65,12 @@ function RepairOrder({ session }: { session: FlightSession }) {
             : `Insufficient credits · ${price} CR required`}
       </p>
       <div className="flex justify-center gap-2">
-        {price > 0 && affordable && (
-          <InstrumentButton
-            primary
-            disabled={!!pending}
-            onClick={() => {
-              session.confirmRepair(offer);
-              show(null);
-            }}
-          >
+        {affordable && (
+          <InstrumentButton primary disabled={pending} onClick={confirm}>
             Confirm repair · {price} CR
           </InstrumentButton>
         )}
-        <InstrumentButton onClick={() => show(null)}>
-          {price && affordable ? 'Cancel' : 'Close'}
-        </InstrumentButton>
+        <InstrumentButton onClick={cancel}>{affordable ? 'Cancel' : 'Close'}</InstrumentButton>
       </div>
     </section>
   );

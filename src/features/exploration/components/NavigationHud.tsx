@@ -15,6 +15,7 @@ export function NavigationHud({
   parked,
   recessed,
   controls,
+  dockSwitch,
   details,
 }: {
   session: FlightSession;
@@ -22,6 +23,7 @@ export function NavigationHud({
   parked: boolean;
   recessed: boolean;
   controls: boolean;
+  dockSwitch?: boolean;
   details: boolean;
 }) {
   const systemId = useExplorationStore((state) => state.systemId);
@@ -210,7 +212,13 @@ export function NavigationHud({
                 <p className="mt-2 text-xs leading-4 text-phosphor-dim">{contactClass}</p>
               ))}
         {action && (
-          <div className="mt-1 flex items-center justify-end gap-3">
+          <div
+            className={
+              dockSwitch
+                ? 'sr-only focus-within:not-sr-only [&_*]:pointer-events-none!'
+                : 'mt-1 flex items-center justify-end gap-3'
+            }
+          >
             <button
               data-cockpit-tools={action.kind === 'target' && !waypoint ? '' : undefined}
               type="button"

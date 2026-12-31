@@ -105,6 +105,7 @@ import {
 } from '@/features/flight/audio/EngineSoundModel';
 import { loadEngineAssets } from '@/features/flight/audio/engineAssets';
 import { FlightAlertAudio } from '@/features/flight/audio/FlightAlertAudio';
+import type { TerminalPage } from '@/features/flight/cockpit/terminal';
 import { GAME_CONFIG } from '@/features/flight/config';
 import {
   type ContextAction,
@@ -157,6 +158,7 @@ function collisionIntervalRemainder(elapsed: number, interval: number) {
 
 /** One player session. Logical poses stay in system coordinates; GPU poses use renderOrigin. */
 export class FlightSession {
+  deckTerminal: TerminalPage | null = null;
   resetVersion = 0;
   private readonly interactionLog = new InteractionLog();
   private readonly crewRadio = new CrewRadio(this.interactionLog);

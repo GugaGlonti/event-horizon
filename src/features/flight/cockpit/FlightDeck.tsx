@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useContext, useEffect, useMemo, useRef } from 'react';
 import { Color, type Group, type Material, type Object3D, Vector4 } from 'three';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
@@ -116,6 +116,18 @@ export function FlightDeck({
   const interior = asset.gltf.scene.getObjectByName('Interior');
   if (!interior) throw new Error(`Missing flight deck for ${deck}`);
   const displays = useMemo(() => createInstrumentAtlas(interior, deck), [interior, deck]);
+  const canvas = useThree((state) => state.gl.domElement);
+  const pressed = useRef<string | null>(null);
+  function highlight(label: string | null) {
+    displays.highlight(label);
+    canvas.style.cursor = label ? 'pointer' : '';
+  }
+  useEffect(
+    () => () => {
+      canvas.style.cursor = '';
+    },
+    [canvas],
+  );
   const limits = useMemo(() => {
     const lever = interior.getObjectByName('PawRestR')?.position.y;
     if (!lever) throw new Error(`Missing control pivot for ${deck}`);
@@ -258,7 +270,37 @@ export function FlightDeck({
           shadow={shadowDepth}
           surfaceEffect={lighting.surfaceEffect}
         />
-        <mesh geometry={displays.geometry} material={faces} receiveShadow />
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: Three.js raycast target. DeckTerminal supplies the semantic controls. */}
+        <mesh
+          geometry={displays.geometry}
+          material={faces}
+          receiveShadow
+          onPointerMove={({ uv }) =>
+            highlight(
+              uv && root.current?.parent?.visible
+                ? (displays.hit(session, uv)?.label ?? null)
+                : null,
+            )
+          }
+          onPointerOut={() => highlight(null)}
+          onPointerDown={({ uv, button }) => {
+            pressed.current =
+              button === 0 && uv ? (displays.hit(session, uv)?.label ?? null) : null;
+          }}
+          onClick={({ uv, button }) => {
+            const key = uv && displays.hit(session, uv);
+            if (
+              button === 0 &&
+              root.current?.parent?.visible &&
+              key &&
+              key.label === pressed.current
+            ) {
+              key.run();
+              highlight(null);
+            }
+            pressed.current = null;
+          }}
+        />
         {paws && <primitive object={paws.mesh} dispose={null} />}
       </group>
     </group>

@@ -34,6 +34,7 @@ import { type Deck, decks } from './deck';
 import { deckChart } from './deckChart';
 import { fittings, LocalHorizon, speedArc } from './flightReference';
 import { counter, faceplate, scopeFace } from './retroPanel';
+import { dockingSwitch, drawTerminal, type TerminalPage, terminalKey } from './terminal';
 import { cargoPanel, liftPanel, sciencePanel, type WorkPanel } from './workPanels';
 
 const width = 1296;
@@ -196,6 +197,56 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
   const drawChart = deckChart(c, ink);
   let previousSystem: StarSystemDefinition | undefined;
   let contacts: ReturnType<typeof navigationContacts> = [];
+  let printed: TerminalPage | null = null;
+  let hover: string | null = null;
+  let dock: string | null = null;
+  let hold = false;
+  const surveyDeck = deck === 'aster-wayfarer';
+  const comX = surveyDeck ? 245 : 149;
+  const portX = surveyDeck ? 109 : 20;
+  const starboardX = surveyDeck ? 94 : 125;
+  function dockLabel(session: FlightSession) {
+    return dockingSwitch(
+      useFlightStore.getState().contextAction,
+      useStationStore.getState().readout?.stationId ?? null,
+      !!session.autopilotStation,
+    );
+  }
+  function hit(session: FlightSession, uv: { x: number; y: number }) {
+    const x = uv.x * width,
+      y = (1 - uv.y) * height;
+    const slot = panels.find((p) => x >= p.x && y >= p.y && x < p.x + p.w && y < p.y + p.h);
+    if (!slot) return;
+    const flight = useFlightStore.getState();
+    if (
+      flight.phase !== 'flying' ||
+      flight.pauseMenuOpen ||
+      session.visit?.access.away ||
+      session.exploration.jump.busy ||
+      useExplorationStore.getState().overlay
+    )
+      return;
+    const px = ((x - slot.x) * 360) / slot.w;
+    if (slot.name === 'port') {
+      if (px >= comX && px < comX + 96 && session.canUseRadio)
+        return { label: 'Radio', run: session.toggleRadio };
+      if (px >= portX && px < portX + 123 && hold && session.canHold && dock === dockLabel(session))
+        return { label: 'Hold', run: () => session.setAutopilotHold(true) };
+    }
+    if (
+      slot.name === 'starboard' &&
+      px >= starboardX &&
+      px < starboardX + (surveyDeck ? 129 : 218) &&
+      dock &&
+      dock === dockLabel(session)
+    )
+      return { label: dock, run: session.contextAction };
+    const current = session.deckTerminal;
+    if (slot.name !== 'nav' || !printed || current?.id !== printed.id) return;
+    const py = ((y - slot.y) * 204) / slot.h;
+    const key = terminalKey(current, px, py);
+    if (key && key.label === terminalKey(printed, px, py)?.label) return key;
+  }
   function paint(session: FlightSession) {
     const catalogue = session.renderWorld.definition;
     if (previousSystem !== catalogue) {
@@ -210,6 +261,9 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
     const planet = usePlanetaryStore.getState().readout;
     const station = useStationStore.getState().readout;
     const transit = jump.phase !== 'IDLE' && jump.phase !== 'COOLDOWN';
+    printed = transit ? null : session.deckTerminal;
+    dock = transit ? null : dockLabel(session);
+    hold = !!dock && contextAction?.kind === 'release-autopilot' && session.canHold;
     const pad = station?.portId && station.phase !== 'none' ? station : null;
     const surface = planet?.bodyId && planet.altitude < 3000 ? planet : null;
     const chart =
@@ -303,6 +357,9 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
         const stage = pad.phase === 'final' ? 'Landing' : pad.phase;
         return `${stage} / ${pad.alignment.toFixed(1)}°`;
       }
+      const message = session.comms.notice();
+      if (message?.kind === 'confirmation') return message.text;
+      if (session.radioView || printed?.caption) return `${Math.round(speed)} M/S  ${thrust}`;
       if (
         station &&
         station.phase === 'none' &&
@@ -542,15 +599,35 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
         const lamp = engaged ? '#87ffab' : '#899599';
         bar(0, 0, 360, 58, '#172026');
         bar(port ? 3 : 350, 9, 7, 40, port ? ink : gold);
-        text(
-          plates[port ? 0 : 1],
-          survey ? (port ? 109 : 94) : port ? 20 : 125,
-          30,
-          31,
-          '#ebece6',
-          'left',
-          survey ? 129 : 218,
-        );
+        const com = port && !transit;
+        if (com) {
+          const x = comX;
+          bar(x, 6, 96, 46, hover === 'Radio' ? ink : dim);
+          text(
+            'Y COM',
+            x + 48,
+            30,
+            28,
+            hover === 'Radio' ? '#021312' : session.canUseRadio ? white : '#889494',
+            'center',
+            90,
+          );
+        }
+        const command = port ? (hold ? 'Hold' : null) : dock;
+        const left = port ? portX : starboardX;
+        const size = com ? 123 : survey ? 129 : 218;
+        if (command) {
+          bar(left, 6, size, 46, hover === command ? ink : dim);
+          text(
+            port ? 'SS HOLD' : `TAB ${command}`,
+            left + size / 2,
+            30,
+            28,
+            hover === command ? '#021312' : white,
+            'center',
+            size - 8,
+          );
+        } else text(plates[port ? 0 : 1], left, 30, 31, '#ebece6', 'left', size);
         bar(lampRight ? 320 : 19, 19, 21, 21, engaged ? lamp : '#48535a');
         text(
           port ? 'AP' : 'GEAR',
@@ -605,6 +682,7 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
         );
         return;
       }
+      if (printed && name === 'nav') return drawTerminal(c, ink, printed, hover);
       if (screen && name === 'nav') {
         bar(5, 5, 350, 194, '#040e0e');
         bar(6, 6, 348, 28, dim);
@@ -869,6 +947,10 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
   }
   return {
     geometry,
+    hit,
+    highlight(label: string | null) {
+      hover = label;
+    },
     texture,
     paint,
     dispose() {

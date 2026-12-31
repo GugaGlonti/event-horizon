@@ -18,7 +18,13 @@ const glyphs = {
   jump: 'h-3 w-4 bg-current [clip-path:polygon(0_36%,50%_0,100%_36%,100%_60%,50%_24%,0_60%,0_100%,50%_64%,100%_100%,100%_76%,50%_40%,0_76%)]',
 };
 
-export function ContextActionControl({ session }: { session: FlightSession }) {
+export function ContextActionControl({
+  session,
+  recessShipAction,
+}: {
+  session: FlightSession;
+  recessShipAction?: boolean;
+}) {
   const action = useFlightStore((state) => state.contextAction);
   const feedback = useFlightStore((state) => state.contextFeedback);
   const departure = useExplorationStore((state) => state.departure);
@@ -34,7 +40,7 @@ export function ContextActionControl({ session }: { session: FlightSession }) {
   const awaitingJumpClearance = session.exploration.awaitingJumpClearance;
   return (
     <ContextActionPrompt
-      action={navigationAction ? null : action}
+      action={navigationAction || (recessShipAction && action?.kind === 'ship') ? null : action}
       departure={navigationAction && !awaitingJumpClearance ? null : departure}
       destinationName={
         session.exploration.systems.find((system) => system.id === departure?.destinationId)?.name

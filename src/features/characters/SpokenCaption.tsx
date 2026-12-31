@@ -5,7 +5,13 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import type { SpeechCue, SpokenLine } from './DialogueAudio';
 import { captionTiming } from './speechTiming';
 
+export interface CaptionOutput {
+  portrait: HTMLImageElement | null;
+  text: string;
+}
+
 interface Props {
+  output?: { current: CaptionOutput } | undefined;
   face: Face;
   line: SpokenLine;
   cue: SpeechCue | null;
@@ -22,6 +28,7 @@ export function SpokenCaption({
   radio = false,
   passive = false,
   revealed,
+  output,
   onReveal,
 }: Props) {
   const person = roster[face];
@@ -81,6 +88,7 @@ export function SpokenCaption({
               : caption.lengthAt(fraction);
       if (previous !== count) {
         node.textContent = chars.slice(0, count).join('');
+        if (output) output.current.text = node.textContent;
         previous = count;
         if (count === chars.length) setFinished(true);
       }
@@ -95,7 +103,7 @@ export function SpokenCaption({
     }
     tick();
     return () => clearTimeout(timer);
-  }, [cue, line, reveal, reduced]);
+  }, [cue, line, reveal, reduced, output]);
 
   return (
     <div
@@ -105,6 +113,13 @@ export function SpokenCaption({
     >
       <div className="relative shrink-0 border border-phosphor/60 p-1 before:absolute before:-top-px before:-left-px before:size-4 before:border-t-2 before:border-l-2 before:border-phosphor after:absolute after:-right-px after:-bottom-px after:size-4 after:border-r-2 after:border-b-2 after:border-phosphor max-[1100px]:[&>img]:size-27">
         <Portrait
+          image={
+            output
+              ? (image) => {
+                  output.current.portrait = image;
+                }
+              : undefined
+          }
           face={face}
           size={136}
           mode={talking ? (line.laugh ? 'laugh' : 'talk') : 'idle'}

@@ -11,15 +11,7 @@ const keycap =
   'inline-grid min-w-5 place-items-center border border-phosphor/60 px-1 text-[11px] leading-4 text-phosphor';
 const keepControls = (event: React.MouseEvent) => event.preventDefault();
 
-export function CrewRadioHud({
-  session,
-  view,
-  compact,
-}: {
-  session: FlightSession;
-  view: RadioView;
-  compact: boolean;
-}) {
+export function CrewRadioHud({ session, view }: { session: FlightSession; view: RadioView }) {
   const { call } = view;
   function option(slot: number, label: string) {
     return (
@@ -77,10 +69,10 @@ export function CrewRadioHud({
         </>
       ) : (
         <>
-          <p className="mb-2 font-sans text-lg font-semibold normal-case text-copy">
+          <p className="mb-2 font-mono text-lg font-semibold normal-case text-copy">
             Who do you want to call?
           </p>
-          <div className={compact ? 'grid grid-cols-2 gap-1 pb-1' : 'grid grid-cols-4 gap-3 pb-3'}>
+          <div className="grid grid-cols-4 gap-3 pb-3">
             {radioContacts.map(({ speaker }, index) => {
               const person = roster[speaker];
               return (
@@ -89,13 +81,11 @@ export function CrewRadioHud({
                   aria-keyshortcuts={String(index + 5)}
                   onMouseDown={keepControls}
                   onClick={() => session.radioOption(view, index)}
-                  className={`relative gap-1! border-phosphor/30! bg-space/60! px-1! hover:border-phosphor! hover:bg-phosphor/10! ${compact ? 'justify-start! py-1!' : 'flex-col'}`}
+                  className="relative gap-1! border-phosphor/30! bg-space/60! px-1! hover:border-phosphor! hover:bg-phosphor/10! flex-col"
                 >
-                  <kbd className={compact ? keycap : `absolute top-2 left-2 ${keycap}`}>
-                    {index + 5}
-                  </kbd>
-                  <Portrait face={speaker} size={compact ? 36 : 70} />
-                  <span className="font-sans text-base font-semibold normal-case tracking-normal text-copy">
+                  <kbd className={`absolute top-2 left-2 ${keycap}`}>{index + 5}</kbd>
+                  <Portrait face={speaker} size={70} />
+                  <span className="font-mono text-base font-semibold normal-case tracking-normal text-copy">
                     <span className="sr-only">Call </span>
                     {person.name}
                   </span>
