@@ -1139,6 +1139,12 @@ projected near-plane radius using the inverse world transform. Keep both
 faces near or inside a part, for open panels and in the shadow pass.
 Interiors and transparent surfaces retain their authored materials.
 
+The detailed ocean and sky depth passes count toward reported frame totals.
+For caster admission, remove only the coverage passes that actually drew
+and add back terrain draws saved by batching. This preserves the existing
+shadow thresholds for the same visible scene. Each system owns the shared
+ocean proxy. Its triangles enclose the analytical surface at the poles and limb.
+
 The flight HUD keeps the instrument DOM in React Activity while the pilot
 walks and through tunnel coverage. Hidden effects, observers and refs
 disconnect. Only the active HUD owns menus, pilot actions and radio. The

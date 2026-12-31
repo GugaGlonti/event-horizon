@@ -309,9 +309,9 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     // WebGLRenderer resets info on the main render after the weather and tunnel passes.
     const cloudDraw = Number(visualMetrics.cloudPixels > 0);
     const sceneDraws = state.gl.info.render.calls + cloudDraw + tunnelDraws.current.calls;
-    // Keep shadow admission tied to the same visible workload. Consolidating
-    // terrain calls removes no triangles and must not switch caster tiers.
-    localShadows?.setSceneDraws(sceneDraws + (field?.visibility.mergedTerrainDraws ?? 0));
+    // Keep caster tiers independent of batching and coverage passes.
+    // The counters below still include every submitted draw.
+    localShadows?.setSceneDraws(field?.visibility.shadowSceneDraws(sceneDraws) ?? sceneDraws);
     const frameCalls = sceneDraws + (localShadows?.stats.draws ?? 0) + playerShadow.current.calls;
     const frameTriangles =
       state.gl.info.render.triangles +

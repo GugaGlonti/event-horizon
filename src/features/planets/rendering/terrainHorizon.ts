@@ -38,7 +38,7 @@ export function beyondSeaHorizon(
 // Use the same analytical sea as the fragment depth and the terrain test.
 // Inset for floating-origin rounding. The farthest point on the target
 // sphere bounds both its tangent length and its support along the eye axis.
-export function oceanOcclusion(mesh: Mesh, radius: number) {
+export function oceanOcclusion(mesh: Mesh, radius: number, depth: Mesh | null = null) {
   const sea = radius - 2,
     center = new Vector3(),
     axis = new Vector3(),
@@ -47,12 +47,27 @@ export function oceanOcclusion(mesh: Mesh, radius: number) {
   return (camera: Camera, target: Sphere) => {
     const m = mesh.material;
     if (
+      depth &&
+      (!depth.visible ||
+        depth.parent !== mesh.parent ||
+        depth.geometry !== mesh.geometry ||
+        !depth.matrixWorld.equals(mesh.matrixWorld) ||
+        !depth.layers.test(camera.layers) ||
+        Array.isArray(depth.material) ||
+        !depth.material.visible ||
+        !depth.material.depthWrite ||
+        !depth.material.depthTest ||
+        depth.material.clippingPlanes?.length ||
+        ('wireframe' in depth.material && depth.material.wireframe))
+    )
+      return false;
+    if (
       sea <= 0 ||
       Array.isArray(m) ||
       !m.visible ||
       m.transparent ||
       m.opacity !== 1 ||
-      !m.depthWrite ||
+      (!m.depthWrite && !depth) ||
       m.alphaTest !== 0 ||
       m.clippingPlanes?.length ||
       ('wireframe' in m && m.wireframe) ||

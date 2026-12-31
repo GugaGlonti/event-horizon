@@ -55,6 +55,17 @@ once at least one result publishes. It can postpone optional refinement under pr
 coverage remains pinned. City prefetch begins within 170 km. The resident set admits up to three
 blocks per 125 ms and retains outgoing blocks through their fade, with a sixteen-block ceiling.
 
+The detailed ocean first tests its analytical logarithmic depth against the opaque
+foreground. With stencil available, surviving samples set the planet bit and a second
+water bit. Only those samples need wave shading and reflections. Keep both meshes
+on the same sphere and horizon test. Without stencil or outside the detailed body,
+use the original single pass. Both passes use a 24 × 16 enclosing sphere.
+The detailed atmosphere uses a third stencil bit to mark where its back
+faces pass the logarithmic depth test before shading the sky. Use the same
+vertices for both passes and retain the other stencil bits. The direct path
+still writes logarithmic depth when stencil coverage is unavailable. Count
+all submissions in the frame totals.
+
 A destination first satisfies gameplay preparation and the existing minimum terrain criteria. The
 presentation gate submits the currently mounted shaders while the opaque mask is up when parallel
 shader compilation is available, then observes a subsequent rendered frame of the matching scene.

@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { type RefObject, useContext, useEffect, useMemo, useRef } from 'react';
 import {
   AdditiveBlending,
@@ -23,7 +23,15 @@ import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentA
 import { inlandLakes } from '@/engine/planetary/inlandWater';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { planetCoverInputs } from '@/engine/rendering/planetCover';
-import { PLANET_SURFACE_ORDER, planetSurfaceStencil } from '@/engine/rendering/planetDepth';
+import {
+  coveredSky,
+  coveredWater,
+  oceanEnvelope,
+  PLANET_SURFACE_ORDER,
+  planetSurfaceStencil,
+  skyCoverage,
+  waterCoverage,
+} from '@/engine/rendering/planetDepth';
 import {
   advanceBlend,
   focalPixels,
@@ -36,6 +44,7 @@ import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import {
   atmosphereFragment,
   atmosphereUniforms,
+  skyDepthFragment,
 } from '@/features/planets/rendering/atmosphereMaterial';
 import { celestialPalette } from '@/features/planets/rendering/celestialPalette';
 import {
@@ -78,6 +87,7 @@ export function CelestialBody({
   world,
   origin,
   geometry,
+  oceanGeometry,
   terrainWeight,
   aerial,
   atlas,
@@ -90,6 +100,7 @@ export function CelestialBody({
   world: SystemRuntime;
   origin: RenderOrigin;
   geometry: SphereGeometry;
+  oceanGeometry: SphereGeometry;
   terrainWeight: RefObject<number>;
   aerial: RefObject<number>;
   atlas: CubeTexture | null;
@@ -105,6 +116,10 @@ export function CelestialBody({
   const surface = useRef<Mesh>(null);
   const surfaceMaterial = useRef<ShaderMaterial>(null);
   const ocean = useRef<Mesh>(null);
+  const seaDepth = useRef<Mesh>(null);
+  const renderer = useThree((state) => state.gl);
+  const stencil = useMemo(() => renderer.getContext().getContextAttributes()?.stencil, [renderer]);
+  const covered = Boolean(preferFineAtlas && stencil);
   const oceanMaterial = useRef<ShaderMaterial>(null);
   const lakeMaterials = useRef<(ShaderMaterial | null)[]>([]);
   const riverMaterials = useRef<(ShaderMaterial | null)[]>([]);
@@ -151,12 +166,16 @@ export function CelestialBody({
   const viewer = useContext(FlightLightingContext);
   useEffect(() => {
     if (!viewer || !body.ocean || !ocean.current) return;
-    const test = oceanOcclusion(ocean.current, body.radius + body.ocean.level);
+    const test = oceanOcclusion(
+      ocean.current,
+      body.radius + body.ocean.level,
+      covered ? seaDepth.current : null,
+    );
     viewer.visibility.horizons.add(test);
     return () => {
       viewer.visibility.horizons.delete(test);
     };
-  }, [body, viewer]);
+  }, [body, viewer, covered]);
   const uniforms = useMemo(
     () => ({
       ...air,
@@ -506,21 +525,63 @@ export function CelestialBody({
           </group>
         </group>
       )}
+      {/* Identical geometry and analytic log depth. The mask rejects samples
+          behind land and buildings before evaluating waves and reflections. */}
+      {covered && body.ocean && (
+        <mesh
+          ref={seaDepth}
+          onAfterRender={() => {
+            if (viewer) viewer.visibility.coverageDraws++;
+          }}
+          renderOrder={PLANET_SURFACE_ORDER + 1}
+          scale={uniforms.uWaterRadius.value * oceanEnvelope}
+        >
+          <primitive object={oceanGeometry} attach="geometry" />
+          <shaderMaterial
+            {...waterCoverage}
+            vertexShader={celestialVertex}
+            uniforms={uniforms}
+            defines={{ WATER_DEPTH: 1 }}
+            fragmentShader={oceanFragment}
+            side={BackSide}
+          />
+        </mesh>
+      )}
       {body.ocean && (
         // Enclose the analytical sphere so curved water stays at the collision datum.
         <mesh
           ref={ocean}
-          renderOrder={PLANET_SURFACE_ORDER}
-          scale={uniforms.uWaterRadius.value * 1.003}
+          renderOrder={covered ? PLANET_SURFACE_ORDER + 2 : PLANET_SURFACE_ORDER}
+          scale={uniforms.uWaterRadius.value * oceanEnvelope}
         >
-          <primitive object={geometry} attach="geometry" />
+          <primitive object={oceanGeometry} attach="geometry" />
           <shaderMaterial
             vertexShader={celestialVertex}
             uniforms={uniforms}
-            {...planetSurfaceStencil}
+            key={covered ? 'covered' : 'direct'}
+            {...(covered ? coveredWater : planetSurfaceStencil)}
+            defines={covered ? { WATER_SHADE: 1 } : {}}
             ref={oceanMaterial}
             fragmentShader={oceanFragment}
             side={BackSide}
+          />
+        </mesh>
+      )}
+      {covered && air.uAirHeight.value > 0 && !isStar && (
+        <mesh
+          scale={1 + air.uAirHeight.value}
+          renderOrder={-4.01}
+          onAfterRender={() => {
+            if (viewer) viewer.visibility.coverageDraws++;
+          }}
+        >
+          <primitive object={geometry} attach="geometry" />
+          <shaderMaterial
+            {...skyCoverage}
+            vertexShader={celestialVertex}
+            fragmentShader={skyDepthFragment}
+            side={BackSide}
+            transparent
           />
         </mesh>
       )}
@@ -529,6 +590,9 @@ export function CelestialBody({
           <primitive object={geometry} attach="geometry" />
           <shaderMaterial
             vertexShader={celestialVertex}
+            key={covered ? 'covered' : 'direct'}
+            {...(covered ? coveredSky : {})}
+            defines={covered ? { SKY_COVERAGE: 1 } : {}}
             fragmentShader={atmosphereFragment}
             uniforms={uniforms}
             ref={atmosphereMaterial}

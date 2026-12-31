@@ -309,6 +309,10 @@ export class ViewCulling {
   // Terrain ranges replace Three's per-mesh frustum test, including in
   // reflected and reference views that bypass optional main-camera culling.
   mergedTerrainDraws = 0;
+  coverageDraws = 0;
+  shadowSceneDraws(draws: number) {
+    return draws + this.mergedTerrainDraws - this.coverageDraws;
+  }
   readonly terrain = new Set<(frustum: Frustum) => Mesh | undefined>();
   private hiddenCells: Mesh[] = [];
   restoreTerrain() {
@@ -318,6 +322,7 @@ export class ViewCulling {
   prepareTerrain(camera: Camera) {
     this.restoreTerrain();
     this.mergedTerrainDraws = 0;
+    this.coverageDraws = 0;
     if (!this.terrain.size) return;
     this.frustum.setFromProjectionMatrix(
       this.clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),

@@ -21,6 +21,7 @@ import {
 } from 'three';
 import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
+import { oceanSegments } from '@/engine/rendering/planetDepth';
 import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
 import { advanceBlend, smoothLod } from '@/engine/rendering/renderLod';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
@@ -137,6 +138,11 @@ export function SystemScene({ session }: { session: FlightSession }) {
   const light = useRef<DirectionalLight>(null);
   const ambient = useRef<AmbientLight>(null);
   const skyFill = useRef<HemisphereLight>(null);
+  const oceanGeometry = useMemo(
+    () => new SphereGeometry(1, oceanSegments.width, oceanSegments.height),
+    [],
+  );
+  useEffect(() => () => oceanGeometry.dispose(), [oceanGeometry]);
   const fog = useMemo(() => new FogExp2('#000000', 0), []);
   const night = useMemo(() => new Color('#101d2f'), []);
   const up = useMemo(() => new Vector3(), []);
@@ -433,6 +439,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
                 body={body}
                 session={session}
                 geometry={geometry}
+                oceanGeometry={oceanGeometry}
                 generation={generation}
                 star={star}
                 detailed={body.id === detailedBodyId}
@@ -500,6 +507,7 @@ function SystemBody({
   body,
   session,
   geometry,
+  oceanGeometry,
   generation,
   star,
   detailed,
@@ -511,6 +519,7 @@ function SystemBody({
   body: CelestialDefinition;
   session: FlightSession;
   geometry: SphereGeometry;
+  oceanGeometry: SphereGeometry;
   generation: PlanetGeneration;
   star: CelestialDefinition | undefined;
   detailed: boolean;
@@ -561,6 +570,7 @@ function SystemBody({
         world={session.renderWorld}
         origin={session.origin}
         geometry={geometry}
+        oceanGeometry={oceanGeometry}
         atlas={coarse}
         fineAtlas={fine}
         preferFineAtlas={detailed}

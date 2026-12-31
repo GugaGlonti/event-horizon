@@ -13,12 +13,24 @@ import {
   MeshBasicMaterial,
   PerspectiveCamera,
   Sphere,
+  SphereGeometry,
+  Triangle,
   Vector3,
   Vector4,
 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { deckInputs } from '@/engine/rendering/indirectShader';
 import { PlanetCover } from '@/engine/rendering/planetCover';
+import {
+  behindPlanet,
+  coveredSky,
+  coveredWater,
+  oceanEnvelope,
+  oceanSegments,
+  planetSurfaceStencil,
+  skyCoverage,
+  waterCoverage,
+} from '@/engine/rendering/planetDepth';
 import { ViewBounds } from '@/engine/rendering/viewBounds';
 import { ViewCulling } from '@/engine/rendering/viewCulling';
 import { oceanOcclusion } from '@/features/planets/rendering/terrainHorizon';
@@ -314,6 +326,32 @@ it('keeps the original index for shadows and restores it after packing separated
     expect(g.index?.getX(576)).toBe(1);
   }
 });
+it('preserves the planet bit and requires both synchronized water passes for occlusion', () => {
+  const reads = (ref: number, test: typeof behindPlanet | typeof coveredWater) =>
+    (ref & test.stencilFuncMask) === (test.stencilRef & test.stencilFuncMask);
+  expect(reads(0, coveredWater)).toBe(false);
+  expect(reads(planetSurfaceStencil.stencilRef, coveredWater)).toBe(false);
+  expect(reads(waterCoverage.stencilRef, coveredWater)).toBe(true);
+  expect(reads(waterCoverage.stencilRef, behindPlanet)).toBe(true);
+  expect(reads(planetSurfaceStencil.stencilRef, behindPlanet)).toBe(true);
+  const surface = new Mesh(new BoxGeometry(), new MeshBasicMaterial(coveredWater));
+  const mask = new Mesh(surface.geometry, new MeshBasicMaterial(waterCoverage));
+  surface.position.z = mask.position.z = -1200;
+  surface.updateMatrixWorld();
+  mask.updateMatrixWorld();
+  const eye = camera(),
+    target = new Sphere(new Vector3(0, 0, -2200), 100);
+  expect(oceanOcclusion(surface, 1000)(eye, target)).toBe(false);
+  const hidden = oceanOcclusion(surface, 1000, mask);
+  expect(hidden(eye, target)).toBe(true);
+  mask.visible = false;
+  expect(hidden(eye, target)).toBe(false);
+  mask.visible = true;
+  mask.position.z++;
+  mask.updateMatrixWorld();
+  expect(hidden(eye, target)).toBe(false);
+});
+
 it('requires a resident uncut ocean and keeps horizon-crossing targets', () => {
   const mesh = new Mesh(new BoxGeometry(), new MeshBasicMaterial());
   mesh.position.z = -1200;
@@ -385,4 +423,48 @@ it('leaves a direct depth caster index untouched even for disconnected visible s
   expect(g.index?.array).toBe(original);
   expect(g.drawRange.count).toBe(Infinity);
   v.restore();
+});
+
+it('keeps shadow admission independent of terrain merges and actual water prepasses', () => {
+  const view = new ViewCulling();
+  view.mergedTerrainDraws = 13;
+  view.coverageDraws = 1;
+  expect(view.shadowSceneDraws(148)).toBe(160);
+  view.prepareTerrain(new PerspectiveCamera());
+  expect(view.shadowSceneDraws(148)).toBe(148);
+});
+
+it('keeps sky visibility independent of land, water and guidance stencil bits', () => {
+  const bit = skyCoverage.stencilWriteMask;
+  expect(skyCoverage.colorWrite).toBe(false);
+  expect(skyCoverage.depthWrite).toBe(false);
+  expect(coveredSky.stencilWriteMask).toBe(0);
+  expect(coveredSky.depthWrite).toBe(false);
+  expect(coveredSky.depthTest).toBe(false);
+  for (const original of [0, planetSurfaceStencil.stencilRef, waterCoverage.stencilRef]) {
+    const written = (original & ~bit) | (skyCoverage.stencilRef & bit);
+    expect(original & coveredSky.stencilFuncMask).not.toBe(coveredSky.stencilRef);
+    expect(written & coveredSky.stencilFuncMask).toBe(coveredSky.stencilRef);
+    for (const mask of [behindPlanet.stencilFuncMask, coveredWater.stencilFuncMask])
+      expect(written & mask).toBe(original & mask);
+  }
+});
+
+it('encloses the analytical water surface at every proxy face including the poles', () => {
+  const sphere = new SphereGeometry(oceanEnvelope, oceanSegments.width, oceanSegments.height);
+  const position = sphere.getAttribute('position');
+  const indices = sphere.index;
+  if (!indices) throw Error('expected indexed sphere');
+  const face = new Triangle();
+  const normal = new Vector3();
+  let min = Infinity;
+  for (let i = 0; i < indices.count; i += 3) {
+    face.a.fromBufferAttribute(position, indices.getX(i));
+    face.b.fromBufferAttribute(position, indices.getX(i + 1));
+    face.c.fromBufferAttribute(position, indices.getX(i + 2));
+    min = Math.min(min, face.getNormal(normal).dot(face.a));
+  }
+  expect(min).toBeGreaterThan(1.0001);
+  expect(indices.count / 3).toBeLessThan(800);
+  sphere.dispose();
 });

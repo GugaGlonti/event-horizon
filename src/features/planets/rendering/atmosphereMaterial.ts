@@ -70,24 +70,25 @@ export const atmosphereScattering = /* glsl */ `
     return uRayleigh * optical.x + vec3(uAerosol * 1.2 * optical.y);
   }
 
-  vec2 sunColumn(vec3 point, float altitude, vec3 sun) {
-    float zenith = dot(normalize(point), sun);
+  vec3 airLighting(float radius, float zenith, vec2 density) {
     // Curvature limits the slant column even for a tangent ray.
     float limit = sqrt(uAirScale * .65);
-    return densityAt(altitude) / max(limit, zenith + limit);
-  }
-
-  vec3 airLighting(vec3 point, float altitude, vec3 sun) {
-    float zenith = dot(normalize(point), sun);
-    float horizon = -sqrt(max(0., 1. - 1. / pow(max(1., length(point)), 2.)));
+    vec2 column = density / max(limit, zenith + limit);
+    float horizon = -sqrt(max(0., 1. - 1. / pow(max(1., radius), 2.)));
     float sunlight = smoothstep(horizon - .012, horizon + .035, zenith);
-    return exp(-extinction(sunColumn(point, altitude, sun)) * .72) * sunlight;
+    return exp(-extinction(column) * .72) * sunlight;
   }
 
-  vec3 scatterSource(float cosine, vec2 density) {
+  // The viewing angle is fixed along the entire ray, including at the limb.
+  vec2 scatteringPhase(float cosine) {
     float rayleigh = .74 * (1. + cosine * cosine);
     const float g = .76;
     float mie = (1. - g * g) / pow(max(.055, 1. + g * g - 2. * g * cosine), 1.5);
+    return vec2(rayleigh, mie);
+  }
+
+  vec3 scatterSource(vec2 phase, vec2 density) {
+    float rayleigh = phase.x, mie = phase.y;
     return uRayleigh * (density.x * rayleigh)
       + uAerosolTint * (uAerosol * density.y * mie * .32);
   }
@@ -105,14 +106,16 @@ export const atmosphereScattering = /* glsl */ `
     if (lengthInAir <= 0.) return;
     vec3 end = uAirEye + ray * (start + lengthInAir);
     vec3 mid = uAirEye + ray * (start + lengthInAir * .5);
-    vec2 density = (densityAt(length(end) - 1.) + densityAt(length(mid) - 1.) * 2.
+    float midRadius = length(mid);
+    vec2 midDensity = densityAt(midRadius - 1.);
+    vec2 density = (densityAt(length(end) - 1.) + midDensity * 2.
       + densityAt(length(uAirEye + ray * start) - 1.)) * .25;
     float airDistance = lengthInAir / uAirScale;
     // Keep contrast in nearby terrain while still accumulating extinction over the horizon.
     vec3 optical = extinction(density * airDistance) * mix(.62,1.,smoothstep(.18,2.7,airDistance));
     vec3 transmittance = exp(-optical);
-    vec3 highlight = scatterSource(dot(ray, sun), density) / max(extinction(density), vec3(.0001));
-    vec3 haze = highlight * airLighting(mid, length(mid) - 1., sun) * .45
+    vec3 highlight = scatterSource(scatteringPhase(dot(ray, sun)), density) / max(extinction(density), vec3(.0001));
+    vec3 haze = highlight * airLighting(midRadius, dot(normalize(mid), sun), midDensity) * .45
       + uHorizonTint*.048 + uRayleigh * .063;
     vec4 mist = valleyInscatter(uAirEye,ray,distance,sun);
     transmission = transmittance * (1.-mist.a);
@@ -123,6 +126,14 @@ export const atmosphereScattering = /* glsl */ `
     vec3 transmission, inscatter;
     airTransfer(delta,sun,transmission,inscatter);
     return color * transmission + inscatter;
+  }
+`;
+
+export const skyDepthFragment = /* glsl */ `
+  #include <logdepthbuf_pars_fragment>
+  void main() {
+    #include <logdepthbuf_fragment>
+    gl_FragColor = vec4(0.);
   }
 `;
 
@@ -141,7 +152,9 @@ export const atmosphereFragment = /* glsl */ `
     return u<.5 ? midpoint*(1.-x*x) : midpoint+(span-midpoint)*x*x;
   }
   void main() {
-    #include <logdepthbuf_fragment>
+    #ifndef SKY_COVERAGE
+      #include <logdepthbuf_fragment>
+    #endif
     if (behindPlanetCover(vWorld-cameraPosition)) discard;
     vec3 ray = normalize(vLocal * (1. + uAirHeight) - uAirEye);
     // This pass shades the far side of the atmosphere. A ray crossing
@@ -157,6 +170,7 @@ export const atmosphereFragment = /* glsl */ `
     if (ground.x > 0.) span = min(span, ground.x - start);
     if (span <= 0.) discard;
     float cosine = dot(ray, uLight);
+    vec2 phaseWeights = scatteringPhase(cosine);
     vec2 optical = vec2(0.);
     vec3 radiance = vec3(0.);
     // Concentrate samples at the dense end of an outward/inward ray and at the tangent.
@@ -174,15 +188,15 @@ export const atmosphereFragment = /* glsl */ `
       if(next==previous) continue;
       float dl=(next-previous)/uAirScale;
       vec3 point=uAirEye+ray*(start+.5*(previous+next));
-      float altitude=length(point)-1.;
-      vec2 density=densityAt(altitude);
+      float radius=length(point);
+      vec2 density=densityAt(radius-1.);
       vec2 stepOptical=density*dl;
-      vec3 incoming=airLighting(point,altitude,uLight)*uStarlight*transmission;
       float solarAltitude = dot(normalize(point),uLight);
+      vec3 incoming=airLighting(radius,solarAltitude,density)*uStarlight*transmission;
       float day = smoothstep(-.10,.28,solarAltitude);
       vec3 diffuse = uRayleigh * vec3(.061,.168,.42) * day * transmission;
       radiance+=exp(-extinction(optical+stepOptical*.5))
-        *(scatterSource(cosine,density)*incoming*.92+density.x*(vec3(.003,.008,.019)+diffuse))*dl;
+        *(scatterSource(phaseWeights,density)*incoming*.92+density.x*(vec3(.003,.008,.019)+diffuse))*dl;
       optical+=stepOptical;
       previous=next;
     }

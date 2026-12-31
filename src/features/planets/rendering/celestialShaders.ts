@@ -139,10 +139,13 @@ export const oceanFragment = /* glsl */ `
     vec2 hit = sphereInterval(uAirEye,ray,uWaterRadius);
     float t = hit.x > 0. ? hit.x : hit.y;
     if (hit.y <= hit.x || t <= 0. || behindPlanetCover(ray*(t*uRadius))) discard;
-    #if defined(USE_LOGARITHMIC_DEPTH_BUFFER)
+    #if defined(USE_LOGARITHMIC_DEPTH_BUFFER) && !defined(WATER_SHADE)
       // Match the r182 camera-depth branch used by the terrain shader.
       gl_FragDepth = log2(1. + vViewDepth * t / length(delta)) * logDepthBufFC * .5;
     #endif
+    #ifdef WATER_DEPTH
+      gl_FragColor = vec4(0.);
+    #else
     vec3 point = uAirEye + t*ray;
     vec3 radial = normalize(point);
     vec3 view = -ray;
@@ -240,5 +243,6 @@ export const oceanFragment = /* glsl */ `
     gl_FragColor = vec4(color,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+    #endif
   }
 `;
