@@ -755,6 +755,20 @@ comes from the logical planet center and interpolated ship orientation. The seat
 pilot controls and signal lighting update on the cabin group without writing to the camera
 or simulation. Unmounting releases the atlas geometry, texture and instrument material.
 
+The [Slipstream computer](milestones/milestone-13.17.md) uses the existing navigation
+aperture. The flight store carries only the discrete page choice alongside existing
+telemetry. The atlas reads the current HUD snapshots, with transit taking priority.
+Both cameras use the same drive indication and deck palette. The seated boarding
+actor and cradle yield to the fitted cockpit until the exterior becomes visible.
+
+`DeckTerminal` publishes the mounted radio or berth page to the current session.
+Its accessible buttons and the instrument atlas share the same commands and the
+existing speech and repair flows. Fiber picks the authored display mesh by UV.
+The atlas checks the painted key against the current command before dispatch,
+so a page change cannot turn a stale click into a different order. The switch
+legends use the same station action as Tab. The terminal clears on unmount or
+when the pilot leaves the seat. No extra canvas pass or simulation tick is required.
+
 Every flight deck mounts the seated pilot's forearms on a throttle and flight stick.
 `assets-source/flight_controls.py` fits each pair relative to the pilot eye and builds
 the manufacturer's control heads above fixed sockets. On entry the cockpit samples the

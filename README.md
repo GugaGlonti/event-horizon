@@ -376,6 +376,12 @@ Plans for species without a model are provisional. A present clip still needs vi
   you can take. Compare shield capacity and recharge after breaking away.
   Run `npm run benchmark:dogfight` to compare fitted ships with and without
   simulated network delay. Pilot review remains open.
+- **In Main** — [13.17 · Slipstream Flight Instruments](docs/milestones/milestone-13.17.md).
+  Chase and cockpit share a segmented speed display, aiming cues and manufacturer colors.
+  In the cockpit, reveal **Details** at the top left to switch the physical instrument
+  between **Drive**, **Route**, **Weapons** and **Ops**. **Return** restores automatic selection.
+  Click **Y COM** on the left switch panel for the crew radio. The right switch panel
+  carries station approach commands. Once parked, use the navigation display for berth services.
 - **Integration pending** — [14 · Mission Framework & Real-Time Cinematics](docs/milestones/milestone-14.md).
   Phases 14.0 through [14.7 · Open-world activities](docs/milestones/milestone-14.md#147--open-world-activities)
   passed in the lab. [Shared simulation integration](docs/milestones/milestone-14.md#shared-simulation-integration)
