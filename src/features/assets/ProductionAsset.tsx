@@ -29,6 +29,7 @@ import {
 } from '@/engine/rendering/renderLod';
 import { bearIds } from './assetCatalogue';
 import { characterPlayback } from './characterPlayback';
+import { cullHullFaces } from './hullFaces';
 import { finishHull } from './hullFinish';
 import type { LoadedProductionAsset } from './useProductionAsset';
 
@@ -133,7 +134,7 @@ function assemble(
   const ownInstances: InstancedMesh[] = [];
   const mechanics = object.getObjectByName('Mechanism');
   function configure(root: Object3D, interval: Window | null) {
-    const byOriginal = new Map<Material, Material>();
+    const byOriginal = new Map<MeshStandardMaterial, MeshStandardMaterial>();
     root.traverse((child) => {
       if (!(child instanceof Mesh) || !(child.material instanceof MeshStandardMaterial)) return;
       const base = child.material;
@@ -156,6 +157,8 @@ function assemble(
           field,
           surfaceEffect,
         );
+        if (shadow && field && count === 1 && !interior && asset.entry.category === 'spacecraft')
+          cullHullFaces(material);
         byOriginal.set(base, material);
         materials.push(material);
       }

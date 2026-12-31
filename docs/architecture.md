@@ -1107,6 +1107,13 @@ or closing the map releases its surface textures and cancels outstanding work.
 
 ## Rendering and resource lifetime
 
+The opaque player exterior can skip rear faces of closed shells. Check
+oppositely paired edges after welding exact positions and require positive
+signed volume for each connected part. Expand each local box by the
+projected near-plane radius using the inverse world transform. Keep both
+faces near or inside a part, for open panels and in the shadow pass.
+Interiors and transparent surfaces retain their authored materials.
+
 [Unified illumination](milestones/milestone-13.10.md#rendering-boundaries) uses one mutable
 flight sample and separate samples for visible stations and settlements. `SystemScene` and
 `createAnchorLighting` evaluate the same logical star and dominant reflector. Use the
