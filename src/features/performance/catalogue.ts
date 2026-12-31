@@ -97,6 +97,9 @@ const views: Record<string, string> = {
   solara: 'Solara Orbital · Exterior',
   alignment: 'Solara Orbital · Docking alignment',
   gallery: 'Solara Orbital · Gallery',
+  reboarding: 'Solara Orbital · Reboarding',
+  hyperspace: 'Solara to Vesper · Hyperspace',
+  reveal: 'Vesper · Arrival',
   pad: 'Landed P-8',
 };
 export function pictures(id: string) {
