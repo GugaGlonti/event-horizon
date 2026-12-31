@@ -716,8 +716,10 @@ that buys more time restores the regular warning. The maneuver search runs at 10
 searches, the HUD reuses maneuvers for the same hazard and discards them when the hazard changes
 or the forecast switches between impact and close pass.
 After the camera and origin update, the chase and cockpit HUD reproject the path, impact point, and
-interpolated traffic positions through SVG refs. The shared canopy outline clips spatial guidance in
-cockpit view. The warning and maneuver values populate the top-center flight instrument slot
+interpolated traffic positions through SVG refs. The fitted canopy outline clips spatial guidance in
+cockpit view. The authored cockpits use the same normalized sightlines across the speed FOV
+range. All twelve fleet models have their own projected outline. An unfitted camera
+uses the standard canopy from the pilot eye. The warning and maneuver values populate the top-center flight instrument slot
 during an impact or evasion close pass, including when the hazard is off-screen. The contextual
 action prompt returns when the warning clears.
 

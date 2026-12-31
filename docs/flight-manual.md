@@ -257,6 +257,26 @@ keyboard focus. The header FPS counter shows rendered frames per second, average
 every half second, in both offline and multiplayer flight. The chevrons below **THR**
 show **Accel** or **Brake** as speed changes, including in reverse. **Auto Accel** and
 **Auto Brake** identify automatic maneuvers. An amber **×1.5** marks the higher rate.
+
+Press **C** from chase view to enter the cockpit. All twelve ships show speed,
+throttle, fuel and ship condition on physical instruments. On a reserved berth approach,
+**M/S REL** is speed relative to the moving pad.
+
+| Builder  | Cockpit instruments                                                                                                                                                                                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Meridian | The Peregrine puts attitude between paired displays. The Osprey pairs an attitude dial with local visibility and vertical speed. The Swift centers its speed dial and shows stopping distance on the left during normal flight.                                                 |
+| Foundry  | The Mule has separate speed and radar dials. The Gantry shows vertical speed, ground speed and clearance near a planet, then closing speed and alignment on a pad approach. The Nomad shows hold capacity, loaded mass and the tonnes you can still carry with the current fit. |
+| Aster    | The Wayfarer centers its survey display. The Finch pairs a low survey console with an attitude dial on the right. The Parallax has a large central scope and a science panel for gravity, solar elevation and weather.                                                          |
+| Cinder   | The Harrow centers weapon readiness and heat. The Bastion has a shield and hull dial beside its center flight display. The Rampart combines a large central scope with hostiles, flak reserves and defense status.                                                              |
+
+The round display shows a north-up system map with your ship in white and the selected
+body circled in amber. For surface destinations it marks the parent world. Nearby ships,
+a collision warning or docking bring up the forward-up radar. **M** opens the interactive
+map. During a jump the display tracks the ship along its course. **L** cycles lane views.
+The cockpit keeps routine flight data on the dash. Look at the top of the navigation
+panel for pitch and heading, vertical speed on approach and ETA on autopilot. The overhead
+strip reports changes such as autopilot stage, weapon selection and gear deployment.
+Its lamp turns green with the gear down. Amber and red take priority for braking and danger.
 Speed trends update at 10 Hz and clear on pause. Reduced motion removes animation. A static
 CRT texture adds scanlines to selected flight instruments without covering the world. The bundled
 Share Tech Mono font is distributed under the SIL Open Font License; see

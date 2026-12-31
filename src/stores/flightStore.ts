@@ -3,6 +3,7 @@ import type { CollisionWarning } from '@/engine/simulation/collisionForecast';
 import type { FlightTelemetry } from '@/engine/simulation/flightTypes';
 import type { PlanetBraking } from '@/engine/simulation/planetBraking';
 import type { ComputerVoice } from '@/features/characters/computerVoice';
+import type { Deck } from '@/features/flight/cockpit/deck';
 import type { ContextAction } from '@/features/flight/contextAction';
 import { getSpeedTrend, type SpeedTrend } from '@/features/flight/flightInstruments';
 
@@ -40,6 +41,7 @@ interface FlightState {
   pauseMenuOpen: boolean;
   pauseWhenUnfocused: boolean;
   cameraMode: CameraMode;
+  fittedDeck: Deck | null;
   engineSound: boolean;
   collisionSound: boolean;
   speechEnabled: boolean;
@@ -67,6 +69,7 @@ export const useFlightStore = create<FlightState>()((set) => ({
   pauseMenuOpen: false,
   pauseWhenUnfocused: false,
   cameraMode: 'chase',
+  fittedDeck: null,
   engineSound: true,
   collisionSound: true,
   speechEnabled: true,

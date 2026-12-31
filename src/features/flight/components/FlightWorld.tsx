@@ -34,6 +34,8 @@ import { SystemScene } from '@/features/exploration/rendering/SystemScene';
 import { shipColors } from '@/features/fleet/shipColors';
 import { FlightCamera } from '@/features/flight/camera/FlightCamera';
 import { useChaseOrbit } from '@/features/flight/camera/useChaseOrbit';
+import { flightDeck } from '@/features/flight/cockpit/deck';
+import { FlightDeck } from '@/features/flight/cockpit/FlightDeck';
 import { CockpitFrame } from '@/features/flight/components/CockpitFrame';
 import { GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -158,6 +160,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     [production, spacecraft],
   );
   const colors = useMemo(() => (fit ? shipColors(fit.model, fit.appearance) : undefined), [fit]);
+  const deck = production && flightDeck(session.currentModel);
   const cockpitOffset = session.currentModel?.camera ?? GAME_CONFIG.camera.cockpitOffset;
   const interiorOffset = [-cockpitOffset[0], -cockpitOffset[1], -cockpitOffset[2]] as const;
   const gear = useCallback(() => Number(session.automaticGear), [session]);
@@ -688,17 +691,28 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         />
       )}
       <CockpitFrame
+        fitted={!!deck}
         frameRef={cockpit}
         visible={cameraMode === 'cockpit'}
         session={session}
         shadowDepth={shadowDepth}
         combatLighting={combatLighting}
       >
-        {production && cameraMode === 'cockpit' && (
-          <group position={interiorOffset}>
-            <ProductionAsset asset={production} interior />
-          </group>
-        )}
+        {production &&
+          cameraMode === 'cockpit' &&
+          (deck ? (
+            <FlightDeck
+              key={deck}
+              deck={deck}
+              asset={production}
+              session={session}
+              shadowDepth={shadowDepth}
+            />
+          ) : (
+            <group position={interiorOffset}>
+              <ProductionAsset asset={production} interior />
+            </group>
+          ))}
       </CockpitFrame>
       <CombatScene
         playerHull={ship}

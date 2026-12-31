@@ -1,0 +1,179 @@
+import { useFrame } from '@react-three/fiber';
+import { useContext, useEffect, useMemo, useRef } from 'react';
+import { Color, type Group, type Material, type Object3D, Vector4 } from 'three';
+import { Quaternion, Vector3 } from '@/engine/math/linear';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
+import { type AssetSurfaceEffect, ProductionAsset } from '@/features/assets/ProductionAsset';
+import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
+import { sampleSignals } from '@/features/spacecraft/navigationLights';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useCombatStore } from '@/stores/combatStore';
+import { useExplorationStore } from '@/stores/explorationStore';
+import { useFlightStore } from '@/stores/flightStore';
+import { GAME_CONFIG } from '../config';
+import type { FlightSession } from '../FlightSession';
+import { BRAKE_NOW_SECONDS, PREPARE_BRAKE_SECONDS } from '../flightInstruments';
+import { type Deck, decks } from './deck';
+import { CockpitImpact } from './impact';
+import { createInstrumentAtlas } from './instrumentAtlas';
+import { instrumentGlass } from './instrumentGlass';
+
+/** Reflected light in the cabin only. No extra scene lights or shadow passes. */
+function cabinLighting(deck: Deck) {
+  const lamps = new Vector4();
+  const warning = { value: 0 };
+  const ink = new Color(decks[deck].ink);
+  const indicator = ink.clone();
+  const surfaceEffect: AssetSurfaceEffect = {
+    key: 'illuminated-flight-deck',
+    apply(shader) {
+      shader.uniforms.uCabinLamp = { value: lamps };
+      shader.uniforms.uCabinTint = { value: ink };
+      shader.uniforms.uCabinAlert = warning;
+      shader.uniforms.uIndicator = { value: indicator };
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          uniform vec4 uCabinLamp;
+          uniform vec3 uCabinTint;
+          uniform float uCabinAlert;
+          uniform vec3 uIndicator;`,
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `
+          {
+          // Faceted seals and switches catch the sweeping reflector before the flat panels.
+          vec3 point = -vViewPosition;
+          vec3 beam = vec3(-.72,.47,-.39) - point;
+          float incidence = max(0.,dot(normal,normalize(beam)));
+          float sweep = uCabinLamp.w < 0. ? 0. : max(0.,cos(uCabinLamp.w-1.25-point.x*.73));
+          float pool = (.22+.78*incidence)/(1.+2.7*dot(beam,beam));
+          vec3 coat = vec3(.13)+diffuseColor.rgb;
+          vec3 beacon = vec3(1.,.026,.009)*(uCabinLamp.x*(.42+.58*sweep)*pool+.26*uCabinAlert);
+          vec3 strobe = vec3(.58,.78,1.)*uCabinLamp.y*.09*smoothstep(.55,1.35,abs(point.x));
+          vec3 instruments = uCabinTint*.52/(1.+12.*abs(point.y+.44)+1.2*abs(point.x));
+          outgoingLight += coat*(beacon+strobe+instruments+vec3(.064,.079,.114));
+          // Only the center roof lamp changes state. Keep panel and side keys lit.
+          if (length(totalEmissiveRadiance) > .01)
+            outgoingLight = 1.65 * (point.y > abs(point.x) ? uIndicator : uCabinTint);
+          }
+          #include <opaque_fragment>`,
+        );
+    },
+  };
+  return { lamps, ink, warning, indicator, surfaceEffect };
+}
+
+export function FlightDeck({
+  session,
+  asset,
+  deck,
+  shadowDepth,
+}: {
+  session: FlightSession;
+  asset: LoadedProductionAsset;
+  deck: Deck;
+  shadowDepth: Material;
+}) {
+  const root = useRef<Group>(null);
+  const reduced = useReducedMotion();
+  const lighting = useMemo(() => cabinLighting(deck), [deck]);
+  const displays = useMemo(() => {
+    const interior = asset.gltf.scene.getObjectByName('Interior');
+    if (!interior) throw new Error(`Missing flight deck for ${deck}`);
+    return createInstrumentAtlas(interior, deck);
+  }, [asset, deck]);
+  const field = useContext(FlightLightingContext);
+  const glass = useMemo(() => {
+    if (!field) throw new Error('Flight deck requires flight lighting');
+    return instrumentGlass(displays.texture, field, lighting);
+  }, [displays, field, lighting]);
+  useEffect(() => () => glass.dispose(), [glass]);
+  const motion = useMemo(
+    () => ({
+      impact: new CockpitImpact(),
+      rate: new Vector3(),
+      acceleration: new Vector3(),
+      rotation: new Quaternion(),
+      stick: undefined as Object3D | undefined,
+      throttle: undefined as Object3D | undefined,
+      sample: null as object | null,
+    }),
+    [],
+  );
+  useEffect(() => {
+    useFlightStore.setState({ fittedDeck: deck });
+    return () => {
+      useFlightStore.setState({ fittedDeck: null });
+      displays.dispose();
+    };
+  }, [deck, displays]);
+  const eye = session.currentModel?.camera ?? GAME_CONFIG.camera.cockpitOffset;
+  useFrame(({ camera }) => {
+    const cabin = root.current;
+    if (!cabin?.parent?.visible || !('fov' in camera)) return;
+    // The cockpit is fitted at a 900 mm focal length on a 900 mm gate.
+    // Keep the outside world's speed FOV and parallax during jump recoil.
+    const scale = 2 * Math.tan((camera.fov * Math.PI) / 360);
+    cabin.scale.set(scale * Math.min(1, camera.aspect / (16 / 9)), scale, 1);
+    const ship = session.combat.simulation.player;
+    const flight = useFlightStore.getState();
+    sampleSignals(
+      lighting.lamps,
+      session.renderWorld.time,
+      reduced,
+      Number(session.automaticGear),
+      ship.controller.surface.phase === 'landed',
+    );
+    const sim = session.combat.simulation;
+    const emergency = ship.health.hull < ship.health.config.hull * 0.25;
+    motion.impact.sample(
+      sim.events,
+      sim.time,
+      session.multiplayer.network.latest?.playerId ?? ship.id,
+      session.orientation,
+    );
+    // The screens keep publishing real telemetry through the brief power dip.
+    glass.material.emissiveIntensity = reduced ? 1 : 1 - motion.impact.dim;
+    lighting.warning.value = emergency
+      ? reduced
+        ? 1
+        : 1.15 + 0.42 * Math.sin(sim.time * 6)
+      : Number(!!flight.collisionWarning || useCombatStore.getState().readout.damage > 0);
+    const brakeIn = flight.planetBraking?.brakeIn ?? Infinity;
+    if (lighting.warning.value || brakeIn <= BRAKE_NOW_SECONDS) lighting.indicator.setHex(0xff2914);
+    else if (brakeIn <= PREPARE_BRAKE_SECONDS) lighting.indicator.setHex(0xffb52b);
+    else if (session.automaticGear) lighting.indicator.setHex(0x54ff79);
+    else lighting.indicator.copy(lighting.ink);
+    // Paint on the HUD publication itself. Travel owns the clock in hyperspace.
+    const sample = session.exploration.jump.busy
+      ? useExplorationStore.getState().jump
+      : flight.telemetry;
+    if (sample !== motion.sample) {
+      displays.paint(session);
+      motion.sample = sample;
+    }
+    motion.stick ??= cabin.getObjectByName('Control_stick');
+    motion.throttle ??= cabin.getObjectByName('Control_throttle');
+    if (!motion.stick || !motion.throttle) return;
+    session.controller.copyManeuver(motion.rate, motion.acceleration, motion.rotation);
+    motion.stick.rotation.x = reduced ? 0 : Math.tanh(motion.rate.x) * 0.24;
+    motion.stick.rotation.z = reduced ? 0 : Math.tanh(motion.rate.z + motion.rate.y * 0.45) * 0.26;
+    motion.throttle.rotation.x = reduced ? 0 : -flight.telemetry.throttle * 0.34;
+  });
+  return (
+    <group ref={root}>
+      <group position={[-eye[0], -eye[1], -eye[2]]}>
+        <ProductionAsset
+          asset={asset}
+          interior
+          shadow={shadowDepth}
+          surfaceEffect={lighting.surfaceEffect}
+        />
+        <mesh geometry={displays.geometry} material={glass.material} receiveShadow />
+      </group>
+    </group>
+  );
+}

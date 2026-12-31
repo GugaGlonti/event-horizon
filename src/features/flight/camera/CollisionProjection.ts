@@ -1,6 +1,8 @@
 import { type PerspectiveCamera, type Quaternion, Vector2, Vector3 } from 'three';
+import type { ShipModel } from '@/engine/fleet/definitions';
 import { Vector3 as FlightVector, type VectorLike } from '@/engine/math/linear';
 import { type ManeuverPreview, maneuverPointAt } from '@/engine/simulation/ManeuverForecast';
+import { flightDeck, windshield } from '@/features/flight/cockpit/deck';
 import { COCKPIT_HUD_GLASS, type CockpitPoint } from '@/features/flight/cockpitGeometry';
 import { GAME_CONFIG } from '@/features/flight/config';
 
@@ -25,6 +27,7 @@ export interface CollisionViewport {
 }
 
 interface CockpitPose {
+  readonly currentModel?: Pick<ShipModel, 'asset' | 'camera'> | null;
   readonly renderPosition: Readonly<Vector3>;
   readonly orientation: Readonly<Quaternion>;
 }
@@ -80,14 +83,28 @@ export class CollisionProjection {
   private projectWindshield(pose: CockpitPose) {
     this.glassVisible = false;
     this.cockpitOrigin
-      .fromArray(GAME_CONFIG.camera.cockpitOffset)
+      .fromArray(pose.currentModel?.camera ?? GAME_CONFIG.camera.cockpitOffset)
       .applyQuaternion(pose.orientation)
       .add(pose.renderPosition);
-    for (let index = 0; index < this.glass.length; index++) {
-      const vertex = COCKPIT_HUD_GLASS[index];
-      const screen = this.glass[index];
-      if (!vertex || !screen || !this.projectCanopyPoint(vertex, pose.orientation, screen)) return;
-    }
+    const fitted = flightDeck(pose.currentModel ?? null);
+    if (fitted) {
+      const [lower, side, mid, upper, top, sill] = windshield[fitted];
+      const { width, height } = this.viewport;
+      const scaleX = Math.min(width / 1600, height / 900);
+      const scaleY = height / 900;
+      for (let i = 0; i < this.glass.length; i++) {
+        const pair = Math.min(i, 6 - i);
+        const x = pair === 0 ? lower : pair === 1 ? side : pair === 2 ? upper : 0;
+        const y = pair === 0 ? -sill : pair === 1 ? mid : pair === 2 ? top : top + 10;
+        this.glass[i]?.set(width / 2 + (i < 3 ? -x : x) * scaleX, height / 2 - y * scaleY);
+      }
+    } else
+      for (let index = 0; index < this.glass.length; index++) {
+        const vertex = COCKPIT_HUD_GLASS[index];
+        const screen = this.glass[index];
+        if (!vertex || !screen || !this.projectCanopyPoint(vertex, pose.orientation, screen))
+          return;
+      }
 
     // The projected outline is clockwise in screen coordinates. Inward unit normals
     // let the clip use pixel margins for the rendered line weight and gate size.

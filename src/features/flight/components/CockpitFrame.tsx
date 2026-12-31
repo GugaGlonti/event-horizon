@@ -141,12 +141,14 @@ function Instruments({ shadowDepth, combat }: { shadowDepth: Material; combat: b
 
 export function CockpitFrame({
   frameRef,
+  fitted,
   visible,
   session,
   shadowDepth,
   combatLighting,
   children,
 }: {
+  fitted: boolean;
   frameRef: RefObject<Group | null>;
   visible: boolean;
   session: FlightSession;
@@ -185,12 +187,16 @@ export function CockpitFrame({
   return (
     <group userData-profileGroup={import.meta.env.DEV && 'ships'} ref={frameRef} visible={visible}>
       {children}
-      <Instruments shadowDepth={shadowDepth} combat={combatLighting} />
-      <FrameRibs shadowDepth={shadowDepth} />
-      <mesh position={[0, -0.96, -1.45]}>
-        <boxGeometry args={[0.5, 0.012, 0.04]} />
-        <meshBasicMaterial color={combatLighting ? '#ff5347' : '#74c9bf'} toneMapped={false} />
-      </mesh>
+      {!fitted && (
+        <>
+          <Instruments shadowDepth={shadowDepth} combat={combatLighting} />
+          <FrameRibs shadowDepth={shadowDepth} />
+          <mesh position={[0, -0.96, -1.45]}>
+            <boxGeometry args={[0.5, 0.012, 0.04]} />
+            <meshBasicMaterial color={combatLighting ? '#ff5347' : '#74c9bf'} toneMapped={false} />
+          </mesh>
+        </>
+      )}
       <mesh position={[0, 0.05, -2.18]} renderOrder={25}>
         <planeGeometry args={[3.4, 2.6]} />
         <shaderMaterial

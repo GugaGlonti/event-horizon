@@ -327,6 +327,35 @@ and gloves together on the pilot's clone. Keep the Nomad's translated Interior f
 when positioning both the display faces and the controls. The atlas has space for
 three main instruments and three strips including identification.
 
+The Assets Realm shows the unpowered cabin. In flight, one canvas texture supplies the
+instrument faces at the HUD publication rate. Cockpit lighting samples the same beacon
+and strobe timing as the hull and shades only the interior. Test in cockpit view with
+**C**, including reduced motion. The chart shares the local map projection and jump course
+with the interactive maps. **Details** exposes the full Slipstream instruments.
+
+The atlas drives emission under coated glass. Each aperture supplies face coordinates
+and normals for the bonded panel or curved dial. The material uses the shared lighting
+field, a simplified reflected canopy opening and a fixed wear mask. Reflections are
+bounded to protect warning contrast. The cabin uses one instrument draw with no extra
+reflection camera. Check the faces in direct sun, under the beacon and in transit.
+
+The four review hulls were checked at matched Fleet Lab starts in daylight, deep
+space, atmosphere, landing approach and hyperspace. A stationary Peregrine in Main
+on Apple M2 Pro, Chromium ANGLE Metal, 1366 × 768 and DPR 1 measured 16.7 ms median
+and 16.7 ms p95 over 300 animation frame intervals after two seconds of warmup.
+With other browser checks running, p95 reached 33.4 ms. These short samples measure
+frame pacing only and do not establish GPU cost or performance in busy scenes.
+
+The eight additional interiors were compared at matching Fleet Lab atmospheric
+starts at 1920 × 1080 and flown at 1024 × 650 in the authored spacecraft trials.
+Separate checks covered the Gantry berth approach, Parallax transit and buying
+and launching the Swift in offline Main. A stationary Gantry in Spacecraft Trials
+on the same hardware and sample settings measured 16.7 ms median and p95.
+The Assets Realm cockpit inspection across all twelve ships at 1440 × 900 and
+DPR 1 reported 17–19 calls and 24,452–30,044 triangles including the showroom.
+The inspection omits the powered instrument pass. The cockpit rollout did not
+repeat multiplayer or long-duration frame pacing checks.
+
 ## Verification and limits
 
 See the [acceptance record](asset-pipeline-verification.md) for results, evidence, and explicitly
