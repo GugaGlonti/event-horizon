@@ -127,7 +127,6 @@ function survey(m: PortBatch, l: PortBatch, t: OrbitalVesselType) {
   m.beam(chalk, [0, r - 0.035, 0.12], [0, 0.409, 0.06], 0.054);
   m.drum(steel, 0, 0.06, 0.36, 0.404, 0.038, 0.12);
   m.drum(gold, 0, 0.06, 0.4, 0.427, 0.126, 0.112);
-  l.box('#ff6644', 0, 0.46, 0.06, 0.026, 0.052, 0.026);
 }
 function industrial(m: PortBatch, l: PortBatch, t: OrbitalVesselType) {
   const tug = t === 'tug',

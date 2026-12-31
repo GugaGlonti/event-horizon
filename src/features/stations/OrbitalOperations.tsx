@@ -25,12 +25,14 @@ import {
 } from '@/engine/stations/orbitalTraffic';
 import { solaraId } from '@/engine/stations/solara';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { equipmentParts, vesselParts } from './civilianFleet';
 import { yardFinish } from './foundryFinish';
 import { boardingEquipment } from './mantaBoarding';
 import { shuttleSystems } from './mantaThrusters';
 import { oreHandling } from './oreHandling';
 import { departureDisplay, TerminalSound } from './terminalOperations';
+import { vesselSignals } from './vesselSignals';
 
 function apron(stationId: string) {
   const group = new Group(),
@@ -124,23 +126,16 @@ function apron(stationId: string) {
             return bin;
           })
         : [];
-    const beacon = new Mesh(lamp, new MeshBasicMaterial({ color: '#ff4021', toneMapped: false }));
-    beacon.scale.set(0.045, 0.054, 0.018);
-    // Foundry vessels share a forward bridge. Keep the beacon on its roof
-    // and clear of the cargo hold, even when the freighter is empty.
-    if (yard && gate === gates[0]) beacon.position.set(0, 0.477, -0.398);
-    else if (stationId === foundryId) beacon.position.set(0, 0.331, -0.398);
-    else beacon.position.set(0, 0.29, 0.12);
-    if (shuttle) beacon.scale.set(0.018, 0.021, 0.008);
-    ship.add(beacon);
+    const signals = vesselSignals(lamp);
+    ship.add(signals.mesh);
     return {
       signal,
       boarding,
       shuttle,
-      beacon,
+      signals,
       hullPaint,
       windows,
-      update(v: OrbitalVessel | undefined, time: number) {
+      update(v: OrbitalVessel | undefined, time: number, reduced: boolean) {
         const connected = !!v && v.bridge >= 0.999;
         const arrived = !attached && connected;
         attached = connected;
@@ -185,11 +180,9 @@ function apron(stationId: string) {
             .applyQuaternion(ship.quaternion)
             .add(ship.position);
         }
-        beacon.visible = windows.opacity > 0.5 && (time + v.gateIndex * 0.41) % 1.28 < 0.25;
+        signals.mesh.visible = windows.opacity > 0.5;
+        if (signals.mesh.visible) signals.update(v, time, reduced);
         const lift = shuttle?.update(v) ?? 0;
-        if (shuttle) {
-          beacon.position.y = 0.38;
-        }
         plumes.visible = !shuttle && v.thrust > 0.05;
         plumes.scale.z = Math.max(0.08, v.thrust) * (v.phase === 'reverse' ? 0.26 : 1);
         plumes.position.z = 0.47 * (1 - plumes.scale.z);
@@ -216,7 +209,7 @@ function apron(stationId: string) {
     lastSample = -Infinity;
   return {
     group,
-    update(session: FlightSession, camera: Vector3) {
+    update(session: FlightSession, camera: Vector3, reduced: boolean) {
       const time = session.renderWorld.time;
       if (!group.parent?.visible || !group.visible) {
         sound.stop();
@@ -238,7 +231,13 @@ function apron(stationId: string) {
       let arrival = -1;
       for (const [i, lane] of lanes.entries()) {
         const v = vessels.find((v) => v.gateIndex === i);
-        if (lane.update(v, time) && time - lastSample < 1 && time > lastSample && v && v.eta > -7)
+        if (
+          lane.update(v, time, reduced) &&
+          time - lastSample < 1 &&
+          time > lastSample &&
+          v &&
+          v.eta > -7
+        )
           arrival = i;
         if (i === 0 && yard) yard.update(time - (delays?.[0] ?? 0), v ? foundryHoist(v) : null);
       }
@@ -283,7 +282,8 @@ function apron(stationId: string) {
         lane.hullPaint.dispose();
         lane.windows.dispose();
         lane.signal.material.dispose();
-        lane.beacon.material.dispose();
+        lane.signals.mesh.material.dispose();
+        lane.signals.mesh.dispose();
       }
       for (const mesh of Object.values(parts)) mesh.dispose();
       for (const m of models.values()) {
@@ -304,8 +304,9 @@ export function OrbitalOperations({
   session: FlightSession;
   stationId: string;
 }) {
+  const reduced = useReducedMotion();
   const operations = useMemo(() => apron(stationId), [stationId]);
   useEffect(() => () => operations.dispose(), [operations]);
-  useFrame(({ camera }) => operations.update(session, camera.position));
+  useFrame(({ camera }) => operations.update(session, camera.position, reduced));
   return <primitive object={operations.group} />;
 }

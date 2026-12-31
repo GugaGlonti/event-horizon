@@ -1,3 +1,4 @@
+import { BoxGeometry, Color, Matrix4 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { siteScenario, sites } from '@/engine/realms/structureSites';
 import {
@@ -9,6 +10,8 @@ import {
 import { SYSTEMS } from '@/engine/world/systems';
 import { vesselParts } from '@/features/stations/civilianFleet';
 import { boardStatus } from '@/features/stations/terminalOperations';
+
+import { vesselSignals } from '@/features/stations/vesselSignals';
 
 const places = new Set(
   SYSTEMS.flatMap((s) =>
@@ -32,6 +35,42 @@ describe.each(sites.filter((s) => orbitalGates(s.station.id).length))('Operation
         g.dispose();
       }
     }
+  });
+  it('keeps the lamp housings within each visiting hull and stops strobes at the gate', () => {
+    const box = new BoxGeometry();
+    const rig = vesselSignals(box);
+    const frame = new Matrix4(),
+      color = new Color();
+    for (const gate of orbitalGates(station)) {
+      for (let i = 0; i < gate.services.length; i++) {
+        const visit = orbitalTraffic(station, gate.offset + gate.period * i).find(
+          (v) => v.gate === gate.id,
+        );
+        if (!visit) throw Error('Missing vessel');
+        const t = 0.99 - visit.gateIndex * 0.41;
+        rig.update({ ...visit, phase: 'inbound' }, t, false);
+        for (let slot = 0; slot < rig.mesh.count; slot++) {
+          rig.mesh.getMatrixAt(slot, frame);
+          for (let axis = 0; axis < 3; axis++) {
+            expect(
+              Math.abs(frame.elements[12 + axis] ?? 0) + (frame.elements[axis * 5] ?? 0) * 0.5,
+            ).toBeLessThanOrEqual(0.501);
+          }
+        }
+        rig.mesh.getColorAt(5, color);
+        expect(color.b).toBeGreaterThan(2);
+        rig.update({ ...visit, phase: 'turnaround' }, t, false);
+        rig.mesh.getColorAt(5, color);
+        expect(color.b).toBeLessThan(0.02);
+        rig.mesh.getColorAt(0, color);
+        expect(color.r).toBeGreaterThan(0.9);
+        rig.mesh.getColorAt(1, color);
+        expect(color.g).toBeGreaterThan(0.9);
+      }
+    }
+    rig.mesh.dispose();
+    rig.mesh.material.dispose();
+    box.dispose();
   });
   it('starts on the intended service and respects delays on the board', () => {
     const bookmarks = s.views.filter((v) => v.eventTime !== undefined);
