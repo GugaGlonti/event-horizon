@@ -1,13 +1,12 @@
-import { Matrix4, Vector4 } from 'three';
-import type { AssetSurfaceEffect } from '@/features/assets/ProductionAsset';
+import { Vector4 } from 'three';
+import { type HullMarker, LampLighting, type LampShader } from './navigationLights';
 import { MAX_RCS_PORTS, type ManeuverDemand, portPower, type RcsPort } from './rcs';
 import { exhaustColorGLSL } from './shipEffects';
 import type { EngineMount } from './spacecraftLighting';
 
 /** One set per ship, shared by its hull LODs, baffles and exhaust. */
-export class EngineLighting implements AssetSurfaceEffect {
-  readonly key: string;
-  readonly frame = { value: new Matrix4() };
+export class EngineLighting extends LampLighting {
+  override readonly key: string;
   readonly mounts: { value: Vector4[] };
   // Metal temperature, retained tint, ignition flare, plasma brightness.
   readonly thermal = new Vector4(0, 0, 0, 1);
@@ -20,11 +19,16 @@ export class EngineLighting implements AssetSurfaceEffect {
   readonly ports: readonly RcsPort[];
   readonly rcs = { value: new Float32Array(MAX_RCS_PORTS * 4) };
 
-  constructor(engines: readonly EngineMount[], ports: readonly RcsPort[] = []) {
+  constructor(
+    engines: readonly EngineMount[],
+    ports: readonly RcsPort[] = [],
+    markers: readonly HullMarker[] = [],
+  ) {
+    super(markers);
     this.ports = ports;
     for (const [index, port] of ports.entries()) port.position.toArray(this.rcs.value, index * 4);
     this.mounts = { value: engines.map(({ x, y, z, radius }) => new Vector4(x, y, z, radius)) };
-    this.key = `engine-light-${engines.length}-${ports.length}`;
+    this.key = `engine-light-${engines.length}-${ports.length}-${markers.length}`;
   }
 
   updatePorts(demand: ManeuverDemand, time: number, reduced: boolean) {
@@ -70,43 +74,26 @@ export class EngineLighting implements AssetSurfaceEffect {
     this.light.value.set(energy, tint, white, heat.x);
   }
 
-  apply(shader: Parameters<AssetSurfaceEffect['apply']>[0], material: string) {
+  override apply(shader: LampShader, material: string) {
+    super.apply(shader, material);
     const count = this.mounts.value.length;
     if (!count) return;
     Object.assign(shader.uniforms, {
       uRcs: this.rcs,
       uRcsAxis: { value: this.ports.map((port) => port.exhaust) },
-      uEngineFrame: this.frame,
       uEngineMounts: this.mounts,
       uEngineLight: this.light,
       uEngineBaffle: { value: Number(material === 'Ion') },
       uMetalTint: { value: this.thermal },
     });
-    // GLB parts have independent origins and quantization scales. Undo only the
-    // rigid ship transform, keeping the part transforms in socket coordinates.
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        uniform mat4 uEngineFrame;
-        varying vec3 vEnginePosition;`,
-      )
-      .replace(
-        '#include <project_vertex>',
-        `#include <project_vertex>
-        vec3 partOffset = modelMatrix[3].xyz - uEngineFrame[3].xyz;
-        vEnginePosition = transpose(mat3(uEngineFrame)) * (mat3(modelMatrix) * transformed + partOffset);`,
-      );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
-        uniform mat4 uEngineFrame;
         uniform vec4 uEngineMounts[${count}], uEngineLight, uMetalTint;
         uniform vec3 uRcsAxis[${this.ports.length || 1}];
         uniform vec4 uRcs[${MAX_RCS_PORTS}];
         uniform float uEngineBaffle;
-        varying vec3 vEnginePosition;
         ${exhaustColorGLSL}`,
       )
       .replace(
@@ -114,15 +101,14 @@ export class EngineLighting implements AssetSurfaceEffect {
         `
         vec3 plasma = mix(exhaustBodyColor(uEngineLight.y), vec3(.12,.62,1.), uEngineLight.z);
         vec3 metal = mix(plasma, exhaustBodyColor(uMetalTint.y), (1. - uEngineLight.z) * smoothstep(.0,.32,uEngineLight.w));
-        vec3 localNormal = transpose(mat3(viewMatrix) * mat3(uEngineFrame)) * normal;
         for (int i = 0; i < ${count}; ++i) {
           vec4 mount = uEngineMounts[i];
-          vec3 p = (vEnginePosition - mount.xyz) / mount.w;
+          vec3 p = (vHullPoint - mount.xyz) / mount.w;
           float d2 = dot(p,p);
           if (d2 > 64.) continue;
           float radial = length(p.xy);
           float collar = (1. - smoothstep(1.05, 1.63, radial)) * (1. - smoothstep(.1, 1.7, abs(p.z)));
-          // Ion is also used for navigation lamps. Only dim the recessed exhaust baffle.
+          // Only dim the recessed exhaust baffle.
           if (uEngineBaffle > .5 && radial < 1.2 && abs(p.z) < 2.) {
             float slots = smoothstep(-.7, -.1, cos(atan(p.y,p.x) * 12.));
             outgoingLight = (.072 + .43 * uEngineLight.w) * (.12 + .88 * slots) * metal;
@@ -138,12 +124,12 @@ export class EngineLighting implements AssetSurfaceEffect {
         }
         // Stamp small recessed metal ports directly on the panel. Light only
         // the exhaust-facing side, so thin wings stay dark underneath.
-        float portAA = clamp(.45 * length(fwidth(vEnginePosition)), .003, .045);
+        float portAA = clamp(.45 * length(fwidth(vHullPoint)), .003, .045);
         float jetDetail = 1. - smoothstep(48., 100., vViewPosition.z);
         if (jetDetail > 0.) {
           for (int i = 0; i < ${this.ports.length}; ++i) {
             vec4 port = uRcs[i];
-            vec3 delta = vEnginePosition - port.xyz;
+            vec3 delta = vHullPoint - port.xyz;
             float d2 = dot(delta, delta);
             if (d2 > 1.44) continue;
             float facing = dot(localNormal, uRcsAxis[i]);

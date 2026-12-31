@@ -296,6 +296,25 @@ checking in generated output.
 Solara Orbital uses the same twelve-pad Manta hull and hangar in every realm. Factory hulls remain available through the normal shipyard and realm workflows.
 See the [spacecraft authoring guide](milestones/milestone-9.md) for dealership and flight integration.
 
+### Ship lights
+
+Mount the navigation fixtures outside the LOD hierarchy. The twelve flyable recipes use
+`assets-source/airframe.py` for lens positions and matching sockets. The capital recipes
+share their positions through `signal_stations`. Keep the following `AP_light_` suffixes
+independent of livery, team and weapon state.
+
+| Suffix                                | Behavior                                                               |
+| ------------------------------------- | ---------------------------------------------------------------------- |
+| `port`, `starboard`, `tail`           | Steady red on local −X, green on +X and white aft                      |
+| `dorsal`, `ventral`                   | Red anti-collision beacons above and below the hull                    |
+| `pulse-port`, `pulse-starboard`       | Paired white double flashes in flight                                  |
+| `approach-port`, `approach-starboard` | Flyable ships only. Aim ahead on gear extension and down after landing |
+
+The renderer samples a 1.65-second cycle from flight time in `navigationLights.ts`.
+Reduced motion holds the red beacons steady and disables the white flashes. The hangar
+preview and Assets Realm showroom use their own presentation clock. The GLBs contain
+the housings, lenses and gear animation. Inspect the active signals in the game.
+
 ## Pilot instruments
 
 All twelve flyable hulls use `assets-source/flight_decks.py` for their interiors.

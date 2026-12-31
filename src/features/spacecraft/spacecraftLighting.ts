@@ -1,5 +1,7 @@
 import { type BufferGeometry, Color, type MeshStandardMaterial, Vector3, Vector4 } from 'three';
 import { type FlightLighting, shadeFlightHull } from '@/engine/rendering/flightLighting';
+import { finishHull } from '@/features/assets/hullFinish';
+import { type HullMarker, lampColors, lampRadius } from './navigationLights';
 
 export interface EngineMount {
   readonly x: number;
@@ -8,25 +10,21 @@ export interface EngineMount {
   readonly radius: number;
 }
 
-export interface HullMarker {
-  readonly position: Vector3;
-  readonly normal: Vector3;
-}
-
 export interface HullLighting {
   readonly color: Color;
   readonly markers: readonly HullMarker[];
 }
 
 const markerTargets = [
-  [-0.95, 0.1, 0],
-  [0.95, 0.1, 0],
-  [-0.35, 0.45, -0.65],
-  [0.35, 0.45, -0.65],
-  [-0.45, 0.2, 0.55],
-  [0.45, 0.2, 0.55],
-  [0, 0.95, -0.1],
-  [0, 0.05, -0.94],
+  ['port', -1, 0.1, 0],
+  ['starboard', 1, 0.1, 0],
+  ['tail', 0, 0, 1],
+  ['dorsal', 0, 1, -0.1],
+  ['ventral', 0, -1, -0.1],
+  ['pulse-port', -0.85, 0.2, 0.48],
+  ['pulse-starboard', 0.85, 0.2, 0.48],
+  ['approach-port', -0.23, -0.12, -0.94],
+  ['approach-starboard', 0.23, -0.12, -0.94],
 ] as const;
 
 /** Snap running lights to actual hull vertices, with a small outward bezel clearance. */
@@ -42,14 +40,17 @@ export function createHullLighting(geometry: BufferGeometry, color: string): Hul
   const center = bounds.getCenter(new Vector3());
   const point = new Vector3();
   const markers: HullMarker[] = [];
-  for (const [x, y, z] of markerTargets) {
+  for (const [name, x, y, z] of markerTargets) {
     const target = new Vector3(x * extent.x, y * extent.y, z * extent.z).add(center);
     let nearest = 0;
     let distance = Infinity;
     for (let index = 0; index < positions.count; index++) {
       point.fromBufferAttribute(positions, index);
       const candidate = point.distanceToSquared(target);
-      if (candidate < distance) {
+      if (
+        candidate < distance &&
+        markers.every((m) => m.position.distanceToSquared(point) > 0.06)
+      ) {
         nearest = index;
         distance = candidate;
       }
@@ -58,9 +59,7 @@ export function createHullLighting(geometry: BufferGeometry, color: string): Hul
     const position = new Vector3()
       .fromBufferAttribute(positions, nearest)
       .addScaledVector(normal, 0.035);
-    if (markers.every((marker) => marker.position.distanceToSquared(position) > 0.04)) {
-      markers.push({ position, normal });
-    }
+    markers.push({ name, position, normal });
   }
   return { color: new Color(color), markers };
 }
@@ -71,13 +70,16 @@ export function illuminateHull(
   lighting: HullLighting,
   field?: FlightLighting | null,
 ) {
-  const positions = lighting.markers.map(({ position, normal }) => {
+  const positions = lighting.markers.slice(0, 3).map(({ position, normal, name }) => {
     const source = position.clone().addScaledVector(normal, 0.12);
-    return new Vector4(source.x, source.y, source.z, 0.65);
+    return new Vector4(source.x, source.y, source.z, lampRadius[name] * 0.56);
   });
   const count = positions.length;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uHullLamps = { value: positions };
+    shader.uniforms.uRunningColors = {
+      value: lighting.markers.slice(0, 3).map((m) => lampColors[m.name]),
+    };
     shader.uniforms.uHullTint = { value: lighting.color };
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -97,7 +99,7 @@ export function illuminateHull(
         '#include <common>',
         `#include <common>
         uniform vec4 uHullLamps[${count}];
-        uniform vec3 uHullTint;
+        uniform vec3 uHullTint, uRunningColors[${count}];
         varying vec3 vHullPosition;
         varying vec3 vHullNormal;`,
       )
@@ -112,7 +114,7 @@ export function illuminateHull(
           float falloff = exp(-dot(toLamp, toLamp) / (range * range) * 2.0);
           float facing = max(0.12, dot(normalize(vHullNormal),
             toLamp / max(length(toLamp), 0.001)));
-          hullSpill += uHullTint * falloff * facing;
+          hullSpill += uRunningColors[lamp] * falloff * facing;
         }
         ${field ? 'surfaceSpill += hullSpill * 0.65;' : 'totalEmissiveRadiance += uHullTint * hullRim * 0.13 + hullSpill * 0.65;'}`,
       );
@@ -122,6 +124,7 @@ export function illuminateHull(
         `outgoingLight+=diffuseColor.rgb * (0.28 + hullRim * 0.18);
       #include <opaque_fragment>`,
       );
+    finishHull(shader, false);
     if (field) shadeFlightHull(shader, field);
   };
   material.customProgramCacheKey = () => `spacecraft-lighting-v2-${count}-${Boolean(field)}`;

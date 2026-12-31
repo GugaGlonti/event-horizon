@@ -1,4 +1,5 @@
 import { MathUtils } from 'three';
+import { lampColors, lampNames, signalGLSL } from './navigationLights';
 import { MAX_RCS_PORTS, type RcsPort } from './rcs';
 import type { EngineMount, HullLighting } from './spacecraftLighting';
 
@@ -104,9 +105,10 @@ export class EngineBoostAnimation {
 /** Fixed-capacity nozzle, plume, spark and running-lamp sprites. */
 export function createShipEffectAttributes(
   engines: readonly EngineMount[],
-  lighting: HullLighting,
+  lighting: Pick<HullLighting, 'markers'>,
   withJumpWake = false,
   ports: readonly RcsPort[] = [],
+  lampScale = 1,
 ) {
   const count =
     engines.length * (3 + SPARKS_PER_ENGINE + (withJumpWake ? wakeSegments : 0)) +
@@ -119,9 +121,7 @@ export function createShipEffectAttributes(
   let sparkSeed = 0x9e3779b9;
   const add = (x: number, y: number, z: number, radius: number, kind: number, seed = 0) => {
     origins.set([x, y, z], index * 3);
-    // Navigation lamps carry the faction tint. The shader blends the blue engine base on boost.
-    if (kind === 1) lighting.color.toArray(colors, index * 3);
-    else colors.set([0.018, 0.18, 1], index * 3);
+    colors.set([0.018, 0.18, 1], index * 3);
     parameters.set([radius, kind, seed], index * 3);
     index++;
   };
@@ -151,8 +151,12 @@ export function createShipEffectAttributes(
       );
     }
   }
-  for (const { position } of lighting.markers) {
-    add(position.x, position.y, position.z, 0.46, 1);
+  for (const { name, position } of lighting.markers) {
+    const channel = lampNames.indexOf(name);
+    const radius =
+      channel < 2 ? 0.61 : channel === 2 ? 0.43 : channel < 5 ? 0.875 : channel < 7 ? 0.935 : 0.745;
+    add(position.x, position.y, position.z, radius * lampScale, 1, channel);
+    lampColors[name].toArray(colors, (index - 1) * 3);
   }
   for (const [slot, { position, exhaust }] of ports.entries()) {
     add(position.x, position.y, position.z, 0.39, -1, slot);
@@ -166,7 +170,8 @@ export const shipEffectVertex = /* glsl */ `
   #include <logdepthbuf_pars_vertex>
   uniform vec4 uRcs[${MAX_RCS_PORTS}];
   uniform vec4 uThermal;
-  uniform float uPower, uPhase, uViewportHeight, uCombatLights;
+  uniform float uPower, uPhase, uViewportHeight;
+  ${signalGLSL}
   uniform float uTime, uMotion, uPlumeLength, uSpeedFactor;
   uniform float uJumpWhite, uJumpWake, uSparkGain, uBurstAge, uBurstSpread;
   uniform float uJumpDrive, uWakeLength;
@@ -321,7 +326,23 @@ export const shipEffectVertex = /* glsl */ `
     float unitsPerPixel = 2.0 * depth / (projectionMatrix[1][1] * uViewportHeight);
     float pixels = kind < 0.5 ? 3.2 * glowRamp : (kind < 1.5 ? 2.1 : 0.0);
     radius = max(radius, min(8.0, unitsPerPixel * pixels));
-    if (kind > 0.5 && kind < 1.5) radius *= 1.0 + uCombatLights * 0.45;
+    if (kind > 0.5 && kind < 1.5) {
+      int channel = int(aParameters.z);
+      vec3 eye = normalize(transpose(mat3(modelViewMatrix)) * -center.xyz);
+      float facing = channel < 2 ? sign(origin.x) * eye.x * .68 - eye.z * .36 :
+        channel == 2 ? eye.z : channel == 3 ? eye.y : channel == 4 ? -eye.y :
+        channel < 7 ? .37 : -eye.z;
+      vGain = lampGain(channel);
+      if (channel == 3 || channel == 4) vGain = max(vGain, 1.58 * reflector(eye.xz));
+      vGain *= smoothstep(-.48, .24, facing);
+      if (vGain < .003) {
+        gl_Position = vec4(2.,2.,2.,1.);
+        return;
+      }
+      // Clear the recessed lenses without allowing a light through the far side.
+      center.xyz += normalize(-center.xyz) * min(depth*.08, aParameters.x*.17);
+      radius *= 1. + .084 * vGain;
+    }
     if (nozzle) {
       vPlumeEye = transpose(mat3(modelViewMatrix)) * normalize(-center.xyz);
       center = modelViewMatrix * vec4(origin + vec3(position.xy * radius, 0.0), 1.0);
@@ -390,7 +411,7 @@ export const shipEffectFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform vec4 uThermal;
   uniform float uLodOpacity;
-  uniform float uTime, uMotion, uCombatLights, uExhaustTint, uJumpWhite, uPower;
+  uniform float uTime, uMotion, uExhaustTint, uJumpWhite, uPower;
   uniform float uWakeTailTint, uWakeTailWhite;
   varying vec2 vUv;
   varying vec3 vColor;
@@ -532,8 +553,9 @@ export const shipEffectFragment = /* glsl */ `
         radiance += mix(tint, arc, load) * chamber * (.115 + .85 * load + .38 * uThermal.z);
         radiance *= pulse * pulse;
       } else if (vKind > 0.5 && vKind < 1.5) {
-        vec3 combatRed = vec3(1.0, 0.055, 0.03) * (halo * 1.5 + core * 0.9);
-        radiance = mix(radiance, combatRed, uCombatLights);
+        // Apply the falloff in alpha after conversion to display space.
+        radiance = vColor;
+        edge *= 1.7 * exp(-123. * r2) + .42 * core + .084 * halo;
       }
       gl_FragColor = vec4(radiance, edge * vGain * uLodOpacity);
     }

@@ -2,8 +2,8 @@ import { useEffect, useMemo } from 'react';
 import { BackSide, Mesh } from 'three';
 import type { ConstructionData } from '@/engine/stations/destination';
 import { productionAsset } from '@/features/assets/assetCatalogue';
-import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
+import { LitShipAsset } from '@/features/spacecraft/components/ShipEffects';
 import { brass, Fabricator, graphite, ivory, petrol, type Shop, silver } from './fabrication';
 
 // A lab backdrop at finite distance, kept out of the system catalogue and flight authority.
@@ -164,7 +164,7 @@ function LandingPad({ shop }: { shop: Shop }) {
       </mesh>
       {lease.status === 'ready' && (
         <group position={[-11, 0.01, -15.5]} rotation-y={-0.28}>
-          <ProductionAsset asset={lease.asset} lod={0} />
+          <LitShipAsset asset={lease.asset} lod={0} parked />
         </group>
       )}
     </>

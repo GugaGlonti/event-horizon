@@ -1,13 +1,22 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef, useState } from 'react';
+import { type RefObject, useMemo, useRef, useState } from 'react';
 import { AdditiveBlending, type Group, Quaternion, Vector3 } from 'three';
 import { type CapitalId, capitalTypes, carrier } from '@/engine/combat/capital';
 import { productionAsset } from '@/features/assets/assetCatalogue';
-import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import type { FlightSession } from '@/features/flight/FlightSession';
 
-export function CapitalVessel({ session, id }: { session: FlightSession; id: CapitalId }) {
+import { LitShipAsset } from '@/features/spacecraft/components/ShipEffects';
+
+export function CapitalVessel({
+  session,
+  id,
+  effectTimeRef,
+}: {
+  effectTimeRef: RefObject<number>;
+  session: FlightSession;
+  id: CapitalId;
+}) {
   const ref = useRef<Group>(null),
     flash = useRef<Group>(null),
     jets = useRef<Group>(null);
@@ -32,7 +41,11 @@ export function CapitalVessel({ session, id }: { session: FlightSession; id: Cap
   if (asset.status !== 'ready' || !present) return null;
   return (
     <group userData-profileGroup={import.meta.env.DEV && 'ships'} ref={ref} visible={false}>
-      <ProductionAsset asset={asset.asset} />
+      <LitShipAsset
+        asset={asset.asset}
+        phase={id === carrier ? 0.52 : 1.04}
+        effectTimeRef={effectTimeRef}
+      />
       <group ref={jets} position-z={spec.engine}>
         {[-1, 1].map((side) => (
           <mesh key={side} position={[side * (id === carrier ? 8 : 5), 0, 3]} scale={[3, 3, 7]}>

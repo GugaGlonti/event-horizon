@@ -674,7 +674,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         gear={gear}
         visible={cameraMode !== 'cockpit'}
         reducedMotion={reducedMotion}
-        combatLighting={combatLighting}
+        landed={() => session.combat.simulation.player.controller.surface.phase === 'landed'}
       />
       {visit && (fit?.model ?? STARTER_MODEL) === visit.access.layout.model && (
         <BoardingScene

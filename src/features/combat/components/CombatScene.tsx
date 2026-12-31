@@ -150,7 +150,13 @@ function EnemySlot({
       gear={gear}
       visible={false}
       reducedMotion={reducedMotion}
-      effectPhase={slot * 0.37}
+      effectPhase={(slot + 1) * 0.371}
+      landed={() => {
+        const id = slots[slot];
+        return (
+          !!id && session.combat.simulation.ships.get(id)?.controller.surface.phase === 'landed'
+        );
+      }}
       distanceLod
     />
   );
@@ -252,7 +258,12 @@ export const CombatScene = memo(function CombatScene({
   return (
     <>
       {capitalIds.map((id) => (
-        <CapitalVessel session={session} id={id} key={id} />
+        <CapitalVessel
+          effectTimeRef={effectTimeRef}
+          session={session}
+          id={id}
+          key={id}
+        />
       ))}
       {slots.map((slot) => (
         <EnemySlot

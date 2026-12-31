@@ -8,8 +8,8 @@ import { type ShipModelId, shipModel } from '@/engine/fleet/definitions';
 import type { ShipAppearance } from '@/engine/fleet/fleetTypes';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
 import { productionAsset } from '@/features/assets/assetCatalogue';
-import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
+import { LitShipAsset } from '@/features/spacecraft/components/ShipEffects';
 import { ShipRegistration } from '@/features/spacecraft/components/ShipRegistration';
 import { shipColors } from './shipColors';
 
@@ -52,7 +52,7 @@ function PreviewHull({
   if (state.status !== 'ready') return null;
   return (
     <>
-      <ProductionAsset asset={state.asset} colors={colors} lod={0} />
+      <LitShipAsset asset={state.asset} colors={colors} lod={0} />
       {registration && <ShipRegistration text={registration} hull={state.asset.entry} />}
       {sockets &&
         state.asset.entry.attachments

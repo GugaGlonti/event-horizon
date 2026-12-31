@@ -367,9 +367,14 @@ export function SystemScene({ session }: { session: FlightSession }) {
       lamp.position.copy(session.renderPosition).addScaledVector(axis, 3);
       lamp.target.position.add(lamp.position);
       lamp.target.updateMatrixWorld();
-      lamp.intensity = session.combat.simulation.player.health.destroyed
+      const player = session.combat.simulation.player;
+      const approach = session.automaticGear && !inspection && !session.exploration.jump.busy;
+      const landing = approach ? (player.controller.surface.phase === 'landed' ? 100 : 260) : 0;
+      // The paired landing lamps overlap on the deck. Reuse the night beam so
+      // an approach never adds a light or changes the scene's shader count.
+      lamp.intensity = player.health.destroyed
         ? 0
-        : 950 * dark * (1 - smoothLod(115, 270, readout.altitude));
+        : Math.max(landing, 950 * dark * (1 - smoothLod(115, 270, readout.altitude)));
     }
     // The last main draw sampled these values after the door and camera
     // matrices settled. Never depend on which fixtures won a shader slot.

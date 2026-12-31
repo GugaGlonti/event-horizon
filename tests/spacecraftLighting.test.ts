@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
-import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, ShaderLib, Vector3, Vector4 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PLAYER_SHIP } from '@/engine/combat/config';
 import { Vector3 as FlightVector, Quaternion } from '@/engine/math/linear';
@@ -12,8 +12,17 @@ import {
 } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
+import { productionAssets } from '@/features/assets/assetCatalogue';
 import manifest from '@/features/spacecraft/assets/manifest.json';
 import { EngineLighting } from '@/features/spacecraft/engineLighting';
+import {
+  aircraftMarkers,
+  LampLighting,
+  type LampShader,
+  lampColors,
+  lampNames,
+  sampleSignals,
+} from '@/features/spacecraft/navigationLights';
 import {
   createShipEffectAttributes,
   EngineBoostAnimation,
@@ -59,8 +68,8 @@ describe('spacecraft visibility effects', () => {
       const lighting = createHullLighting(geometry, '#ff8c55');
       const positions = geometry.getAttribute('position');
       const point = new Vector3();
-      expect(lighting.markers.length).toBeGreaterThanOrEqual(6);
-      expect(lighting.markers.length).toBeLessThanOrEqual(8);
+      expect(lighting.markers.map((m) => m.name)).toEqual(lampNames);
+      expect(new Set(lighting.markers.map((m) => m.position.toArray().join(','))).size).toBe(9);
       expect(lighting.markers.some(({ position }) => position.x < -1)).toBe(true);
       expect(lighting.markers.some(({ position }) => position.x > 1)).toBe(true);
       expect(lighting.markers.some(({ position }) => position.z < -2)).toBe(true);
@@ -76,7 +85,8 @@ describe('spacecraft visibility effects', () => {
         expect(nearest).toBeLessThan(0.036);
       }
       const attributes = createShipEffectAttributes(metadata.engines, lighting);
-      expect(attributes.count).toBeLessThanOrEqual(890);
+      expect(attributes.count).toBe(metadata.engines.length * (3 + SPARKS_PER_ENGINE) + 9);
+      expect(attributes.count).toBeLessThanOrEqual(891);
       const kinds = Array.from(
         { length: attributes.count },
         (_, i) => attributes.parameters[i * 3 + 1],
@@ -108,7 +118,10 @@ describe('spacecraft visibility effects', () => {
         const kind = attributes.parameters[index * 3 + 1];
         const color = attributes.colors.slice(index * 3, index * 3 + 3);
         if (kind === 1) {
-          expect([...color]).toEqual(lighting.color.toArray().map(Math.fround));
+          const lamp = lighting.markers.find((m) => m.position.distanceTo(point) < 1e-5);
+          if (!lamp) throw new Error('Unattached light');
+          expect([...color]).toEqual(lampColors[lamp.name].toArray().map(Math.fround));
+          expect(attributes.parameters[index * 3 + 2]).toBe(lampNames.indexOf(lamp.name));
           continue;
         }
         expect(color[2]).toBeGreaterThan((color[1] ?? 0) * 3);
@@ -127,6 +140,83 @@ describe('spacecraft visibility effects', () => {
       geometry.dispose();
     },
   );
+
+  it('fits directional lights on every flyable model and capital hull', () => {
+    const ships = productionAssets.filter(
+      (a) => a.category === 'spacecraft' || a.category === 'capital',
+    );
+    expect(ships).toHaveLength(14);
+    for (const entry of ships) {
+      const lamps = aircraftMarkers(entry);
+      expect(
+        lamps.map((m) => m.name),
+        entry.id,
+      ).toEqual(lampNames.slice(0, entry.category === 'capital' ? 7 : 9));
+      expect(lamps[0]?.position.x).toBeLessThan(0);
+      expect(lamps[1]?.position.x).toBeGreaterThan(0);
+      expect(lamps[2]?.position.z).toBeGreaterThan(0);
+      expect(lamps[3]?.position.y).toBeGreaterThan(0);
+      expect(lamps[4]?.position.y).toBeLessThan(0);
+      expect(lamps[5]?.position.x).toBeLessThan(0);
+      expect(lamps[6]?.position.x).toBeGreaterThan(0);
+      for (const m of lamps.slice(7)) expect(m.position.z).toBeLessThan(0);
+    }
+    expect(lampColors.port.r).toBeGreaterThan(0.95);
+    expect(lampColors.starboard.g).toBeGreaterThan(0.95);
+    expect(lampColors.tail.b).toBeGreaterThan(0.65);
+  });
+
+  it('keeps the light pools centered on their lenses at fighter and capital scale', () => {
+    for (const id of [
+      'meridian-peregrine',
+      'foundry-nomad',
+      'meridian-daybreak',
+      'cinder-halberd',
+    ]) {
+      const entry = productionAssets.find((a) => a.id === id);
+      if (!entry) throw Error(id);
+      const markers = aircraftMarkers(entry);
+      const scale = entry.category === 'capital' ? 14 : 1;
+      const lights =
+        scale === 1
+          ? new EngineLighting(manifest.spitfire.engines, [], markers)
+          : new LampLighting(markers, scale);
+      const shader: LampShader = { ...ShaderLib.standard, uniforms: {} };
+      lights.apply(shader, 'Steel');
+      expect(shader.uniforms.uSignals?.value).toBe(lights.signals);
+      expect(shader.uniforms.uLampScale?.value).toBe(scale);
+      const mounts: unknown = shader.uniforms.uLampPositions?.value;
+      if (!Array.isArray(mounts)) throw Error('Missing lamp positions');
+      expect(mounts).toHaveLength(markers.length);
+      for (const [i, marker] of markers.entries()) {
+        const lamp: unknown = mounts[i];
+        if (!(lamp instanceof Vector4)) throw Error(marker.name);
+        const point = new Vector3(lamp.x, lamp.y, lamp.z).multiplyScalar(scale);
+        expect(point.distanceTo(marker.position)).toBeLessThan(1e-5);
+        // A beacon reaches beyond the centerline panels to the fins.
+        expect(lamp.w).toBeGreaterThan(i === 3 || i === 4 ? 3 : 1.5);
+        expect(lamp.w).toBeLessThan(5);
+      }
+    }
+  });
+
+  it('sweeps red, flashes twice in flight and dims for taxi without strobing', () => {
+    const sample = (t: number, reduced = false, gear = 0, landed = false) =>
+      sampleSignals(new Vector4(), t, reduced, gear, landed);
+    expect(sample(0.33).x).toBeGreaterThan(2);
+    expect(sample(0.99).x).toBeLessThan(0.1);
+    expect(sample(0.99).y).toBeGreaterThan(3);
+    expect(sample(1.08).y).toBeLessThan(0.25);
+    expect(sample(1.176 + 1.65).y).toBeGreaterThan(3);
+    expect(sample(0.99).z).toBe(0);
+    const taxi = sample(0.99, false, 1, true);
+    expect(taxi.y).toBe(0);
+    expect(taxi.z).toBeGreaterThan(0);
+    expect(taxi.z).toBeLessThan(sample(0.99, false, 1).z);
+    expect(sample(0.33, true)).toEqual(sample(0.99, true));
+    expect(sample(0.99, true).y).toBe(0);
+    expect(sample(0.99, true).w).toBeLessThan(0);
+  });
 
   it('scales exhaust from zero through full throttle with a distinct boost range', () => {
     expect(engineEffectPower(0, false)).toBe(0);

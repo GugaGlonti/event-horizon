@@ -10,6 +10,7 @@ import { EngineLighting } from '../engineLighting';
 import { hullPorts, type ManeuverDemand } from '../rcs';
 import type { EngineAppearance, JumpExhaustAppearance } from '../shipEffects';
 import type { SpacecraftModel } from '../useSpacecraftModels';
+import { ApproachBeams } from './ApproachBeams';
 import { MountedEquipment } from './MountedEquipment';
 import { ShipEffects } from './ShipEffects';
 import { ShipRegistration } from './ShipRegistration';
@@ -25,7 +26,7 @@ interface StarfighterProps {
   reducedMotion: boolean;
   effectPhase?: number;
   shadowDepth?: Material;
-  combatLighting?: boolean;
+  landed?: () => boolean;
   distanceLod?: boolean;
   fit?: ShipFit | undefined;
   production?: LoadedProductionAsset | undefined;
@@ -45,7 +46,7 @@ export function Starfighter({
   reducedMotion,
   effectPhase = 0,
   shadowDepth,
-  combatLighting = false,
+  landed,
   distanceLod = false,
   production,
   fit,
@@ -54,8 +55,13 @@ export function Starfighter({
 }: StarfighterProps) {
   const levels = useRef<(Mesh | null)[]>([]);
   const engineLighting = useMemo(
-    () => new EngineLighting(model.engines, production ? hullPorts(production) : []),
-    [model.engines, production],
+    () =>
+      new EngineLighting(
+        model.engines,
+        production ? hullPorts(production) : [],
+        model.lighting.markers,
+      ),
+    [model.engines, model.lighting, production],
   );
   const effects = useRef(1);
   useFrame(({ camera, size }) => {
@@ -128,8 +134,12 @@ export function Starfighter({
         effectTimeRef={effectTimeRef}
         reducedMotion={reducedMotion}
         phase={effectPhase}
-        combatLighting={combatLighting}
+        gear={gear}
+        landed={landed}
       />
+      {production && gear && (
+        <ApproachBeams markers={model.lighting.markers} signals={engineLighting.signals} />
+      )}
     </group>
   );
 }

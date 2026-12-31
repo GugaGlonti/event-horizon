@@ -18,6 +18,7 @@ import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { FrameCapture } from '@/engine/rendering/FrameCapture';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
 import { LabSelector, panelInput, TestRealmPanel } from '@/features/realms/TestRealmPanel';
+import { LitShipAsset } from '@/features/spacecraft/components/ShipEffects';
 import { CatalogueList, CatalogueToggle } from '@/features/structures/LabCatalogue';
 import { ProductionPreview } from './AssetPreview';
 import { productionAsset, productionAssets } from './assetCatalogue';
@@ -285,6 +286,16 @@ function Stage(options: StageOptions) {
   const coreCount = count - animated;
   const alternate = stress && options.alternate !== options.id ? options.alternate : '';
   const secondary = Boolean(alternate) || (stress && options.mixedLod);
+  const StageAsset =
+    (entry.category === 'spacecraft' || entry.category === 'capital') &&
+    !options.interior &&
+    !options.raw &&
+    !options.compare &&
+    !secondary &&
+    options.inspection === 'pbr' &&
+    !stress
+      ? LitShipAsset
+      : ProductionAsset;
   const close = entry.lods[0];
   const centre: [number, number, number] = close
     ? [
@@ -312,7 +323,7 @@ function Stage(options: StageOptions) {
       {asset.status === 'ready' && (
         <group position={centre}>
           <group position-x={options.compare ? -radius * 0.56 : secondary ? -radius * 0.58 : 0}>
-            <ProductionAsset
+            <StageAsset
               asset={asset.asset}
               lod={options.lod}
               detail={options.detail}
