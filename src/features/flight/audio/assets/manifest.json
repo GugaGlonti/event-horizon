@@ -3,7 +3,10 @@
   "sources": {
     "driveA.wav": "6f9d29bf6d9e93b1532e9f70e9408389bcd2323026d6b4cb320828e34ab4af96",
     "retro.wav": "55b4e9d1cdf5085671310bd2ea94d1dd82870ed2cca7c29bd939129695eb25d0",
-    "airflow.wav": "2eb5742a84d51d6d3e24fe1120048d861a614b31c48373c9073458434fea7564"
+    "airflow.wav": "2eb5742a84d51d6d3e24fe1120048d861a614b31c48373c9073458434fea7564",
+    "Ironclad.wav": "7742ad950d8c2fb463a5ceca7c9d45a024257c7bb98ed76f83c3d884246add3f",
+    "Eclipse.wav": "e5ac8644eba6b11e3c7d48ef5a3f8e2dd5c38ce1c7a5266d56452dc3e91d3eaa",
+    "Caldera.wav": "7493d1c3e91f8f13803637e8018a106074dd12bddc7f469d8b2a434e946b465d"
   },
   "files": [
     {
@@ -75,6 +78,54 @@
       "peak": 0.5295,
       "rms": 0.159,
       "sha256": "91f2515a51803ff57742a76f9de83e1f6ef6d90812003589f7b273dbababf65b"
+    },
+    {
+      "name": "ironclad",
+      "audition": "Perihelion",
+      "sources": ["Ironclad.wav"],
+      "start": 6.55,
+      "end": 9.12,
+      "seconds": 1.91984375,
+      "loop": true,
+      "peak": 0.4724,
+      "rms": 0.148,
+      "sha256": "b22161824140d979e95361a98cf3790664213f04b2bd638820769ff39dd76ad8"
+    },
+    {
+      "name": "eclipse",
+      "audition": "Perihelion",
+      "sources": ["Eclipse.wav"],
+      "start": 8.85,
+      "end": 10.96,
+      "seconds": 1.6985625,
+      "loop": true,
+      "peak": 0.4525,
+      "rms": 0.148,
+      "sha256": "9503dd5f34d5b6173c5a294f0d3189deee6ef5f67c1d0f0c8bc264998787cdd0"
+    },
+    {
+      "name": "caldera",
+      "audition": "Perihelion",
+      "sources": ["Caldera.wav"],
+      "start": 6.25,
+      "end": 11.38,
+      "seconds": 4.08325,
+      "loop": true,
+      "peak": 0.531,
+      "rms": 0.148,
+      "sha256": "ea2dff694fc2f8a4ec54ab9dc5cff7cb60dbe7a33dd1f9c2641279a4aa325d2c"
+    },
+    {
+      "name": "simmer",
+      "audition": "Perihelion",
+      "sources": ["Caldera.wav"],
+      "start": 0.1,
+      "end": 2.05,
+      "seconds": 1.27234375,
+      "loop": true,
+      "peak": 0.46,
+      "rms": 0.148,
+      "sha256": "459ebbaf0ef8f2f7052612d554843cf36a0831aef1c9f0e1f714677034eb3316"
     }
   ]
 }

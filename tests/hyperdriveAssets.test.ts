@@ -10,6 +10,7 @@ describe('bundled spacecraft samples', () => {
     ...['idle', 'turbine', 'boost', 'jets', 'airflow', 'engage', 'release'].map(
       (name) => ['flight', name, !['engage', 'release'].includes(name)] as const,
     ),
+    ...['ironclad', 'eclipse', 'caldera', 'simmer'].map((name) => ['flight', name, true] as const),
   ])('%s/%s decodes as bounded, non-silent stereo PCM', (feature, name, looping) => {
     const bytes = readFileSync(
       new URL(`../src/features/${feature}/audio/assets/${name}.wav`, import.meta.url),
