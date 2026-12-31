@@ -11,14 +11,15 @@ import { LitShipAsset } from '@/features/spacecraft/components/ShipEffects';
 export function CapitalVessel({
   session,
   id,
+  hulls,
   effectTimeRef,
 }: {
   effectTimeRef: RefObject<number>;
   session: FlightSession;
   id: CapitalId;
+  hulls: Map<string, Group>;
 }) {
   const ref = useRef<Group>(null),
-    flash = useRef<Group>(null),
     jets = useRef<Group>(null);
   const [present, setPresent] = useState(false);
   const spec = capitalTypes[id];
@@ -35,7 +36,7 @@ export function CapitalVessel({
     sim.present(ship, scratch.position, scratch.orientation);
     session.origin.toRender(scratch.position, ref.current.position);
     ref.current.quaternion.copy(scratch.orientation);
-    if (flash.current) flash.current.visible = ship.hitFlash > 0.2 && ship.shieldHit;
+    hulls.set(ship.id, ref.current);
     if (jets.current) jets.current.scale.z = 0.5 + (ship.sections?.drive ?? 0) * 0.01;
   }, -0.5);
   if (asset.status !== 'ready' || !present) return null;
@@ -59,18 +60,6 @@ export function CapitalVessel({
             />
           </mesh>
         ))}
-      </group>
-      <group ref={flash}>
-        <mesh scale={id === carrier ? [84, 33, 116] : [54, 29, 81]}>
-          <sphereGeometry args={[1, 20, 12]} />
-          <meshBasicMaterial
-            color={tint}
-            transparent
-            opacity={0.09}
-            blending={AdditiveBlending}
-            depthWrite={false}
-          />
-        </mesh>
       </group>
     </group>
   );

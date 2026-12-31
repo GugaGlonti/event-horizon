@@ -12,6 +12,18 @@ Main and Flight & Ship start without a patrol. The [Combat & Debris Arena](../pl
 offers three patrol zones, finite drills and manual staging in Custom and Asteroid field.
 The timed arrival patrol remains in the multiplayer transition range.
 
+Current Main renders fitted gun bursts, flak, guided exhaust and rail traces from shared combat
+state. The same transient lights reach exterior and cockpit surfaces. Impact events carry
+the weapon used at launch so delayed hits keep their visual identity. Shield collapse can
+briefly dim the cockpit. Scorch marks follow the hull, with vents and fires as damage mounts.
+Repairs clear matching marks. The renderer keeps up to 64 recent contacts.
+
+On destruction, the nearest section to the fatal hit separates first. Secondary blasts
+spread across the ship's own geometry. The renderer budgets one local wreck and three
+nearby wrecks. Sections drift for up to 5.25 seconds and have no collision or damage
+authority. See `weaponVisuals.test.ts` and `impactEffects.test.ts` for weapon attribution,
+cockpit response, effect budgets and reuse across hulls.
+
 ## Audit and implementation outcome
 
 The repository already contained shared player/NPC flight, four weapons, relative sphere sweeps,

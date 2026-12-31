@@ -701,6 +701,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         )}
       </CockpitFrame>
       <CombatScene
+        playerHull={ship}
         guestHulls={guestHulls}
         session={session}
         spacecraft={spacecraft}

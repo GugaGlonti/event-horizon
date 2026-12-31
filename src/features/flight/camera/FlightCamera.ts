@@ -6,6 +6,7 @@ import { traceStation } from '@/engine/stations/stationGeometry';
 import { jumpKick, jumpRattle, jumpRecoil } from '@/features/exploration/hyperspaceVisuals';
 import { ChaseOrbit } from '@/features/flight/camera/ChaseOrbit';
 import { CinematicCamera } from '@/features/flight/camera/CinematicCamera';
+import { CockpitImpact } from '@/features/flight/cockpit/impact';
 import { FLIGHT_CONFIG, GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import type { CameraMode } from '@/stores/flightStore';
@@ -34,6 +35,7 @@ export class FlightCamera {
   private readonly right = new Vector3();
   private readonly up = new Vector3();
   private readonly back = new Vector3();
+  private readonly seat = new CockpitImpact();
   private readonly lastImpulse = new Vector3();
   private readonly lastRotation = new Quaternion();
   private readonly wreckOffset = new Vector3();
@@ -236,7 +238,22 @@ export class FlightCamera {
       camera.quaternion.multiply(this.lastRotation);
       camera.position.add(this.lastImpulse);
     }
-    if (!reducedMotion && !jump.busy && session.combat.simulation.impact > 0.01) {
+    if (!reducedMotion && !jump.busy && mode === 'cockpit') {
+      const sim = session.combat.simulation;
+      this.seat.sample(
+        sim.events,
+        sim.time,
+        session.multiplayer.network.latest?.playerId ?? sim.player.id,
+        session.orientation,
+      );
+      const { lateral, vertical } = this.seat;
+      this.lastImpulse
+        .set(lateral * 0.043, vertical * 0.048, 0)
+        .applyQuaternion(session.orientation);
+      this.lastRotation.set(vertical * 0.014, -lateral * 0.009, lateral * 0.019, 1).normalize();
+      camera.position.add(this.lastImpulse);
+      camera.quaternion.multiply(this.lastRotation);
+    } else if (!reducedMotion && !jump.busy && session.combat.simulation.impact > 0.01) {
       const strength = session.combat.simulation.impact * 0.09;
       const time = session.combat.simulation.time;
       this.right.set(1, 0, 0).applyQuaternion(session.orientation);

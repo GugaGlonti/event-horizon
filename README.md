@@ -40,6 +40,13 @@ You start above Pelagos in the Solara system with 12,500 credits and a P-8 Pereg
 **Vesper** in **Galaxy**. Click **GO** or press <kbd>Enter</kbd>. Press <kbd>L</kbd> during the jump to hide the chart.
 You'll arrive at your fitted top speed (100,000 m/s in the starter Kestrel). Double-tap <kbd>S</kbd> to slow to a stop.
 
+Use <kbd>1</kbd>–<kbd>4</kbd> to select the fitted gun, missiles, railgun or flak.
+Hold <kbd>Space</kbd> to fire. Press <kbd>C</kbd> to switch views. The P12 fires green pulses,
+the I6 fires narrow cyan bursts and the H24 throws violet arcs. Muzzle flashes and impacts
+light nearby hulls and cockpit panels. Shield waves spread from each hit. Breached hulls
+show scorch marks and vent coolant. A fatal shot can tear the ship apart from the point of
+impact. Reduced motion softens flashes and suppresses debris.
+
 The map opens with **Galaxy**, **Local system** and **Planet** side by side. Use the
 diagonal arrows to expand a chart. **Overview** restores all three and keeps your selection.
 

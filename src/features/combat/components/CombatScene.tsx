@@ -1,14 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { memo, type RefObject, useCallback, useMemo, useRef, useState } from 'react';
-import {
-  AdditiveBlending,
-  Color,
-  type Group,
-  type InstancedMesh,
-  Object3D,
-  Quaternion,
-  Vector3,
-} from 'three';
+import { type Group, Quaternion, Vector3 } from 'three';
 import { capitalIds, isCapital } from '@/engine/combat/capital';
 import { COMBAT_ENTITY_LIMITS } from '@/engine/combat/config';
 import { leadTime } from '@/engine/combat/targeting';
@@ -28,14 +20,17 @@ import { useCombatStore } from '@/stores/combatStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { ENCOUNTER_CONFIG } from '../config';
 import { syncEnemySlots } from '../enemySlots';
+import { ImpactParticles } from '../impactParticles';
 import { AsteroidInstances } from './AsteroidInstances';
 import { CapitalVessel } from './CapitalVessel';
+import { DamageEffects } from './DamageEffects';
 import { ExplosionEffects } from './ExplosionEffects';
 import { WeaponEffects } from './WeaponEffects';
 
 function EnemySlot({
   session,
   slots,
+  hulls,
   slot,
   hull,
   effectTimeRef,
@@ -44,6 +39,7 @@ function EnemySlot({
   guestHulls,
 }: {
   session: FlightSession;
+  hulls: Map<string, Group>;
   slots: ReadonlyArray<string | null>;
   slot: number;
   hull: SpacecraftModel;
@@ -104,6 +100,7 @@ function EnemySlot({
         return;
       }
       model.current.visible = true;
+      hulls.set(ship.id, model.current);
       model.current.quaternion.copy(scratch.orientation);
       const controller = ship.controller;
       const engine = engineAppearance.current;
@@ -177,6 +174,7 @@ const slots = Array.from({ length: ENCOUNTER_CONFIG.maximumEnemies }, (_, i) => 
 export const CombatScene = memo(function CombatScene({
   session,
   spacecraft,
+  playerHull,
   effectTimeRef,
   reducedMotion,
   trail,
@@ -184,17 +182,24 @@ export const CombatScene = memo(function CombatScene({
 }: {
   session: FlightSession;
   spacecraft: SpacecraftModels;
+  playerHull: RefObject<Group | null>;
   effectTimeRef: RefObject<number>;
   reducedMotion: boolean;
   trail: EngineTrail;
   guestHulls?: Map<string, Group> | undefined;
 }) {
+  // Keep the previous frame until DamageEffects has sampled any newly destroyed hulls.
+  const [impacts] = useState(() => new ImpactParticles());
+  const [hulls] = useState(() => new Map<string, Group>());
   const enemySlots = useMemo<Array<string | null>>(
     () => Array(ENCOUNTER_CONFIG.maximumEnemies).fill(null),
     [],
   );
   const pilotSlots = useMemo<Array<string | null>>(() => Array(remoteSlots.length).fill(null), []);
   useFrame(() => {
+    impacts.begin();
+    hulls.clear();
+    if (playerHull.current) hulls.set(session.combat.simulation.player.id, playerHull.current);
     const ships = session.combat.simulation.ships;
     syncEnemySlots(enemySlots, ships);
     for (let slot = 0; slot < pilotSlots.length; slot++) {
@@ -216,61 +221,11 @@ export const CombatScene = memo(function CombatScene({
       if (index >= 0) pilotSlots[index] = id;
     }
   }, -1);
-  const bolts = useRef<InstancedMesh>(null);
-  const halos = useRef<InstancedMesh>(null);
-  const scratch = useMemo(
-    () => ({
-      object: new Object3D(),
-      color: new Color(),
-      forward: new Vector3(0, 0, 1),
-      direction: new Vector3(),
-    }),
-    [],
-  );
-  useFrame(() => {
-    const simulation = session.combat.simulation;
-    const { object, color, forward, direction } = scratch;
-    const hidden = session.exploration.jump.busy;
-    if (bolts.current && halos.current) {
-      let count = 0;
-      if (!hidden)
-        for (const shot of simulation.projectiles) {
-          if (shot.kind === 'missile') continue;
-          object.position
-            .lerpVectors(shot.previous, shot.position, simulation.alpha)
-            .sub(session.origin.position);
-          if (object.position.lengthSq() > 60000 ** 2) continue;
-          direction.copy(shot.velocity).normalize();
-          object.quaternion.setFromUnitVectors(forward, direction);
-          object.scale.set(
-            isCapital(shot.owner) ? 1.4 : shot.kind === 'flak' ? 0.4 : 0.32,
-            isCapital(shot.owner) ? 1.4 : shot.kind === 'flak' ? 0.4 : 0.32,
-            isCapital(shot.owner) ? 29 : shot.kind === 'flak' ? 5 : 9,
-          );
-          object.updateMatrix();
-          bolts.current.setMatrixAt(count, object.matrix);
-          object.scale.set(object.scale.x * 3, object.scale.y * 3, object.scale.z * 2.5);
-          object.position.addScaledVector(direction, -6);
-          object.updateMatrix();
-          halos.current.setMatrixAt(count, object.matrix);
-          color.set(
-            shot.kind === 'flak' ? '#ffcc7c' : shot.team === 'player' ? '#8dffb4' : '#ff7854',
-          );
-          bolts.current.setColorAt(count, color);
-          halos.current.setColorAt(count++, color);
-        }
-      bolts.current.count = count;
-      halos.current.count = count;
-      bolts.current.instanceMatrix.needsUpdate = true;
-      halos.current.instanceMatrix.needsUpdate = true;
-      if (bolts.current.instanceColor) bolts.current.instanceColor.needsUpdate = true;
-      if (halos.current.instanceColor) halos.current.instanceColor.needsUpdate = true;
-    }
-  });
   return (
     <>
       {capitalIds.map((id) => (
         <CapitalVessel
+          hulls={hulls}
           effectTimeRef={effectTimeRef}
           session={session}
           id={id}
@@ -279,6 +234,7 @@ export const CombatScene = memo(function CombatScene({
       ))}
       {slots.map((slot) => (
         <EnemySlot
+          hulls={hulls}
           key={slot}
           slot={slot}
           slots={enemySlots}
@@ -291,6 +247,7 @@ export const CombatScene = memo(function CombatScene({
       ))}
       {remoteSlots.map((slot) => (
         <EnemySlot
+          hulls={hulls}
           key={`pilot-${slot}`}
           slot={slot}
           slots={pilotSlots}
@@ -302,33 +259,20 @@ export const CombatScene = memo(function CombatScene({
           trail={trail}
         />
       ))}
-      <instancedMesh
-        userData-profileGroup={import.meta.env.DEV && 'effects'}
-        ref={bolts}
-        args={[undefined, undefined, 192]}
-        frustumCulled={false}
-      >
-        <boxGeometry args={[1, 1, 1]} />
-        <meshBasicMaterial toneMapped={false} />
-      </instancedMesh>
-      <instancedMesh
-        userData-profileGroup={import.meta.env.DEV && 'effects'}
-        ref={halos}
-        args={[undefined, undefined, 192]}
-        frustumCulled={false}
-      >
-        <boxGeometry args={[1, 1, 1]} />
-        <meshBasicMaterial
-          blending={AdditiveBlending}
-          transparent
-          opacity={0.14}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </instancedMesh>
       <AsteroidInstances session={session} />
-      <ExplosionEffects session={session} reducedMotion={reducedMotion} />
-      <WeaponEffects session={session} />
+      <WeaponEffects
+        paths={impacts.paths}
+        hulls={hulls}
+        session={session}
+        reducedMotion={reducedMotion}
+      />
+      <ExplosionEffects impacts={impacts} session={session} reducedMotion={reducedMotion} />
+      <DamageEffects
+        impacts={impacts}
+        hulls={hulls}
+        session={session}
+        reducedMotion={reducedMotion}
+      />
       <CombatProjection session={session} />
     </>
   );

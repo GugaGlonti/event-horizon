@@ -1,25 +1,31 @@
 import { useFrame } from '@react-three/fiber';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import {
   AdditiveBlending,
+  Color,
   DynamicDrawUsage,
   type InstancedBufferAttribute,
   type InstancedBufferGeometry,
   NormalBlending,
   Vector3,
 } from 'three';
+import { carrier, isCapital } from '@/engine/combat/capital';
 import type { CombatEffect } from '@/engine/combat/combatTypes';
 import { COMBAT_ENTITY_LIMITS } from '@/engine/combat/config';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
+import type { TransientLighting } from '@/engine/rendering/transientLighting';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { blastFragment, blastVertex, sparkFragment, sparkVertex } from '../blastShaders';
+import { type ImpactParticles, plumeLimit } from '../impactParticles';
 
+const fire = new Color('#ff7829');
 const quad = new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]);
 const indices = new Uint16Array([0, 1, 2, 0, 2, 3]);
 const instanceAttributes = ['aCentre', 'aShape'] as const;
 const capacity = COMBAT_ENTITY_LIMITS.effects + 1; // The local wreck can outlive a snapshot.
 const cloudCount = 6;
 const sparkCount = 24;
-const style = { cloud: 0, hot: 1, shock: 2, shield: 3, ion: 4, gun: 5 } as const;
+const style = { cloud: 0, hot: 1, shock: 2 } as const;
 
 function createBatch(instances: number) {
   return {
@@ -82,22 +88,32 @@ function fillBlast(
   reducedMotion: boolean,
   batches: ReturnType<typeof createEffects>,
   wreck: boolean,
+  flashes: TransientLighting | undefined,
+  delay?: number,
 ) {
-  const age = effect.age;
-  if (age >= effect.lifetime) return;
+  const age = effect.age - (delay ?? 0);
+  const lifetime = effect.lifetime - (delay ?? 0);
+  if (age < 0 || age >= lifetime) return;
   const { clouds, glows, sparks, center, point, direction } = batches;
   center.copy(effect.position).sub(origin);
   const range = center.lengthSq();
   if (range > 12_000 ** 2) return;
-  const progress = age / effect.lifetime;
+  const progress = age / lifetime;
   const phase = seed(effect.id, 0);
   const { kind } = effect;
   const destroyed = kind === 'explosion';
   const missile = kind === 'detonation';
   const impact = kind === 'impact';
-  const scale = wreck ? 1.25 : destroyed ? 1 : missile ? 0.55 : 0.18;
+  const scale =
+    delay !== undefined ? 1.86 : wreck ? 0.82 : destroyed ? 0.46 : missile ? 0.42 : 0.062;
 
   if (destroyed || missile || impact) {
+    flashes?.offer(
+      center,
+      fire,
+      impact ? 5 : delay !== undefined ? 135 : 38,
+      (reducedMotion ? 0.22 : 1) * (impact ? 1.5 : 5) * Math.exp(-age * (impact ? 18 : 4)),
+    );
     const flashTime = destroyed ? 0.27 : missile ? 0.2 : 0.13;
     if (age < flashTime) {
       const fade = age / flashTime;
@@ -112,7 +128,7 @@ function fillBlast(
     for (let index = 0; index < count; index++) {
       const delay = index * 0.042;
       if (age < delay) continue;
-      const life = (age - delay) / (effect.lifetime - delay);
+      const life = (age - delay) / (lifetime - delay);
       const variation = seed(effect.id, index + 1);
       const expansion = 1 - Math.exp(-life * 4);
       radial(direction, index, count, phase * 6.28);
@@ -145,25 +161,18 @@ function fillBlast(
         (1 - life) * (0.52 + variation * 0.48),
       );
     }
-  } else if (kind === 'shield') {
-    const radius = reducedMotion ? 8 : 5 + Math.sqrt(progress) * 7;
-    append(glows, center, radius, progress, phase, style.shield, 1);
-    if (progress < 0.4) append(glows, center, 4, progress / 0.4, phase, style.ion, 0.43);
-  } else {
-    const color =
-      kind === 'railgun-shot'
-        ? style.ion
-        : kind === 'shot' && effect.team === 'player'
-          ? style.gun
-          : style.hot;
-    const radius = kind === 'missile-launch' ? 5 : kind === 'shot' ? 2.8 : 4;
-    append(glows, center, radius, progress, phase, color, 0.92);
   }
 }
 
 function createEffects() {
   return {
-    clouds: createBatch(capacity * cloudCount),
+    // Keep a pair of destruction anchors after capital ships leave the contact list.
+    capitals: [
+      { at: -Infinity, point: new Vector3() },
+      { at: -Infinity, point: new Vector3() },
+    ],
+    last: -1,
+    clouds: createBatch(capacity * cloudCount + plumeLimit),
     glows: createBatch(capacity * 2),
     sparks: createBatch(capacity * sparkCount),
     center: new Vector3(),
@@ -207,22 +216,58 @@ function BlastBatch({ batch, layer }: { batch: Batch; layer: 'cloud' | 'glow' | 
 }
 
 export function ExplosionEffects({
+  impacts,
   session,
   reducedMotion,
 }: {
+  impacts: ImpactParticles;
   session: FlightSession;
   reducedMotion: boolean;
 }) {
   const [batches] = useState(createEffects);
+  const flashes = useContext(FlightLightingContext)?.flashes;
   useFrame(() => {
     const { clouds, glows, sparks } = batches;
     clouds.count = glows.count = sparks.count = 0;
     if (!session.exploration.jump.busy) {
       const wreck = session.destruction;
       const origin = session.origin.position;
-      for (const effect of session.combat.simulation.effects)
-        if (effect.id !== wreck?.id) fillBlast(effect, origin, reducedMotion, batches, false);
-      if (wreck) fillBlast(wreck, origin, reducedMotion, batches, true);
+      const sim = session.combat.simulation;
+      const last = sim.events.at(-1)?.id ?? -1;
+      if (last < batches.last) for (const c of batches.capitals) c.at = -Infinity;
+      if (last !== batches.last) {
+        for (const e of sim.events) {
+          if (e.id <= batches.last || e.kind !== 'destroyed' || !isCapital(e.shipId)) continue;
+          const c = batches.capitals[e.shipId === carrier ? 0 : 1];
+          if (c) {
+            c.at = e.time;
+            c.point.fromArray(e.position);
+          }
+        }
+        batches.last = last;
+      }
+      for (const effect of sim.effects) {
+        if (effect.id === wreck?.id) continue;
+        if (
+          (effect.kind === 'impact' || effect.kind === 'detonation') &&
+          impacts.handled(effect.id)
+        )
+          continue;
+        let delay: number | undefined;
+        if (effect.kind === 'explosion') {
+          for (const c of batches.capitals) {
+            if (Math.abs(sim.time - effect.age - c.at) > 0.03) continue;
+            const distance = c.point.distanceTo(effect.position);
+            if (distance < 75) delay = reducedMotion ? 0 : distance * 0.005;
+          }
+        }
+        fillBlast(effect, origin, reducedMotion, batches, false, flashes, delay);
+      }
+      for (let i = 0; i < impacts.plumeCount; i++) {
+        const f = impacts.plumes[i];
+        if (f) append(clouds, f.point, f.radius, f.progress, f.seed, style.cloud, f.alpha);
+      }
+      if (wreck) fillBlast(wreck, origin, reducedMotion, batches, true, flashes);
     }
     upload(clouds);
     upload(glows);

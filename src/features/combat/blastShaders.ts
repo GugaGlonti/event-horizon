@@ -63,9 +63,8 @@ export const blastFragment = /* glsl */ `
       color = mix(smoke, fire, smoothstep(0.06, 0.87, heat));
       opacity = volume * (1.0 - smoothstep(0.34, 1.0, age))
         * (0.54 + cells * 0.46) * smoothstep(0.0, 0.04, age + 0.015);
-    } else if (style < 1.5 || style > 3.5) {
-      vec3 tint = style > 4.5 ? vec3(0.42, 1.0, 0.56)
-        : style > 3.5 ? vec3(0.24, 0.57, 1.0) : vec3(1.0, 0.32, 0.068);
+    } else if (style < 1.5) {
+      vec3 tint = vec3(1.0, 0.32, 0.068);
       float core = exp(-24.0 * radius * radius);
       color = mix(tint, vec3(1.0, 0.95, 0.84), core);
       opacity = (core * 0.65 + exp(-5.4 * radius * radius) * 0.35)
@@ -74,8 +73,7 @@ export const blastFragment = /* glsl */ `
       float ripple = radius - 0.77 + (noise(vPoint * 7.0 + vShape.y) - 0.5) * 0.09;
       float front = exp(-700.0 * ripple * ripple);
       float wake = exp(-85.0 * (ripple + 0.075) * (ripple + 0.075));
-      color = style > 2.5 ? mix(vec3(0.045, 0.46, 1.0), vec3(0.55, 0.94, 1.0), front)
-        : mix(vec3(0.83, 0.14, 0.017), vec3(1.0, 0.59, 0.25), front);
+      color = mix(vec3(0.83, 0.14, 0.017), vec3(1.0, 0.59, 0.25), front);
       opacity = (front * 0.68 + wake * 0.32) * sin(age * 3.14159) * (1.0 - age);
     }
     opacity *= vShape.w;
