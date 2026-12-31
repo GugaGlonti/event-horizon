@@ -67,11 +67,12 @@ still writes logarithmic depth when stencil coverage is unavailable. Count
 all submissions in the frame totals.
 
 A destination first satisfies gameplay preparation and the existing minimum terrain criteria. The
-presentation gate submits the currently mounted shaders while the opaque mask is up when parallel
-shader compilation is available, then observes a subsequent rendered frame of the matching scene.
-A bounded preparation timeout and real masked render cover the fallback path. The lifecycle token
-invalidates old completion callbacks on cancellation or scene replacement. This gate complements the
-existing safe spawn and multiplayer travel permit. Normal map controls resume at handoff.
+presentation gate then records the main camera's submission count. The first draw behind the
+opaque tunnel uses the destination's visible materials with the actual light state. During travel a spare frame can prepare a representative
+planet shader, including lake and river surfaces. This never satisfies the arrival gate. A later update releases the mask only after a new main
+draw in the matching scene. Offscreen passes cannot advance this counter. Reset, cancellation
+and a change to the required terrain invalidate the observation. The journey clock retains
+its arrival timeout, safe spawn and multiplayer permit checks.
 
 System teardown cancels workers and atlas jobs. Published atlases remain resident through the fade
 and React replacement. Terrain and district residency track their own usages. The shared spacecraft

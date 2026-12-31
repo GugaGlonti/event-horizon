@@ -1535,7 +1535,9 @@ The pass restores the previous render target and records its draws before Three 
 
 Only full coverage in HYPERSPACE suppresses source scenery draws. Lights stay mounted
 to keep shader variants stable. The star group returns as soon as the mask opens. EXITING
-renders the incoming system behind the mask and retains the existing arrival gate. The
+renders the incoming system behind the mask. The arrival gate checks the destination
+identity and terrain readiness, then waits for a new main camera submission. The
+tunnel, cloud and shadow passes cannot satisfy that condition. The
 camera's chase-only move uses journey progress and an alternating seeded side. It is
 subtracted before damping and is zero by commit. The lens direction offsets the projected
 eye during the move. Reduced motion keeps a static straight view and suppresses passing veils.

@@ -417,6 +417,7 @@ export function CelestialBody({
     <group
       userData-profileGroup={import.meta.env.DEV && 'skyWater'}
       ref={group}
+      userData-celestialSurface={true}
       scale={body.radius}
     >
       <group ref={rotatingFrame}>
@@ -505,7 +506,7 @@ export function CelestialBody({
       {body.rings && (
         <group rotation={[0, 0, body.rotation.tilt]}>
           <group rotation={[-Math.PI / 2 + body.rings.tilt, 0, 0]}>
-            <mesh renderOrder={1}>
+            <mesh renderOrder={1} userData-celestialRing={true}>
               <ringGeometry args={[body.rings.inner, body.rings.outer, 192]} />
               <shaderMaterial
                 vertexShader={celestialVertex}

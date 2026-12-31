@@ -1,35 +1,13 @@
-/** A renderer submission after preparation is required before revealing the new system. */
+/** Observe a completed destination draw, independently of tunnel and shadow passes. */
 export class ArrivalVisualGate {
-  private stage: 'idle' | 'warming' | 'submitted' | 'await-frame' | 'ready' = 'idle';
-  private token = 0;
-  private since = 0;
-  private frame = 0;
+  private start: number | null = null;
 
   reset() {
-    this.stage = 'idle';
-    this.token++;
+    this.start = null;
   }
 
-  update(frame: number, now: number, warm: () => Promise<unknown>) {
-    if (this.stage === 'idle') {
-      this.stage = 'warming';
-      this.since = now;
-      const token = ++this.token;
-      const settled = () => {
-        if (this.token === token && this.stage === 'warming') this.stage = 'submitted';
-      };
-      // The first real render remains the fallback if parallel compilation is unavailable.
-      try {
-        void warm().then(settled, settled);
-      } catch {
-        settled();
-      }
-    }
-    if (this.stage === 'warming' && now - this.since > 850) this.stage = 'submitted';
-    if (this.stage === 'submitted') {
-      this.frame = frame;
-      this.stage = 'await-frame';
-    } else if (this.stage === 'await-frame' && frame > this.frame) this.stage = 'ready';
-    return this.stage === 'ready';
+  update(mainFrames: number) {
+    this.start ??= mainFrames;
+    return mainFrames > this.start;
   }
 }

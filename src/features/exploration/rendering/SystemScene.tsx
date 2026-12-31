@@ -15,6 +15,8 @@ import {
   FogExp2,
   type Group,
   type HemisphereLight,
+  Mesh,
+  ShaderMaterial,
   SphereGeometry,
   type SpotLight,
   Vector3,
@@ -171,6 +173,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
   // outgoing scene, the tunnel, the walking camera and the inspection pass.
   const exposure = useRef(1);
   const lastShot = useRef('');
+  const globes = useRef<{ bodies: Mesh[]; first: number; tunnel: boolean } | null>(null);
   useFrame(({ gl, scene, camera }, dt) => {
     generation.publishMetrics();
     const worldLight = 1 - session.exploration.jump.coverage;
@@ -204,17 +207,64 @@ export function SystemScene({ session }: { session: FlightSession }) {
     // Keep lights, simulation, workers and the destination readiness render alive.
     // Only the source geometry is redundant while the tunnel is completely opaque.
     if (scenery.current) scenery.current.visible = jump.phase !== 'HYPERSPACE' || worldLight > 0;
-    if (jump.phase !== 'EXITING') arrivalGate.reset();
-    else if (
+    // An origin jump can bring a whole system into view at once. Offer
+    // one representative of each mounted globe shader under the real
+    // travel lights, allowing a frame for the lamp group to become active.
+    // A boarding camera can also face a previously offscreen planet.
+    if (!jump.busy && !(session.stationReadout.distance < 16000)) globes.current = null;
+    else if (field && scenery.current && session.renderWorld === world) {
+      if (globes.current?.tunnel !== jump.busy) {
+        const bodies: Mesh[] = [];
+        const seen = new Set<string>();
+        scenery.current.traverse((node) => {
+          if (
+            !(node instanceof Mesh) ||
+            (node.geometry !== geometry &&
+              node.geometry !== oceanGeometry &&
+              !(
+                jump.busy &&
+                (node.userData.celestialRing ||
+                  node.parent?.userData.celestialSurface ||
+                  node.parent?.parent?.userData.celestialSurface)
+              )) ||
+            !(node.material instanceof ShaderMaterial)
+          )
+            return;
+          const material = node.material;
+          // A lake and the surrounding ocean share fragment code. Their
+          // vertex inputs and Three's FLIP_SIDED variants can still differ.
+          const key =
+            material.side +
+            JSON.stringify(material.defines) +
+            material.vertexShader +
+            material.fragmentShader;
+          if (seen.has(key)) return;
+          seen.add(key);
+          bodies.push(node);
+        });
+        globes.current = { bodies, first: field.pacing.mainFrames, tunnel: jump.busy };
+      }
+      const { bodies, first } = globes.current;
+      const mesh = bodies.at(-1);
+      if (
+        mesh &&
+        field.pacing.mainFrames > first &&
+        (!mesh.parent || field.pacing.prepare(gl, scene, camera, mesh))
+      )
+        bodies.pop();
+    }
+    // The masked main draw compiles exactly its visible variants with the
+    // real lights and target. Compiling the whole graph also touched every
+    // hidden object and let an unrelated offscreen pass advance the gate.
+    if (
+      jump.phase !== 'EXITING' ||
+      session.renderWorld !== world ||
+      (detailedBodyId && readyBodyId !== detailedBodyId)
+    ) {
+      arrivalGate.reset();
+    } else if (
       !jump.arrivalReady &&
-      session.renderWorld === world &&
-      (!detailedBodyId || readyBodyId === detailedBodyId) &&
-      arrivalGate.update(gl.info.render.frame, performance.now(), () => {
-        // r182's compileAsync polls material programs after disposal. Submit compilation
-        // beneath the mask only on drivers with parallel shader compilation.
-        if (gl.extensions.has('KHR_parallel_shader_compile')) gl.compile(scene, camera);
-        return Promise.resolve();
-      })
+      arrivalGate.update(field?.pacing.mainFrames ?? gl.info.render.frame)
     ) {
       session.exploration.markArrivalReady(world.definition.id);
       traceRendering('destination-ready', world.definition.id);

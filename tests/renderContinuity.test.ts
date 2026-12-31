@@ -92,19 +92,17 @@ describe('rendering continuity', () => {
     source.dispose();
   });
 
-  it('requires a new frame after destination preparation and rejects a stale completion', async () => {
+  it('requires a main draw after destination preparation and discards stale submissions', () => {
     const gate = new ArrivalVisualGate();
-    let finish = () => {};
-    const pending = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
-    expect(gate.update(100, 0, () => pending)).toBe(false);
+    expect(gate.update(100)).toBe(false);
     gate.reset();
-    expect(gate.update(102, 10, () => Promise.resolve())).toBe(false);
-    finish();
-    await Promise.resolve();
-    expect(gate.update(102, 20, () => Promise.resolve())).toBe(false);
-    expect(gate.update(103, 30, () => Promise.resolve())).toBe(true);
+    // Two intervening draws belong to the cancelled arrival.
+    expect(gate.update(102)).toBe(false);
+    expect(gate.update(102)).toBe(false);
+    expect(gate.update(103)).toBe(true);
+    gate.reset();
+    expect(gate.update(103)).toBe(false);
+    expect(gate.update(104)).toBe(true);
   });
 });
 
