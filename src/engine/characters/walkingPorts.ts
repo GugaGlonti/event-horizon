@@ -76,7 +76,7 @@ export function walkingBerth(
   system?: StarSystemDefinition,
 ): { key: WalkingDesign; site: BoardingPort; pad: WalkablePad } | null {
   if (!system) {
-    // Character lab starts can be resolved before a world is mounted.
+    // Characters & Interiors starts can be resolved before a world is mounted.
     for (const key of Object.keys(walkingPorts) as PortSite[]) {
       const site = walkingPorts[key];
       if (site.station === station && site.ports.some((id) => id === port))

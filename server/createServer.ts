@@ -464,7 +464,7 @@ export class StarSystemRoom extends Room {
       }
       case 'encounter':
         // Protocol 34 clients may still send this. The combat arena is solo-only.
-        this.error(client, 'ACTION', 'Manual encounters are only available in Combat & Debris.');
+        this.error(client, 'ACTION', 'Manual encounters are only available in Combat Arena.');
         break;
       case 'ready':
         for (const [key, ticket] of this.tickets)

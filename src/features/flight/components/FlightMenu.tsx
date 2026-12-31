@@ -354,8 +354,7 @@ function OpenFlightMenu({
       <header className="mx-[var(--gutter)] flex min-h-[clamp(3.5rem,9vh,5rem)] items-center gap-6 border-b border-phosphor-dim/25 font-mono uppercase">
         <DeckBrand />
         <p className="ml-auto min-w-0 truncate text-xs tracking-[.14em] text-phosphor-dim">
-          {session.realm.metadata.name.replace('Event Horizon — ', '')} &nbsp; / &nbsp;{' '}
-          {system?.name}
+          {session.realm.metadata.name} &nbsp; / &nbsp; {system?.name}
         </p>
         <h2
           id="flight-menu-title"

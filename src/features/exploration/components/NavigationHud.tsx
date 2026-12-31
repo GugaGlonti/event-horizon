@@ -127,7 +127,7 @@ export function NavigationHud({
         {recessed ? <div className="sr-only">{radar}</div> : radar}
         <section aria-label="Arena mode" className="col-end-[-1] self-end text-right text-copy">
           <h2 className="font-mono text-xs uppercase tracking-widest text-phosphor">
-            Combat &amp; Debris
+            {session.realm.metadata.name}
           </h2>
           <p className="text-xl font-semibold">{session.scenario?.name}</p>
           <p className="text-xs text-phosphor-dim">Test controls to change mode</p>

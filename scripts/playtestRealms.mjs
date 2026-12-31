@@ -2601,7 +2601,12 @@ try {
     }, mainProfile);
     const search = page.getByRole('searchbox', { name: 'Search realms' });
     const cards = page.locator('[data-realm-id]');
-    await search.fill('capital');
+    await search.fill('Performance');
+    await button(page, 'Enter Performance').waitFor();
+    await search.fill('Characters & Interiors');
+    await button(page, 'Enter Asset Library').waitFor();
+    assert.equal(await cards.count(), 1);
+    await search.fill('Cities & Weather');
     assert.equal(await cards.count(), 1);
     assert.equal(await cards.first().getAttribute('data-realm-id'), 'capital-lab');
     await search.fill('main universe');
@@ -2658,6 +2663,7 @@ try {
       { times: 1 },
     );
     await page.locator('[data-realm-id="planetary-lab"]').click();
+    await loading(page).getByText('Loading Planets & Terrain…').waitFor();
     await button(page, 'Cancel realm loading').click();
     await page.getByRole('main', { name: 'Realm selection' }).waitFor();
     await delay(700);
@@ -2670,7 +2676,7 @@ try {
           assert.equal(await from(page), undefined);
           await menu(page, 'Flight');
           assert.equal(await page.getByRole('tab', { name: 'Laboratory' }).count(), 0);
-          await page.getByText('Vesper', { exact: true }).first().waitFor();
+          await page.getByText('Main Universe / Vesper', { exact: true }).waitFor();
         } else {
           const state = await from(page);
           assert.equal(state.realmId, id);
@@ -3390,7 +3396,7 @@ try {
     );
     report.checks.push({ arrival: 'vesper', milliseconds: Math.round(performance.now() - start) });
     await menu(page, 'Flight');
-    await page.getByText('Vesper', { exact: true }).first().waitFor();
+    await page.getByText('Main Universe / Vesper', { exact: true }).waitFor();
     await leave(page);
     await enter(page, 'sandbox');
     await menu(page);
@@ -3400,7 +3406,7 @@ try {
     await leave(page);
     await enter(page, mainId);
     await menu(page, 'Flight');
-    await page.getByText('Vesper', { exact: true }).first().waitFor();
+    await page.getByText('Main Universe / Vesper', { exact: true }).waitFor();
     assert.equal(await from(page), undefined);
     await leave(page);
   } else if (suite === 'endurance') {
@@ -3427,7 +3433,7 @@ try {
     await delay(warmupSeconds * 1000);
     await menu(page);
     if (patrolCount) {
-      assert.equal(id, 'combat-arena', 'Patrol capture requires the Combat & Debris Arena.');
+      assert.equal(id, 'combat-arena', 'Patrol capture requires Combat Arena.');
       await page.getByRole('spinbutton', { name: 'Hostile count' }).fill(String(patrolCount));
       await button(page, 'Stage patrol').click();
       assert.equal((await from(page)).hostiles, patrolCount);

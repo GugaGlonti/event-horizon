@@ -3,7 +3,13 @@ import { DeckBrand } from '@/components/ui/DeckBrand';
 import { FullscreenButton } from '@/components/ui/Fullscreen';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { MAIN_REALM_ID, REALMS, realmAvailable } from '@/engine/realms/realmDirectory';
-import { cardCopy, type LauncherCard, performanceCard, RealmArrow, RealmCard } from './RealmCard';
+import {
+  cardDescriptions,
+  type LauncherCard,
+  performanceCard,
+  RealmArrow,
+  RealmCard,
+} from './RealmCard';
 import { lastMainSystem, recentRealms } from './realmStorage';
 import type { LauncherSelection } from './testLinks';
 import { useRealmScroll } from './useRealmScroll';
@@ -23,16 +29,14 @@ export function RealmPicker({
   const [query, setQuery] = useState('');
   const [recent] = useState(recentRealms);
   const term = query.trim().toLowerCase();
-  // Character walks retain their isolated simulation ID behind the Assets entry.
+  // Character walks retain their isolated simulation ID behind the Asset Library entry.
   const cards: LauncherCard[] = REALMS.filter(
     (realm) => realm.id !== 'character-lab' && realmAvailable(realm, testsEnabled),
   );
   if (import.meta.env.DEV && testsEnabled) cards.push(performanceCard);
   const matching = cards.filter((realm) => {
-    const { title, description } = cardCopy[realm.id];
     return [
-      title,
-      description,
+      cardDescriptions[realm.id],
       realm.name,
       realm.type,
       realm.purpose,

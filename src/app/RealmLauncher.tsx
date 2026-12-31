@@ -2,10 +2,11 @@ import { type ComponentType, useCallback, useEffect, useRef, useState } from 're
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { SceneMessage } from '@/components/ui/SceneMessage';
 import { chapterId, scenarios } from '@/engine/fleet/story/chapterOne/bindings';
-import { CHARACTER_LAB_ID, MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
+import { CHARACTER_LAB_ID, MAIN_REALM_ID, realmMetadata } from '@/engine/realms/realmDirectory';
 import type { ScenarioSetup } from '@/engine/realms/realmTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { restoreInspection } from '@/features/realms/inspectionStorage';
+import { performanceCard } from '@/features/realms/RealmCard';
 import { RealmPicker } from '@/features/realms/RealmPicker';
 import { rememberRealm } from '@/features/realms/realmStorage';
 import {
@@ -304,7 +305,8 @@ export function RealmLauncher() {
 
   if (state.phase === 'selecting')
     return <RealmPicker testsEnabled={import.meta.env.DEV} onSelect={select} error={state.error} />;
-  if (state.phase === 'preparing') return <LoadingRealm cancel={leave} />;
+  if (state.phase === 'preparing')
+    return <LoadingRealm id={state.selection.realmId} cancel={leave} />;
   if (state.phase === 'performance') return <state.Archive onLeave={leave} />;
   if (state.phase === 'chapter')
     return <state.Chapter start={state.start} lab={state.lab} onLeave={leave} />;
@@ -322,15 +324,20 @@ export function RealmLauncher() {
   return (
     <>
       <Game key={token} {...props} />
-      {state.phase === 'loading' && <LoadingRealm cancel={leave} />}
+      {state.phase === 'loading' && (
+        <LoadingRealm id={props.session.realm.metadata.id} cancel={leave} />
+      )}
     </>
   );
 }
 
-function LoadingRealm({ cancel }: { cancel: () => void }) {
+function LoadingRealm({ id, cancel }: { id: LauncherSelection['realmId']; cancel: () => void }) {
+  const name = id === performanceCard.id ? performanceCard.name : realmMetadata(id)?.name;
   return (
     <section className="fixed inset-0 z-50 bg-space" aria-label="Realm loading" aria-busy="true">
-      <SceneMessage title="Preparing the flight deck…">Loading the selected realm.</SceneMessage>
+      <SceneMessage title={`Loading ${name ?? 'realm'}…`}>
+        Preparing the selected scene.
+      </SceneMessage>
       <InstrumentButton className="absolute right-8 top-8" onClick={cancel}>
         Cancel realm loading
       </InstrumentButton>

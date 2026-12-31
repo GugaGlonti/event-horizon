@@ -98,7 +98,7 @@ describe('exploration transactions', () => {
 
   it('opens the local chart in realms without galaxy travel', () => {
     const realm = resolveRealm('planetary-lab', true);
-    if (!realm) throw new Error('Missing planetary laboratory.');
+    if (!realm) throw new Error('Missing Planets & Terrain.');
     const session = new ExplorationSession(callbacks(), undefined, realm);
     sessions.push(session);
     expect(session.openMap()).toBe(true);

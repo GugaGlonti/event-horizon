@@ -1,6 +1,6 @@
 import type { FlightSession } from '@/features/flight/FlightSession';
 
-// The Flight & Ship lab has a separate scalar inspection camera, outside the asset canvases.
+// Flight Range has a separate scalar inspection camera, outside the asset canvases.
 const key = 'event-horizon:flight-range:inspection:v1';
 export function saveInspection(session: FlightSession) {
   if (!session.developerTools || !session.scenario?.inspection) return;

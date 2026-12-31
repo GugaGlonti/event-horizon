@@ -4,11 +4,15 @@ export const FLEET_LAB_ID = 'fleet-lab';
 export const STORY_LAB_ID = 'story-lab';
 export const MAIN_REALM_ID = 'event-horizon';
 
+export const ASSET_LIBRARY_NAME = 'Asset Library';
+export const CHARACTER_LAB_NAME = 'Characters & Interiors';
+export const STORY_LAB_NAME = 'Story & Missions';
+
 // This directory is safe to load before the game and its world catalogue.
 export const REALMS = [
   {
     id: MAIN_REALM_ID,
-    name: 'Event Horizon — Main Universe',
+    name: 'Main Universe',
     category: 'MAIN',
     purpose:
       'Explore the ten-system galaxy, fly and land, or join an authoritative multiplayer room.',
@@ -20,11 +24,11 @@ export const REALMS = [
   },
   {
     id: 'structure-lab',
-    name: 'Assets Realm',
+    name: ASSET_LIBRARY_NAME,
     category: 'TEST',
     purpose:
       'Inspect structures, interiors, cities, stations, animations, pilot fittings and production assets. Compare materials, LODs and reuse or run walking scenarios.',
-    type: 'Architecture · Characters · 3D Models · Usage & Statistics',
+    type: `Architecture · ${CHARACTER_LAB_NAME} · 3D Models · Usage & Statistics`,
     multiplayer: false,
     hyperspace: false,
     combat: false,
@@ -32,7 +36,7 @@ export const REALMS = [
   },
   {
     id: CHARACTER_LAB_ID,
-    name: 'Character & Interior Laboratory',
+    name: CHARACTER_LAB_NAME,
     category: 'TEST',
     purpose:
       'Customize a pilot, meet the crew at Solara, or walk the Silver Run bank and Port Helios apron.',
@@ -44,7 +48,7 @@ export const REALMS = [
   },
   {
     id: STORY_LAB_ID,
-    name: 'Story & Missions Laboratory',
+    name: STORY_LAB_NAME,
     category: 'TEST',
     purpose:
       'Start a chapter or meet the survey crew at Port Helios. Disposable fleet and journal.',
@@ -56,7 +60,7 @@ export const REALMS = [
   },
   {
     id: 'flight-range',
-    name: 'Flight & Ship Laboratory',
+    name: 'Flight Range',
     category: 'TEST',
     purpose:
       'Fly between planets in Solara, compare factory hulls on the marked course or inspect the Kestrel.',
@@ -68,7 +72,7 @@ export const REALMS = [
   },
   {
     id: FLEET_LAB_ID,
-    name: 'Spacecraft & Shipyard Laboratory',
+    name: 'Shipyard & Fleet',
     category: 'TEST',
     purpose:
       'Test shipyards, trade, wing orders and squadron comms. Answer the Daybreak fleet call from Operations.',
@@ -80,7 +84,7 @@ export const REALMS = [
   },
   {
     id: 'planetary-lab',
-    name: 'Planetary Laboratory',
+    name: 'Planets & Terrain',
     category: 'TEST',
     purpose: 'Start at known heights over Pelagos or compare production planetary archetypes.',
     type: 'Planetary and terrain lab',
@@ -91,7 +95,7 @@ export const REALMS = [
   },
   {
     id: 'capital-lab',
-    name: 'Capital & Weather Laboratory',
+    name: 'Cities & Weather',
     category: 'TEST',
     purpose:
       'Follow capital approaches, exercise district streaming and compare weather and lighting.',
@@ -103,7 +107,7 @@ export const REALMS = [
   },
   {
     id: 'docking-lab',
-    name: 'Pad Landing Laboratory',
+    name: 'Landing & Docking',
     category: 'TEST',
     purpose: 'Stage a clear approach to an orbital hangar, an external berth or a surface pad.',
     type: 'Gameplay test',
@@ -114,7 +118,7 @@ export const REALMS = [
   },
   {
     id: COMBAT_ARENA_ID,
-    name: 'Combat & Debris Arena',
+    name: 'Combat Arena',
     category: 'TEST',
     purpose:
       'Approach patrol zones, practice targeting, fight waves or fly through an asteroid field.',
@@ -126,7 +130,7 @@ export const REALMS = [
   },
   {
     id: 'transition-range',
-    name: 'Hyperspace & Multiplayer Range',
+    name: 'Hyperspace & Multiplayer',
     category: 'TEST',
     purpose:
       'Repeat real jumps between Solara, Vesper and Aether, visit Nacre’s rings, and test shared flight in a separate room.',
@@ -138,7 +142,7 @@ export const REALMS = [
   },
   {
     id: 'sandbox',
-    name: 'Experimental Sandbox',
+    name: 'Sandbox',
     category: 'TEST',
     purpose:
       'Configure a bounded debris field or stage experiments near Pelagos and Solara Orbital.',

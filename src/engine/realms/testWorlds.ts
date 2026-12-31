@@ -116,7 +116,7 @@ function planetaryLab() {
   const pelagos = bodySystem('solara', 'pelagos', 0);
   const nearbyWorlds = archetypes.map(([system, body], i) => bodySystem(system, body, i + 1));
   const lunarSystem = nearbyWorlds.find((system) => system.id === 'lyra-lab');
-  if (!lunarSystem) throw new Error('The planetary laboratory needs Lyra.');
+  if (!lunarSystem) throw new Error('Planets & Terrain requires Lyra.');
   const time = 30;
   const runtime = new SystemRuntime(lunarSystem, time);
   const lyra = lunarSystem.bodies.find((body) => body.id === 'lyra');
@@ -127,7 +127,7 @@ function planetaryLab() {
     parent.clone().sub(moon).applyQuaternion(bodyRotation(lyra, time).invert()),
   );
   const survey = pelagos.bodies.find((body) => body.id === 'pelagos')?.landingZones?.[0];
-  if (!survey) throw new Error('The planetary laboratory needs the Pelagos survey site.');
+  if (!survey) throw new Error('Planets & Terrain requires the Pelagos survey site.');
   const stages = [
     ['deep', 'Interplanetary view', 440000],
     ['high-orbit', 'High orbit', 95000],
@@ -442,7 +442,7 @@ function capitalLab() {
   const serein = bodySystem('aether', 'serein', 1);
   const station = (system: StarSystemDefinition) => {
     const port = system.stations?.find((entry) => entry.type === 'surface');
-    if (!port) throw new Error('Capital laboratory needs a spaceport.');
+    if (!port) throw new Error('Cities & Weather requires a spaceport.');
     return port.id;
   };
   const local = surfaceDirection(

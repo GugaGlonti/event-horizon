@@ -36,6 +36,23 @@ import { serverConfig } from '../server/config';
 afterEach(() => vi.unstubAllGlobals());
 
 describe('realm catalogue', () => {
+  it('keeps realm names paired with their saved and linked IDs', () => {
+    expect(Object.fromEntries(REALMS.map(({ id, name }) => [id, name]))).toEqual({
+      'event-horizon': 'Main Universe',
+      'structure-lab': 'Asset Library',
+      'character-lab': 'Characters & Interiors',
+      'story-lab': 'Story & Missions',
+      'flight-range': 'Flight Range',
+      'fleet-lab': 'Shipyard & Fleet',
+      'planetary-lab': 'Planets & Terrain',
+      'capital-lab': 'Cities & Weather',
+      'docking-lab': 'Landing & Docking',
+      'combat-arena': 'Combat Arena',
+      'transition-range': 'Hyperspace & Multiplayer',
+      sandbox: 'Sandbox',
+    });
+  });
+
   it('keeps the existing galaxy and hides test worlds unless explicitly enabled', () => {
     expect(resolveRealm(MAIN_REALM_ID)?.systems).toBe(SYSTEMS);
     expect(SYSTEMS).toHaveLength(10);
@@ -69,7 +86,7 @@ describe('realm catalogue', () => {
       }
     }
     const transition = resolveRealm('transition-range', true);
-    if (!transition) throw new Error('Missing transition range');
+    if (!transition) throw new Error('Missing Hyperspace & Multiplayer');
     expect(transition.systems.map((system) => system.id)).toEqual(['solara', 'vesper', 'aether']);
     expect(transition.systems[1]?.galacticPosition).not.toEqual(
       SYSTEMS.find((system) => system.id === 'vesper')?.galacticPosition,
@@ -82,7 +99,7 @@ describe('realm catalogue', () => {
 
   it('rejects invalid starts, duplicate scenario IDs, and unauthorized capability changes', () => {
     const lab = resolveRealm('flight-range', true);
-    if (!lab) throw new Error('Missing flight range');
+    if (!lab) throw new Error('Missing Flight Range');
     expect(() => validateRealm({ ...lab, startSystemId: 'missing-system' })).toThrow(
       /starting system/,
     );

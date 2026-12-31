@@ -3,7 +3,7 @@ import type { RealmMetadata } from '@/engine/realms/realmDirectory';
 
 export const performanceCard = {
   id: 'performance',
-  name: 'Performance Test Realm',
+  name: 'Performance',
   category: 'TEST',
   purpose: 'View benchmark history, frame timing, screenshots and bottlenecks.',
   type: 'Read-only reports',
@@ -12,60 +12,21 @@ export const performanceCard = {
 
 export type LauncherCard = RealmMetadata | typeof performanceCard;
 
-export const cardCopy: Record<LauncherCard['id'], { title: string; description: string }> = {
-  performance: {
-    title: 'Performance',
-    description: 'Compare saved benchmarks and locate slow frames across Test Realms.',
-  },
-  'event-horizon': {
-    title: 'Main Universe',
-    description: 'Explore ten star systems. Fly solo or join other pilots online.',
-  },
-  'flight-range': {
-    title: 'Flight & Ship',
-    description: 'Fly across Solara with one throttle, compare courses or inspect the Kestrel.',
-  },
-  'structure-lab': {
-    title: 'Assets',
-    description:
-      'Inspect structures, characters, interiors and production models. Compare usage and reuse.',
-  },
-  'character-lab': {
-    title: 'Characters',
-    description: 'Customize a dog pilot, meet the hangar crew and walk on Pelagos.',
-  },
-  'story-lab': {
-    title: 'Story & Missions',
-    description: 'Start a chapter or fly to Port Helios to meet contacts and take a job.',
-  },
-  'fleet-lab': {
-    title: 'Shipyard & Fleet',
-    description: 'Test shipyards, trade and squadron orders with other pilots.',
-  },
-  'planetary-lab': {
-    title: 'Planetary',
-    description: 'Start above Pelagos or compare terrain on other worlds.',
-  },
-  'capital-lab': {
-    title: 'Capital & Weather',
-    description: 'Fly over the capital in changing light and weather.',
-  },
-  'docking-lab': {
-    title: 'Pad landings',
-    description: 'Practice approaches to hangars, berths and surface pads.',
-  },
-  'combat-arena': {
-    title: 'Combat & Debris',
-    description: 'Hunt patrols, survive waves or dodge asteroids.',
-  },
-  'transition-range': {
-    title: 'Hyperspace',
-    description: 'Jump between Solara, Vesper and Aether with other pilots.',
-  },
-  sandbox: {
-    title: 'Sandbox',
-    description: 'Set up experiments near Pelagos and Solara Orbital.',
-  },
+export const cardDescriptions: Record<LauncherCard['id'], string> = {
+  performance: 'Compare saved benchmarks and locate slow frames across Test Realms.',
+  'event-horizon': 'Explore ten star systems. Fly solo or join other pilots online.',
+  'flight-range': 'Fly across Solara with one throttle, compare courses or inspect the Kestrel.',
+  'structure-lab':
+    'Inspect structures, characters, interiors and production models. Compare usage and reuse.',
+  'character-lab': 'Customize a dog pilot, meet the hangar crew and walk on Pelagos.',
+  'story-lab': 'Start a chapter or fly to Port Helios to meet contacts and take a job.',
+  'fleet-lab': 'Test shipyards, trade and squadron orders with other pilots.',
+  'planetary-lab': 'Start above Pelagos or compare terrain on other worlds.',
+  'capital-lab': 'Fly over the capital in changing light and weather.',
+  'docking-lab': 'Practice approaches to hangars, berths and surface pads.',
+  'combat-arena': 'Hunt patrols, survive waves or dodge asteroids.',
+  'transition-range': 'Jump between Solara, Vesper and Aether with other pilots.',
+  sandbox: 'Set up experiments near Pelagos and Solara Orbital.',
 };
 
 export function RealmArrow({ back = false }: { back?: boolean }) {
@@ -144,13 +105,12 @@ export function RealmCard({
   const main = realm.category === 'MAIN';
   const archive = realm.id === 'performance';
   const artwork = archive ? 'asset-lab' : realm.id === 'story-lab' ? 'character-lab' : realm.id;
-  const { title, description } = cardCopy[realm.id];
   const action = resume ? 'Resume' : 'Enter';
   return (
     <button
       type="button"
       data-realm-id={realm.id}
-      aria-label={`${action} ${main ? title : realm.name}`}
+      aria-label={`${action} ${realm.name}`}
       aria-describedby={`details-${realm.id}`}
       onClick={onEnter}
       onKeyDown={(event) => navigate(event, columns)}
@@ -194,14 +154,14 @@ export function RealmCard({
         className={`mx-2.5 mt-1 font-sans text-[clamp(1rem,8cqw,1.375rem)] font-bold leading-tight tracking-tight
           @xs:mx-4.5 @xs:mt-2 @xs:text-[1.625rem] ${main ? 'text-phosphor' : 'text-copy'}`}
       >
-        {title}
+        {realm.name}
       </span>
       <span
         id={`details-${realm.id}`}
         className={`mx-2.5 mt-1.5 flex grow flex-col gap-2 pb-2.5 text-[13px]/4
           @xs:mx-4.5 @xs:gap-4 @xs:pb-3 @xs:text-sm text-phosphor-dim`}
       >
-        <span className="max-w-[38ch] font-sans text-pretty">{description}</span>
+        <span className="max-w-[38ch] font-sans text-pretty">{cardDescriptions[realm.id]}</span>
         <span className="mt-auto text-[11px]/3.5 uppercase tracking-wide text-phosphor-dim">
           {realm.multiplayer ? 'Offline / Multiplayer' : 'Offline'} ·{' '}
           {main ? (resume ? 'Saved' : 'Saves system') : archive ? 'Read only' : 'Disposable'}

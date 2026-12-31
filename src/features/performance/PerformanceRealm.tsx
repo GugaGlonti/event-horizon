@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
-import { RealmArrow } from '@/features/realms/RealmCard';
+import { performanceCard, RealmArrow } from '@/features/realms/RealmCard';
 import { writeTestLink } from '@/features/realms/testLinks';
 import { reports, unavailable } from './catalogue';
 import { FrameAnalysis } from './FrameAnalysis';
@@ -37,7 +37,7 @@ export function PerformanceRealm({ onLeave }: { onLeave: () => void }) {
   const shared = { route, metric, setMetric };
   return (
     <main
-      aria-label="Performance Test Realm"
+      aria-label={performanceCard.name}
       data-active-realm="performance"
       className="min-h-svh select-text bg-[#060e0e] bg-[radial-gradient(ellipse_at_75%_0%,#12362c80,transparent_63%)] px-[3vw] py-3 [@media(min-height:840px)]:py-5 font-mono text-copy"
     >
@@ -56,7 +56,9 @@ export function PerformanceRealm({ onLeave }: { onLeave: () => void }) {
             </svg>
             <div>
               <p className={eyebrow}>Event Horizon / Test realm</p>
-              <h1 className="text-4xl leading-tight tracking-tight text-[#d9ffe1]">Performance</h1>
+              <h1 className="text-4xl leading-tight tracking-tight text-[#d9ffe1]">
+                {performanceCard.name}
+              </h1>
             </div>
           </div>
           <div className="flex items-center gap-5">

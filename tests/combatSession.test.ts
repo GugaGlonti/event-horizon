@@ -263,7 +263,7 @@ describe('integrated combat lifecycle', () => {
     expect(rocks()).toHaveLength(0);
   });
 
-  it('keeps the fixed debris field and configurable patrol in the Combat & Debris Arena', () => {
+  it('keeps the fixed debris field and configurable patrol in Combat Arena', () => {
     const arena = resolveRealm('combat-arena', true);
     const debris = arena?.scenarios.find((scenario) => scenario.id === 'debris');
     if (!arena || !debris) throw new Error('Missing debris range');
