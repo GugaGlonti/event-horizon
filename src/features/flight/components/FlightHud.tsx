@@ -455,6 +455,30 @@ function FlightInstruments({
   if (directed && session.direction?.owns && ready && !pauseMenuOpen)
     return <DirectionHud direction={session.direction} />;
   const away = session.visit?.access.away;
+  const cameraLabel = cameraMode === 'rear' ? 'rear view' : cameraMode;
+  const jumpCamera =
+    busy &&
+    ready &&
+    !pauseMenuOpen &&
+    !mapOpen &&
+    !away &&
+    !dead &&
+    (cameraMode === 'chase' && session.travelView ? (
+      <p className="absolute right-8 bottom-6 font-mono text-xs text-instrument">
+        Enter · Return to chase view
+      </p>
+    ) : (
+      <InstrumentButton
+        key={cameraMode}
+        variant="hud"
+        aria-label={`Switch camera (${cameraLabel})`}
+        aria-keyshortcuts="C"
+        onClick={session.cycleJumpCamera}
+        className="pointer-events-auto absolute right-8 bottom-6 bg-console/80 opacity-0 transition-opacity delay-2000 duration-500 hover:opacity-100 hover:delay-0 focus-visible:opacity-100 focus-visible:delay-0 motion-safe:starting:opacity-100"
+      >
+        <kbd className="text-instrument">C</kbd> {cameraLabel}
+      </InstrumentButton>
+    ));
   const walkingHud = away && (
     <>
       <FpsCounter />
@@ -485,8 +509,7 @@ function FlightInstruments({
         <div className="relative">
           {busy && <HyperspaceLaneMap exploration={session.exploration} />}
           <p id="scene-instructions" className="sr-only">
-            Cinematic camera. Press C in flight to restore Chase and the instruments. Escape opens
-            the flight menu.
+            Cinematic camera. Press C to return to Chase. Escape opens the flight menu.
           </p>
           {busy && <HyperspaceStatus exploration={session.exploration} />}
         </div>
@@ -504,6 +527,7 @@ function FlightInstruments({
             </button>
           )}
         </div>
+        {jumpCamera}
         {announcement}
         {standaloneRadio}
         <div className="absolute inset-x-0 top-[22%] grid justify-center">{access}</div>
@@ -565,7 +589,6 @@ function FlightInstruments({
   const pitch = aligning
     ? (Math.asin(Math.max(-1, Math.min(1, 2 * (w * x - y * z)))) * 180) / Math.PI
     : telemetry.pitch;
-  const cameraLabel = cameraMode === 'rear' ? 'rear view' : cameraMode;
   const readoutColor = combatLighting ? 'text-combat' : 'text-instrument';
   const statusLamp = combatLighting
     ? 'bg-combat shadow-[0_0_8px_var(--color-combat)]'
@@ -773,11 +796,7 @@ function FlightInstruments({
       {!dead && session.combat.combatEnabled && <CombatHud session={session} />}
       <RenderingDiagnostics />
       <HyperspaceStatus exploration={session.exploration} />
-      {busy && !pauseMenuOpen && cameraMode === 'chase' && session.travelView && (
-        <p className="absolute right-8 bottom-6 font-mono text-xs text-instrument">
-          Enter · Return to chase view
-        </p>
-      )}
+      {jumpCamera}
       <p id="scene-instructions" className="sr-only">
         Up arrow pitches the nose down and Down arrow pitches the nose up. Left and Right arrows
         roll left and right. Q and E yaw left and right. W accelerates and S brakes. Release to hold

@@ -1132,6 +1132,65 @@ describe('exploration input integration', () => {
     },
   );
 
+  it('cycles cameras through every jump phase and keeps the selected view on arrival', async () => {
+    const { jump } = session.exploration;
+    session.exploration.selectDestination('vesper');
+    expect(session.exploration.beginJump()).toBe(true);
+    await vi.waitFor(() => expect(jump.prepared).toBe(true));
+    for (const [phase, cameraMode] of [
+      ['ALIGNMENT', 'cockpit'],
+      ['ACCELERATING', 'rear'],
+      ['HYPERSPACE', 'cinematic'],
+      ['EXITING', 'chase'],
+    ] as const) {
+      expect(jump.phase).toBe(phase);
+      const elapsed = jump.elapsed;
+      expect(key('KeyC').defaultPrevented).toBe(true);
+      key('KeyC', true);
+      key('KeyC', false, { ctrlKey: true });
+      key('KeyM');
+      key('KeyW');
+      expect(useFlightStore.getState()).toMatchObject({ cameraMode, phase: 'paused' });
+      expect(useExplorationStore.getState().overlay).toBeNull();
+      expect(jump.elapsed).toBe(elapsed);
+      if (phase === 'EXITING') {
+        expect(jump.waiting).toBe(true);
+        session.cycleJumpCamera();
+        expect(jump.coverage).toBe(1);
+        expect(jump.arrivalReady).toBe(false);
+      }
+      // Stop on the first frame of the next phase, before the renderer signals readiness.
+      for (let frame = 0; frame < 120 * jump.duration(phase) + 1 && jump.phase === phase; frame++)
+        advance(1 / 120);
+    }
+    expect(jump.phase).toBe('COOLDOWN');
+    expect(useFlightStore.getState()).toMatchObject({ cameraMode: 'cockpit', phase: 'flying' });
+    key('KeyC');
+    expect(useFlightStore.getState().cameraMode).toBe('rear');
+  });
+
+  it('blocks camera changes in maps and while a jump is paused or unfocused', () => {
+    const camera = () => useFlightStore.getState().cameraMode;
+    key('KeyM');
+    key('KeyC');
+    expect(camera()).toBe('chase');
+    key('Escape');
+    session.exploration.selectDestination('vesper');
+    expect(session.exploration.beginJump()).toBe(true);
+    key('Escape');
+    key('KeyC');
+    session.cycleJumpCamera();
+    expect(camera()).toBe('chase');
+    key('Escape');
+    windowTarget.dispatchEvent(new Event('blur'));
+    key('KeyC');
+    session.cycleJumpCamera();
+    expect(camera()).toBe('chase');
+    windowTarget.dispatchEvent(new Event('focus'));
+    key('KeyC');
+    expect(camera()).toBe('cockpit');
+  });
+
   it('cycles the journey chart without restoring flight controls or opening the map', () => {
     const display = () => useSceneStore.getState().jumpDisplay;
     session.exploration.selectDestination('vesper');
@@ -1364,11 +1423,17 @@ describe('exploration input integration', () => {
     const { jump } = session.exploration;
     await vi.waitFor(() => expect(jump.prepared).toBe(true));
     expect(useFlightStore.getState().pauseMenuOpen).toBe(true);
+    key('KeyC');
+    expect(useFlightStore.getState().cameraMode).toBe('chase');
 
     key('Escape');
     expect(useFlightStore.getState().pauseMenuOpen).toBe(false);
+    key('KeyC');
+    expect(useFlightStore.getState().cameraMode).toBe('cockpit');
     key('Escape');
     expect(useFlightStore.getState().pauseMenuOpen).toBe(true);
+    session.cycleJumpCamera();
+    expect(useFlightStore.getState().cameraMode).toBe('cockpit');
     windowTarget.dispatchEvent(new Event('blur'));
     doc.hidden = true;
     doc.dispatchEvent(new Event('visibilitychange'));

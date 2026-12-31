@@ -76,11 +76,11 @@ enabled, each angle holds still between cuts.
 You can keep flying or let an active autopilot route run. The instruments, targeting cues
 and route line disappear. Collision warnings stay in the top bar.
 
-Select Cinematic before engaging hyperdrive. The camera moves in on the engines as they
+Select Cinematic before or during a jump. The camera moves in on the engines as they
 ignite, tracks the ship from the side during acceleration, then faces the nose as the
 tunnel recedes behind it. The exit flash cuts to a wide view of the destination world.
 The usual camera sequence restarts after cooldown. **L** still cycles the lane display
-during travel. Press **C** again in flight to return to Chase and restore the instruments.
+during travel. Press **C** again to return to Chase. Flight instruments return after the jump.
 
 ### Maps and targeting
 
@@ -644,7 +644,9 @@ Galactic coordinates supply both headings and light-year distances. The ETA incl
 alignment, entry, transit and exit, excluding cooldown. Destination preparation or readiness
 can extend it. The galaxy chart plots a course around other system markers. The tunnel bends
 along that course. The compact lane display shows the route, destination and countdown and fades
-for the crossings. During a jump press **L** to cycle between compact, cinematic (clear view)
+for the crossings. Press **C** or click the camera control in the lower right to switch
+views during alignment, acceleration, transit or exit. Your view carries over on arrival.
+Press **L** to cycle the lane display between compact, cinematic (clear view)
 and expanded (full chart with light-year distance and ETA). This choice lasts for the session.
 The chart follows the ship at up to 24 FPS in compact mode and 60 FPS when expanded. Readouts
 update at 10 Hz. Press **Esc** to open the flight menu.

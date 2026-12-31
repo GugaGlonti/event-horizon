@@ -2165,6 +2165,26 @@ export class FlightSession {
     if (pauseMenuOpen) this.resumeFlight();
   }
 
+  // Jump travel suspends the flight keyboard. Only the view may change here.
+  cycleJumpCamera = () => {
+    const flight = useFlightStore.getState();
+    if (
+      !this.exploration.jump.busy ||
+      this.exploration.isSuspended ||
+      !flight.rendererReady ||
+      flight.pauseMenuOpen ||
+      this.background ||
+      useExplorationStore.getState().overlay ||
+      this.combat.simulation.player.health.destroyed ||
+      this.visit?.access.away ||
+      this.conversation ||
+      this.direction?.owns ||
+      (flight.cameraMode === 'chase' && this.travelView)
+    )
+      return;
+    flight.toggleCamera();
+  };
+
   private onNavigationKey = (event: KeyboardEvent) => {
     if (this.conversation || this.background || event.defaultPrevented || event.isComposing) return;
     if (
@@ -2319,6 +2339,11 @@ export class FlightSession {
         this.combat.publish();
         this.publishPlanetary();
       }
+      return;
+    }
+    if (event.code === 'KeyC' && inFlight && jumping) {
+      event.preventDefault();
+      this.cycleJumpCamera();
       return;
     }
     if (event.code === 'KeyL' && inFlight && jumping && !this.exploration.isSuspended) {
