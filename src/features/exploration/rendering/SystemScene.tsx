@@ -479,7 +479,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
       {preview && terrainBodies.length > 0 && (
         <RemoteSurvey key={preview.id} body={preview} generation={generation} />
       )}
-      <group ref={scenery}>
+      <group ref={scenery} userData-systemScenery={true}>
         <SpaceBackdrop environment={world.definition.environment} />
         <CityGlow.Provider value={lights}>
           <CloudNoise.Provider value={cloudNoise}>

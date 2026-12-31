@@ -14,6 +14,7 @@ import {
   type WebGLRenderer,
   WebGLRenderTarget,
 } from 'three';
+import type { FramePacing } from '@/engine/rendering/framePacing';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { hyperspaceLaneProgress } from '../hyperspaceLane';
 import type { TunnelLightSample } from '../hyperspaceLighting';
@@ -85,8 +86,27 @@ export function createTunnelPass() {
   );
   tube.frustumCulled = veils.frustumCulled = false;
   scene.add(tube, veils);
+  let prepared = 0;
   return {
     texture: target.texture,
+    prepare(gl: WebGLRenderer, pacing: FramePacing, reduced: boolean) {
+      const count = reduced ? 1 : 2;
+      if (prepared >= count) return true;
+      const mesh = prepared === 0 ? tube : veils;
+      if (
+        pacing.prepare(gl, scene, camera, mesh, () => {
+          const previous = gl.getRenderTarget();
+          try {
+            gl.setRenderTarget(target);
+            return gl.compile(mesh, camera, scene);
+          } finally {
+            gl.setRenderTarget(previous);
+          }
+        })
+      )
+        prepared++;
+      return prepared >= count;
+    },
     render(
       gl: WebGLRenderer,
       view: Camera,

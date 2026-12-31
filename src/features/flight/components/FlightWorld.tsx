@@ -701,7 +701,9 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       />
       <EngineTrailBatch trail={trail} />
       <HyperspaceTunnel
+        sky={sky}
         session={session}
+        foreground={cameraMode === 'cockpit' ? cockpit : ship}
         draws={tunnelDraws.current}
         cinematic={cameraMode === 'cinematic'}
       />

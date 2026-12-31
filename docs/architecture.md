@@ -852,9 +852,16 @@ Departure sweeps allow the longest turn plus the entry and preparation window.
 The clock carries fractional frames into ACCELERATING, which overlaps the last
 second of the turn. Star trails follow the ship
 through the overlap. The converter fades in over the last 62% of the lead-in and reaches full
-charge 0.4 seconds after alignment, 1.4 seconds into entry. Opening the Galaxy chart
-gives the tunnel one unlit, transparent frame to compile the active hull and cockpit shader variants
-before engagement.
+charge 0.4 seconds after alignment, 1.4 seconds into entry. Before engagement the renderer can prepare the
+tube and veils on their own render target. It offers the mask, flash, star field, backdrop, dust and active
+ship materials under the travel lamps, restoring the ordinary light state before drawing.
+Opening the chart requires no extra render. Releasing manual controls for a jump still allows
+preparation while travel advances. Suspending the journey stops these offers.
+The chart focuses search immediately and lets React interrupt the initial chart grid mount.
+System preparation distinguishes vertex code and front or back faces even when lake and
+ocean fragments match. Only prepare station hulls once their instance colors exist.
+The terrain module bakes one 64 KiB CPU pattern. Each mounted terrain gets an independent
+copy and disposes its own texture on teardown.
 
 `ExplorationSession.beginJump` derives heading and light-year distance from shared galactic
 coordinates. The controller scales transit by distance and keeps planned progress separate from

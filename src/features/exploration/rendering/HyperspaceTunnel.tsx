@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useContext, useEffect, useMemo, useRef } from 'react';
+import { type RefObject, useContext, useEffect, useMemo, useRef } from 'react';
 import {
   type AmbientLight,
   type Group,
@@ -24,9 +24,9 @@ import {
 } from '@/features/exploration/hyperspaceVisuals';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useExplorationStore } from '@/stores/explorationStore';
 import { useSceneStore } from '@/stores/sceneStore';
 import { createTunnelPass } from './tunnelPass';
+import { TunnelPreparation } from './tunnelPreparation';
 import { maskFragment } from './tunnelShaders';
 
 const vertex = /* glsl */ `
@@ -37,18 +37,23 @@ const vertex = /* glsl */ `
 /** A depth-tested mask preserves the nearby ship/cockpit while occluding the distant world. */
 export function HyperspaceTunnel({
   session,
+  sky,
+  foreground,
   draws,
   cinematic,
 }: {
   session: FlightSession;
+  sky: RefObject<Group | null>;
+  foreground: RefObject<Group | null>;
   draws: { calls: number; triangles: number };
   cinematic: boolean;
 }) {
-  const hullLight = useContext(FlightLightingContext)?.uTunnelKey.value;
+  const field = useContext(FlightLightingContext);
+  const hullLight = field?.uTunnelKey.value;
   const group = useRef<Group>(null);
-  const warmed = useRef(false);
-  const arrivalWarmed = useRef(false);
+  const preparation = useMemo(() => new TunnelPreparation(), []);
   const material = useRef<ShaderMaterial>(null);
+  const mask = useRef<Mesh>(null);
   const flash = useRef<Mesh>(null);
   const flashMaterial = useRef<ShaderMaterial>(null);
   const light = useRef<AmbientLight>(null);
@@ -77,29 +82,30 @@ export function HyperspaceTunnel({
     draws.calls = draws.triangles = 0;
     const jump = session.exploration.jump;
     if (!group.current) return;
-    // Link the actual hull/cockpit and shadow variants behind the chart. The
-    // idle clock gives zero exposure and zero light, even after an aborted jump.
-    const chart =
-      useExplorationStore.getState().overlay !== null && session.exploration.canOpenMap('galaxy');
-    const warm = chart && !warmed.current && !jump.busy;
-    warmed.current = chart;
-    // Queue the destination's normal lighting variant while the crossing still
-    // covers the world. The arrival gate owns the actual readiness decision.
-    if (jump.phase !== 'EXITING') arrivalWarmed.current = false;
-    else if (!arrivalWarmed.current && jump.arrivalReady) {
-      arrivalWarmed.current = true;
-      if (gl.extensions.has('KHR_parallel_shader_compile')) {
-        group.current.visible = false;
-        try {
-          gl.compile(scene, camera);
-        } finally {
-          group.current.visible = true;
-        }
-      }
-    }
-    group.current.visible = jump.busy || warm;
-    if (!group.current.visible) {
+    group.current.visible = jump.busy;
+    if (!jump.busy) {
       hullLight?.set(0, 0, 0, 0);
+      if (
+        field &&
+        session.exploration.canOpenMap('galaxy') &&
+        foreground.current &&
+        mask.current &&
+        flash.current &&
+        pass.prepare(gl, field.pacing, reduced)
+      ) {
+        preparation.offer(
+          gl,
+          scene,
+          camera,
+          field.pacing,
+          group.current,
+          sky.current,
+          foreground.current,
+          mask.current,
+          flash.current,
+          session.renderWorld.definition.id,
+        );
+      }
       return;
     }
     const time = reduced ? 0 : tunnelTime(jump);
@@ -116,10 +122,10 @@ export function HyperspaceTunnel({
     hullLight?.set(lamps.x, lamps.y, lamps.pulse, jump.coverage * (1 - exposure));
     const crossingFlash = jumpFlash(jump, reduced);
     if (target?.uExposure) target.uExposure.value = crossingFlash;
-    if (flash.current) flash.current.visible = warm || crossingFlash > 0;
+    if (flash.current) flash.current.visible = crossingFlash > 0;
     if (flashMaterial.current?.uniforms.uExposure)
       flashMaterial.current.uniforms.uExposure.value = crossingFlash;
-    if (warm || jump.coverage > 0) {
+    if (jump.coverage > 0) {
       pass.render(
         gl,
         camera,
@@ -209,7 +215,7 @@ export function HyperspaceTunnel({
         shadow-autoUpdate={false}
       />
       <pointLight ref={fill} color="#326de8" intensity={0} distance={28} />
-      <mesh renderOrder={10} frustumCulled={false}>
+      <mesh ref={mask} renderOrder={10} frustumCulled={false}>
         <planeGeometry args={[2, 2]} />
         <shaderMaterial
           ref={material}
