@@ -50,6 +50,7 @@ export function sampleJumpExhaust(
   speed = initial.speed,
   startTime = 0,
   path?: { ride: WakePose; follow: WakePose },
+  resumeSpeed: number = HYPERSPACE_MOTION.resumeSpeedMps,
 ) {
   out.time = jump.busy ? startTime + jump.journeyElapsed : null;
   out.power = 0;
@@ -78,7 +79,7 @@ export function sampleJumpExhaust(
     const surge = charge * (1 - cover);
     out.drive = surge + cover * transit.drive;
     out.power = loaded + surge * (4.7 - loaded) + cover * (transit.power - loaded);
-    const cruise = HYPERSPACE_MOTION.resumeSpeedMps;
+    const cruise = resumeSpeed;
     out.speed = speed + Math.max(0, cruise - speed) * surge + (cruise - speed) * cover;
     out.tint = departureTint(progress, initial.tint);
     out.white = thrust;
@@ -100,7 +101,7 @@ export function sampleJumpExhaust(
     out.burstSpread = 0.48;
   } else {
     out.power = transit.power;
-    out.speed = HYPERSPACE_MOTION.resumeSpeedMps;
+    out.speed = resumeSpeed;
     out.white = 1;
     out.drive = transit.drive;
     out.wake = transit.wake;

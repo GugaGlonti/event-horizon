@@ -126,7 +126,7 @@ export class MultiplayerWorld {
       )
     );
   }
-  safePose(sourceId?: string, contactId?: string, brakingScale = 1) {
+  safePose(sourceId?: string, contactId?: string, brakingScale = 1, resumeSpeed?: number) {
     const source = this.realm.systems.find((system) => system.id === sourceId);
     // Admission happens on tunnel entry, before the client's distance-scaled transit finishes.
     const horizon =
@@ -144,6 +144,7 @@ export class MultiplayerWorld {
         horizon,
         contactId,
         brakingScale,
+        resumeSpeed,
       );
     const arrival = this.system.arrival();
     const position = route?.position ?? new Vector3().fromArray(arrival.position);
@@ -181,7 +182,12 @@ export class MultiplayerWorld {
     if (this.pilots.has(id)) throw new Error('Duplicate player.');
     const ship = new CombatShip(id, 'player', PLAYER_SHIP);
     if (fleet) applyOwnedShip(ship, fleet);
-    const pose = this.safePose(sourceId, contactId, ship.controller.brakingScale);
+    const pose = this.safePose(
+      sourceId,
+      contactId,
+      ship.controller.brakingScale,
+      ship.controller.travelMaxSpeed,
+    );
     if (this.simulation.ships.size >= COMBAT_ENTITY_LIMITS.ships) this.traffic.clear();
     if (this.simulation.ships.size >= COMBAT_ENTITY_LIMITS.ships)
       this.simulation.fleet.releaseWing(this.simulation);
@@ -192,7 +198,7 @@ export class MultiplayerWorld {
       ship.controller.relocate(
         pose.position,
         pose.orientation,
-        HYPERSPACE_MOTION.resumeSpeedMps,
+        ship.controller.travelMaxSpeed,
         'travel',
       );
     } else ship.controller.relocate(pose.position, pose.orientation);

@@ -101,7 +101,7 @@ import {
 } from '@/features/flight/contextAction';
 import { flightCollisionContacts } from '@/features/flight/flightCollisionContacts';
 import { fuelRangeAtSetting, remainingRouteDistance } from '@/features/flight/flightInstruments';
-import { HyperspaceFlight, JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
+import { HyperspaceFlight } from '@/features/flight/HyperspaceFlight';
 import { LandingGear } from '@/features/flight/landingGear';
 import { RenderWorld } from '@/features/flight/RenderWorld';
 import { MultiplayerSession } from '@/features/multiplayer/MultiplayerSession';
@@ -819,6 +819,7 @@ export class FlightSession {
         },
         steeringRate: () => this.controller.steeringRate,
         brakingScale: () => this.controller.brakingScale,
+        travelMaxSpeed: () => this.controller.travelMaxSpeed,
         onPause: this.suspendFlight,
         onTargetChange: () => {
           this.pin = null;
@@ -873,6 +874,7 @@ export class FlightSession {
             course,
             alignment,
             motion.angularVelocity,
+            this.controller.travelMaxSpeed,
           );
         },
         onCommit: (system, pose) => {
@@ -900,7 +902,7 @@ export class FlightSession {
           this.controller.relocate(
             this.position,
             this.orientation,
-            JUMP_MOTION.resumeSpeedMps,
+            this.controller.travelMaxSpeed,
             'travel',
           );
           this.travelPermit = null;

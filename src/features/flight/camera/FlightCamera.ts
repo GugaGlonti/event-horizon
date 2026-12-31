@@ -8,7 +8,6 @@ import { ChaseOrbit } from '@/features/flight/camera/ChaseOrbit';
 import { CinematicCamera } from '@/features/flight/camera/CinematicCamera';
 import { FLIGHT_CONFIG, GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import { JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
 import type { CameraMode } from '@/stores/flightStore';
 
 // Face aft, then tilt down about the rear camera's local right axis.
@@ -66,7 +65,8 @@ export class FlightCamera {
       ? jump.phase === 'EXITING'
         ? MathUtils.lerp(
             this.jumpSpeedFov,
-            config.speedFov * Math.min(1, JUMP_MOTION.resumeSpeedMps / FLIGHT_CONFIG.boostMaxSpeed),
+            config.speedFov *
+              Math.min(1, session.controller.travelMaxSpeed / FLIGHT_CONFIG.boostMaxSpeed),
             smoothRamp(HYPERSPACE_EXIT.brakingStart, 1, jump.progress),
           )
         : this.jumpSpeedFov

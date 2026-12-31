@@ -69,11 +69,12 @@ export class HyperspaceFlight {
     course: ChartRoute | null = null,
     alignment = new AlignmentPath(position, orientation, new LogicalVector(), launchDirection),
     angularVelocity: readonly number[] = [0, 0, 0],
+    resumeSpeedMps: number = JUMP_MOTION.resumeSpeedMps,
   ) {
     this.active = true;
     this.course = course;
     this.alignment = alignment;
-    this.entryMotion = { ...JUMP_MOTION, entryDistanceM: alignment.entryDistance };
+    this.entryMotion = { ...JUMP_MOTION, resumeSpeedMps, entryDistanceM: alignment.entryDistance };
     alignment.sample(0, this.turnPosition, this.turnVelocity);
     this.spinAxis.fromArray(angularVelocity);
     this.spinRate = this.spinAxis.length();
@@ -126,7 +127,7 @@ export class HyperspaceFlight {
       orientation.copy(this.arrivalOrientation);
       position
         .copy(this.arrival)
-        .addScaledVector(this.direction, -hyperspaceArrivalRemainingDistance(p));
+        .addScaledVector(this.direction, -hyperspaceArrivalRemainingDistance(p, this.entryMotion));
     } else {
       // Settle onto the galactic arrival bearing while the world is fully masked.
       if (jump.phase === 'HYPERSPACE')

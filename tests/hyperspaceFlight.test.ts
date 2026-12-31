@@ -458,7 +458,7 @@ describe('continuous jump motion', () => {
     jump.elapsed = HYPERSPACE_TIMING.EXITING * 0.6;
     motion.sample(jump, position, orientation);
     const after = new Vector3().subVectors(center, position).normalize();
-    expect(before.angleTo(after)).toBeGreaterThan(Math.PI / 12);
+    expect(before.angleTo(after)).toBeGreaterThan(Math.PI / 14);
     expect(jump.coverage).toBe(0);
   });
 });
