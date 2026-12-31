@@ -38,6 +38,8 @@ export interface FlightManeuvering {
 
 export interface FlightConfig extends FlightManeuvering {
   readonly continuousThrottle?: true;
+  /** Fitted single-throttle ceiling in m/s. */
+  readonly travelMaxSpeed?: number;
   readonly maxSpeed: number;
   readonly acceleration: number;
   readonly deceleration: number;

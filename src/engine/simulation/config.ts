@@ -133,6 +133,11 @@ export const KESTREL_FLIGHT_CONFIG: FlightConfig = Object.freeze({
   }),
 });
 
+/** A fit can change the pilot's speed ceiling independently of AI maneuvering. */
+export function travelLimit(flight: FlightConfig) {
+  return flight.travelMaxSpeed ?? SUBLIGHT_CONFIG.boostMaxSpeed;
+}
+
 // Experimental manual drive. Rates are interpolated against actual speed, in SI units.
 export const CONTINUOUS_DRIVE = {
   spool: 0.1,

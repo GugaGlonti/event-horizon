@@ -20,6 +20,7 @@ import {
   SUBLIGHT_CONFIG,
   sublightBoostFraction,
   sublightTurnAcceleration,
+  travelLimit,
 } from './config';
 import { continuousStop, driveRate } from './continuousDrive';
 import type {
@@ -113,8 +114,16 @@ export class FlightController {
     return this.config.continuousThrottle === true;
   }
 
+  get travelMaxSpeed() {
+    return travelLimit(this.config);
+  }
+
   get brakingScale() {
     return this.config.travelBrakingScale ?? 1;
+  }
+
+  get accelerationScale() {
+    return this.config.travelAccelerationScale ?? 1;
   }
 
   get sublightAcceleration() {
@@ -173,6 +182,18 @@ export class FlightController {
   }
   get isBoosting() {
     return this.boosting;
+  }
+
+  private get longitudinalAcceleration() {
+    const speed = this.speed;
+    return speed > 0 ? this.driveAcceleration.dot(this.velocity) / speed : 0;
+  }
+
+  /** Fraction of available thrust adding speed, independent of drag and gravity. */
+  get driveEffort() {
+    if (this.flightLocked || this.fuel <= 0) return 0;
+    const limit = driveRate(this.speed, false) * this.accelerationScale;
+    return MathUtils.clamp(this.longitudinalAcceleration / limit, 0, 1);
   }
 
   /** Drive effort opposing motion, excluding gravity, drag and collision impulses. */
