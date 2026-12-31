@@ -295,7 +295,7 @@ export class FleetBattle {
           target,
           isCapital(target.id) ? (id === carrier ? 24 : 42) : 11,
         );
-        ship.cooldown = (id === carrier ? 0.69 : 0.58) * (2 - section.battery / 100);
+        ship.cooldown += ((id === carrier ? 0.69 : 0.58) / 1.5) * (2 - section.battery / 100);
       }
       return true;
     }

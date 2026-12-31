@@ -353,7 +353,7 @@ export class CombatSimulation {
     }
     if (ship.weapon === 4) {
       const flak = ship.config.flak;
-      ship.cooldown = flak.interval;
+      ship.cooldown += flak.interval;
       const phase = this.sequence * 2.399963229728653;
       for (let index = 0; index < flak.pellets; index++) {
         flakDirection(index, flak.pellets, flak.spreadAngle, phase, this.direction).applyQuaternion(
@@ -382,7 +382,7 @@ export class CombatSimulation {
       return;
     }
     const config = ship.weapon === 2 ? ship.config.missile : ship.config.laser;
-    ship.cooldown = config.interval;
+    ship.cooldown += config.interval;
     for (let cannon = 0; cannon < projectileCount; cannon++) {
       this.direction.set(0, 0, -1).applyQuaternion(ship.orientation);
       if (ship.weapon === 1) {
@@ -636,7 +636,8 @@ export class CombatSimulation {
         ship.controller.shieldsEnabled && ship.controller.surface.phase !== 'landed',
       );
       ship.hitFlash = Math.max(0, ship.hitFlash - dt);
-      ship.cooldown = Math.max(0, ship.cooldown - dt);
+      // Carry the fraction of a tick after reload into a shot fired this tick only.
+      if (ship.cooldown > 0) ship.cooldown -= dt;
       ship.heat = Math.max(0, ship.heat - (ship.config.cooling ?? 0) * dt);
       if (ship.health.destroyed || ship.transferring) continue;
       const controlled = this.fleet.control(this, ship, dt);
@@ -735,13 +736,15 @@ export class CombatSimulation {
         if (!firing || ship.health.destroyed || ship.cooldown > 1e-9) ship.railgunCharge = 0;
         else {
           const chargeTime = ship.config.railgun.chargeTime;
-          ship.railgunCharge = Math.min(chargeTime, ship.railgunCharge + dt);
+          const charging = ship.cooldown === 0 ? dt : Math.max(0, -ship.cooldown);
+          ship.railgunCharge = Math.min(chargeTime, ship.railgunCharge + charging);
           if (ship.railgunCharge + 1e-9 >= chargeTime) this.fire(ship);
         }
       } else {
         ship.railgunCharge = 0;
         if (firing) this.fire(ship);
       }
+      if (ship.cooldown < 1e-9) ship.cooldown = 0;
     }
     if (
       this.targetId &&

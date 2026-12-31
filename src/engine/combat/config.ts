@@ -8,7 +8,7 @@ export const PLAYER_SHIP: ShipConfig = {
   flight: KESTREL_FLIGHT_CONFIG,
   defense: { shields: 100, hull: 100, regeneration: 10, regenerationDelay: 4 },
   missile: {
-    interval: 1.4,
+    interval: 1.4 / 1.5,
     damage: 85,
     speed: 320,
     lifetime: 7,
@@ -22,14 +22,14 @@ export const PLAYER_SHIP: ShipConfig = {
   },
   railgun: {
     chargeTime: 0.8,
-    interval: 1.6,
+    interval: 0.8,
     damage: 120,
     range: 3500,
     radius: 0.25,
     duration: 0.25,
   },
   flak: {
-    interval: 0.75,
+    interval: 0.5,
     damage: 10,
     speed: 650,
     lifetime: 0.5,
@@ -41,7 +41,7 @@ export const PLAYER_SHIP: ShipConfig = {
     spreadAngle: 0.14,
   },
   laser: {
-    interval: 0.14,
+    interval: 0.07,
     damage: 16,
     speed: 1000,
     lifetime: 2,
@@ -67,7 +67,7 @@ export const ENEMY_SHIP: ShipConfig = {
   defense: { shields: 45, hull: 55, regeneration: 4, regenerationDelay: 6 },
   laser: {
     ...PLAYER_SHIP.laser,
-    interval: 0.85,
+    interval: 0.85 / 1.5,
     damage: 4,
     speed: 650,
     lifetime: 2.4,

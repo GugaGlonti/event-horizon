@@ -846,12 +846,15 @@ effects.
 
 Select weapons with the number row, numpad, or the HUD's **1 / 2 / 3 / 4** buttons:
 
-| Key   | Weapon          | Behavior                                                                                                                                                     |
-| ----- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **1** | Default gun     | Rapid alternating bolts: 16 damage, 1,000 m/s, 0.14 s cooldown. Selected-target aim assist and lead cue.                                                     |
-| **2** | Homing missiles | 85 damage, 320 m/s, 1.4 s cooldown, seven-second lifetime. Bright amber exhaust flare.                                                                       |
-| **3** | Railgun         | Hold Space to charge for 0.8 s, then fire a precise 120-damage shot out to 3.5 km. Central emitter, straight blue-white tracer lasting 0.25 s, 1.6 s reload. |
-| **4** | Flak scattergun | 12 pellets × 10 damage in an 8° cone, 650 m/s, 0.75 s cooldown. Amber scatter burst; pellets expire after 0.5 s (325 m relative travel).                     |
+| Key   | Weapon           | Behavior                                                                                                                                                     |
+| ----- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **1** | P12 Pulse Cannon | Alternating bolts deal 16 damage at 1,000 m/s with a 0.07 s cooldown. Selected-target aim assist and lead cue.                                               |
+| **2** | Homing missiles  | 85 damage, 320 m/s, 0.933 s cooldown, seven-second lifetime. Bright amber exhaust flare.                                                                     |
+| **3** | Railgun          | Hold Space to charge for 0.8 s, then fire a precise 120-damage shot out to 3.5 km. Central emitter, straight blue-white tracer lasting 0.25 s, 0.8 s reload. |
+| **4** | Flak scattergun  | 12 pellets × 10 damage in an 8° cone, 650 m/s, 0.5 s cooldown. Amber scatter burst; pellets expire after 0.5 s (325 m relative travel).                      |
+
+With balanced power and intact equipment, the P12 fires 14.29 shots per second, the I6 Beam
+Repeater fires 17.65 and the H24 Arc Cannon fires 4.41. Heat can limit sustained fire.
 
 Missiles acquire the N-selected hostile within **2.2 km** and **60° of the nose**; the HUD shows
 **TARGET LOCKED**. They turn gradually toward that launch target and keep it when selection changes.

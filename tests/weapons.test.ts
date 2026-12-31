@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import type { CombatShip, Obstacle, ShipCommand, WeaponSlot } from '@/engine/combat/combatTypes';
 import { flakDirection, missileCanLock } from '@/engine/combat/weapons';
+import { deriveShip, factoryFit } from '@/engine/fleet/shipFit';
 import { FixedStepLoop } from '@/engine/simulation/FixedStepLoop';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { AI_CONFIG, PLAYER_SHIP, PRACTICE_TARGET } from '@/features/combat/config';
@@ -114,13 +115,28 @@ describe('laser hardpoints, firing cadence and travel budgets', () => {
 
   it('fires at the configured cadence for ten seconds of continuous fire', () => {
     const world = simulation();
-    advance(world, 10, { ...idle, fire: true });
-    const shots = world.events.filter((event) => event.kind === 'fired' && event.weapon === 1);
-    const ticksPerShot = Math.ceil(PLAYER_SHIP.laser.interval / dt);
-    expect(shots).toHaveLength(Math.ceil(10 / (ticksPerShot * dt)));
-    for (const [index, shot] of shots.entries()) {
-      expect(shot.time).toBeCloseTo((1 + index * ticksPerShot) * dt, 8);
+    // Read both halves before the bounded event history drops the first shots.
+    const times: number[] = [];
+    for (let half = 0; half < 2; half++) {
+      advance(world, 5, { ...idle, fire: true });
+      for (const event of world.events.splice(0)) {
+        if (event.kind === 'fired' && event.weapon === 1) times.push(event.time);
+      }
     }
+    expect(times).toHaveLength(143);
+    for (const [index, time] of times.entries()) {
+      expect(time).toBeCloseTo((1 + Math.ceil((index * 0.07) / dt - 1e-9)) * dt, 8);
+    }
+  });
+
+  it.each([
+    ['peregrine', 15],
+    ['harrow', 18],
+    ['bastion', 5],
+  ] as const)('fires the factory %s primary at its fitted rate', (model, count) => {
+    const world = new CombatSimulation(deriveShip(factoryFit(model)), AI_CONFIG);
+    advance(world, 1, { ...idle, fire: true });
+    expect(world.events.filter((event) => event.kind === 'fired')).toHaveLength(count);
   });
 
   it('expires at maximum relative range even with inherited velocity and a longer lifetime', () => {
@@ -145,6 +161,14 @@ describe('laser hardpoints, firing cadence and travel budgets', () => {
 });
 
 describe('slower homing missiles', () => {
+  it('reloads in 112 ticks between launches', () => {
+    const world = simulation();
+    const command = { ...idle, weapon: 2, fire: true } as const;
+    advance(world, 112 * dt, command);
+    expect(world.projectiles).toHaveLength(1);
+    world.step(command, dt);
+    expect(world.projectiles).toHaveLength(2);
+  });
   it('launches below the central nose at a slower speed and captures the selected hostile', () => {
     const world = simulation(),
       enemy = target(world);
@@ -267,7 +291,7 @@ describe('charged central railgun', () => {
       world.events.findIndex((event) => event.kind === 'impact'),
     );
     expect(world.player.railgunCharge).toBe(0);
-    expect(world.player.cooldown).toBe(1.6);
+    expect(world.player.cooldown).toBe(0.8);
     expect(world.projectiles).toHaveLength(0);
     expect(tracer.owner).toBe('player');
     advance(world, 0.2);
@@ -298,7 +322,7 @@ describe('charged central railgun', () => {
   it('requires a reload and fresh charge for each shot while Space stays held', () => {
     const world = simulation();
     charge(world);
-    advance(world, 1.6 - dt, { ...idle, fire: true });
+    advance(world, 0.8, { ...idle, fire: true });
     expect(world.player.railgunCharge).toBe(0);
     advance(world, 0.8 - dt, { ...idle, fire: true });
     expect(world.tracers).toHaveLength(0);
@@ -355,7 +379,7 @@ describe('flak scattergun', () => {
     world.player.controller.relocate(new Vector3(100000, 200, -100000), rotation, 90);
     world.step({ ...idle, weapon: 4, fire: true }, dt);
     expect(world.projectiles).toHaveLength(12);
-    expect(world.player.cooldown).toBe(0.75);
+    expect(world.player.cooldown).toBe(0.5);
     for (const pellet of world.projectiles) {
       expect(pellet.kind).toBe('flak');
       const local = pellet.position

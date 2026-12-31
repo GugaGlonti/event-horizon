@@ -302,6 +302,18 @@ describe('integrated combat lifecycle', () => {
     expect(session.combat.simulation.events).toHaveLength(0);
   });
 
+  it('fires the Main starter pulse cannon 15 times in the first second of held Space', () => {
+    detach();
+    session = new FlightSession(undefined, undefined, 'solara', 0, true);
+    detach = session.attach({ focus: vi.fn() } as unknown as HTMLElement);
+    session.markReady();
+    expect(session.combat.simulation.player.config.fit?.model).toBe('peregrine');
+    key('Space');
+    advance(1);
+    key('Space', 'keyup');
+    expect(session.combat.simulation.projectiles).toHaveLength(15);
+  });
+
   it('publishes combat readouts at 10 Hz while active', () => {
     let updates = 0;
     const unsubscribe = useCombatStore.subscribe((state, previous) => {

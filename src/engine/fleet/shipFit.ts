@@ -102,8 +102,8 @@ export function fitStats(fit: ShipFit) {
 }
 
 const gun = {
-  repeater: { interval: 0.085, damage: 9, speed: 1160, range: 1740 },
-  'heavy-cannon': { interval: 0.34, damage: 34, speed: 880, range: 2550 },
+  repeater: { interval: 0.085 / 1.5, damage: 9, speed: 1160, range: 1740 },
+  'heavy-cannon': { interval: 0.34 / 1.5, damage: 34, speed: 880, range: 2550 },
 } satisfies Partial<
   Record<EquipmentId, { interval: number; damage: number; speed: number; range: number }>
 >;

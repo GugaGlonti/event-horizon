@@ -167,8 +167,7 @@ describe('lasers and entity lifetime', () => {
   it('enforces cooldowns and expires every missed shot after releasing fire', () => {
     const simulation = world();
     ticks(simulation, 1, true);
-    expect(simulation.projectiles.length).toBeGreaterThanOrEqual(7);
-    expect(simulation.projectiles.length).toBeLessThanOrEqual(8);
+    expect(simulation.projectiles).toHaveLength(15);
     ticks(simulation, 2.1);
     expect(simulation.projectiles).toHaveLength(0);
     expect(simulation.effects).toHaveLength(0);

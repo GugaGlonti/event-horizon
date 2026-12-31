@@ -210,9 +210,9 @@ describe('Pilot throttle and AI steering', () => {
   );
 
   it.each([
-    [2, 9],
-    [3, 5],
-    [4, 16],
+    [2, 13],
+    [3, 8],
+    [4, 24],
   ] as const)(
     'fires slot %s on its cooldown and charge timing with an empty fuel tank',
     (weapon, expectedShots) => {
