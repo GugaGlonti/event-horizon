@@ -13,9 +13,11 @@ import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
 import {
+  cockpitSurfaceCue,
   descentTape,
   formatVerticalSpeed,
   landingAttitudeCue,
+  surfaceInstruments,
 } from '@/features/planets/descentTape';
 
 function fixture(altitude: number, calm = false) {
@@ -53,6 +55,39 @@ it('reports mean-radius altitude independently of terrain clearance', () => {
 });
 
 describe('descent tape', () => {
+  it('keeps ordinary atmospheric flight on the dash and preserves landing and hazard cues', () => {
+    const sample = planetaryTelemetry(fixture(1800).controller);
+    if (!sample.weather) throw new Error('Expected atmospheric weather');
+    const air = { ...sample, weather: { ...sample.weather, intensity: 0 }, restricted: null };
+    expect(cockpitSurfaceCue({ ...air, weather: { ...air.weather, intensity: 0.8 } }, true)).toBe(
+      true,
+    );
+    expect(cockpitSurfaceCue(air, false)).toBe(false);
+    expect(cockpitSurfaceCue({ ...air, brakeNow: true }, false)).toBe(true);
+    expect(cockpitSurfaceCue({ ...air, brakeNow: true }, true)).toBe(false);
+    expect(cockpitSurfaceCue({ ...air, altitude: 230 }, true)).toBe(true);
+    expect(cockpitSurfaceCue({ ...air, phase: 'taking-off' }, false)).toBe(true);
+    expect(cockpitSurfaceCue({ ...air, phase: 'landed' }, false)).toBe(true);
+    expect(cockpitSurfaceCue({ ...air, approachStage: 'FINAL APPROACH' }, false)).toBe(true);
+  });
+
+  it('keeps quiet orbit and clear passes distinct from descent and touchdown', () => {
+    const orbit = planetaryTelemetry(fixture(22000).controller);
+    expect(surfaceInstruments(orbit, false)).toBe('hidden');
+    const falling = { ...orbit, verticalSpeed: -950, brakeNow: true };
+    expect(surfaceInstruments(falling, false)).toBe('flight');
+    expect(surfaceInstruments(falling, true)).toBe('hidden');
+    const drift = { ...orbit, verticalSpeed: -30 };
+    expect(surfaceInstruments(drift, false)).toBe('flight');
+    expect(surfaceInstruments(drift, false, true)).toBe('hidden');
+    expect(surfaceInstruments(falling, false, true)).toBe('flight');
+    expect(surfaceInstruments({ ...orbit, travelMode: 'surface' }, false)).toBe('landing');
+    const low = planetaryTelemetry(fixture(80).controller);
+    expect(surfaceInstruments(low, true)).toBe('landing');
+    expect(surfaceInstruments({ ...low, phase: 'landed' }, false)).toBe('parked');
+    expect(surfaceInstruments({ ...low, phase: 'taking-off' }, true)).toBe('landing');
+  });
+
   it('keeps high-speed values compact and preserves touchdown precision', () => {
     expect(formatVerticalSpeed(-800.02)).toBe('-800');
     expect(formatVerticalSpeed(-2.2)).toBe('-2.2');

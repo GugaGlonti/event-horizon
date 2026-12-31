@@ -1,3 +1,35 @@
+import type { PlanetaryReadout } from '@/engine/planetary/telemetry';
+
+/** Use the same approach stages and pass classification as the flight computer. */
+export function surfaceInstruments(planet: PlanetaryReadout, passing: boolean, docking = false) {
+  if (planet.phase === 'landed') return 'parked';
+  if (
+    planet.phase !== 'flying' ||
+    planet.travelMode === 'surface' ||
+    planet.approachStage === 'FINAL APPROACH' ||
+    planet.approachStage === 'SURFACE APPROACH'
+  )
+    return 'landing';
+  if (planet.restricted || (planet.density > 0.001 && (planet.weather?.intensity ?? 0) > 0.15))
+    return 'flight';
+  if (passing) return 'hidden';
+  return planet.brakeNow || (!docking && planet.verticalSpeed < -3) || planet.density > 0.001
+    ? 'flight'
+    : 'hidden';
+}
+
+/** Routine altitude and descent rate live on the dash until intervention or flare. */
+export function cockpitSurfaceCue(planet: PlanetaryReadout, passing: boolean) {
+  return (
+    planet.phase !== 'flying' ||
+    planet.altitude < 250 ||
+    planet.approachStage === 'FINAL APPROACH' ||
+    (!passing && planet.brakeNow) ||
+    !!planet.restricted ||
+    (planet.density > 0.001 && (planet.weather?.intensity ?? 0) > 0.15)
+  );
+}
+
 /** Preserve tenths near touchdown while keeping the high-speed readout compact. */
 export function formatVerticalSpeed(speed: number) {
   const value = Math.abs(speed) < 0.05 ? 0 : speed;
