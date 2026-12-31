@@ -8,6 +8,7 @@ import { productionAsset } from '@/features/assets/assetCatalogue';
 import { localChart } from '@/features/exploration/localChart';
 import { CollisionProjection } from '@/features/flight/camera/CollisionProjection';
 import { flightDeck, velocityScale } from '@/features/flight/cockpit/deck';
+import { fittings, LocalHorizon, speedArc } from '@/features/flight/cockpit/flightReference';
 import { instrumentFaces } from '@/features/flight/cockpit/instrumentAtlas';
 
 import { cargoPanel } from '@/features/flight/cockpit/workPanels';
@@ -26,6 +27,40 @@ const fixtures = {
   harrow: ['nav', 'systems', 'tactical'],
   wayfarer: ['nav', 'systems', 'survey'],
 } as const;
+
+describe('Cockpit flight references', () => {
+  it('keeps pitch and bank relative to the local vertical as the planet rotates', () => {
+    const horizon = new LocalHorizon();
+    const centre = new Vector3(1e9, -2e8, 1e9);
+    const attitude = new Quaternion()
+      .setFromAxisAngle(new Vector3(1, 0, 0), (-7 * Math.PI) / 180)
+      .multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), 0.3));
+    for (const angle of [0, Math.PI / 2, Math.PI, 5]) {
+      const rotation = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), angle);
+      const pilot = new Vector3(0, 10000, 0).applyQuaternion(rotation).add(centre);
+      expect(horizon.sample(pilot, centre, rotation.multiply(attitude))).toBe(true);
+      expect(horizon.pitch).toBeCloseTo(-7, 6);
+      expect(horizon.roll).toBeCloseTo(0.3, 6);
+    }
+    expect(horizon.sample(centre, centre, attitude)).toBe(false);
+    expect(horizon.sample(new Vector3(0, 0, -1), new Vector3(), new Quaternion())).toBe(true);
+    expect(horizon.pitch).toBeCloseTo(90);
+    expect(Number.isFinite(horizon.roll)).toBe(true);
+  });
+
+  it('sweeps the speed dial continuously through approach, cruise and top speed', () => {
+    const arc = (speed: number) => speedArc(speed, 100000);
+    expect(arc(-1)).toBe(0);
+    expect(arc(0)).toBe(0);
+    for (const speed of [1, 200, 2000, 5000, 99999]) {
+      expect(arc(speed)).toBeGreaterThan(arc(speed - 1));
+      expect(arc(speed + 0.01)).toBeCloseTo(arc(speed), 3);
+    }
+    expect(arc(100000)).toBe(1);
+    expect(arc(120000)).toBe(1);
+    expect(speedArc(81000, 81000)).toBe(1);
+  });
+});
 
 describe('Fitted flight decks', () => {
   it('fits every flyable model, leaving the unfitted camera available', () => {
@@ -68,8 +103,25 @@ describe('Fitted flight decks', () => {
       }
       expect(interior.getObjectByName('Control_stick')).toBeDefined();
       expect(interior.getObjectByName('Control_throttle')).toBeDefined();
+      const deck = flightDeck(model);
+      if (!deck) throw new Error('Missing deck');
+      expect(fittings[deck]).toHaveLength(2);
+      for (const control of ['Control_auto', 'Control_gear']) {
+        expect(interior.getObjectByName(control)).toBeDefined();
+      }
       const { panels, geometry } = instrumentFaces(interior);
-      expect(panels.map((p) => p.name).sort()).toEqual([...names, 'ident'].sort());
+      expect(panels.map((p) => p.name).sort()).toEqual(
+        [...names, 'ident', 'port', 'starboard'].sort(),
+      );
+      for (const a of panels) {
+        for (const b of panels) {
+          if (a === b) continue;
+          expect(
+            a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y,
+            `${a.name} overlaps ${b.name}`,
+          ).toBe(true);
+        }
+      }
       const ident = panels.findIndex((p) => p.name === 'ident');
       const first = panels
         .slice(0, ident)

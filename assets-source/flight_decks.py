@@ -52,14 +52,12 @@ def build(root, eye, ship):
     mule = ship in ('mule','gantry','nomad')
     harrow = ship in ('harrow','bastion','rampart')
     ceramic = ship in ('wayfarer','parallax','finch')
-    fitted = ship in ('peregrine', 'mule', 'harrow', 'wayfarer')
-    if fitted:
-        # Keep the pilot's fabric independently dyeable on the seat instance.
-        cloth = bpy.data.materials['Composite'].copy()
-        cloth.name = 'FlightSuit'
-        fabric = cloth.node_tree.nodes.get('Principled BSDF')
-        fabric.inputs['Roughness'].default_value = .79
-        fabric.inputs['Metallic'].default_value = 0
+    # Keep the pilot's fabric independently dyeable on the seat instance.
+    cloth = bpy.data.materials['Composite'].copy()
+    cloth.name = 'FlightSuit'
+    fabric = cloth.node_tree.nodes.get('Principled BSDF')
+    fabric.inputs['Roughness'].default_value = .79
+    fabric.inputs['Metallic'].default_value = 0
     paint = 'Porcelain' if ceramic else 'Composite'
     trim = 'OxideRed' if harrow else 'SafetyAmber' if mule else 'MarinePaint'
     lamp = 'Indicator' if harrow or mule else 'Ion'
@@ -119,6 +117,14 @@ def build(root, eye, ship):
             (-2,37,37,'Composite',4), (0,10,10,dark,2)]:
             bar(0,0,z,w+bw,h+bh,finish,32,radius)
         screen(name,w,h)
+        # Strap the freight meter and the lift panel into their replaceable service bays.
+        if name in ('freight','lift'):
+            for end in (-1,1):
+                for k in range(3):
+                    bar(end*(w/2+17), (k-1)*32, 9, 8, 24, trim, 8, 1, -.32)
+        if name == 'science':
+            for end in (-1,1):
+                bar(end*(w/2+22),0,9,7,h*.77,'Porcelain',16,2)
         for side in (-1,1):
             for end in (-1,1):
                 bolt(side*(w/2+25),end*(h/2+24),-8)
@@ -138,6 +144,15 @@ def build(root, eye, ship):
         for z, extra, finish in [(-12,23,dark),(-6,17,rim),(-3,10,'Aluminum'),(0,7,dark)]:
             disc(0,0,z,r+extra,finish,34,64)
         screen(name,2*r,2*r)
+        # The interceptor has a white tachometer surround. Escorts use armored tabs.
+        if ship in ('swift','rampart','bastion','parallax'):
+            for k in range(12):
+                if k%3 == 0 and ship == 'bastion':
+                    continue
+                a = k*math.pi/6
+                bar((r+12)*math.cos(a),(r+12)*math.sin(a),6,
+                    11 if k%3 else 18, 8 if not harrow else 22,
+                    trim if harrow else 'Porcelain',10,2,a)
         for j in range(4):
             t = math.pi*(.25+.5*j)
             bolt((r+14)*math.cos(t),(r+14)*math.sin(t),-4)
@@ -151,6 +166,14 @@ def build(root, eye, ship):
     def demister(side):
         # Recessed louvers in the coaming, above the instrument hood.
         x, y, w, slots = {
+            'osprey': (70, -174, 123, 13),
+            'swift': (323, -190, 166, 17),
+            'gantry': (86, -206, 132, 7),
+            'nomad': (119, -190, 116, 6),
+            'bastion': (83, -155, 140, 8),
+            'rampart': (352, -172, 168, 9),
+            'finch': (78, -199, 135, 14),
+            'parallax': (169, -162, 85, 8),
             'peregrine': (346, -165, 170, 15),
             'mule': (91, -198, 123, 8),
             'harrow': (108, -141, 119, 7),
@@ -166,6 +189,17 @@ def build(root, eye, ship):
         for end in (-1,1):
             bolt(end*(w/2-7),0,3)
 
+    def legend(side, w):
+        # Printed legend is registered to this plate; the bolts stay physical.
+        bar(0,93,8,w-5,31,rim,12,4)
+        bar(0,93,9,w-9,28,dark,5,3)
+        for q in (-1,1):
+            bolt(q*(w/2-13),93,11)
+        plate = empty('Display_' + ('port' if side < 0 else 'starboard'),
+                      point(0,93,10), interior)
+        plate.rotation_euler = axes.to_euler()
+        plate.scale = ((w-42)*scale,1,24*scale)
+
     def switches(side):
         nonlocal base, parent
 
@@ -175,27 +209,27 @@ def build(root, eye, ship):
             # Recessed, compact rocker bank leaves the shoulders open.
             place(side*670,-332,810,-side*.29,-.23)
             bar(0,0,-5,148,182,paint,48,10)
+            legend(side, 152)
             for k in range(3):
                 y = 56-46*k
                 bar(0,y,2,122,39,dark,12,5)
                 for q in (-1,1):
+                    # The outboard rocker actuates around its hinge.
+                    if k == 0 and q == side:
+                        pivot = point(q*29,y,7)
+                        saved = base
+                        parent = empty('Control_auto' if side < 0 else 'Control_gear', pivot, interior)
+                        base = base - pivot
                     bar(q*29,y,12,51,30,rim,14,5)
                     bar(q*29,y+7,13,31,3,lamp if k==1 else trim)
+                    if parent != interior:
+                        base, parent = saved, interior
             bar(0,-68,2,110,4,trim)
             return
         bar(0,0,-12,w+14,226,dark,56,9)
         bar(0,0,0,w,212,paint,20,7)
         bar(0,65,6,w-26,40,dark,10,4)
-        if fitted:
-            # Printed legend is registered to this plate; the bolts stay physical.
-            bar(0,93,8,w-5,31,rim,12,4)
-            bar(0,93,9,w-9,28,dark,5,3)
-            for q in (-1,1):
-                bolt(q*(w/2-13),93,11)
-            plate = empty('Display_' + ('port' if side < 0 else 'starboard'),
-                          point(0,93,10), interior)
-            plate.rotation_euler = axes.to_euler()
-            plate.scale = ((w-42)*scale,1,24*scale)
+        legend(side, w)
         for j in range(9):
             bar((j-4)*14,65,7,9,4,lamp if j%4==0 else rim)
         for j in range(4):
@@ -204,7 +238,7 @@ def build(root, eye, ship):
             bar(x,21,7,20,6,lamp if j in (0,2) else rim)
             disc(x,-3,11,10,rim)
             dy = 1 if j in (0,1,3) else -1
-            if fitted and j == (0 if side < 0 else 3):
+            if j == (0 if side < 0 else 3):
                 # The lever and its tip rotate as a unit about the bushing.
                 pivot = point(x,-3,13)
                 saved = base
@@ -229,9 +263,12 @@ def build(root, eye, ship):
 
     def grip(side):
         nonlocal base, parent
-        # Only the Mule has narrow side dials with room for inboard grips.
-        x = 528 if ship == 'mule' else 591
-        y = {'peregrine': -349, 'mule': -335, 'harrow': -347, 'wayfarer': -354}.get(ship, -421)
+        # Leave the offset cab and outboard survey readouts clear of the hands.
+        x = {'mule':528, 'nomad':548, 'gantry':553, 'parallax':608,
+             'finch':570, 'swift':567}.get(ship, 591)
+        y = {'peregrine': -349, 'mule': -335, 'harrow': -347, 'wayfarer': -354,
+             'swift': -362, 'osprey': -347, 'gantry': -368, 'nomad': -366,
+             'bastion': -351, 'rampart': -359, 'parallax': -346, 'finch': -370}[ship]
         place(side*x, y, 585, -side*.15)
         parent = empty('Control_throttle' if side < 0 else 'Control_stick', base, interior)
         base = Vector((0,0,0))
@@ -249,11 +286,10 @@ def build(root, eye, ship):
             for q in (-1,1):
                 bar(47*q,56,35,10,54,trim,16,4)
         # Pressure glove with individual padded knuckles wrapped around the control.
-        glove = 'FlightSuit' if fitted else paint
+        glove = 'FlightSuit'
         bar(side*46,-66,66,103,158,'Composite',85,31,side*.19)
-        if fitted:
-            bar(side*51,-86,104,104,38,glove,32,12,side*.19)
-            bar(side*51,-74,108,100,6,'Aluminum',8,2,side*.19)
+        bar(side*51,-86,104,104,38,glove,32,12,side*.19)
+        bar(side*51,-74,108,100,6,'Aluminum',8,2,side*.19)
         for j in range(4):
             x,y = side*(39+4*j), 18-j*24
             bar(x,y,71-j,82-5*j,28,glove,41,12,side*.12)
@@ -275,10 +311,9 @@ def build(root, eye, ship):
             rail(a,b,width,4,rim)
             rail(a,b,width-10,12,paint)
             rail(a,b,4,14,trim if harrow else rim,side*width*.27,5)
-            if fitted:
-                # Deep rubber gasket and a thin machined return on the inside.
-                rail(a,b,8,15,dark,-side*(width*.5+1),12)
-                rail(a,b,2,17,'Aluminum',-side*(width*.5-3),4)
+            # Deep rubber gasket and a thin machined return on the inside.
+            rail(a,b,8,15,dark,-side*(width*.5+1),12)
+            rail(a,b,2,17,'Aluminum',-side*(width*.5-3),4)
             for t in (.15,.85):
                 bolt(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,14)
         if ship in ('nomad','gantry','bastion','rampart'):
@@ -350,11 +385,10 @@ def build(root, eye, ship):
             # A double weather seal around the long-haul cab.
             for a,b in zip(points,points[1:]):
                 rail(a,b,9,16,trim,side*23)
-        if fitted:
-            demister(side)
+        demister(side)
         switches(side)
         grip(side)
-    place(0,414 if fitted else 427,800)
+    place(0,414,800)
     w = 495 if mule else 380 if harrow else 229
     bar(0,0,0,w+22,84,dark,69,11)
     bar(0,0,8,w,68,paint,26,8)

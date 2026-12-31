@@ -7,7 +7,15 @@ import type { FlightSession } from '../FlightSession';
 import type { Deck } from './deck';
 
 /** The engraved plate names also identify the installed instrument package. */
-export const fittings: Partial<Record<Deck, readonly [string, string]>> = {
+export const fittings: Record<Deck, readonly [string, string]> = {
+  'meridian-osprey': ['Patrol', 'Sensors'],
+  'meridian-swift': ['Thrust', 'Pursuit'],
+  'foundry-gantry': ['Lift', 'Service'],
+  'foundry-nomad': ['Drive', 'Freight'],
+  'cinder-bastion': ['Assault', 'Armor'],
+  'cinder-rampart': ['Escort', 'Flak'],
+  'aster-finch': ['Flight', 'Recon'],
+  'aster-parallax': ['Flight', 'Science'],
   'meridian-peregrine': ['Propulsion', 'Armament'],
   'foundry-mule': ['Drive', 'Loadout'],
   'cinder-harrow': ['Flight', 'Weapons'],
@@ -49,7 +57,7 @@ export class LocalHorizon {
   }
 }
 
-/** Fixed markings give the needle a continuous sweep over the Mule's entire speed range. */
+/** Fixed markings give the needle a continuous sweep over the fitted speed range. */
 export function speedArc(speed: number, maximum: number) {
   return (
     Math.log1p(Math.max(0, Math.min(speed, maximum)) / 25) / Math.log1p(Math.max(1, maximum) / 25)

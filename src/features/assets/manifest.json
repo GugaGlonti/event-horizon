@@ -7,9 +7,9 @@
       "role": "Compact atmospheric scout with paired annular lift ducts",
       "category": "spacecraft",
       "source": "assets-source/flight_decks.py",
-      "sourceHash": "2a17fced27bc94919819d34b17926348ed23a43f9a7dca880526a1ecea24ded6",
-      "file": "aster-finch.83ce2c9310d7.glb",
-      "hash": "83ce2c9310d794793e39baacd2208babfb529a24aa5ab95f778a31cf27307f58",
+      "sourceHash": "13690b35eb0e645312fd73f37c15447e991ca5379031514f659b56094ef6b60e",
+      "file": "aster-finch.2858263b576a.glb",
+      "hash": "2858263b576a3e5a0deb76f90522ccfa183f9d76a79bd417ce018050f85ac350",
       "license": "MIT",
       "seed": 943,
       "dimensions": [6.475, 2.15294, 6.25498],
@@ -247,6 +247,7 @@
         "Burnished",
         "Composite",
         "Emerald",
+        "FlightSuit",
         "Glass",
         "Ion",
         "MarinePaint",
@@ -264,8 +265,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 1714292,
-      "rawBytes": 5911792
+      "bytes": 1880596,
+      "rawBytes": 6442612
     },
     {
       "id": "aster-parallax",
@@ -273,9 +274,9 @@
       "role": "Open-frame long-baseline explorer with a central observation cabin",
       "category": "spacecraft",
       "source": "assets-source/flight_decks.py",
-      "sourceHash": "e82e225adb9cbc3769cce033bc3f92d910c7444d4282cf16709ecb4f6cb8d1ef",
-      "file": "aster-parallax.c05395f8b085.glb",
-      "hash": "c05395f8b085f26982a1ee1452a5dedb7c1d686ccb531033b76cdd6a68833f51",
+      "sourceHash": "086d4f2a08a5b44208d62eae3fa35a83a7b09f315792eb295178966b2802c8e8",
+      "file": "aster-parallax.5cd901d5fc04.glb",
+      "hash": "5cd901d5fc0451b25a3c6c830e1df8fbd55030da6bacb178341e60b3cb3cd6d7",
       "license": "MIT",
       "seed": 943,
       "dimensions": [7.347, 2.3638, 7.665],
@@ -513,6 +514,7 @@
         "Burnished",
         "Composite",
         "Emerald",
+        "FlightSuit",
         "Glass",
         "Ion",
         "MarinePaint",
@@ -530,8 +532,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 1869756,
-      "rawBytes": 6568108
+      "bytes": 2099324,
+      "rawBytes": 7323168
     },
     {
       "id": "aster-wayfarer",
@@ -539,7 +541,7 @@
       "role": "Forward sweep survey interferometer with observation capsule",
       "category": "spacecraft",
       "source": "assets-source/flight_decks.py",
-      "sourceHash": "5168ec1a25809f8b7ab8a4bc918a11687953d568aa2017c33b831ee05c80974a",
+      "sourceHash": "db2b0502e812e7d5d03a07c1f79ae3fa3969aefdf6a7f376745a75aca1636e98",
       "file": "aster-wayfarer.545866d0a063.glb",
       "hash": "545866d0a0632d04825ef4125ae625ebc9e1501056912522cddedb28529baf26",
       "license": "MIT",
@@ -932,9 +934,9 @@
       "role": "Deep armor cheeks, offset cannon sleeves and a recessed flight deck",
       "category": "spacecraft",
       "source": "assets-source/flight_decks.py",
-      "sourceHash": "38ab009c76a6a389c261625cc28306b8cdd0a82e6a978e781a7ce6ebccc62df9",
-      "file": "cinder-bastion.d6b618c25424.glb",
-      "hash": "d6b618c25424929aedde552a2e4cb7f7bbc98bcd2931ca34898eb42a99b83518",
+      "sourceHash": "3c531cac14c2ea03acf844801368a386e3b1e06c4b2e589726875268b78549f0",
+      "file": "cinder-bastion.a7fe0d4cf7fe.glb",
+      "hash": "a7fe0d4cf7feb5c5ea7dfad099000adcd073cae9384b2e6197ee6896d9fe1610",
       "license": "MIT",
       "seed": 943,
       "dimensions": [6.707, 2.51741, 7.10492],
@@ -1180,6 +1182,7 @@
         "Canopy",
         "Composite",
         "Emerald",
+        "FlightSuit",
         "Indicator",
         "Ion",
         "Optic",
@@ -1196,8 +1199,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 2130228,
-      "rawBytes": 7419732
+      "bytes": 2334588,
+      "rawBytes": 8078988
     },
     {
       "id": "cinder-h24-cannon",
@@ -1448,7 +1451,7 @@
       "role": "Forked armored nose and anhedral control surfaces",
       "category": "spacecraft",
       "source": "assets-source/flight_decks.py",
-      "sourceHash": "d1166ffe896a19397a56c0c369859edca362da935399a6b35407755aa66a5472",
+      "sourceHash": "cc9e6d8eb3c751ac997f76503f539e1e1d6b037e53c0a0652035fa7ebed2c26e",
       "file": "cinder-harrow.fbf5b73456c5.glb",
       "hash": "fbf5b73456c54f2170f6752e067725ace668322b00dea80ecbdf13268af7f7c5",
       "license": "MIT",
@@ -1806,9 +1809,9 @@
       "role": "Armored ram fairing with a raised citadel and triple exhaust",
       "category": "spacecraft",
       "source": "assets-source/flight_decks.py",
-      "sourceHash": "10c40ef2579802f5bf34993a60ea2fb7157c84b882d516eecde6a564a6c9b0ba",
-      "file": "cinder-rampart.eba269aeda11.glb",
-      "hash": "eba269aeda11a755870fc67bda32f0bfc315dd9754453be56a7bf730d5461778",
+      "sourceHash": "2e69ec9780431c59d4516d2489c8d33757eeda48612589a55008f94d0f4d060f",
+      "file": "cinder-rampart.002508273527.glb",
+      "hash": "002508273527f832c28b2c762aef58c3c67d6991aa9c4ca29052addcd13153bf",
       "license": "MIT",
       "seed": 943,
       "dimensions": [6.549, 2.94314, 8.00496],
@@ -2061,6 +2064,7 @@
         "Canopy",
         "Composite",
         "Emerald",
+        "FlightSuit",
         "Indicator",
         "Ion",
         "Optic",
@@ -2077,8 +2081,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 2290404,
-      "rawBytes": 7972512
+      "bytes": 2490392,
+      "rawBytes": 8631920
     },
     {
       "id": "coast-pine",
@@ -12233,9 +12237,9 @@
       "role": "Open portal truss and independent industrial pontoons",
       "category": "spacecraft",
       "source": "assets-source/flight_decks.py",
-      "sourceHash": "a7f1e63d5d902050955498b2d2a3e7ad8e5d01843e22da7faeb089c85ef7e67f",
-      "file": "foundry-gantry.9d1d44541347.glb",
-      "hash": "9d1d44541347dd934e2dd806022d8cb741cc6889c9a15dd1855854e49c9dd4c5",
+      "sourceHash": "a1e4c360985f7cda821415e6e832b55c1c2a23d7bfb15d2ac29bc91cc5032ef2",
+      "file": "foundry-gantry.ca6d16098321.glb",
+      "hash": "ca6d16098321ebde94b71e984a07c9d525632283f63da5c1563fd2878f6d6759",
       "license": "MIT",
       "seed": 943,
       "dimensions": [6.439, 2.551, 6.70243],
@@ -12481,6 +12485,7 @@
         "Canopy",
         "Composite",
         "Emerald",
+        "FlightSuit",
         "Indicator",
         "Ion",
         "MarinePaint",
@@ -12498,8 +12503,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 2170648,
-      "rawBytes": 7559840
+      "bytes": 2346644,
+      "rawBytes": 8126004
     },
     {
       "id": "foundry-mule",
@@ -12507,7 +12512,7 @@
       "role": "Industrial courier with protected cargo spine and twin work pods",
       "category": "spacecraft",
       "source": "assets-source/flight_decks.py",
-      "sourceHash": "e2d3bd42fb87f6ec6c7269591c5c7bed25f50b96d47509f8f82861e111371d15",
+      "sourceHash": "a8da3ae80c0a423ec8a0fc4b3708957be128e19e3f1690822ff325a22ab38d07",
       "file": "foundry-mule.ffe3347bda80.glb",
       "hash": "ffe3347bda80e22de9d5185507f47308fc85d133cf2bc788e239af91de0ca87f",
       "license": "MIT",
@@ -12781,9 +12786,9 @@
       "role": "Offset tractor wheelhouse and three replaceable cargo cassettes",
       "category": "spacecraft",
       "source": "assets-source/flight_decks.py",
-      "sourceHash": "2afb327520e4b5c4a25e5e5a54414e37af0237f8841df1b959c2e87f5d847c9d",
-      "file": "foundry-nomad.ced00b8530ef.glb",
-      "hash": "ced00b8530ef04d253ee0213586b72bad5193d094b7141a2a65a1fd43ca08f9c",
+      "sourceHash": "97d6c97d112535d83acf4248aa5939607f95432e55a8b66aad632f5101333f56",
+      "file": "foundry-nomad.da01d019b243.glb",
+      "hash": "da01d019b243f88c7d3f19446c3de4af6d76bc3e5ad91e8f32979006695a10db",
       "license": "MIT",
       "seed": 943,
       "dimensions": [5.42278, 2.56143, 7.24054],
@@ -13029,6 +13034,7 @@
         "Canopy",
         "Composite",
         "Emerald",
+        "FlightSuit",
         "Indicator",
         "Ion",
         "MarinePaint",
@@ -13046,8 +13052,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 2157516,
-      "rawBytes": 7674616
+      "bytes": 2331484,
+      "rawBytes": 8237804
     },
     {
       "id": "foundry-transfer",
@@ -13755,9 +13761,9 @@
       "role": "Light single-drive winged trainer with a tapered fuselage",
       "category": "spacecraft",
       "source": "assets-source/flight_decks.py",
-      "sourceHash": "328ae4f092db32a4fd543199cabcd9be550820c8d5d467a0ae307f5b18e68de6",
-      "file": "meridian-osprey.5544531a62d5.glb",
-      "hash": "5544531a62d5cc6611e8c552dbc670c478686d79b4f87eeacf9f27244dba97bd",
+      "sourceHash": "f56eda07424da3801624784b9a61a5d497d77d8218a8e85ed74b206129f86865",
+      "file": "meridian-osprey.40d6468496e4.glb",
+      "hash": "40d6468496e497cb13f6b3fa8b6015fd9b2c30c8a41e85643732002088c611b7",
       "license": "MIT",
       "seed": 943,
       "dimensions": [6.345, 2.1293, 7.015],
@@ -13996,6 +14002,7 @@
         "Canopy",
         "Composite",
         "Emerald",
+        "FlightSuit",
         "Ion",
         "MarinePaint",
         "Optic",
@@ -14012,8 +14019,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 1754352,
-      "rawBytes": 6063968
+      "bytes": 1924432,
+      "rawBytes": 6614720
     },
     {
       "id": "meridian-peregrine",
@@ -14021,7 +14028,7 @@
       "role": "Interceptor with twin swept drive booms",
       "category": "spacecraft",
       "source": "assets-source/flight_decks.py",
-      "sourceHash": "7d6dc219f8064dd6170e1e36fe2e89bba171887913c333360c1ddb58e1d1e09a",
+      "sourceHash": "bb78ca305d10ed322302f54b2f81ddcad069c14bdd32872f23a4b410c4995cfa",
       "file": "meridian-peregrine.9d1e4d217294.glb",
       "hash": "9d1e4d2172941568ac293ac0f8c1a89075b4e1284657871e39f83ec51814c50a",
       "license": "MIT",
@@ -14380,9 +14387,9 @@
       "role": "Cranked delta pursuit airframe with swept winglets",
       "category": "spacecraft",
       "source": "assets-source/flight_decks.py",
-      "sourceHash": "32fd582e293c534ac1b27e8f26e53abf8e86f0235ed3c2f0761024b02de83339",
-      "file": "meridian-swift.5ce6d8db597d.glb",
-      "hash": "5ce6d8db597da3b0b4722ffe45f58aa4665eed1b863c26e45668d1e5fd87b372",
+      "sourceHash": "e6337fb954eab4f47fe72441b152cf82a8c01943f497e59c2b2acca12d859857",
+      "file": "meridian-swift.65b413a89440.glb",
+      "hash": "65b413a89440130a533e8b5c6d948ec81dbb84fe13bae7621c9bdd4fc496e41c",
       "license": "MIT",
       "seed": 943,
       "dimensions": [7.217, 2.00249, 8.03401],
@@ -14628,6 +14635,7 @@
         "Canopy",
         "Composite",
         "Emerald",
+        "FlightSuit",
         "Ion",
         "MarinePaint",
         "Optic",
@@ -14644,8 +14652,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 1824348,
-      "rawBytes": 6429444
+      "bytes": 2051008,
+      "rawBytes": 7166832
     },
     {
       "id": "moraine-boulders",
