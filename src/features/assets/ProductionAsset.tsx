@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useContext, useEffect, useRef, useState } from 'react';
 import {
   type AnimationAction,
+  type AnimationClip,
   AnimationMixer,
   Group,
   InstancedMesh,
@@ -27,6 +28,7 @@ import {
   lodDither,
   projectedRadius,
 } from '@/engine/rendering/renderLod';
+import { clipFor } from '@/features/characters/studyClip';
 import { bearIds } from './assetCatalogue';
 import { characterPlayback } from './characterPlayback';
 import { cullHullFaces } from './hullFaces';
@@ -255,6 +257,7 @@ export function ProductionAsset({
   instanced = true,
   interior = false,
   clip,
+  comparisonClip,
   playing = false,
   cycleSeconds,
   samplePhase,
@@ -274,6 +277,7 @@ export function ProductionAsset({
   instanced?: boolean;
   interior?: boolean;
   clip?: string | undefined;
+  comparisonClip?: AnimationClip;
   playing?: boolean;
   /** Override the preview duration for motion driven by distance in flight. */
   cycleSeconds?: number | undefined;
@@ -349,7 +353,7 @@ export function ProductionAsset({
     interior,
     surfaceEffect,
   ]);
-  const source = asset.gltf.animations.find((action) => action.name === clip);
+  const source = comparisonClip ?? clipFor(asset, clip);
   const character = asset.entry.category === 'character' && !!source && count === 1;
   useEffect(() => {
     if (!view || !character) return;

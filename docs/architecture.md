@@ -136,6 +136,25 @@ of the GLBs. These measurements and mockups stay in presentation. Choosing a fli
 unmounts the stage, creates a disposable pilot and uses the ordinary station clearance and
 occupancy checks to restore the named berth for parked starts.
 
+[Character motion](../src/features/characters/studyClip.ts) builds a playback clip
+on first use from the loaded skeleton and the embedded GLB action. A weak cache keyed
+by source clip shares the generated tracks across actors on the same asset lease.
+Trot, Canter and Sprint have separate entries because they borrow Walk or Run.
+The character stage, tracker viewer, story actors, station crew and walking rigs all
+use this path. Motion Review can also sample the original tracks for comparison.
+
+[Motion profiles](../src/features/characters/motionStudy.ts) set cadence and support
+phases. The paw solver uses measured limb lengths. [Species poses](../src/features/characters/speciesTake.ts)
+adapt the source performance to the rig's available joints, including wing feathers,
+grasping hands, flippers and individual coil controls. Baking uses private skeletons.
+Gameplay still owns movement, collision, gravity, speech cues and attachment points.
+
+On an M2 Pro, generating all 1,516 source actions and 51 additional canine gaits
+individually in Node took 2.8 ms per clip at the median and 8.2 ms at the 95th
+percentile. Repeating the lookup took under 0.01 ms at the 95th percentile.
+These measurements exclude decoding and rendering. Loading many new actions
+together can still stall the first frame of a lineup.
+
 The character stage can sample the selected clip directly. Its slider reads and writes
 the normalized playhead without publishing frame updates to React. The same three GLBs
 supply the walking rigs and speakers. The `Chest` joint carries breathing and harness

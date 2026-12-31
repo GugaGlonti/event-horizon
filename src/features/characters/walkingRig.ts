@@ -18,6 +18,7 @@ import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset
 import { boardingMotion } from './boardingMotion';
 import { pilotClips } from './crewBindings';
 import { type Appearance, dressPilot, readAppearance } from './pilotAppearance';
+import { clipFor } from './studyClip';
 
 function node(scene: Object3D, name: string) {
   const part = scene.getObjectByName(name);
@@ -50,18 +51,26 @@ function leg(scene: Object3D, fore: boolean, side: string) {
   const point = new Vector3();
   const inverse = new Quaternion();
   const swing = new Quaternion();
-  const socketRest = upper.position.z;
+  const socketRest = upper.position.clone();
   const lead = fore === (side === 'L');
-  const savedAngle = (q: Quaternion) => 2 * Math.atan2(q.x, q.w);
+  const pelvis = node(scene, 'Seat');
+  const spine = node(scene, 'Spine');
+  const origin = new Vector3();
+  const link = new Vector3();
+  const frame = new Quaternion();
+  const wrist = new Quaternion();
+  const blender = new Quaternion().setFromAxisAngle(axis, Math.PI / 2);
+
   return {
     restore() {
-      upper.position.z = socketRest;
+      upper.position.copy(socketRest);
       for (let i = 0; i < joints.length; i++) {
         const q = saved[i];
         if (q) joints[i]?.quaternion.copy(q);
       }
     },
     capture() {
+      socketRest.copy(upper.position);
       for (let i = 0; i < joints.length; i++) {
         const joint = joints[i];
         if (joint) saved[i]?.copy(joint.quaternion);
@@ -91,31 +100,34 @@ function leg(scene: Object3D, fore: boolean, side: string) {
       scale: number,
       instanceScale: number,
       tilt: Quaternion,
-      lift: number,
       bodyY: number,
       pivot: number,
       turn: number,
     ) {
       this.capture();
-      const theta = savedAngle(upper.quaternion);
-      const bend = theta + savedAngle(lower.quaternion);
-      const wrist = bend + savedAngle(ankle.quaternion);
-      const toe = wrist + savedAngle(pad.quaternion);
-      const dy = Math.sin(theta + a) * u + Math.sin(bend + b) * v;
-      const dz = -Math.cos(theta + a) * u - Math.cos(bend + b) * v;
-      const wristY = pad.position.y * Math.cos(wrist) - pad.position.z * Math.sin(wrist);
-      const wristZ = pad.position.z * Math.cos(wrist) + pad.position.y * Math.sin(wrist);
-      const y = (fore ? 0.421 : 0.409) * scale + lift + dz + wristZ;
-      // Blender's local +Y is the dog's forward axis. The scapula glides over
-      // the ribs, so its socket is no longer fixed at the rest position.
-      const socket = upper.position.y + (fore ? 0 : -0.214 * scale);
-      const forward = socket + dy + wristY;
+      // Work in the rig's own frame. The animated spine and sliding sockets
+      // now move independently, including while blending walk and gallop.
+      frame.copy(blender).multiply(pelvis.quaternion);
+      origin.set(pelvis.position.x, -pelvis.position.z, pelvis.position.y);
+      if (fore) {
+        origin.add(link.copy(spine.position).applyQuaternion(frame));
+        frame.multiply(spine.quaternion);
+      }
+      origin.add(link.copy(upper.position).applyQuaternion(frame));
+      wrist.copy(frame).multiply(upper.quaternion);
+      point.copy(lower.position).applyQuaternion(wrist).add(origin);
+      wrist.multiply(lower.quaternion);
+      point.add(link.copy(ankle.position).applyQuaternion(wrist));
+      wrist.multiply(ankle.quaternion);
+      point.add(link.copy(pad.position).applyQuaternion(wrist));
+      const forward = point.y,
+        y = point.z;
       // During a pivot each diagonal supports the body for half the cycle.
       // Undo the yaw since mid-stance, then sweep to the next print in the air.
       const phase = (pivot + (lead ? 0.5 : 0)) % 1;
       const t = Math.max(0, phase * 2 - 1);
       const yaw = (0.25 - phase + t * t * (3 - 2 * t)) * turnArc * turn;
-      const x = upper.position.x;
+      const x = point.x;
       point.set(
         x * Math.cos(yaw) - forward * Math.sin(yaw),
         y,
@@ -157,13 +169,14 @@ function leg(scene: Object3D, fore: boolean, side: string) {
         .sub(pose.position)
         .divideScalar(instanceScale)
         .applyQuaternion(inverse.copy(tilt).invert());
-      const goalY = -point.z - socket - wristY;
-      const lateral = point.x - x;
-      let down = y - dz - point.y;
+      const goalY = -point.z - origin.y - link.y;
+      const lateral = point.x - origin.x - link.x;
+      let down = origin.z + link.z - point.y;
       // Let the shoulder drop if the body is already over the next stair.
       const reach = Math.sqrt(Math.max(0, (u + v) ** 2 - lateral * lateral - goalY * goalY));
       const drop = Math.min((0.064 * scale) / instanceScale, Math.max(0, down - reach));
-      upper.position.z -= drop;
+      frame.invert();
+      if (drop > 0) upper.position.add(link.set(0, 0, -drop).applyQuaternion(frame));
       down -= drop;
       const goalZ = -Math.hypot(down, lateral);
       swing.setFromAxisAngle(lateralAxis, -Math.atan2(lateral, down));
@@ -172,18 +185,15 @@ function leg(scene: Object3D, fore: boolean, side: string) {
       const first =
         Math.atan2(goalY, -goalZ) - Math.atan2(v * Math.sin(joint), u + v * Math.cos(joint));
       const second = first + joint - b;
-      upper.quaternion.setFromAxisAngle(axis, first - a).premultiply(swing);
+      upper.quaternion
+        .setFromAxisAngle(axis, first - a)
+        .premultiply(swing)
+        .premultiply(frame);
       lower.quaternion.setFromAxisAngle(axis, second - first + a);
       // Cancel the lateral swing before restoring the authored wrist pitch.
-      ankle.quaternion
-        .setFromAxisAngle(axis, -second)
-        .multiply(swing.invert())
-        .multiply(inverse.setFromAxisAngle(axis, wrist));
+      ankle.quaternion.setFromAxisAngle(axis, -second).multiply(swing.invert()).multiply(wrist);
       const pitch = Math.atan(patch.grade * Math.cos(pose.yaw));
-      pad.quaternion.setFromAxisAngle(
-        axis,
-        toe - wrist + (pitch - pose.incline) * (1 - clamp((rise * 24) / scale)),
-      );
+      pad.rotateX((pitch - pose.incline) * (1 - clamp((rise * 24) / scale)));
     },
   };
 }
@@ -237,8 +247,11 @@ function locomotionClip(source: AnimationClip, mirror: boolean) {
   return new AnimationClip(source.name, source.duration, tracks);
 }
 
-// crew.py keys the airborne portion over 20 intervals and the recovery over six.
-const touchdown = 20 / 26;
+// The controller already supplies vertical travel. Sample just the airborne
+// section during flight and the compression after contact.
+const launch = 0.22;
+const touchdown = 81 / 120;
+const airbornePhase = (u: number) => launch + (touchdown - launch) * u;
 
 export function walkingRig(
   asset: LoadedProductionAsset,
@@ -255,7 +268,7 @@ export function walkingRig(
   const release = look ? dressPilot(scene, look) : null;
   const mixer = new AnimationMixer(scene);
   const action = (name: string, mirror = false) => {
-    const clip = asset.gltf.animations.find((item) => item.name === name);
+    const clip = clipFor(asset, name);
     if (!clip) throw new Error(`Missing gait ${name}`);
     const value = mixer.clipAction(locomotionClip(clip, mirror)).play();
     value.paused = true;
@@ -280,11 +293,9 @@ export function walkingRig(
     leg(scene, false, 'R'),
   ];
   const materials = hangarFill ? lightCoat(scene, light) : [];
-  const pelvis = node(scene, 'Seat');
   const motion = sit ? boardingMotion(scene) : null;
   const climb = sit ? action('Climb') : null;
   if (climb) climb.weight = 0;
-  const restY = pelvis.position.y;
   const strideScale = scale * instanceScale;
   const impulse = jumpImpulse(strideScale);
   const handoff = poseTransition(scene);
@@ -324,7 +335,7 @@ export function walkingRig(
       jump.time =
         jump.getClip().duration *
         (pose.flight <= 1
-          ? pose.flight * touchdown
+          ? airbornePhase(pose.flight)
           : touchdown + (pose.flight - 1) * (1 - touchdown));
       if (pose.coil > pose.leap)
         jump.time = jump.getClip().duration * (touchdown + (1 - touchdown) * 0.5);
@@ -406,9 +417,9 @@ export function walkingRig(
       jump.time =
         jump.getClip().duration *
         (drifting
-          ? touchdown * 0.5
+          ? airbornePhase(0.5)
           : airborne
-            ? flight * touchdown
+            ? airbornePhase(flight)
             : 1 - (1 - touchdown) * pose.landing);
       jump.weight = ease(leap);
 
@@ -421,7 +432,7 @@ export function walkingRig(
       moving = speed >= 0.05;
       const elapsed = stopped < 0 ? 1 : time - stopped;
       const braking = ease(clamp(elapsed / 0.1)) * (1 - ease(clamp(elapsed / 0.38)));
-      turnWeight = approach(turnWeight, Math.max(-1, Math.min(1, pose.turn / 4)), dt / 0.1);
+      turnWeight = approach(turnWeight, Math.max(-1, Math.min(1, pose.turn / 4)), dt / 0.14);
 
       const ground = 1 - jump.weight;
       const weight = ground * ease(stride);
@@ -450,7 +461,6 @@ export function walkingRig(
             scale,
             instanceScale,
             tilt,
-            pelvis.position.y - restY,
             bodyY,
             pivot,
             left.weight - right.weight,

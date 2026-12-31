@@ -18,6 +18,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { characterPlayback } from '../../src/features/assets/characterPlayback';
 import { illustratedCoat } from '../../src/features/characters/illustratedCoat';
 import { portraitFrame } from '../../src/features/characters/portraitFrame';
+import { characterMotion } from '../../src/features/characters/studyClip';
 
 export function viewer(
   host: HTMLElement,
@@ -58,6 +59,8 @@ export function viewer(
   let disposed = false;
   let playback: ReturnType<typeof characterPlayback> | undefined;
   let clips: AnimationClip[] = [];
+  let bind: Object3D | undefined;
+  const id = path.match(/crew-[a-z]+/)?.[0] ?? '';
   let name = '';
   let previous = 0;
   let requested: number | undefined;
@@ -77,7 +80,8 @@ export function viewer(
 
   function draw(now: number) {
     frame = 0;
-    const clip = AnimationClip.findByName(clips, name);
+    const source = AnimationClip.findByName(clips, name);
+    const clip = source && bind ? characterMotion(id, bind, source) : undefined;
     if (!clip || !playback || disposed) return;
     const dt = Math.min(0.065, (now - previous) / 1000);
     previous = now;
@@ -162,6 +166,7 @@ export function viewer(
       stage.add(scene);
       if (disposed) return releaseModel();
       clips = animations;
+      bind = scene.getObjectByName('Seat')?.clone();
       playback = characterPlayback(scene, bear);
       scene.traverse((part) => {
         if (part instanceof SkinnedMesh)

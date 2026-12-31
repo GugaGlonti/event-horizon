@@ -10,6 +10,7 @@ import type { StructureRun } from '@/engine/stations/structureWalk';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import { readAppearance, standard } from '@/features/characters/pilotAppearance';
+import { clipFor } from '@/features/characters/studyClip';
 import { WalkingCamera } from '@/features/characters/walkingCamera';
 import { walkingRig } from '@/features/characters/walkingRig';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -112,7 +113,10 @@ export function GalleryWalk({
   const furniture = useMemo(
     () =>
       rig && lease.status === 'ready'
-        ? furniturePose(rig.scene, lease.asset.gltf.animations)
+        ? furniturePose(
+            rig.scene,
+            ['Sit', 'Idle', 'Blink'].flatMap((name) => clipFor(lease.asset, name) ?? []),
+          )
         : null,
     [rig, lease],
   );

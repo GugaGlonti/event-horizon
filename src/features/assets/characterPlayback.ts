@@ -2,7 +2,8 @@ import { type AnimationAction, type AnimationClip, AnimationMixer, type Object3D
 import { poseTransition } from './poseTransition';
 
 const fadeSeconds = 0.18;
-const gait = (name: string) => name === 'Walk' || name === 'Run';
+const gait = (name: string) =>
+  name === 'Walk' || name === 'Run' || name === 'Trot' || name === 'Canter' || name === 'Sprint';
 
 // One inspection mixer per mounted character. Gameplay owns its own trajectory clocks.
 export function characterPlayback(root: Object3D, bear = false) {
@@ -44,10 +45,13 @@ export function characterPlayback(root: Object3D, bear = false) {
         action = mixer.clipAction(clip).play();
       }
       if (playing) {
-        // The bear gallop is oversampled fourfold to preserve paw contacts.
-        const cycle = bear && clip.name === 'Run' ? clip.duration / 4 : clip.duration;
-        phase += dt / (cycleSeconds ?? cycle);
-        const once = clip.name === 'Sit' || clip.name === 'Stand' || clip.name === 'Stop';
+        phase += dt / (cycleSeconds ?? clip.duration);
+        const once =
+          clip.name === 'Sit' ||
+          clip.name === 'Stand' ||
+          clip.name === 'Stop' ||
+          clip.name === 'Takeoff' ||
+          clip.name === 'Land';
         phase = once ? Math.min(1, phase) : phase % 1;
       }
       const requested = seek?.(phase) ?? phase;

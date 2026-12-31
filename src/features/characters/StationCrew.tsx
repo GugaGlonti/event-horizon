@@ -19,6 +19,7 @@ import type { SpeechCue } from './DialogueAudio';
 import { createPanels, HangarPanels } from './HangarPanels';
 import type { HangarVisit } from './hangarVisit';
 import { install } from './portParts';
+import { clipFor } from './studyClip';
 import { lightCoat } from './walkingRig';
 
 type Actor = Extract<StationTarget, { verb: 'talk' }>;
@@ -29,7 +30,7 @@ export function crewRig(asset: LoadedProductionAsset, pip: boolean, cast?: Actor
   const mixer = new AnimationMixer(scene);
   const head = scene.getObjectByName('Head');
   const names = cast ? castClips(cast) : stationClips(pip);
-  const clips = names.map((name) => asset.gltf.animations.find((item) => item.name === name));
+  const clips = names.map((name) => clipFor(asset, name));
   if (!head || clips.some((clip) => !clip)) return null;
   // The face can speak over a seated or perched body without moving the feet.
   const bodyCount = cast === 'socket' ? 2 : 1;

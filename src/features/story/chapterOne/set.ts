@@ -3,6 +3,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { roles, vehicles } from '@/engine/fleet/story/chapterOne/bindings';
 import { trunks } from '@/engine/fleet/story/chapterOne/combat';
 import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
+import { clipFor } from '@/features/characters/studyClip';
 
 export const models = [
   roles.player,
@@ -41,7 +42,7 @@ function group(parent: T.Object3D) {
 class Actor {
   private mixer: T.AnimationMixer;
   private active?: T.AnimationAction;
-  private clips: T.AnimationClip[];
+  private asset: LoadedProductionAsset;
   body: T.Object3D;
   jaw: T.Object3D;
   constructor(parent: T.Object3D, asset: LoadedProductionAsset) {
@@ -52,12 +53,12 @@ class Actor {
     });
     parent.add(this.body);
     this.mixer = new T.AnimationMixer(this.body);
-    this.clips = asset.gltf.animations;
+    this.asset = asset;
   }
   play(time: number, clip = 'Idle') {
     if (this.active?.getClip().name !== clip) {
       this.active?.stop();
-      const action = this.clips.find((c) => c.name === clip);
+      const action = clipFor(this.asset, clip);
       if (!action) throw new Error(`Missing performance ${clip}`);
       this.active = this.mixer.clipAction(action).play();
     }

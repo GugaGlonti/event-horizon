@@ -12,6 +12,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { surveyPort } from '@/engine/realms/characterLab';
 import { SOLARA_STATION } from '@/engine/stations/stations';
 import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
+import { clipFor } from './studyClip';
 
 function requiredNode(root: Object3D, name: string) {
   const part = root.getObjectByName(name);
@@ -22,7 +23,7 @@ function requiredNode(root: Object3D, name: string) {
 // Keep posing and measurement off the live lease. No animation clock or changes to flight.
 function sample(asset: LoadedProductionAsset, name: string) {
   const scene = clone(asset.gltf.scene);
-  const clip = asset.gltf.animations.find((item) => item.name === name);
+  const clip = clipFor(asset, name);
   if (!clip) throw new Error(`Missing pose ${name}.`);
   const mixer = new AnimationMixer(scene);
   const action = mixer.clipAction(clip).play();
