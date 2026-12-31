@@ -6,6 +6,30 @@ import { deckFixtures, serviceDeck } from './boardingFixture';
 
 const fleet = Object.values(boardingLayouts).filter((layout) => layout.model !== 'peregrine');
 
+it('keeps long rotated gates in the boarding sweep and rechecks them while the pilot moves', () => {
+  const { entryX, entryZ } = serviceDeck.layout;
+  const gate = {
+    center: { x: entryX, y: surveyDeckY, z: entryZ + 20 },
+    axis: { x: 0, z: 1 },
+    half: { x: 21, y: 1, z: 0.3 },
+  };
+  const ship = new ShipBoarding('ship', [], {
+    ...serviceDeck,
+    obstacles: [...serviceDeck.obstacles, gate],
+  });
+  expect(ship.request()).toBe(false);
+  gate.center.z += 100;
+  expect(ship.request()).toBe(true);
+  gate.center.z -= 100;
+  for (let i = 0; i < 600 && !ship.blocked; i++) ship.tick(1 / 120, neutralWalk);
+  expect(ship.blocked).toContain('Waiting for clearance');
+  gate.center.z += 100;
+  for (let i = 0; i < 600 && ship.traversing; i++) ship.tick(1 / 120, neutralWalk);
+  expect(ship.mode).toBe('walking');
+  gate.center.z -= 100;
+  expect(ship.request()).toBe(false);
+});
+
 describe.each(fleet)('$name jumping aboard', (layout) => {
   const deck = { ...serviceDeck, layout, obstacles: [...deckFixtures, ...layout.hull] };
   const create = () => new ShipBoarding('ship', [], deck);

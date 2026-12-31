@@ -194,6 +194,11 @@ in the Pelagos frame. Landing surfaces and consoles remain in station coordinate
 through takeoff. A private instance of the production hull gets the seat opening and hinged
 shell. Its shared asset stays unchanged.
 
+Full boarding requests bound the complete sampled path in deck coordinates. Expand
+candidate box extents by the pilot capsule radii and maximum rotation envelope before
+rejecting distant boxes. Keep the original sweep for survivors. Every movement tick
+uses the current blockers so that doors and lifts can still stop passage.
+
 `engine/characters/surveyWorkshop.ts` defines the furniture, crew positions and contact
 volumes for both scene assembly and pedestrian collision. `WorkshopSelection` uses view
 direction, range and a clear sightline, with a bias toward the current subject. `InteractionSelection`

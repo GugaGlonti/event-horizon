@@ -212,8 +212,52 @@ export class ShipBoarding {
     return this.hit.sweep(this.pilot, boxes, pose, x, y, z, pose.yaw, pose.incline);
   }
 
+  // The initial request checks the whole route at once. Cull distant deck
+  // boxes once for those chords, never across ticks (gates and lifts move).
+  private routeSurroundings(steps: number) {
+    let minX = Infinity,
+      minZ = Infinity,
+      maxX = -Infinity,
+      maxZ = -Infinity;
+    for (let i = 0; i <= steps; i++) {
+      const { x, z } = this.next.sample(
+        (end * i) / steps,
+        this.anchor,
+        this.returning,
+        this.landingY,
+        this.layout,
+        this.jump,
+      ).position;
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minZ = Math.min(minZ, z);
+      maxZ = Math.max(maxZ, z);
+    }
+    // Both endpoints lie within |forward| of the sampled positions.
+    // BodySweep adds at most 2 * |forward| for the intervening yaw arc.
+    let reach = 0;
+    for (const part of this.pilot.capsules)
+      reach = Math.max(reach, part.radius + 3 * Math.abs(part.forward));
+    return this.surroundings.filter(({ center, half, axis }) => {
+      const c = Math.abs(axis?.x ?? 1);
+      const s = Math.abs(axis?.z ?? 0);
+      const dx = half.x * c + half.z * s + reach;
+      const dz = half.x * s + half.z * c + reach;
+      return (
+        center.x + dx >= minX &&
+        center.x - dx <= maxX &&
+        center.z + dz >= minZ &&
+        center.z - dz <= maxZ
+      );
+    });
+  }
+
   private pathClear(from: number, to: number) {
     const steps = Math.ceil(Math.abs(to - from) * 30);
+    const surroundings =
+      from === 0 && to === end && this.surroundings.length
+        ? this.routeSurroundings(steps)
+        : this.surroundings;
     this.start.sample(from, this.anchor, this.returning, this.landingY, this.layout, this.jump);
     for (let i = 1; i <= steps; i++) {
       const t = from + ((to - from) * i) / steps;
@@ -226,7 +270,7 @@ export class ShipBoarding {
       if (
         this.hit.sweep(
           this.pilot,
-          this.surroundings,
+          surroundings,
           this.start,
           x,
           y,
