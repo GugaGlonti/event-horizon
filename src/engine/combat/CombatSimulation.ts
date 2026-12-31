@@ -27,7 +27,14 @@ import { COMBAT_ENTITY_LIMITS, ENCOUNTER_CONFIG, TARGETING_CONFIG } from './conf
 import { impactDamage } from './damage';
 import { FleetBattle } from './FleetBattle';
 import { ShipAi } from './ShipAi';
-import { leadTime, nearestAhead, squadmates, type TargetingConfig, validTarget } from './targeting';
+import {
+  leadTime,
+  nearestAhead,
+  projectileLead,
+  squadmates,
+  type TargetingConfig,
+  validTarget,
+} from './targeting';
 import { fittedGun, flakDirection, missileCanLock } from './weapons';
 
 /** Authoritative gameplay state. No renderer, browser, stores, clocks or async work. */
@@ -396,16 +403,8 @@ export class CombatSimulation {
       }
       if (ship.weapon === 1 && target && !target.health.destroyed && config.aimAssistAngle > 0) {
         this.aim.subVectors(target.position, this.point);
-        this.relativeVelocity
-          .copy(target.velocity)
-          .addScaledVector(ship.velocity, -config.velocityInheritance);
-        const time = leadTime(
-          this.aim,
-          this.relativeVelocity,
-          config.speed,
-          Math.min(config.lifetime, config.range / config.speed),
-        );
-        this.aim.addScaledVector(this.relativeVelocity, time).normalize();
+        const time = projectileLead(this.aim, this.relativeVelocity, ship, target, config);
+        this.aim.normalize();
         if (time > 0 && this.direction.dot(this.aim) >= Math.cos(config.aimAssistAngle))
           this.direction.copy(this.aim);
       }

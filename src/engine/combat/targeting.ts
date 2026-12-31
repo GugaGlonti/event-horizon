@@ -1,6 +1,6 @@
-import type { Vector3 } from '@/engine/math/linear';
+import { Vector3 } from '@/engine/math/linear';
 import { escort } from './capital';
-import type { CombatShip } from './combatTypes';
+import type { CombatShip, ProjectileConfig } from './combatTypes';
 
 export interface TargetingConfig {
   readonly range: number;
@@ -72,4 +72,54 @@ export function leadTime(
   const t2 = (-b + root) / (2 * a);
   const t = Math.min(t1 > 0 ? t1 : Infinity, t2 > 0 ? t2 : Infinity);
   return Number.isFinite(t) && t <= maxTime ? t : 0;
+}
+
+/** Advance the muzzle-to-target offset to the intercept. The velocity is scratch. */
+export function projectileLead(
+  offset: Vector3,
+  velocity: Vector3,
+  shooter: CombatShip,
+  target: CombatShip,
+  round: ProjectileConfig,
+) {
+  velocity.copy(target.velocity).addScaledVector(shooter.velocity, -round.velocityInheritance);
+  const time = leadTime(
+    offset,
+    velocity,
+    round.speed,
+    Math.min(round.lifetime, round.range / round.speed),
+  );
+  offset.addScaledVector(velocity, time);
+  return time;
+}
+
+/** Sight geometry only. Collision, ammunition, charge and damage stay with combat. */
+export class WeaponSight {
+  readonly point = new Vector3();
+  private readonly velocity = new Vector3();
+  private readonly offset = new Vector3();
+  private readonly forward = new Vector3();
+
+  solve(ship: CombatShip, target: CombatShip, position = target.position) {
+    if (ship.weapon === 2 || target.health.destroyed || target.transferring) return false;
+    this.offset.subVectors(position, ship.position);
+    if (ship.weapon === 3) {
+      if (this.offset.lengthSq() > ship.config.railgun.range ** 2) return false;
+    } else {
+      const round = ship.weapon === 4 ? ship.config.flak : ship.config.laser;
+      if (!projectileLead(this.offset, this.velocity, ship, target, round)) return false;
+    }
+    this.point.copy(ship.position).add(this.offset);
+    return true;
+  }
+
+  aligned(ship: CombatShip, target: CombatShip) {
+    if (!this.solve(ship, target)) return false;
+    const distance = this.offset.length();
+    if (distance <= 0) return false;
+    const assist = ship.weapon === 1 ? ship.config.laser.aimAssistAngle : 0;
+    const angle = Math.max(assist, Math.asin(Math.min(1, target.radius / distance)));
+    this.forward.set(0, 0, -1).applyQuaternion(ship.orientation);
+    return this.forward.dot(this.offset) >= Math.cos(angle) * distance;
+  }
 }

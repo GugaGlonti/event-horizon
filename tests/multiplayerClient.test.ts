@@ -222,6 +222,33 @@ describe('multiplayer browser adapter without WebGL', () => {
     expect(session.fuelBurnRate).toBeNull();
   });
 
+  it('advances the sight from the confirmed pose to the predicted tick without moving the remote hull', () => {
+    const { session, world, combat, input, receive } = setup();
+    const rival = world.pilots.get('other')?.ship;
+    const remote = combat.simulation.ships.get('other');
+    if (!rival || !remote) throw Error('Missing pilot');
+    rival.controller.relocate(new Vector3(100, 0, -500), new Quaternion(), 150, 'travel');
+    rival.sync();
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    try {
+      world.step();
+      receive();
+      session.advance(0.1, () => input, false, false);
+      const hull = remote.position.clone();
+      const aim = new Vector3();
+      expect(session.aimPosition(remote, aim)).toBe(true);
+      expect(aim.z).toBeCloseTo(rival.position.z + rival.velocity.z * 0.1);
+      expect(remote.position).toEqual(hull);
+      session.advance(0.1, () => input, false, false);
+      expect(session.aimPosition(remote, aim)).toBe(true);
+      expect(aim.z).toBeCloseTo(rival.position.z + rival.velocity.z * 0.15);
+      clock.mockReturnValue(1250);
+      expect(session.aimPosition(remote, aim)).toBe(false);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('keeps a newly requested weapon when an older authoritative snapshot arrives', () => {
     const { session, combat, input, receive } = setup();
     receive();

@@ -3,7 +3,7 @@ import { memo, type RefObject, useCallback, useMemo, useRef, useState } from 're
 import { type Group, Quaternion, Vector3 } from 'three';
 import { capitalIds, isCapital } from '@/engine/combat/capital';
 import { COMBAT_ENTITY_LIMITS } from '@/engine/combat/config';
-import { leadTime } from '@/engine/combat/targeting';
+import { WeaponSight } from '@/engine/combat/targeting';
 import { STARTER_MODEL, shipModel } from '@/engine/fleet/definitions';
 import type { ShipFit } from '@/engine/fleet/fleetTypes';
 import { productionAsset } from '@/features/assets/assetCatalogue';
@@ -289,8 +289,7 @@ function CombatProjection({ session }: { session: FlightSession }) {
     () => ({
       point: new Vector3(),
       lead: new Vector3(),
-      relative: new Vector3(),
-      velocity: new Vector3(),
+      sight: new WeaponSight(),
       cameraDirection: new Vector3(),
     }),
     [],
@@ -318,32 +317,14 @@ function CombatProjection({ session }: { session: FlightSession }) {
       mode: flight.cameraMode,
     });
     camera.updateMatrixWorld();
-    const { point, lead, relative, velocity, cameraDirection } = scratch;
-    relative.subVectors(target.position, simulation.player.position);
-    const weapon = simulation.player.weapon;
-    const projectile =
-      weapon === 4 ? simulation.player.config.flak : simulation.player.config.laser;
-    velocity
-      .copy(target.velocity)
-      .addScaledVector(
-        scratch.velocity.set(
-          simulation.player.velocity.x,
-          simulation.player.velocity.y,
-          simulation.player.velocity.z,
-        ),
-        -projectile.velocityInheritance,
-      );
-    const time =
-      weapon === 1 || weapon === 4
-        ? leadTime(
-            relative,
-            velocity,
-            projectile.speed,
-            Math.min(projectile.lifetime, projectile.range / projectile.speed),
-          )
-        : 0;
-    lead.copy(target.position).addScaledVector(velocity, time).sub(session.origin.position);
-    lead.project(camera);
+    const { point, lead, sight, cameraDirection } = scratch;
+    const player = simulation.player;
+    const solution = session.multiplayer.enabled
+      ? session.multiplayer.aimPosition(target, sight.point) &&
+        sight.solve(player, target, sight.point)
+      : sight.solve(player, target);
+    if (solution) lead.copy(sight.point).sub(session.origin.position).project(camera);
+    const showLead = solution && lead.z < 1 && Math.abs(lead.x) < 0.9 && Math.abs(lead.y) < 0.7;
     point.copy(target.position).sub(session.origin.position);
     cameraDirection.copy(point).applyMatrix4(camera.matrixWorldInverse);
     const aft = cameraDirection.z > 0;
@@ -366,14 +347,8 @@ function CombatProjection({ session }: { session: FlightSession }) {
         y: (-y * 0.5 + 0.5) * size.height,
         aft,
         edge,
-        leadX:
-          (weapon === 3 || time > 0) && !aft && Math.abs(lead.x) < 0.9 && Math.abs(lead.y) < 0.7
-            ? (lead.x * 0.5 + 0.5) * size.width
-            : null,
-        leadY:
-          (weapon === 3 || time > 0) && !aft && Math.abs(lead.x) < 0.9 && Math.abs(lead.y) < 0.7
-            ? (-lead.y * 0.5 + 0.5) * size.height
-            : null,
+        leadX: showLead && !aft ? (lead.x * 0.5 + 0.5) * size.width : null,
+        leadY: showLead && !aft ? (-lead.y * 0.5 + 0.5) * size.height : null,
       },
     });
   }, -1);

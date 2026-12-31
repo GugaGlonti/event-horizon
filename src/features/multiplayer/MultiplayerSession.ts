@@ -16,7 +16,7 @@ import { neutralInput, RELEASED_FLIGHT_CONTROLS } from '@/engine/network/InputQu
 import { Prediction } from '@/engine/network/Prediction';
 import type { JoinOptions, NetworkInput, WorldSnapshot } from '@/engine/network/protocol';
 import { readPadLease } from '@/engine/network/protocol';
-import { SnapshotBuffer } from '@/engine/network/SnapshotBuffer';
+import { MAX_EXTRAPOLATION_SECONDS, SnapshotBuffer } from '@/engine/network/SnapshotBuffer';
 import { MAIN_REALM_ID, type RealmId } from '@/engine/realms/realmDirectory';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import type { FlightInput } from '@/engine/simulation/flightTypes';
@@ -82,6 +82,19 @@ export class MultiplayerSession {
     this.combat.depart();
     void this.network.connect(name, systemId, poolId, persistent);
   }
+  // The reticle tracks the interpolated hull. Lead starts at the last authoritative
+  // pose and advances to the same input tick as the predicted local ship.
+  aimPosition(target: CombatShip, out: Vector3) {
+    const snapshot = this.network.latest;
+    if (!snapshot || performance.now() / 1000 - this.lastReceived > MAX_EXTRAPOLATION_SECONDS)
+      return false;
+    const remote = snapshot.ships.find((ship) => ship.id === target.id);
+    if (!remote || remote.transferring || remote.hull <= 0) return false;
+    const ahead = Math.min(MAX_EXTRAPOLATION_SECONDS, this.prediction.pending / snapshot.tickRate);
+    out.fromArray(remote.flight.position).addScaledVector(target.velocity, ahead);
+    return true;
+  }
+
   get fuelBurnRate() {
     return this.network.active && this.network.latest ? this.measuredFuelBurnRate : null;
   }

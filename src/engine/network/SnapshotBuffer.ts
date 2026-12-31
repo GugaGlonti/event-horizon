@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import type { ShipState, WorldSnapshot } from './protocol';
 
-const MAX_EXTRAPOLATION_SECONDS = 0.15;
+export const MAX_EXTRAPOLATION_SECONDS = 0.15;
 // Surface motion follows a known moving support. Keep the longer gap budget
 // separate from extrapolation of arbitrary ships in combat.
 export const MAX_SUPPORT_GAP = 0.5;

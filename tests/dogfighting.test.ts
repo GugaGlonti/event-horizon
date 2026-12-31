@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { CombatShip } from '@/engine/combat/combatTypes';
+import { ENEMY_SHIP } from '@/engine/combat/config';
+import { WeaponSight } from '@/engine/combat/targeting';
 import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
 import { createFleet } from '@/engine/fleet/fleetOperations';
 import type { ShipFit } from '@/engine/fleet/fleetTypes';
@@ -148,4 +151,33 @@ describe('Fitted dogfighting', () => {
       }
     },
   );
+});
+
+describe('Fitted combat review', () => {
+  it('solves crossing lead using both velocities and the selected gun', () => {
+    const target = new CombatShip('target', 'hostile', ENEMY_SHIP);
+    const pilot = new CombatShip('pilot', 'player', deriveShip(starter));
+    const sight = new WeaponSight();
+    target.position.set(0, 0, -500);
+    pilot.velocity.set(60, 0, 0);
+    target.velocity.set(160, 0, 0);
+    expect(sight.solve(pilot, target)).toBe(true);
+    const x = sight.point.x;
+    expect(x).toBeCloseTo((500 * 100) / Math.sqrt(pilot.config.laser.speed ** 2 - 100 ** 2));
+    expect(sight.aligned(pilot, target)).toBe(false);
+    pilot.configure(deriveShip(factoryFit('harrow')));
+    expect(sight.solve(pilot, target)).toBe(true);
+    expect(sight.point.x).toBeLessThan(x);
+    target.velocity.copy(pilot.velocity);
+    expect(sight.aligned(pilot, target)).toBe(true);
+    expect(sight.point).toEqual(target.position);
+    pilot.weapon = 4;
+    expect(sight.solve(pilot, target)).toBe(false);
+    pilot.weapon = 3;
+    expect(sight.solve(pilot, target)).toBe(true);
+    target.position.z = -pilot.config.railgun.range - 1;
+    expect(sight.solve(pilot, target)).toBe(false);
+    pilot.weapon = 2;
+    expect(sight.solve(pilot, target)).toBe(false);
+  });
 });
