@@ -70,15 +70,32 @@ const menuTabs = [
   ['lab', 'Laboratory'],
 ] as const;
 
-export function FlightMenu({
-  session,
-  onLeave,
-  laboratory,
-}: {
+interface FlightMenuProps {
   session: FlightSession;
   onLeave: () => void;
   laboratory?: ReactNode;
-}) {
+}
+
+type MenuTab = (typeof menuTabs)[number][0];
+
+export function FlightMenu(props: FlightMenuProps) {
+  // Retain the selected tab across pauses, but keep the closed menu out of
+  // fleet checkpoint, audio settings and journey updates.
+  const [chosenTab, setActiveTab] = useState<MenuTab>('flight');
+  const dead = useCombatStore((state) => state.readout.dead);
+  const pauseMenuOpen = useFlightStore((state) => state.pauseMenuOpen);
+  const overlay = useExplorationStore((state) => state.overlay);
+  if (!pauseMenuOpen || dead || overlay) return null;
+  return <OpenFlightMenu {...props} chosenTab={chosenTab} setActiveTab={setActiveTab} />;
+}
+
+function OpenFlightMenu({
+  session,
+  onLeave,
+  laboratory,
+  chosenTab,
+  setActiveTab,
+}: FlightMenuProps & { chosenTab: MenuTab; setActiveTab: (tab: MenuTab) => void }) {
   const fleet = useSyncExternalStore(
     session.fleet.subscribe,
     session.fleet.getSnapshot,
@@ -94,12 +111,9 @@ export function FlightMenu({
           (!session.visit?.access.away || (id === 'operations' && !fleet.online))
         : id !== 'lab' || !!laboratory,
   );
-  const [chosenTab, setActiveTab] = useState<(typeof menuTabs)[number][0]>('flight');
   const activeTab = tabs.some(([id]) => id === chosenTab) ? chosenTab : 'flight';
   const tabList = useRef<HTMLDivElement>(null);
-  const dead = useCombatStore((state) => state.readout.dead);
   const sound = useCombatStore((state) => state.sound);
-  const pauseMenuOpen = useFlightStore((state) => state.pauseMenuOpen);
   const pauseWhenUnfocused = useFlightStore((state) => state.pauseWhenUnfocused);
   const ready = useFlightStore((state) => state.rendererReady);
   const notice = useFlightStore((state) => state.notice);
@@ -108,19 +122,15 @@ export function FlightMenu({
   const speechVolume = useFlightStore((state) => state.speechVolume);
   const engineSound = useFlightStore((state) => state.engineSound);
   const collisionSound = useFlightStore((state) => state.collisionSound);
-  const overlay = useExplorationStore((state) => state.overlay);
   const jumpPhase = useExplorationStore((state) => state.jump.phase);
   const systemId = useExplorationStore((state) => state.systemId);
   const multiplayer = useMultiplayerStore((state) => state.status !== 'offline');
   const system = session.exploration.systems.find((candidate) => candidate.id === systemId);
   const jumping = jumpPhase !== 'IDLE' && jumpPhase !== 'COOLDOWN';
-  const visible = pauseMenuOpen && !dead && !overlay;
   useEffect(() => {
-    if (visible)
-      tabList.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus();
-  }, [visible]);
+    tabList.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus();
+  }, []);
 
-  if (!visible) return null;
   const soloOnFoot = session.visit?.access.away && !session.visit.shared && !multiplayer;
 
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {

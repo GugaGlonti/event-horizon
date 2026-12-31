@@ -1,4 +1,5 @@
 import {
+  Activity,
   memo,
   type ReactNode,
   type Ref,
@@ -69,7 +70,15 @@ function formatSpeed(speed: number) {
   return speed >= 1000 ? `${(speed / 1000).toFixed(1)} km/s` : `${Math.round(speed)} m/s`;
 }
 
-function Meter({ label, value, amber = false }: { label: string; value: number; amber?: boolean }) {
+const Meter = memo(function Meter({
+  label,
+  value,
+  amber = false,
+}: {
+  label: string;
+  value: number;
+  amber?: boolean;
+}) {
   return (
     <div className={amber ? 'text-instrument' : 'text-phosphor'}>
       <div className="mb-1.5 flex justify-between gap-3 text-[11px] tracking-wider">
@@ -98,7 +107,7 @@ function Meter({ label, value, amber = false }: { label: string; value: number; 
       </div>
     </div>
   );
-}
+});
 
 function FuelWarning() {
   return (
@@ -379,15 +388,7 @@ const Airframe = memo(function Airframe({
   );
 });
 
-export function FlightHud({
-  flightView,
-  session,
-  markersRef,
-  guidanceRef,
-  onLeave,
-  laboratory,
-  testSetup,
-}: {
+interface FlightHudProps {
   flightView: RefObject<HTMLDivElement | null>;
   session: FlightSession;
   markersRef: Ref<NavigationMarkerView>;
@@ -395,7 +396,42 @@ export function FlightHud({
   onLeave: () => void;
   laboratory?: ReactNode;
   testSetup: FlightTestSetup;
-}) {
+}
+
+export function FlightHud(props: FlightHudProps) {
+  const dead = useCombatStore((state) => state.readout.dead);
+  const travelling = useExplorationStore(
+    ({ jump }) => jump.phase !== 'IDLE' && jump.phase !== 'COOLDOWN',
+  );
+  const wreck = dead && !travelling;
+  const { session, testSetup } = props;
+  // Keep the marker pool across respawn. Activity disconnects flight input,
+  // cursor effects and instrument refs while the destruction screen owns focus.
+  return (
+    <>
+      {wreck && (
+        <>
+          <FpsCounter />
+          <CombatHud session={session} />
+          {session.developerTools && <FlightTestPanel session={session} {...testSetup} destroyed />}
+        </>
+      )}
+      <Activity mode={wreck ? 'hidden' : 'visible'}>
+        <FlightInstruments {...props} />
+      </Activity>
+    </>
+  );
+}
+
+function FlightInstruments({
+  flightView,
+  session,
+  markersRef,
+  guidanceRef,
+  onLeave,
+  laboratory,
+  testSetup,
+}: FlightHudProps) {
   const instruments = useRef<HTMLDivElement>(null);
   const scanlines = useSceneStore((state) => state.scanlines);
   const combatLighting = useCombatLighting();
@@ -459,14 +495,6 @@ export function FlightHud({
       <p className="text-base leading-tight">{message.text}</p>
     </div>
   );
-  if (dead && !busy)
-    return (
-      <>
-        <FpsCounter />
-        <CombatHud session={session} />
-        {session.developerTools && <FlightTestPanel session={session} {...testSetup} destroyed />}
-      </>
-    );
   const radio =
     session.radioView && !pauseMenuOpen && !mapOpen && ready && !busy ? (
       <CrewRadioHud session={session} view={session.radioView} />
@@ -512,23 +540,24 @@ export function FlightHud({
     );
   if (directed && session.direction?.owns && ready && !pauseMenuOpen)
     return <DirectionHud direction={session.direction} />;
-  if (session.visit?.access.away)
-    return (
-      <>
-        <FpsCounter />
-        {testPanel}
-        {access}
-        {directed?.phase === 'gameplay' && !session.visit.focus && !pauseMenuOpen && (
-          <p className="absolute inset-x-0 top-[8%] mx-auto w-fit bg-console/90 px-4 py-2 font-mono text-instrument">
-            Speak to Socket for the flight briefing
-          </p>
-        )}
-        {announcement}
-        {standaloneRadio}
-        <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
-      </>
-    );
+  const away = session.visit?.access.away;
+  const walkingHud = away && (
+    <>
+      <FpsCounter />
+      {testPanel}
+      {access}
+      {directed?.phase === 'gameplay' && !session.visit?.focus && !pauseMenuOpen && (
+        <p className="absolute inset-x-0 top-[8%] mx-auto w-fit bg-console/90 px-4 py-2 font-mono text-instrument">
+          Speak to Socket for the flight briefing
+        </p>
+      )}
+      {announcement}
+      {standaloneRadio}
+      <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
+    </>
+  );
   if (cameraMode === 'cinematic') {
+    if (away) return walkingHud;
     const controls = phase === 'flying' && !busy && !mapOpen;
     // Aim for a 2.39:1 picture, keeping both bars visible on wide and narrow desktops.
     const bar =
@@ -620,7 +649,7 @@ export function FlightHud({
       ? 'bg-instrument'
       : `bg-phosphor ${active ? 'hud-heartbeat' : ''}`;
 
-  return (
+  const flightHud = (
     <div
       className="phosphor-glow pointer-events-none absolute inset-0 font-mono uppercase text-phosphor"
       style={{
@@ -634,9 +663,9 @@ export function FlightHud({
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-space/15 via-space/5 to-transparent"
       />
-      {testPanel}
-      {!busy && <FpsCounter />}
-      {announcement}
+      {!away && testPanel}
+      {!away && !busy && <FpsCounter />}
+      {!away && announcement}
       <CollisionGuidance ref={guidanceRef} />
       <HyperspaceLaneMap exploration={session.exploration} />
       <header
@@ -739,7 +768,9 @@ export function FlightHud({
           )}
         </div>
       </header>
-      {(!busy || (aligning && !reduced && instrumentOpacity > 0)) && (
+      <Activity
+        mode={!busy || (aligning && !reduced && instrumentOpacity > 0) ? 'visible' : 'hidden'}
+      >
         <div
           inert={busy}
           className="transition-opacity duration-100 motion-reduce:transition-none"
@@ -749,7 +780,7 @@ export function FlightHud({
             <CollisionReadout active={showGuidance && !departure}>
               {showGuidance && <ContextActionControl session={session} />}
             </CollisionReadout>
-            {access}
+            {!away && access}
             <Orientation
               heading={heading}
               pitch={`${pitch >= 0 ? '+' : ''}${Math.round(pitch)}`}
@@ -768,7 +799,7 @@ export function FlightHud({
             ref={instruments}
             className={`absolute inset-x-8 bottom-4 grid gap-x-6 ${radio ? 'grid-cols-[minmax(0,1fr)_26%] items-end' : 'grid-cols-[1fr_1.1fr_1.3fr_0.8fr] items-start'}`}
           >
-            {radio && (
+            {!away && radio && (
               <div className="min-w-0">
                 <div className="flex items-center gap-5 bg-space/80 px-3 py-1 text-xs">
                   <span>{displaySpeed} m/s</span>
@@ -813,11 +844,9 @@ export function FlightHud({
               modeLabel={modeLabel}
             />
           </div>
-          {!busy && (
-            <NavigationMarkers session={session} ref={markersRef} instruments={instruments} />
-          )}
+          <NavigationMarkers session={session} ref={markersRef} instruments={instruments} />
         </div>
-      )}
+      </Activity>
       {showGuidance && (
         <PlanetaryHud
           session={session}
@@ -826,7 +855,7 @@ export function FlightHud({
           combatPriority={combatLighting && combatContact}
         />
       )}
-      {session.realm.metadata.combat && <CombatHud session={session} />}
+      {!dead && session.realm.metadata.combat && <CombatHud session={session} />}
       <RenderingDiagnostics />
       <HyperspaceStatus exploration={session.exploration} />
       {busy && !pauseMenuOpen && cameraMode === 'chase' && session.travelView && (
@@ -849,7 +878,16 @@ export function FlightHud({
         closes the navigation map. Select a world under Local to survey it under Planet. In realms
         with hyperspace travel, select a system under Galaxy to plot a jump.
       </p>
-      <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
+      {!away && <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />}
     </div>
+  );
+  // The marker slots and instrument SVGs are expensive to mount at the
+  // seat handoff. Retain their DOM while disconnecting refs, observers
+  // and effects. Only the active HUD owns menus, radio and pilot controls.
+  return (
+    <>
+      {walkingHud}
+      <Activity mode={away ? 'hidden' : 'visible'}>{flightHud}</Activity>
+    </>
   );
 }

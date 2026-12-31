@@ -791,6 +791,8 @@ stop the voices and release their nodes. Audio never gates simulation.
 After audio unlock, a short-lived worker renders the procedural impact and destruction cues.
 The audio adapter owns the worker, transfers samples into its context and terminates the worker
 on completion, failure or disposal. An immediate hit uses the same synthesis locally.
+The destruction screen hides the instrument tree with React Activity so its effects and
+refs detach while its marker pool survives respawn.
 
 Multiplayer authority consumes these same ship/weapon/AI rules through `engine/network/MultiplayerWorld`.
 `server/createServer` validates intentions and owns room ticks, guest reconnection and transfers.
@@ -1113,6 +1115,12 @@ signed volume for each connected part. Expand each local box by the
 projected near-plane radius using the inverse world transform. Keep both
 faces near or inside a part, for open panels and in the shadow pass.
 Interiors and transparent surfaces retain their authored materials.
+
+The flight HUD keeps the instrument DOM in React Activity while the pilot
+walks and through tunnel coverage. Hidden effects, observers and refs
+disconnect. Only the active HUD owns menus, pilot actions and radio. The
+instrument elements can return at the seat handoff without rebuilding the
+navigation slots. Telemetry still publishes at 10 Hz.
 
 [Unified illumination](milestones/milestone-13.10.md#rendering-boundaries) uses one mutable
 flight sample and separate samples for visible stations and settlements. `SystemScene` and
