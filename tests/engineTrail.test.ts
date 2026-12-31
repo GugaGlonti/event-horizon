@@ -354,7 +354,11 @@ describe('engine contrails', () => {
     appearance.tint = 2;
     emit(0, 1);
     expect(emit(0.05, 1)).toBe(1);
+    const width = trail.starts[3];
+    const opacity = trail.ends[3] ?? 0;
     expect(emit(0.1, 0.25)).toBe(2);
+    expect(trail.starts[3]).toBe(width);
+    expect(trail.ends[3]).toBeCloseTo(opacity * 0.25);
     expect(trail.ends[3]).toBeGreaterThan(0);
     expect(trail.ends[3]).toBeLessThan(trail.ends[7] ?? 0);
     expect([...trail.tints.slice(0, 2)]).toEqual([2, 2]);

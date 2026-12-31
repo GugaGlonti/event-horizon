@@ -14,8 +14,8 @@ const tipLimit = 42 * 6;
 // Each endpoint packs position, launch offset, velocity, local air velocity, time and density.
 const pointSize = 14;
 const metadata = pointSize * 2;
-// Segment metadata stores radius, power, lifetime, tint, insertion time, phase and phase span.
-const valuesPerSegment = metadata + 7;
+// Segment metadata stores radius, power, lifetime, tint, insertion time, phase, span and opacity.
+const valuesPerSegment = metadata + 8;
 const phasePerMetre = 0.21;
 
 interface TrailAir {
@@ -137,6 +137,7 @@ export class EngineTrail {
     tint: number,
     phase: number,
     span: number,
+    strength: number,
   ) {
     const distance = start.position.distanceTo(end.position);
     const tip = lifetime === 0;
@@ -159,6 +160,7 @@ export class EngineTrail {
       this.history[data + 4] = this.time;
       this.history[data + 5] = phase + span * from;
       this.history[data + 6] = span / segments;
+      this.history[data + 7] = Math.min(0.55, power * 0.35) * strength;
       if (tip) {
         this.project(offset);
         return;
@@ -218,7 +220,7 @@ export class EngineTrail {
     this.ends[index + 1] = end.y - origin.y;
     this.ends[index + 2] = end.z - origin.z;
     this.ends[index + 3] =
-      Math.min(0.55, power * 0.35) * (1 - density * 0.12) * (1 - age) ** (1.55 + density * 0.6);
+      (history[data + 7] ?? 0) * (1 - density * 0.12) * (1 - age) ** (1.55 + density * 0.6);
   }
 }
 
@@ -299,11 +301,12 @@ export class EngineTrailEmitter {
           this.start,
           this.end,
           mount.radius,
-          power * strength,
+          power,
           lifetime,
           this.tipTint,
           this.phase + seed,
           span,
+          strength,
         );
       }
       // The slowest wave in the trail shader runs at 1/16 of the base frequency.

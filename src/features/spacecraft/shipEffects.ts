@@ -220,6 +220,8 @@ export const shipEffectVertex = /* glsl */ `
     } else if (wake) {
       vGain = uJumpWake * uMotion * 0.60;
       streakLength = uWakeLength;
+      // Match the soft contrail width at both crossings, tightening at ignition.
+      radius *= mix(1.38, 1.0, uJumpWhite);
       // Preserve the single straight quad on both crossings.
       bool curved = dot(uWakeBend, uWakeBend) > 0.000001;
       if (vGain < 0.002 || (!curved && kind > 5.5)) {
