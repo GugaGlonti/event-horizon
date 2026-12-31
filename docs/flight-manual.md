@@ -922,9 +922,18 @@ bring it toward the center gunsight. A small **2.3°** aim-assist cone helps sho
 contact; it does not turn the ship or bypass obstacles. Gun bolts inherit ship velocity. Map
 selections can still set celestial navigation contacts independently of the combat target.
 
-The player has **100 shield / 100 hull** and
-regenerates **10 shield/s after four seconds without damage**. Shields absorb hits before hull.
-Patrol craft have 45 shield / 55 hull and slower, weaker guns. The default gun has a cooldown, a
+The standard Peregrine has **100 shield / 100 hull**. Shields absorb hits before hull.
+Your ship model sets the base values. Ceramic armor adds 24 hull points and mass.
+Break away to recharge. Each new hit restarts the delay, and hull damage persists.
+
+- **Aegis** regenerates 10 points/s after 4 seconds at full condition and balanced power.
+- **Renew** holds 15% less charge but recovers 15.5 points/s after 2.8 seconds.
+- **Bastion** holds 42% more charge and recovers 8.5 points/s after 5.2 seconds.
+
+Defense power speeds recharge by 22%. Damaged screens recharge more slowly.
+A laden hold makes it harder to evade fire without increasing protection.
+Patrol craft have 45 shield / 55 hull and slower, weaker guns.
+The default gun has a cooldown, a
 2-second lifetime and a separate 2 km relative-travel limit; fitted ships also track ammunition. Its
 two configured hardpoints alternate by default, with synchronized firing available in configuration.
 Hold Space to keep firing the cannon at its configured cadence. The HUD displays incoming damage.
@@ -936,7 +945,12 @@ effects.
 
 ### Weapons
 
-Select weapons with the number row, numpad, or the HUD's **1 / 2 / 3 / 4** buttons:
+Weapon ratings below are before protection. Fleet ships and the guest Kestrel take
+18.75% of rated damage, Corsairs take 25%, and capital ships and practice drones
+take the full rating. A P12 hit costs your ship 3 points and a railgun strike costs
+22.5. Collision damage follows its own rules.
+
+Select weapons with the number row, numpad, or the HUD's **1 / 2 / 3 / 4** buttons.
 
 | Key   | Weapon           | Behavior                                                                                                                                                     |
 | ----- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -946,7 +960,10 @@ Select weapons with the number row, numpad, or the HUD's **1 / 2 / 3 / 4** butto
 | **4** | Flak scattergun  | 12 pellets × 10 damage in an 8° cone, 650 m/s, 0.5 s cooldown. Amber scatter burst; pellets expire after 0.5 s (325 m relative travel).                      |
 
 With balanced power and intact equipment, the P12 fires 14.29 shots per second, the I6 Beam
-Repeater fires 17.65 and the H24 Arc Cannon fires 4.41. Heat can limit sustained fire.
+Repeater fires 17.65 and the H24 Arc Cannon fires 4.41. The repeater deals 14 damage
+per hit and reaches 1.74 km. It rewards a short pass but builds heat faster than the
+pulse cannon. The heavy cannon deals 34 damage per hit and reaches 2.55 km.
+Weapon condition, power allocation and cooling affect how much fire you can sustain.
 
 Missiles acquire the N-selected hostile within **2.2 km** and **60° of the nose**; the HUD shows
 **TARGET LOCKED**. They turn gradually toward that launch target and keep it when selection changes.

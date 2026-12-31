@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import { combatGuidance } from '@/engine/combat/combatGuidance';
 import { CombatShip } from '@/engine/combat/combatTypes';
 import { AI_CONFIG, ENEMY_SHIP } from '@/engine/combat/config';
 import { ShipAi } from '@/engine/combat/ShipAi';
 import { WeaponSight } from '@/engine/combat/targeting';
-import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
+import { SHIP_MODELS, type ShipModelId, SLOT_IDS } from '@/engine/fleet/definitions';
 import { createFleet } from '@/engine/fleet/fleetOperations';
 import type { ShipFit } from '@/engine/fleet/fleetTypes';
 import { deriveShip, factoryFit, fitStats } from '@/engine/fleet/shipFit';
@@ -337,5 +338,98 @@ describe('Fitted combat review', () => {
     });
     expect(() => withTrialShip(duel, 'mule:loaded', 'flight-range')).toThrow();
     expect(() => withTrialShip(duel, 'swift', 'combat-arena', 'mule:overweight')).toThrow();
+  });
+
+  it('trades repeater burst damage for range and sustained fire on the same hull', () => {
+    const repeater = factoryFit('harrow');
+    const pulse: ShipFit = {
+      ...repeater,
+      equipment: repeater.equipment.map((id) => (id === 'repeater' ? 'pulse-cannon' : id)),
+    };
+    function testBurst(fit: ShipFit) {
+      expect(fitStats(fit).error).toBeNull();
+      const sim = new CombatSimulation(deriveShip(fit), AI_CONFIG);
+      sim.player.controller.setFlightMode('travel');
+      let burst = 0,
+        sustained = 0;
+      const shot = { flight: idle, fire: true };
+      for (let tick = 0; tick < 10 / dt; tick++) {
+        sim.step(shot, dt);
+        for (const e of sim.events)
+          if (e.kind === 'fired') {
+            if (tick < 0.7 / dt) burst += sim.player.config.laser.damage;
+            sustained += sim.player.config.laser.damage;
+          }
+        sim.events.length = 0;
+      }
+      return { burst, sustained, range: sim.player.config.laser.range };
+    }
+    const fast = testBurst(repeater),
+      regular = testBurst(pulse);
+    expect(fast.burst).toBeGreaterThan(regular.burst);
+    expect(fast.sustained).toBeLessThan(regular.sustained);
+    expect(fast.range).toBeLessThan(regular.range);
+    expect(testBurst({ ...repeater, power: 'weapons' }).sustained).toBeGreaterThan(fast.sustained);
+    expect(testBurst({ ...repeater, condition: [100, 100, 50] }).burst).toBeLessThan(fast.burst);
+  });
+});
+
+describe('Fitted survivability', () => {
+  function exposure(fit: ShipFit, burst = 24) {
+    expect(fitStats(fit).error).toBeNull();
+    const sim = new CombatSimulation(deriveShip(starter), AI_CONFIG);
+    const target = sim.spawn(deriveShip(fit), new Vector3(0, 0, -450), new Quaternion(), true);
+    if (!target) throw Error('Expected a fitted defender');
+    sim.targetId = target.id;
+    const firing = { flight: idle, fire: true };
+    const cease = { flight: idle, fire: false };
+    for (let tick = 0; tick < 24 / dt && !target.health.destroyed; tick++) {
+      sim.step(tick * dt < burst ? firing : cease, dt);
+      if (sim.time >= burst + 6) break;
+    }
+    return { time: sim.time, health: target.health };
+  }
+
+  it('lets every factory ship turn around under sustained fire before a lethal hit', () => {
+    for (const id of Object.keys(SHIP_MODELS) as ShipModelId[]) {
+      const fit = factoryFit(id);
+      const turn = halfTurn(launch(fit, 150));
+      const { time, health } = exposure(fit);
+      expect(health.destroyed, id).toBe(true);
+      // Allow a second to react after the first bolt crosses 450 m.
+      expect(time, id).toBeGreaterThan(0.45 + 1 + turn.seconds);
+      expect(time, id).toBeGreaterThan(3.5);
+    }
+  });
+
+  it('trades screen capacity for recovery and counts armor separately from payload', () => {
+    const standard = factoryFit('mule');
+    const armored = factoryFit('mule');
+    armored.equipment[SLOT_IDS.indexOf('armor')] = 'ceramic-armor';
+    const reinforced = factoryFit('mule');
+    reinforced.equipment[SLOT_IDS.indexOf('shield')] = 'bastion-screen';
+    const fast = factoryFit('mule');
+    fast.equipment[SLOT_IDS.indexOf('shield')] = 'renew-screen';
+    const baseTime = exposure(standard).time;
+    expect(exposure({ ...standard, cargo: factoryPayload('mule') }).time).toBe(baseTime);
+    const armoredTime = exposure(armored).time;
+    expect(armoredTime).toBeGreaterThan(baseTime);
+    expect(exposure(reinforced).time).toBeGreaterThan(armoredTime);
+    expect(exposure(fast).time).toBeLessThan(baseTime);
+
+    // Strip every screen, then allow six seconds from trigger release for the last
+    // bolt to land and regeneration to start. Hull damage persists after the break.
+    function recover(fit: ShipFit) {
+      const { health } = exposure(fit, 4);
+      expect(health.hull).toBeGreaterThan(0);
+      expect(health.hull).toBeLessThan(health.config.hull);
+      expect(health.shields).toBeGreaterThan(0);
+      return health.shields;
+    }
+    const restored = recover(standard);
+    expect(recover(fast)).toBeGreaterThan(restored);
+    expect(recover(reinforced)).toBeLessThan(restored);
+    expect(recover({ ...standard, power: 'defense' })).toBeGreaterThan(restored);
+    expect(recover({ ...standard, condition: [100, 50, 100] })).toBeLessThan(restored);
   });
 });

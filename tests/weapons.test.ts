@@ -38,6 +38,32 @@ function rock(): Obstacle {
   };
 }
 
+describe('Fitted defenses', () => {
+  it.each([
+    [1, 3],
+    [2, 15.9375],
+    [3, 22.5],
+    [4, 22.5],
+  ] as const)('applies protection once to weapon %i, including spill to hull', (weapon, loss) => {
+    const world = simulation();
+    const enemy = world.spawn(
+      deriveShip(factoryFit('swift')),
+      new Vector3(0, 0, -25),
+      new Quaternion(),
+      true,
+    );
+    if (!enemy) throw Error('Expected a fitted target');
+    enemy.health.shields = 2;
+    if (weapon === 3) charge(world);
+    else world.step({ ...idle, weapon, fire: true }, dt);
+    advance(world, 0.3);
+    expect(enemy.health.shields).toBe(0);
+    expect(enemy.health.hull).toBe(enemy.config.defense.hull - (loss - 2));
+    world.damage(enemy, 10);
+    expect(enemy.health.hull).toBe(enemy.config.defense.hull - (loss - 2) - 10);
+  });
+});
+
 describe('weapon commands and reload', () => {
   it('defaults to the gun, accepts slot commands and retains selection without another command', () => {
     const world = simulation();

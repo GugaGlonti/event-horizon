@@ -102,7 +102,8 @@ export function fitStats(fit: ShipFit) {
 }
 
 const gun = {
-  repeater: { interval: 0.085 / 1.5, damage: 9, speed: 1160, range: 1740 },
+  // Slightly more burst damage than a pulse gun, with a higher heat cost per hit.
+  repeater: { interval: 0.085 / 1.5, damage: 14, speed: 1160, range: 1740 },
   'heavy-cannon': { interval: 0.34 / 1.5, damage: 34, speed: 880, range: 2550 },
 } satisfies Partial<
   Record<EquipmentId, { interval: number; damage: number; speed: number; range: number }>
@@ -176,6 +177,7 @@ export function deriveShip(fit: ShipFit): ShipConfig {
       groundFootprint: [model.dimensions[0], GEAR_CLEARANCE, model.dimensions[2]],
     },
     defense: {
+      ...PLAYER_SHIP.defense,
       hull: model.hull + (part(fit, 'armor')?.rating ?? 0),
       shields: Math.round(model.shieldBase * (part(fit, 'shield')?.rating ?? 1)),
       regeneration:

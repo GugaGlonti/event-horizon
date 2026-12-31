@@ -1,6 +1,8 @@
 export interface DefenseConfig {
   readonly shields: number;
   readonly hull: number;
+  /** Fraction of incoming weapon damage applied to shields and hull. Defaults to full damage. */
+  readonly weaponDamageScale?: number;
   readonly regeneration: number;
   readonly regenerationDelay: number;
 }

@@ -778,9 +778,12 @@ sweep, lifetime and damage rules. Salvos reserve their entire capacity before fi
 does not emit a partial burst or consume reload. Short lifetime limits useful range.
 
 A shared nearest-hit query handles swept projectiles and instantaneous rays. Collision layers and
-owner/team filters disable self/friendly fire, while the environment blocks every weapon. Damage
-still depletes shield, then hull; only shields regenerate after the configured quiet interval. Gun
-assist and flak's lead cue use the selected contact's intercept; missiles show acquisition status,
+owner/team filters disable self/friendly fire, while the environment blocks every weapon. The shared
+`CombatSimulation.weaponHit` applies the target's `defense.weaponDamageScale` once
+at impact, including rail traces, pellets and turret rounds. Direct damage and
+collisions keep their own units. Fitted hull, armor and screen capacities determine
+how much damage a pilot can take. Only shields regenerate after the configured quiet
+interval. Screen type, power and condition set the rate. Gun assist and flak's lead cue use the selected contact's intercept; missiles show acquisition status,
 and the railgun's aim marker uses the target's current position. Number-row/numpad 1–4 are active-flight input callbacks;
 selection is published immediately, retained through pause/jumps and reset on respawn. Slot commands
 also flow through `ShipCommand` for simulation replay. All slots share the ship cooldown, preventing

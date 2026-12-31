@@ -6,7 +6,14 @@ export const PLAYER_SHIP: ShipConfig = {
   mass: 12,
   radius: 5,
   flight: KESTREL_FLIGHT_CONFIG,
-  defense: { shields: 100, hull: 100, regeneration: 10, regenerationDelay: 4 },
+  defense: {
+    shields: 100,
+    hull: 100,
+    // Three points per P12 hit. Keep collision damage and repair costs in their original units.
+    weaponDamageScale: 3 / 16,
+    regeneration: 10,
+    regenerationDelay: 4,
+  },
   missile: {
     interval: 1.4 / 1.5,
     damage: 85,
@@ -64,11 +71,17 @@ export const ENEMY_SHIP: ShipConfig = {
   mass: 10,
   radius: 5,
   flight: { ...FLIGHT_CONFIG, maxSpeed: 135, acceleration: 36, maxAngularSpeed: [0.75, 0.7, 1.2] },
-  defense: { shields: 45, hull: 55, regeneration: 4, regenerationDelay: 6 },
+  defense: {
+    shields: 45,
+    hull: 55,
+    weaponDamageScale: 1 / 4,
+    regeneration: 4,
+    regenerationDelay: 6,
+  },
   laser: {
     ...PLAYER_SHIP.laser,
     interval: 0.85 / 1.5,
-    damage: 4,
+    damage: 12,
     speed: 650,
     lifetime: 2.4,
     range: 1560,

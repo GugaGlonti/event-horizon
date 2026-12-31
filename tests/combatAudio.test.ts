@@ -596,6 +596,8 @@ describe('combat mix and nearby traffic', () => {
       true,
     );
     if (!target) throw new Error('Missing target');
+    // A weakened screen can stop a missile but the charged rail will break through.
+    target.health.shields = 20;
     world.targetId = target.id;
     const flight = createFlightInput();
     for (let i = 0; i < 120; i++) {
@@ -603,7 +605,6 @@ describe('combat mix and nearby traffic', () => {
     }
     audio.update(world, true);
     const cues = context.sources.map((s) => s.buffer?.duration);
-    // The missile explodes on the field. The railgun penetrates it in one hit.
     expect(cues).toEqual(weapon === 2 ? [0.48, 0.56] : [1.23, 1.41, 0.77]);
     if (weapon === 3) expect(context.sources[2]?.start).toHaveBeenCalledWith(0.055);
     audio.dispose();

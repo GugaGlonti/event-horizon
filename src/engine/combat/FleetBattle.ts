@@ -37,7 +37,7 @@ function deploy(
       : {
           ...PLAYER_SHIP,
           name: name ?? 'Meridian Guard',
-          laser: { ...ENEMY_SHIP.laser, damage: 7 },
+          laser: { ...ENEMY_SHIP.laser, damage: 16 },
         };
   if (sim.ships.size >= COMBAT_ENTITY_LIMITS.ships || !clear(sim, position, config.radius)) return;
   const ship = new CombatShip(id, enemy ? 'hostile' : 'player', config);

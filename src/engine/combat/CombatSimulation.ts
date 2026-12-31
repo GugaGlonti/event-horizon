@@ -215,6 +215,11 @@ export class CombatSimulation {
     });
   }
 
+  private weaponHit(ship: CombatShip, damage: number, sourceId: string, point: Readonly<Vector3>) {
+    const scale = ship.config.defense.weaponDamageScale ?? 1;
+    this.damage(ship, damage * scale, sourceId, point);
+  }
+
   damage(
     ship: CombatShip,
     amount: number,
@@ -356,7 +361,7 @@ export class CombatSimulation {
           sourceId: ship.id,
           targetId: this.hitShip?.id ?? null,
         });
-      if (this.hitShip) this.damage(this.hitShip, railgun.damage, ship.id, this.end);
+      if (this.hitShip) this.weaponHit(this.hitShip, railgun.damage, ship.id, this.end);
       if (this.hitDetected) this.effect('impact', this.end, ship.team);
       this.effect('railgun-shot', this.point, ship.team);
       return;
@@ -584,7 +589,7 @@ export class CombatSimulation {
           targetId: this.hitShip?.id ?? null,
           ...(shot.kind === 'missile' && { missile: true }),
         });
-        if (this.hitShip) this.damage(this.hitShip, shot.damage, shot.owner, shot.position);
+        if (this.hitShip) this.weaponHit(this.hitShip, shot.damage, shot.owner, shot.position);
         this.effect(shot.kind === 'missile' ? 'detonation' : 'impact', shot.position, shot.team);
       }
       if (this.hitDetected || shot.life <= 1e-9 || shot.range <= 1e-9)
