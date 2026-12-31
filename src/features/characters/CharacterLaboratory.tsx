@@ -3,7 +3,7 @@ import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { type SuitId, suitIds, suits } from '@/engine/characters/surfacePilot';
 import { characterStarts } from '@/engine/realms/characterLab';
-import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
+import { CHARACTER_LAB_ID, CHARACTER_LAB_NAME } from '@/engine/realms/realmDirectory';
 import { movingCourse, sealedChamber, walkingCourse } from '@/engine/realms/walkingCourse';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
 import { option, useAssetLink, useAssetParams } from '@/features/assets/assetLinks';
@@ -332,7 +332,7 @@ export function CharacterLaboratory({
       </nav>
       <div className="relative flex min-h-0 gap-2">
         <TestRealmPanel
-          title="Characters"
+          title={CHARACTER_LAB_NAME}
           info="Select a pilot to review animations and fittings. Choose a course for walking drills or a parked ship for boarding tests."
           bindings={[
             ['Drag', 'Orbit the model'],

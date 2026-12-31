@@ -406,7 +406,7 @@ describe('character flight fixtures', () => {
     expect(ids.size).toBe(lab.scenarios.length);
     expect(storage.setItem).not.toHaveBeenCalled();
     const other = resolveRealm('fleet-lab', true);
-    if (!other) throw new Error('No fleet lab');
+    if (!other) throw new Error('Missing Shipyard & Fleet');
     expect(() => validateRealm({ ...other, scenarios: lab.scenarios })).toThrow(/parked/);
   });
 });

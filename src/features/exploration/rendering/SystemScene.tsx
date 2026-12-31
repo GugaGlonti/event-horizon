@@ -113,7 +113,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
   );
   const [detailedBodyId, setDetailedBodyId] = useState(() => nearestTerrain());
   const [readyBodyId, setReadyBodyId] = useState<string | null>(null);
-  // The structure lab starts at street level. Let the terrain roots claim
+  // The Asset Library inspection starts at street level. Let the terrain roots claim
   // space before city detail can fill the shared planetary graphics budget.
   const loadingSite = !!useContext(SurfaceReadyContext) && detailedBodyId !== readyBodyId;
   const requestedBodyId = useRef(detailedBodyId);

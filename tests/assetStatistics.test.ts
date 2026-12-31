@@ -31,7 +31,7 @@ function entry(key: string) {
   if (!row) throw Error(`Missing ${key}`);
   return row;
 }
-describe('Assets realm inventory', () => {
+describe('Asset Library inventory', () => {
   it('exposes an inspectable model, rig and every individual clip for each finished actor', () => {
     for (const model of productionAssets.filter((a) => a.id.startsWith('crew-'))) {
       const actor = entry(actorKey(model.id));

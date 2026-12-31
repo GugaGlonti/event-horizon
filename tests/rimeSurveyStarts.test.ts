@@ -16,7 +16,7 @@ import { useFlightStore } from '@/stores/flightStore';
 
 const site = walkingPorts.rime;
 const lab = resolveRealm(CHARACTER_LAB_ID, true);
-if (!lab) throw new Error('Missing character laboratory');
+if (!lab) throw new Error('Missing Characters & Interiors');
 
 describe('Rime Survey laboratory starts', () => {
   it('keeps the original quick visit and the two parked pads in the isolated lab', () => {

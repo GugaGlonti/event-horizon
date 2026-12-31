@@ -32,7 +32,7 @@ const UsageContext = createContext<{
 
 export function useUsage() {
   const state = useContext(UsageContext);
-  if (!state) throw Error('Missing Assets realm');
+  if (!state) throw Error('Missing Asset Library');
   return state;
 }
 export function UsageButton({

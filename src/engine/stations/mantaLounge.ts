@@ -9,7 +9,7 @@ export const gateFreight = {
     { id: 'porter', name: 'Bram', x: 132, z: -64 },
     { id: 'courier', name: 'Clover', x: 136, z: -64 },
   ],
-  // The character laboratory can stage its dialogue pair beside the case.
+  // Characters & Interiors can stage its dialogue pair beside the case.
   pair: [126, -65],
 } as const;
 export const mantaBoard = {

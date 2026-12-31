@@ -93,7 +93,7 @@ async function assets() {
   const tab = (name) => page.getByRole('tab', { name, exact: true }).click();
   const panel = page.getByRole('dialog', { name: 'Asset usage' });
   const stat = () => tab('Usage & Statistics');
-  const stage = () => tab('Characters');
+  const stage = () => tab('Characters & Interiors');
   const counter = (key) => page.locator(`[data-usage="${key}"]`).first().click();
   const ready = () => page.getByText('Ready', { exact: true }).waitFor();
   await stat();
@@ -209,7 +209,7 @@ async function assets() {
     await page.locator('[data-realm-id="character-lab"], [data-realm-id="asset-lab"]').count(),
     0,
   );
-  await page.getByRole('button', { name: 'Enter Assets Realm' }).waitFor();
+  await page.getByRole('button', { name: 'Enter Asset Library' }).waitFor();
   await shot('assets-launcher');
 }
 
@@ -351,7 +351,7 @@ async function productionAssemblies() {
       }
     }
   }
-  await click('Exit lab');
+  await click('Exit library');
   await page.locator('canvas').waitFor({ state: 'detached' });
   await enter();
 }
@@ -566,7 +566,7 @@ async function tour() {
   await wait(300);
   await capture('fly');
   await press('Escape');
-  await click('Exit lab');
+  await click('Exit library');
   await enter();
   await page.setViewportSize({ width: 1060, height: 630 });
   await choose('08');
@@ -668,7 +668,7 @@ async function spaceport() {
   await wait(450);
   await capture('platform');
   await press('Escape');
-  await click('Exit lab');
+  await click('Exit library');
   await enter();
 }
 async function construction() {
@@ -747,7 +747,7 @@ async function construction() {
   await wait(450);
   await capture('orbital');
   await press('Escape');
-  await click('Exit lab');
+  await click('Exit library');
   await enter();
 }
 async function lifetime() {
@@ -769,7 +769,7 @@ async function lifetime() {
     }
   }
   await press('Escape');
-  await click('Exit lab');
+  await click('Exit library');
   await page.locator('canvas').waitFor({ state: 'detached' });
   await enter();
 }

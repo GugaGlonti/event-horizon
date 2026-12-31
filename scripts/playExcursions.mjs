@@ -31,7 +31,7 @@ export async function playExcursions({
   };
   const lab = async () => {
     await page.locator('[data-realm-id="structure-lab"]').click();
-    await page.getByRole('tab', { name: 'Characters' }).click();
+    await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
   };
   const wings = report.suite === 'wings';

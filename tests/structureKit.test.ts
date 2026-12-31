@@ -4,7 +4,7 @@ import { galleryPlan } from '@/engine/stations/passengerGallery';
 import { joinKits, kitPlan, tread, validateKit } from '@/engine/stations/structureKit';
 import { levelSupport, structureWalk } from '@/engine/stations/structureWalk';
 
-describe('structure lab assembly', () => {
+describe('Asset Library assembly', () => {
   it('migrates the gallery, validates sockets and walks through one owned seam', () => {
     const gallery = galleryPlan(['Seating', 'Glazing'], true);
     const end = kitPlan('end', 'End', 6, 4, 8);

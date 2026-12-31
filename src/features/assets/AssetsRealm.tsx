@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import type { Appearance } from '@/engine/characters/appearance';
+import { ASSET_LIBRARY_NAME, CHARACTER_LAB_NAME } from '@/engine/realms/realmDirectory';
 import { assetTabs, InitialAssetLink, option } from './assetLinks';
 import { Statistics } from './Statistics';
 import { UsageButton, UsageProvider } from './UsagePanel';
@@ -19,7 +20,7 @@ const Characters = lazy(() =>
 const Production = lazy(() =>
   import('./AssetLaboratory').then((m) => ({ default: m.AssetLaboratory })),
 );
-const tabs = ['Architecture', 'Characters', '3D Models', 'Usage & Statistics'] as const;
+const tabs = ['Architecture', CHARACTER_LAB_NAME, '3D Models', 'Usage & Statistics'] as const;
 type Tab = (typeof tabs)[number];
 
 export function AssetsRealm({
@@ -54,7 +55,7 @@ export function AssetsRealm({
     <UsageProvider navigate={navigate}>
       <div className="group/realm flex h-svh flex-col overflow-hidden bg-[#06141c] font-mono text-[clamp(12px,1vw,16px)] text-[#acf1dd] [--color-console:#0b2029] [--color-space:#06141c] [--color-line:#365b5d] [--color-phosphor:#acf1dd] [--color-phosphor-dim:#90b6b5] [--color-instrument:#ffce85]">
         <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[#598880] bg-[#0a1e27] px-[1.65vw] group-has-[[data-hide-assets],[data-walk]]/realm:hidden">
-          <h1 className="flex items-center gap-2 pl-[4.5rem] max-[1100px]:pl-0 max-[1100px]:pt-3 font-bold text-[#ffedcc] uppercase tracking-[.18em]">
+          <h1 className="flex items-center gap-2 pl-[4.5rem] max-[1280px]:pl-0 max-[1280px]:pt-3 max-[1280px]:tracking-normal font-bold text-[#ffedcc] uppercase tracking-[.18em]">
             <svg
               width="21"
               height="21"
@@ -66,9 +67,9 @@ export function AssetsRealm({
             >
               <path d="m12 2 10 5v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5v5" />
             </svg>
-            Assets <span className="max-[1280px]:hidden font-normal text-[#91bab5]">Realm</span>
+            {ASSET_LIBRARY_NAME}
           </h1>
-          <div role="tablist" aria-label="Assets" className="flex">
+          <div role="tablist" aria-label={ASSET_LIBRARY_NAME} className="flex">
             {tabs.map((name, i) => (
               <button
                 key={name}
@@ -77,7 +78,7 @@ export function AssetsRealm({
                 aria-selected={tab === name}
                 tabIndex={tab === name ? 0 : -1}
                 aria-controls="assets-content"
-                className="cursor-pointer whitespace-nowrap border-b-2 border-transparent px-[1.1vw] py-3 uppercase tracking-wider max-[1100px]:tracking-normal max-[1100px]:px-2 hover:bg-[#14333d] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-selected:border-[#ffbc55] aria-selected:bg-[#32281c] aria-selected:text-[#ffce85]"
+                className="cursor-pointer whitespace-nowrap border-b-2 border-transparent px-[1.1vw] py-3 uppercase tracking-wider max-[1280px]:tracking-normal max-[1280px]:px-2 hover:bg-[#14333d] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-selected:border-[#ffbc55] aria-selected:bg-[#32281c] aria-selected:text-[#ffce85]"
                 onClick={() => switchTo(name)}
                 onKeyDown={(e) => {
                   const next = (
@@ -102,10 +103,10 @@ export function AssetsRealm({
             <UsageButton />
             <InstrumentButton
               variant="hud"
-              aria-label={tab === tabs[1] ? 'Return to realm selection' : 'Exit lab'}
+              aria-label={tab === tabs[1] ? 'Return to realm selection' : 'Exit library'}
               onClick={onLeave}
             >
-              Exit lab
+              Exit library
             </InstrumentButton>
           </div>
         </header>

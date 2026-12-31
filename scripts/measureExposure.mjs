@@ -167,7 +167,7 @@ export async function measureExposure(page, base, report, { ready, button, outpu
   let launch;
   if (orbital) {
     await page.locator('[data-realm-id="structure-lab"]').click();
-    await page.getByRole('tab', { name: 'Characters' }).click();
+    await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     launch = performance.now();
     await button(page, 'Hangar approach').click();

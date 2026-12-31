@@ -343,7 +343,7 @@ try {
     await model.click();
     await page.reload();
     assert.equal(await model.getAttribute('aria-pressed'), 'true');
-    await tab('Characters');
+    await tab('Characters & Interiors');
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Profile').click();
     await page.getByRole('combobox', { name: 'Animation', exact: true }).selectOption('Walk');
@@ -476,12 +476,12 @@ try {
       await page.locator('canvas').first().waitFor();
       assert.equal(await picker.inputValue(), mode);
       await shot(id);
-      await button(page, 'Exit lab').click();
+      await button(page, 'Exit library').click();
       await verifyRealmExit(page);
       report.checks.push({ id, mode });
     }
     await page.locator('[data-realm-id="structure-lab"]').click();
-    await page.getByRole('tab', { name: 'Characters' }).click();
+    await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await open();
     await panel.getByRole('combobox', { name: 'View', exact: true }).selectOption('Profile');
@@ -789,7 +789,7 @@ try {
     await leave(page);
 
     await page.locator('[data-realm-id="structure-lab"]').click();
-    await page.getByRole('tab', { name: 'Characters' }).click();
+    await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Landed P-8').click();
     await ready(page, 'character-lab', 'landed-p8');
@@ -808,7 +808,7 @@ try {
     await leave(page);
 
     await page.locator('[data-realm-id="structure-lab"]').click();
-    await page.getByRole('tab', { name: 'Characters' }).click();
+    await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Sealed chamber').click();
     await page.locator('[data-walk]').waitFor();
@@ -831,7 +831,7 @@ try {
     assert(Object.hasOwn(cases, sample), 'Unknown CREW_SAMPLE');
     const [label, id] = cases[sample];
     await page.locator('[data-realm-id="structure-lab"]').click();
-    await page.getByRole('tab', { name: 'Characters' }).click();
+    await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, label).click();
     await ready(page, 'character-lab', id);
@@ -892,7 +892,7 @@ try {
     await leave(page);
   } else if (suite === 'radio') {
     await page.locator('[data-realm-id="structure-lab"]').click();
-    await page.getByRole('tab', { name: 'Characters' }).click();
+    await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Landed P-8').click();
     await ready(page, 'character-lab', 'landed-p8');
@@ -1006,7 +1006,7 @@ try {
       route.fulfill({ contentType: 'image/webp', body: 'invalid clip' }),
     );
     await page.locator('[data-realm-id="structure-lab"]').click();
-    await page.getByRole('tab', { name: 'Characters' }).click();
+    await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Hangar approach').click();
     await ready(page, 'character-lab', 'hangar-approach');
@@ -1034,7 +1034,7 @@ try {
     report.checks.push({ inFlight: true, stillFallback: true });
   } else if (suite === 'residents') {
     await page.locator('[data-realm-id="structure-lab"]').click();
-    await page.getByRole('tab', { name: 'Characters' }).click();
+    await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Landed P-8').click();
     await ready(page, 'character-lab', 'landed-p8');
@@ -1091,7 +1091,7 @@ try {
     const id = 'character-lab';
     const stage = async (label) => {
       await page.locator('[data-realm-id="structure-lab"]').click();
-      await page.getByRole('tab', { name: 'Characters' }).click();
+      await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
       await page.getByText('Ready', { exact: true }).waitFor();
       await button(page, label).click();
       await ready(page, id);
@@ -1492,7 +1492,7 @@ try {
     await leave(page);
   } else if (suite === 'chamber') {
     await page.locator('[data-realm-id="structure-lab"]').click();
-    await page.getByRole('tab', { name: 'Characters' }).click();
+    await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Sealed chamber').click();
     const read = async () =>
@@ -1704,7 +1704,7 @@ try {
     const id = 'character-lab';
     const start = async (label, scenarioId) => {
       await page.locator('[data-realm-id="structure-lab"]').click();
-      await page.getByRole('tab', { name: 'Characters' }).click();
+      await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
       await page.getByText('Ready', { exact: true }).waitFor();
       await button(page, label).click();
       await ready(page, id, scenarioId);
@@ -1927,7 +1927,7 @@ try {
     const id = 'character-lab';
     const enterStage = async () => {
       await page.locator('[data-realm-id="structure-lab"]').click();
-      await page.getByRole('tab', { name: 'Characters' }).click();
+      await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
       await page.getByText('Ready', { exact: true }).waitFor();
     };
     const capture = async (label) => {

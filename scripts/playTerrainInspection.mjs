@@ -166,7 +166,7 @@ try {
   await tab('Assemblies');
   await page.waitForTimeout(600);
   assert.equal(await page.locator('canvas').count(), 1);
-  await click('Exit lab');
+  await click('Exit library');
   await page.locator('canvas').waitFor({ state: 'detached' });
   assert.equal(await storage(), before);
   assert.deepEqual(errors, []);

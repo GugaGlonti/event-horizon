@@ -181,7 +181,7 @@ try {
     report.cases.mixedFleet = { scene: await stats(), frames: await capture() };
     await page.screenshot({ path: join(output, 'mixed-fleet-stress.jpg'), quality: 93 });
   }
-  await button('Exit lab').click();
+  await button('Exit library').click();
   await page.getByRole('heading', { name: 'Select realm' }).waitFor();
   assert.equal(await page.locator('canvas').count(), 0, 'Canvas survived realm exit');
   await page.locator('[data-realm-id="event-horizon"]').click();

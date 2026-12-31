@@ -726,7 +726,7 @@ try {
     assert(!(await read()));
     await shot('compact');
   }
-  await click('Exit lab');
+  await click('Exit library');
   await page.locator('canvas').waitFor({ state: 'detached' });
   assert.equal(await storage(), before);
   assert.deepEqual(errors, []);

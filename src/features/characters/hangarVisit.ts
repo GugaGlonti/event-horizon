@@ -216,7 +216,7 @@ export class HangarVisit {
         : import.meta.env.DEV && !main?.saved && !this.shared && scenario?.parked
           ? scenario.walkingStart
           : undefined;
-    // Only the Structure Laboratory supplies authored street starts.
+    // Only the Asset Library supplies authored street starts.
     this.streetStart = !!(anchor && main?.location && !saved && scenario?.streetStart);
     const parked = main?.saved;
     this.saved =

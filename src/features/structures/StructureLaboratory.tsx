@@ -565,11 +565,9 @@ export function StructureLaboratory({
                             'Esc',
                             part
                               ? 'Close part view'
-                              : mode === 'Exploded'
-                                ? 'Exit the lab'
-                                : linked
-                                  ? 'Exit the lab'
-                                  : 'Return to exploded view',
+                              : mode === 'Exploded' || linked
+                                ? 'Exit library'
+                                : 'Return to exploded view',
                           ],
                         ]
                   }
@@ -753,9 +751,7 @@ export function StructureLaboratory({
                       frameloop={immersive ? 'always' : 'demand'}
                       label={linked ? tourName : `${spec.name} construction kit`}
                       cameraSettings={cameraSettings}
-                      onContextLost={() =>
-                        setError('Graphics context lost. Reopen the laboratory.')
-                      }
+                      onContextLost={() => setError('Graphics context lost. Reopen Asset Library.')}
                     >
                       <InspectionKey.Provider value={cameraKey}>
                         <Stage

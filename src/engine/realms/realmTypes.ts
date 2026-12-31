@@ -36,7 +36,7 @@ export interface RealmScenario {
   readonly initialTarget?: string;
   readonly group?: string;
   readonly parked?: true;
-  /** Enable ship controls for a disposable Structure Laboratory departure. */
+  /** Enable ship controls for a disposable Asset Library departure. */
   readonly structureFlight?: true;
   readonly reserveLights?: boolean;
   readonly orbitalShade?: number;
