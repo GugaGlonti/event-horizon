@@ -11,11 +11,19 @@ combat layers. See docs/operations.md before extending these systems. Current sc
 The desktop launcher scopes flight to Main or a development Test Realm. See docs/playtesting/README.md
 for authored starts, browser replay, benchmarks and isolated multiplayer checks.
 
-**Agents are encouraged to proactively create, extend, and maintain Test Realms and scenarios
-during development.** Use them to reproduce bugs, isolate features, validate gameplay, inspect
-visual changes, and benchmark performance. Reuse existing realms where appropriate. Keep useful
-scenarios available for future regression testing, and maintain strict isolation from the Main
-Universe.
+## Default development workflow for all chats
+
+- Develop directly on the Git branch `main`. Do not create or switch branches or worktrees
+  unless the user explicitly requests it. Keep changes small and focused. Preserve other
+  chats' work in the shared checkout.
+- Implement gameplay changes directly in the shared systems used by the Main Universe.
+  Do not introduce feature flags, realm-specific gameplay branches or parallel implementations.
+  When replacing a mechanic, remove its superseded implementation in the same change.
+- Use Test Realms only for scenario setup and testing. Configure starting positions, speeds,
+  encounters and other test conditions. Use diagnostics, replays and benchmarks to inspect
+  the same mechanics and tuning that run in Main. Keep test saves, fleets and rooms isolated.
+- Verify gameplay changes in Main. Reuse or extend Test Realm scenarios for focused checks
+  and regression coverage. A successful lab run alone does not establish Main integration.
 
 ## Shared gameplay architecture
 
