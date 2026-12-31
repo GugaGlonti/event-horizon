@@ -63,13 +63,26 @@ import { useRenderStatsStore } from '@/stores/renderStatsStore';
 import { useSceneStore } from '@/stores/sceneStore';
 import { visibilityOverlay } from '../visibilityOverlay';
 
+// Map and pointer state should only rebind input, never rebuild the system scene.
+function ChaseInput({ session, controller }: { session: FlightSession; controller: FlightCamera }) {
+  useChaseOrbit(session, controller.orbit);
+  return null;
+}
+
+// A system commit replaces scenery, workers and local lights. The player
+// model, combat pool and tracking camera persist through the crossing.
+function ActiveSystem({ session }: { session: FlightSession }) {
+  const systemId = useExplorationStore((state) => state.systemId);
+  return <SystemScene key={systemId} session={session} />;
+}
+
 export function FlightWorld({ session, onReady }: { session: FlightSession; onReady: () => void }) {
   const firstFrame = useRef(false);
   const inspectionOffset = useRef(new Vector3());
   const adaptiveStreak = useRef(0);
   const tunnelDraws = useRef({ calls: 0, triangles: 0 });
   const statsClock = useRef({ elapsed: 0, frames: 0 });
-  const capture = useRef(new FrameCapture());
+  const [capture] = useState(() => new FrameCapture());
   const captureRequest = useRef(0);
   const capturePublished = useRef(false);
   const capturePeaks = useRef({
@@ -88,7 +101,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   const [maneuver] = useState(() => new ManeuverEffects());
   const engineAppearance = useRef({ power: 0.25, tint: 0, speed: 0 });
   const departure = useRef({ power: 0, tint: 0, speed: 0, time: 0 });
-  const engineBoost = useRef(new EngineBoostAnimation());
+  const [engineBoost] = useState(() => new EngineBoostAnimation());
   const effectTime = useRef(0);
   const jumpExhaust = useRef(createJumpExhaustAppearance());
   const [trail] = useState(
@@ -274,10 +287,8 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   useEffect(() => () => shadowDepth.dispose(), [shadowDepth]);
   const cameraMode = useFlightStore((state) => state.cameraMode);
   const reducedMotion = useReducedMotion();
-  useChaseOrbit(session, cameraController.orbit);
   useBackgroundFlight(session, cameraController, reducedMotion);
   const combatLighting = useCombatLighting();
-  const systemId = useExplorationStore((state) => state.systemId);
   const inspecting = useSceneStore((state) => state.labInspection);
 
   useFrame((state, delta) => {
@@ -335,7 +346,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     if (request !== captureRequest.current) {
       captureRequest.current = request;
       capturePublished.current = false;
-      capture.current.start();
+      capture.start();
       capturePeaks.current = {
         calls: 0,
         triangles: 0,
@@ -349,7 +360,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         workerFailures: 0,
       };
     }
-    if (capture.current.active) {
+    if (capture.active) {
       const peaks = capturePeaks.current;
       peaks.worstMs = Math.max(peaks.worstMs, delta * 1000);
       peaks.missingScenery = Math.max(peaks.missingScenery, visualMetrics.scenery.missing);
@@ -362,13 +373,13 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       peaks.cells = Math.max(peaks.cells, visualMetrics.sceneryCells);
       peaks.blocks = Math.max(peaks.blocks, visualMetrics.cityBlocks);
     }
-    capture.current.push(delta * 1000, document.visibilityState === 'visible');
-    if (!capturePublished.current && capture.current.complete) {
+    capture.push(delta * 1000, document.visibilityState === 'visible');
+    if (!capturePublished.current && capture.complete) {
       capturePublished.current = true;
       useRenderStatsStore.setState({
         captureComplete: true,
         captureResult: JSON.stringify({
-          ...capture.current.report(),
+          ...capture.report(),
           peaks: capturePeaks.current,
           calls: frameCalls,
           triangles: frameTriangles,
@@ -464,7 +475,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       }
     }
     const controller = session.controller;
-    const normalEnginePower = engineBoost.current.update(
+    const normalEnginePower = engineBoost.update(
       controller.enginePower,
       controller.isBoosting,
       effectTime.current,
@@ -489,7 +500,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     appearance.power = jump.busy ? exhaust.power : normalEnginePower;
     appearance.tint = jump.busy
       ? exhaust.tint
-      : engineBoost.current.exhaustTint(
+      : engineBoost.exhaustTint(
           controller.flightMode === 'travel'
             ? sublightBoostFraction(controller.throttleSetting)
             : 'combat',
@@ -619,7 +630,8 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
 
   return (
     <>
-      <SystemScene key={systemId} session={session} />
+      <ChaseInput session={session} controller={cameraController} />
+      <ActiveSystem session={session} />
       <ReferenceCourse session={session} />
       {session.renderWorld.definition.kind !== 'range' && (
         <group userData-profileGroup={import.meta.env.DEV && 'skyWater'} ref={sky}>

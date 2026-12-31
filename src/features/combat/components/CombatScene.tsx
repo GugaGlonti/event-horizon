@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, type RefObject, useCallback, useMemo, useRef, useState } from 'react';
 import {
   AdditiveBlending,
   Color,
@@ -152,8 +152,9 @@ function EnemySlot({
 const remoteSlots = Array.from({ length: COMBAT_ENTITY_LIMITS.ships - 1 }, (_, i) => i);
 const slots = Array.from({ length: ENCOUNTER_CONFIG.maximumEnemies }, (_, i) => i);
 
-/** Fixed-capacity instance buffers; transforms never pass through React or Zustand. */
-export function CombatScene({
+// Camera, berth and player damage changes rerender FlightWorld. The fixed pool
+// reads live ships in useFrame and each slot publishes its own appearance.
+export const CombatScene = memo(function CombatScene({
   session,
   spacecraft,
   effectTimeRef,
@@ -300,7 +301,7 @@ export function CombatScene({
       <CombatProjection session={session} />
     </>
   );
-}
+});
 
 function CombatProjection({ session }: { session: FlightSession }) {
   const last = useRef({

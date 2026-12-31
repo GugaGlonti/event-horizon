@@ -8,6 +8,8 @@ export function useCombatLighting() {
       state.phase === 'flying' && state.flightMode === 'combat' && state.telemetry.combatActive,
   );
   const dead = useCombatStore((state) => state.readout.dead);
-  const jump = useExplorationStore((state) => state.jump.phase);
-  return combat && !dead && (jump === 'IDLE' || jump === 'COOLDOWN');
+  const local = useExplorationStore(
+    (state) => combat && (state.jump.phase === 'IDLE' || state.jump.phase === 'COOLDOWN'),
+  );
+  return combat && !dead && local;
 }
