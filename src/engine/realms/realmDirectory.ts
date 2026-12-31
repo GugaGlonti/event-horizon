@@ -59,7 +59,7 @@ export const REALMS = [
     name: 'Flight & Ship Laboratory',
     category: 'TEST',
     purpose:
-      'Try continuous flight in vacuum and over Pelagos, compare the original course or inspect the Kestrel.',
+      'Fly between planets in Solara, compare factory hulls on the marked course or inspect the Kestrel.',
     type: 'Flight and visual lab',
     multiplayer: false,
     hyperspace: false,

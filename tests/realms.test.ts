@@ -81,7 +81,9 @@ describe('realm catalogue', () => {
   it('rejects invalid starts, duplicate scenario IDs, and unauthorized capability changes', () => {
     const lab = resolveRealm('flight-range', true);
     if (!lab) throw new Error('Missing flight range');
-    expect(() => validateRealm({ ...lab, startSystemId: 'solara' })).toThrow(/starting system/);
+    expect(() => validateRealm({ ...lab, startSystemId: 'missing-system' })).toThrow(
+      /starting system/,
+    );
     expect(() =>
       validateRealm({ ...lab, scenarios: [...lab.scenarios, ...lab.scenarios] }),
     ).toThrow(/scenario identity/);

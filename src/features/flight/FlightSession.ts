@@ -55,7 +55,7 @@ import { bodyRotation } from '@/engine/planetary/coordinates';
 import { planetaryTelemetry, skyAt } from '@/engine/planetary/telemetry';
 import { CHARACTER_LAB_ID, FLEET_LAB_ID, STORY_LAB_ID } from '@/engine/realms/realmDirectory';
 import type { RealmDefinition, RealmScenario } from '@/engine/realms/realmTypes';
-import { MAIN_REALM } from '@/engine/realms/realmWorlds';
+import { flightRangeShip, MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { scenarioPose } from '@/engine/realms/scenarioPose';
 import { stationStarts } from '@/engine/realms/stationVisits';
 import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
@@ -790,18 +790,19 @@ export class FlightSession {
       });
     }
     if (scenario) this.scenario = scenario;
+    let player = PLAYER_SHIP;
     if (
       this.developerTools &&
       realm.metadata.id === 'flight-range' &&
       !realm.metadata.multiplayer &&
       scenario?.continuousStart !== undefined
     ) {
-      this.controller.configure({ ...PLAYER_SHIP.flight, continuousThrottle: true });
-      useFlightStore.getState().setFlightMode('travel');
+      player = flightRangeShip(scenario.trialShip);
+      this.controller.configure(player.flight, player.planetary);
     }
     if (scenarioTime !== undefined) this.scenarioTime = scenarioTime;
-    this.controller.setFlightMode(useFlightStore.getState().flightMode);
-    this.combat = new CombatSession(this.controller, this.input, realm.metadata);
+    this.controller.setFlightMode('travel');
+    this.combat = new CombatSession(this.controller, this.input, realm.metadata, player);
     this.combat.audio.connect(this.audioMix);
     this.exploration = new ExplorationSession(
       {
@@ -1564,9 +1565,16 @@ export class FlightSession {
     const arrival = setup || system.arrival();
     this.currentPosition.fromArray(arrival.position);
     this.currentOrientation.fromArray(arrival.orientation);
+    const speed = setup ? this.scenario?.continuousStart : undefined;
     const initialSpeed =
-      setup && this.controller.continuousThrottle ? this.scenario?.continuousStart : undefined;
+      speed === 'max'
+        ? this.controller.travelMaxSpeed
+        : speed === undefined
+          ? undefined
+          : Math.min(speed, this.controller.travelMaxSpeed);
     this.controller.relocate(this.currentPosition, this.currentOrientation, initialSpeed);
+    if (initialSpeed !== undefined && this.scenario?.initialTarget)
+      this.exploration.selectTarget(this.scenario.initialTarget);
     this.labHold = undefined;
     if (setup && initialSpeed === undefined) {
       const velocity = new Vector3().fromArray(setup.velocity);

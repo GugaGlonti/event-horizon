@@ -45,12 +45,16 @@ export class CombatSession {
   targetNames: ReadonlyMap<string, string> | null = null;
   status = 'Range ready';
 
-  constructor(controller: FlightController, input: FlightInput, realm?: RealmMetadata) {
-    const trial =
-      import.meta.env.DEV && realm?.id === 'flight-range' && controller.continuousThrottle;
-    this.combatEnabled = realm?.id === 'flight-range' ? trial : (realm?.combat ?? true);
-    this.manualEncounters = import.meta.env.DEV && (realm?.id === COMBAT_ARENA_ID || trial);
-    this.simulation = new CombatSimulation(PLAYER_SHIP, AI_CONFIG, controller, TARGETING_CONFIG);
+  constructor(
+    controller: FlightController,
+    input: FlightInput,
+    realm?: RealmMetadata,
+    player = PLAYER_SHIP,
+  ) {
+    this.combatEnabled = realm?.combat ?? true;
+    this.manualEncounters =
+      import.meta.env.DEV && (realm?.id === COMBAT_ARENA_ID || realm?.id === 'flight-range');
+    this.simulation = new CombatSimulation(player, AI_CONFIG, controller, TARGETING_CONFIG);
     this.command = { flight: input, fire: false, weapon: 1 };
   }
 
@@ -86,12 +90,7 @@ export class CombatSession {
   }
 
   selectWeapon(slot: WeaponSlot) {
-    if (
-      this.simulation.player.health.destroyed ||
-      (!this.simulation.player.controller.continuousThrottle &&
-        this.simulation.player.controller.flightMode !== 'combat')
-    )
-      return;
+    if (this.simulation.player.health.destroyed) return;
     if (this.simulation.player.weapon !== slot) this.simulation.player.railgunCharge = 0;
     this.command.weapon = slot;
     this.simulation.player.weapon = slot;

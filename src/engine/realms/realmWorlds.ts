@@ -1,5 +1,8 @@
-import { SHIP_MODELS } from '@/engine/fleet/definitions';
-import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
+import { PLAYER_SHIP } from '@/engine/combat/config';
+import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
+import { deriveShip, factoryFit } from '@/engine/fleet/shipFit';
+import { navigationContacts } from '@/engine/navigation/contacts';
+import { travelLimit } from '@/engine/simulation/config';
 import { SYSTEMS } from '@/engine/world/systems';
 import { validateCatalog, validateSystem } from '@/engine/world/validateSystem';
 import {
@@ -96,15 +99,23 @@ export function validateRealm(realm: RealmDefinition) {
     )
       throw new Error('Invalid scenario identity, time or system.');
     ids.add(scenario.id);
+    if (scenario.trialShip !== undefined) withTrialShip(scenario, scenario.trialShip);
     if (
       scenario.continuousStart !== undefined &&
       (metadata.id !== 'flight-range' ||
         metadata.multiplayer ||
-        !Number.isFinite(scenario.continuousStart) ||
-        scenario.continuousStart < 0 ||
-        scenario.continuousStart > SUBLIGHT_CONFIG.boostMaxSpeed)
+        (scenario.continuousStart !== 'max' &&
+          (!Number.isFinite(scenario.continuousStart) ||
+            scenario.continuousStart < 0 ||
+            scenario.continuousStart > travelLimit(flightRangeShip(scenario.trialShip).flight))))
     )
       throw new Error('Invalid continuous flight trial.');
+    if (
+      scenario.initialTarget !== undefined &&
+      (scenario.continuousStart === undefined ||
+        !navigationContacts(system).some((contact) => contact.id === scenario.initialTarget))
+    )
+      throw new Error('Invalid flight trial navigation target.');
     const location = scenario.location;
     if (
       scenario.configurableAsteroids &&
@@ -145,6 +156,21 @@ export function validateRealm(realm: RealmDefinition) {
         throw new Error('Invalid station scenario.');
     }
   }
+}
+
+/** A disposable factory fit, without provisioning a pilot or loading a saved fleet. */
+export function flightRangeShip(model?: ShipModelId) {
+  return model ? deriveShip(factoryFit(model)) : PLAYER_SHIP;
+}
+
+export function withTrialShip(
+  scenario: RealmScenario | undefined,
+  model: string | undefined,
+): RealmScenario | undefined {
+  if (!model) return scenario;
+  if (scenario?.continuousStart === undefined || !Object.hasOwn(SHIP_MODELS, model))
+    throw new Error('Invalid Flight Range ship selection.');
+  return { ...scenario, trialShip: model as ShipModelId };
 }
 
 export function withScenarioAsteroids(

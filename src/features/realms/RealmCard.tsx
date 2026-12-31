@@ -23,7 +23,7 @@ export const cardCopy: Record<LauncherCard['id'], { title: string; description: 
   },
   'flight-range': {
     title: 'Flight & Ship',
-    description: 'Try the single throttle, compare the original course or inspect the Kestrel.',
+    description: 'Fly across Solara with one throttle, compare courses or inspect the Kestrel.',
   },
   'structure-lab': {
     title: 'Assets',

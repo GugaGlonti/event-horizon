@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
+import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
 import type { RealmScenario, ScenarioSetup } from '@/engine/realms/realmTypes';
+import { flightRangeShip } from '@/engine/realms/realmWorlds';
+import { travelLimit } from '@/engine/simulation/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { saveInspection } from './inspectionStorage';
@@ -30,6 +33,19 @@ export function ScenarioControls({
   const offline = useOfflineLab();
   const input = compact ? panelInput : menuInput;
   const [selected, setSelected] = useState(scenario?.id ?? '');
+  const [trialShip, setTrialShip] = useState(setup?.trialShip ?? '');
+  const [fits] = useState(() =>
+    session.realm.metadata.id === 'flight-range'
+      ? [undefined, ...(Object.keys(SHIP_MODELS) as ShipModelId[])].map((model) => {
+          const hull = flightRangeShip(model);
+          return {
+            id: model ?? '',
+            name: hull.name,
+            speed: (travelLimit(hull.flight) / 1000).toFixed(1),
+          };
+        })
+      : [],
+  );
   const [time, setTime] = useState(setup?.time?.toString() ?? '');
   const [altitude, setAltitude] = useState(setup?.altitude?.toString() ?? '');
   const [heading, setHeading] = useState(setup?.heading?.toString() ?? '');
@@ -97,6 +113,22 @@ export function ScenarioControls({
           ))}
         </select>
       </label>
+      {selectedPreset?.continuousStart !== undefined && (
+        <label className="col-span-full">
+          Ship · factory fit
+          <select
+            className={input}
+            value={trialShip}
+            onChange={(event) => setTrialShip(event.target.value)}
+          >
+            {fits.map(({ id, name, speed }) => (
+              <option key={id} value={id}>
+                {name} · {speed} km/s
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {session.realm.systems.some(
         (system) => system.id === selectedPreset?.systemId && system.bodies.length > 0,
       ) && (
@@ -175,6 +207,7 @@ export function ScenarioControls({
           disabled={!validSetup}
           onClick={() =>
             onScenario(selected, {
+              ...(selectedPreset?.continuousStart !== undefined && trialShip ? { trialShip } : {}),
               ...(time !== '' ? { time: Number(time) } : {}),
               ...(surfaceSetup && altitude !== '' ? { altitude: Number(altitude) } : {}),
               ...(surfaceSetup && heading !== '' ? { heading: Number(heading) } : {}),

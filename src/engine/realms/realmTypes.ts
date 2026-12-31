@@ -27,8 +27,11 @@ export interface RealmScenario {
   readonly trajectory?: 'descent' | 'ascent' | 'forward' | 'boundary' | 'dock' | 'jump';
   readonly benchmark?: boolean;
   readonly inspection?: boolean;
-  /** Initial forward speed in m/s for the offline continuous throttle trial. */
-  readonly continuousStart?: number;
+  /** Flight Range starting speed in m/s or the selected fit's ceiling. */
+  readonly continuousStart?: number | 'max';
+  readonly trialShip?: ShipModelId;
+  /** Initial local navigation lock, without engaging autopilot. */
+  readonly initialTarget?: string;
   readonly group?: string;
   readonly parked?: true;
   /** Enable ship controls for a disposable Structure Laboratory departure. */
@@ -63,6 +66,7 @@ export interface RealmSelection {
 }
 
 export interface ScenarioSetup {
+  readonly trialShip?: string;
   readonly time?: number;
   readonly altitude?: number;
   readonly heading?: number;

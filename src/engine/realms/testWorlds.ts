@@ -666,8 +666,13 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
     case 'flight-range': {
       const system = range('flight-range', 'Kepler Flight Range');
       const pelagos = bodySystem('solara', 'pelagos', 1);
+      const solara = source('solara');
+      const planet = solara.bodies.find((body) => body.id === 'pelagos');
+      const survey = planet?.landingZones?.find((zone) => zone.id === 'pelagos-survey');
+      if (!planet || !survey) throw new Error('Missing Pelagos survey landing zone.');
+      const approachAltitude = 1_800_000;
       return {
-        systems: [system, pelagos],
+        systems: [system, pelagos, solara],
         startSystemId: system.id,
         scenarios: [
           {
@@ -679,10 +684,10 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
           },
           {
             id: 'braking',
-            name: 'Single throttle · 100,000 m/s braking',
+            name: 'Single throttle · full-speed braking',
             systemId: system.id,
             location: { kind: 'arrival' },
-            continuousStart: 100_000,
+            continuousStart: 'max',
           },
           {
             id: 'orbital',
@@ -714,6 +719,57 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
               yaw: -0.33,
             },
             continuousStart: 300,
+          },
+          {
+            id: 'solara',
+            name: 'Solara · free flight to Cairn',
+            systemId: solara.id,
+            time: 30,
+            // From this limb the direct bearing to Cairn clears the star by about 149 km.
+            location: {
+              kind: 'surface',
+              body: planet.id,
+              latitude: 0,
+              longitude: -1.3,
+              altitude: 30_000,
+              yaw: -1.556385,
+              pitch: 0.013575,
+            },
+            initialTarget: 'cairn',
+            continuousStart: 0,
+          },
+          {
+            id: 'solara-approach',
+            name: 'Solara · full-speed Pelagos flyby',
+            systemId: solara.id,
+            time: 30,
+            // Aim above the limb so an uninterrupted pass stays outside the atmosphere.
+            location: {
+              kind: 'surface',
+              body: planet.id,
+              latitude: 0,
+              longitude: 1.55,
+              altitude: approachAltitude,
+              yaw: Math.PI / 2,
+              pitch: -Math.acos((planet.radius + 22_000) / (planet.radius + approachAltitude)),
+            },
+            initialTarget: planet.id,
+            continuousStart: 'max',
+          },
+          {
+            id: 'solara-landing',
+            name: 'Solara · Pelagos Survey landing',
+            systemId: solara.id,
+            time: 30,
+            location: {
+              kind: 'surface',
+              body: planet.id,
+              latitude: survey.latitude,
+              longitude: survey.longitude,
+              altitude: 250,
+            },
+            initialTarget: survey.id,
+            continuousStart: 0,
           },
           {
             id: 'course',

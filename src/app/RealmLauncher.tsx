@@ -170,7 +170,7 @@ export function RealmLauncher() {
     ])
       .then(
         ([
-          { resolveRealm, withScenarioAsteroids },
+          { resolveRealm, withScenarioAsteroids, withTrialShip },
           { App, prepareFlightSession },
           { scenarioPose },
           { SystemRuntime },
@@ -185,7 +185,7 @@ export function RealmLauncher() {
             throw new Error('The selected scenario is unavailable.');
           const setup = selection.setup;
           const configuredRealm = withScenarioAsteroids(realm, preset, setup);
-          const scenario =
+          const scenario = withTrialShip(
             preset?.location.kind === 'surface' && setup
               ? {
                   ...preset,
@@ -198,7 +198,9 @@ export function RealmLauncher() {
                         : (setup.heading * Math.PI) / 180,
                   },
                 }
-              : preset;
+              : preset,
+            setup?.trialShip,
+          );
           const startSystemId =
             scenario?.systemId ??
             realm.systems.find((system) => system.id === selection.systemId)?.id ??

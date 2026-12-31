@@ -12,9 +12,10 @@ const setupBounds = {
   heading: [-180, 180],
   asteroids: [0, 8],
 } as const;
-const setupKeys = Object.keys(setupBounds) as (keyof ScenarioSetup)[];
+type NumericSetup = keyof typeof setupBounds;
+const setupKeys = Object.keys(setupBounds) as NumericSetup[];
 
-function inRange(key: keyof ScenarioSetup, value: number) {
+function inRange(key: NumericSetup, value: number) {
   const [min, max] = setupBounds[key];
   return (
     Number.isFinite(value) &&
@@ -48,6 +49,7 @@ const fields = [
   'layer',
   'port',
   'hull',
+  'trialShip',
   'actor',
   'clip',
   'lineup',
@@ -74,7 +76,9 @@ export function readTestLink(params: URLSearchParams): LauncherSelection | undef
   const realmId = realm.id;
   const scenarioId = params.get('scenario');
   if (realmId === 'structure-lab' || !scenarioId) return { realmId };
-  const setup: Partial<Record<keyof ScenarioSetup, number>> = {};
+  const setup: Partial<Record<NumericSetup, number>> & { trialShip?: string } = {};
+  const model = params.get('trialShip');
+  if (realmId === 'flight-range' && model) setup.trialShip = model;
   for (const key of setupKeys) {
     const raw = params.get(key);
     if (!raw?.trim()) continue;
