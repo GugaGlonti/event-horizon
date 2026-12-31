@@ -541,6 +541,12 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   update `docs/milestones/README.md`, the roadmap data in `docs/roadmap.html`, the relevant
   milestone docs and the project README summary together.
   Preserve stable checklist keys across renames and reordering. Keep document links current.
+- Use **Awaiting Main Integration** in `docs/roadmap.html` for outstanding migration work.
+  When touching an existing prototype outside Main, keep its milestone's `awaitingMain`
+  entry current with the playtest location (`location`), scenario link (`test`) and next
+  step (`next`). List only the remaining work. Remove the entry when verified in Main
+  or retired. Check the rendered section and links. Features developed directly in Main
+  and test scenarios need no entry.
 - Mark phases complete only when their acceptance criteria are verified. Record partial progress
   in the tracker source and reserve `shipped: true` for the full documented scope. Browser-local
   checks are personal. Verify default progress, phase counts and links in a fresh browser context.

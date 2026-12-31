@@ -154,6 +154,29 @@
     .notice { padding: 40px; text-align: center; color: var(--muted) }
     footer { padding: 25px 0 40px; font-size: 13px; color: var(--muted) }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+    #awaiting-main { margin: 0 0 22px; scroll-margin-top: 12px }
+    #awaiting-main summary {
+      padding: 13px 19px; cursor: pointer; color: var(--amber);
+      font-size: 17px; font-weight: 600;
+    }
+    #awaiting-main summary:hover { background: #112922 }
+    #awaiting-main h2 { display: inline; font: inherit; letter-spacing: -.02em }
+    #integration-count {
+      display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 4px;
+      color: var(--amber); background: #ffcb8217; vertical-align: 1px;
+    }
+    #awaiting-main table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px }
+    #awaiting-main th, #awaiting-main td { padding: 10px 19px; border-top: 1px solid var(--line) }
+    #awaiting-main thead th { padding-block: 6px; color: var(--muted) }
+    #awaiting-main tbody th { font-weight: 550 }
+    #awaiting-main tbody th a { display: flex; align-items: baseline; gap: 10px; text-decoration: none }
+    #awaiting-main tbody th a:hover { text-decoration: underline }
+    #awaiting-main .phase-id { min-width: 5ch }
+    #awaiting-main td:last-child { color: #b4cbc3 }
+    @media (min-width: 801px) {
+      #awaiting-main tbody th { width: 34% }
+      #awaiting-main td:first-of-type { width: 21% }
+    }
     @media (max-width: 1050px) {
       .wrap { padding: 0 22px }
       .workspace { gap: 14px }
@@ -166,6 +189,9 @@
     }
     @media (max-width: 800px) {
       .wrap { padding: 0 14px }
+      #awaiting-main thead { position: absolute; clip-path: inset(50%) }
+      #awaiting-main tbody tr { display: grid; gap: 5px; padding: 12px 18px; border-top: 1px solid var(--line) }
+      #awaiting-main tbody th, #awaiting-main tbody td { border: 0; padding: 0 }
       .workspace { grid-template-columns: 1fr }
       #entries { max-height: 320px; overflow-y: auto }
       #detail { position: static }
@@ -213,6 +239,24 @@
       </div>
     </div>
     <noscript>Enable JavaScript to view the interactive phase checklists.</noscript>
+    <details class="panel" id="awaiting-main" open hidden>
+      <summary>
+        <h2>
+          <span id="integration-title">Awaiting Main Integration</span>
+          <span class="count" id="integration-count"></span>
+        </h2>
+      </summary>
+      <table aria-labelledby="integration-title">
+        <thead>
+          <tr>
+            <th scope="col" class="label">Feature</th>
+            <th scope="col" class="label">Playtest</th>
+            <th scope="col" class="label">Next step</th>
+          </tr>
+        </thead>
+        <tbody id="integrations"></tbody>
+      </table>
+    </details>
     <div class="toolbar row">
       <fieldset class="tabs row" id="filters" aria-label="Filter by status"></fieldset>
       <label class="search row">
@@ -351,6 +395,10 @@
       {
         id: '14', title: 'Mission Framework & Real-Time Cinematics', doc: 'milestones/milestone-14.md',
         started: true,
+        awaitingMain: {
+          location: 'Story & Missions', test: '?realm=story-lab&scenario=resume',
+          next: 'Compare missions with free roam and verify control returns after playback, skip and retry.',
+        },
         completed: ['14.0', '14.1', '14.2', '14.3', '14.4', '14.5', '14.6', '14.7'],
         summary: 'All eight laboratory phases passed. Verify the same mechanics and cinematic handoffs in missions and free roam before final production and release.',
         phases: {
@@ -368,6 +416,11 @@
       {
         id: '14.8', title: 'Mission 01 · Prerequisites and Implementation', doc: 'milestones/milestone-14.8.md',
         started: true,
+        awaitingMain: {
+          feature: 'Chapter I · Playable prototype',
+          location: 'Chapter I · Clearing', test: '?realm=story-lab&scenario=mission-01-clearing',
+          next: 'Move ground combat, crew movement, gunnery and travel into the shared simulation.',
+        },
         completed: ['14.8.1'],
         summary: 'Chapter I is playable through blackout. Replace prototype gameplay paths with shared systems and verify both modes before final cinematic production and release.',
         phases: {
@@ -657,6 +710,35 @@
         ', ' + selected.done + ' of ' + selected.total + ' phases complete.';
     }
 
+    // Remove awaitingMain when the feature reaches Main. Personal checks never change this list.
+    const integrations = byId('integrations');
+    const game = location.protocol === 'file:' ? 'http://127.0.0.1:43170/' : '../';
+    for (const item of roadmap) {
+      const pending = item.awaitingMain;
+      if (!pending || item.shipped) continue;
+      const row = integrations.insertRow();
+      const feature = document.createElement('th');
+      feature.scope = 'row';
+      const record = document.createElement('a');
+      record.href = item.doc;
+      const id = document.createElement('span');
+      id.className = 'phase-id';
+      id.textContent = item.id;
+      record.append(id, pending.feature ?? item.title);
+      feature.append(record);
+      row.append(feature);
+      const play = document.createElement('a');
+      play.className = 'link';
+      play.href = `${game}${pending.test}`;
+      play.textContent = `${pending.location} ↗`;
+      play.target = '_blank';
+      play.rel = 'noopener';
+      row.insertCell().append(play);
+      row.insertCell().textContent = pending.next;
+    }
+    byId('integration-count').textContent = integrations.rows.length;
+    byId('awaiting-main').hidden = !integrations.rows.length;
+
     readChecks();
     for (const [value, label] of Object.entries(labels)) {
       const button = document.createElement('button');
@@ -689,7 +771,8 @@
       item.button = button;
       const [first, last] = item.id.split('–').map(Number);
       const group = last ? Array.from({ length: last - first + 1 }, (_, i) => first + i) : [];
-      item.search = [item.id, ...group, item.title, item.summary, ...Object.keys(item.phases),
+      item.search = [item.id, ...group, item.title, item.summary, item.awaitingMain?.feature,
+        item.awaitingMain?.location, item.awaitingMain?.next, ...Object.keys(item.phases),
         ...Object.values(item.phases)].join(' ').toLowerCase();
       byId('entries').append(button);
     }
