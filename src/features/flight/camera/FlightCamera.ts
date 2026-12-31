@@ -145,7 +145,9 @@ export class FlightCamera {
     if (
       mode !== 'cockpit' &&
       !jump.busy &&
-      (session.planetaryReadout.altitude < 250 || session.stationReadout.distance < 1000)
+      (this.targetPosition.lengthSq() > 250 ** 2 ||
+        session.planetaryReadout.altitude < 250 ||
+        session.stationReadout.distance < 1000)
     ) {
       fraction = this.traceOffset(session, 1);
       // When a wall would push the lens against the hull, try the reverse angle.

@@ -531,28 +531,105 @@ describe('flight presentation boundaries', () => {
     expect(camera.getWorldDirection(new Vector3()).dot(aft)).toBeCloseTo(-1);
   });
 
-  it('cuts between four cinematic shots, keeps a rolling ship framed and loops', () => {
+  it('keeps a rolling ship framed through all eight shots and loops after 72 seconds', () => {
     const session = new FlightSession();
     const rig = new FlightCamera();
     const camera = new PerspectiveCamera(62, 16 / 9);
     rig.update(camera, session, 'cinematic', 0, false);
     const opening = camera.position.clone().sub(session.renderPosition);
     const lenses = new Set<number>();
-    for (let frame = 1; frame <= 1801; frame++) {
+    for (let frame = 1; frame <= 72 * 60 + 1; frame++) {
       session.position.z -= 120;
       session.orientation.setFromAxisAngle(new Vector3(0, 0, 1), frame * 0.02);
       session.origin.update(session.position);
       session.origin.toRender(session.position, session.renderPosition);
       rig.update(camera, session, 'cinematic', 1 / 60, false);
       const projected = session.renderPosition.clone().project(camera);
-      expect(Math.abs(projected.x)).toBeLessThan(0.35);
+      // Only the side pass carries the ship across the outer thirds.
+      const side = frame >= 32 * 60 && frame <= 42 * 60;
+      expect(Math.abs(projected.x)).toBeLessThan(side ? 0.6 : 0.35);
       expect(Math.abs(projected.y)).toBeLessThan(0.45);
       expect(projected.z).toBeLessThan(1);
       lenses.add(camera.fov);
     }
-    expect(lenses.size).toBe(4);
+    expect(lenses.size).toBe(8);
     const offset = camera.position.clone().sub(session.renderPosition);
     expect(offset.distanceTo(opening.applyQuaternion(session.orientation))).toBeLessThan(0.05);
+  });
+
+  it('holds the flyby camera in logical space as the ship passes across an origin shift', () => {
+    const session = new FlightSession();
+    const rig = new FlightCamera();
+    const camera = new PerspectiveCamera(62, 16 / 9);
+    const velocity = session.combat.simulation.player.velocity.set(0, 0, -80);
+    // Cross a cell boundary at the midpoint of the pass.
+    session.position.z = session.origin.position.z + 512 + 55 * 80;
+    const eye = new Vector3();
+    const anchor = new Vector3();
+    const cell = new Vector3();
+    for (let frame = 0; frame < 59 * 16; frame++) {
+      if (frame) session.position.z += velocity.z / 16;
+      session.origin.update(session.position);
+      session.origin.toRender(session.position, session.renderPosition);
+      rig.update(camera, session, 'cinematic', 1 / 16, false);
+      if (frame < 51 * 16) continue;
+      session.origin.toLogical(camera.position, eye);
+      if (frame === 51 * 16) {
+        anchor.copy(eye);
+        cell.copy(session.origin.position);
+        expect(eye.z).toBeLessThan(session.position.z - 300);
+      }
+      expect(eye.distanceTo(anchor)).toBeLessThan(1e-6);
+      if (frame === 55 * 16) expect(eye.distanceTo(session.position)).toBeLessThan(40);
+    }
+    expect(cell.equals(session.origin.position)).toBe(false);
+    expect(eye.z).toBeGreaterThan(session.position.z + 300);
+  });
+
+  it('pulls wide against Pelagos, tracks across the frame and sweeps a level panorama', () => {
+    const session = new FlightSession();
+    const rig = new FlightCamera();
+    const camera = new PerspectiveCamera(62, 4 / 3);
+    const center = session.renderWorld.positions.get('pelagos');
+    if (!center) throw new Error('Missing Pelagos');
+    const radial = session.position.clone().sub(center).normalize();
+    const eye = new Vector3();
+    const start = new Vector3();
+    for (let frame = 0; frame < 72 * 16; frame++) {
+      const seconds = frame / 16;
+      rig.update(camera, session, 'cinematic', 1 / 16, false);
+      eye.subVectors(camera.position, session.renderPosition);
+      const ship = session.renderPosition.clone().project(camera);
+      if (seconds === 24) expect(eye.length()).toBeGreaterThan(160);
+      if (seconds === 32) expect(ship.x).toBeLessThan(-0.25);
+      if (seconds === 41) expect(ship.x).toBeGreaterThan(0.25);
+      if (seconds === 59) start.copy(eye);
+      if (seconds >= 59) {
+        expect(eye.length()).toBeGreaterThan(70);
+        expect(new Vector3(0, 1, 0).applyQuaternion(camera.quaternion).dot(radial)).toBeGreaterThan(
+          0.7,
+        );
+      }
+    }
+    expect(eye.angleTo(start)).toBeGreaterThan(1);
+  });
+
+  it.each([0, 100_000])('keeps the flyby visible and bounded at %i m/s', (speed) => {
+    const session = new FlightSession();
+    const rig = new FlightCamera();
+    const camera = new PerspectiveCamera(62, 4 / 3);
+    const velocity = session.combat.simulation.player.velocity.set(0, 0, speed);
+    for (let frame = 0; frame < 59 * 16; frame++) {
+      session.position.z += velocity.z / 16;
+      session.origin.update(session.position);
+      session.origin.toRender(session.position, session.renderPosition);
+      rig.update(camera, session, 'cinematic', 1 / 16, false);
+      if (frame < 51 * 16) continue;
+      const distance = camera.position.distanceTo(session.renderPosition);
+      expect(distance).toBeLessThan(620);
+      expect(distance).toBeGreaterThan(20);
+      expect(session.renderPosition.clone().project(camera).x).toBeCloseTo(0);
+    }
   });
 
   it('holds reduced-motion shots between cuts and restarts the sequence on reset', () => {
@@ -566,6 +643,13 @@ describe('flight presentation boundaries', () => {
     expect(camera.position.distanceTo(opening)).toBeLessThan(1e-8);
     for (let i = 0; i < 6; i++) rig.update(camera, session, 'cinematic', 0.1, true);
     expect(camera.position.z).toBeLessThan(session.renderPosition.z);
+    const previous = new Vector3();
+    for (let i = 0; i < 630; i++) {
+      previous.copy(camera.position);
+      const lens = camera.fov;
+      rig.update(camera, session, 'cinematic', 0.1, true);
+      if (lens === camera.fov) expect(camera.position.distanceTo(previous)).toBeLessThan(1e-8);
+    }
     session.reset();
     rig.update(camera, session, 'cinematic', 0.1, true);
     expect(camera.position.distanceTo(opening)).toBeLessThan(1e-8);

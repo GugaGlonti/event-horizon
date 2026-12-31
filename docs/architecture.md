@@ -1921,8 +1921,13 @@ with a slight downward tilt. The ship stays visible and the HUD hides forward ai
 rotates the offset and view together in ship space before camera clearance checks. The return
 interpolates angles so the camera follows an arc around the hull. Flight inputs stay independent.
 
-`CinematicCamera` samples four timed arcs in ship space. `FlightCamera` applies the interpolated
-ship pose directly so cuts never interpolate through the hull. When a terrain or station sweep
+`CinematicCamera` cycles through eight shots in 72 seconds. Four arcs and a distant side
+view follow the hull. The extreme wide and panorama select the planet or moon with the
+largest apparent diameter at the cut and track its horizon independently of ship roll.
+The flyby anchors beside the projected midpoint in logical space at 12–150 m/s. At other
+speeds it moves with respect to the ship to keep the pass visible. All shots return a
+ship-local pose to `FlightCamera`, which applies the interpolated ship transform directly
+so cuts never interpolate through the hull. When a terrain or station sweep
 leaves too little room, the rig checks the opposite angle before shortening the offset. A reset
 restarts the sequence. During jumps the journey clock drives four separate shots. The frontal
 camera tracks the hull displacement while the ship banks independently. The tunnel samples

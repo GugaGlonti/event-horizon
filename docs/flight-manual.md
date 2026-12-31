@@ -68,9 +68,14 @@ cuts back after the same delay.
 
 ### Cinematic camera
 
-Press **C** three times from Chase to watch your ship from outside. Black bars frame the
-picture as the camera sweeps past the engines, tracks the nose, pulls up for a wide view
-and lets the ship overtake it. The sequence repeats every 30 seconds. With reduced motion
+Press **C** three times from Chase to watch your ship in a letterboxed, 72-second loop.
+The camera opens on the engines, crosses the nose and pulls far back to frame the ship
+against a planet or moon. The ship overtakes the camera, crosses the frame in a distant
+side view and passes beneath an overhead shot. A flyby and a slow orbital panorama
+finish the sequence.
+
+For a stationary flyby, hold a steady course at 12–150 m/s as the shot starts at 51 seconds.
+Outside that speed range the camera moves to keep the pass in view. With reduced motion
 enabled, each angle holds still between cuts.
 
 You can keep flying or let an active autopilot route run. The instruments, targeting cues
