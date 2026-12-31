@@ -4,13 +4,19 @@ import { FixtureField } from './fixtureLighting';
 import { FramePacing } from './framePacing';
 import { PlanetCover } from './planetCover';
 import { createSurfaceLight, lightSurface } from './surfaceLighting';
+import { TransientLighting, transientShader } from './transientLighting';
 import { ViewCulling } from './viewCulling';
 
 /** One set per flight canvas. Values change in place without invalidating GLB batches. */
 export function createFlightLighting() {
   const sample = createSurfaceLight();
+  const flashes = new TransientLighting();
   return {
     ...sample,
+    flashes,
+    uFlashCount: flashes.uFlashCount,
+    uFlashPower: flashes.uFlashPower,
+    uFlashPoint: flashes.uFlashPoint,
     fixtures: new FixtureField(sample),
     visibility: new ViewCulling(),
     pacing: new FramePacing(),
@@ -39,6 +45,7 @@ export function shadeFlightHull(shader: Shader, field: FlightLighting) {
     .replace(
       '#include <common>',
       `#include <common>
+    ${transientShader}
     uniform vec3 uFlightUp;
     uniform vec2 uFlightLight;
     uniform vec4 uTunnelKey;`,
@@ -71,6 +78,10 @@ export function shadeFlightHull(shader: Shader, field: FlightLighting) {
       coating=mix(coating,tunnel,uTunnelKey.w);
     }
     outgoingLight=totalEmissiveRadiance+coating;
+    if(uFlashCount>0){
+      surfaceSpill+=reflectedFlash(cameraPosition-vViewPosition*mat3(viewMatrix),
+        normal*mat3(viewMatrix),normalize(vViewPosition)*mat3(viewMatrix),diffuseColor.rgb,roughnessFactor);
+    }
     #include <opaque_fragment>`,
     );
   lightSurface(shader, field);
