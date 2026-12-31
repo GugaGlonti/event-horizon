@@ -52,9 +52,16 @@ describe('Asset Library inventory', () => {
     ).toBe(true);
     expect(entry(clipKey('crew-pip', 'Happy')).direct).toBe(1);
     const pilot = entry(actorKey('crew-pilot'));
-    expect(pilot.assignments).toHaveLength(1);
+    const cockpits = productionAssets
+      .filter((asset) => asset.category === 'spacecraft')
+      .map((asset) => `${asset.name} · cockpit forepaws`);
+    expect(pilot.assignments).toContain('Player pilot · boarding and walking');
+    expect(pilot.assignments).toEqual(expect.arrayContaining(cockpits));
+    expect(entry(clipKey('crew-pilot', 'Controls')).assignments).toEqual(
+      expect.arrayContaining(cockpits),
+    );
     expect(new Set(pilot.placements.map((p) => p.site))).toEqual(new Set(['orbital']));
-    expect(uses(pilot)).toBe(pilot.direct + 1);
+    expect(uses(pilot)).toBe(pilot.direct + 1 + cockpits.length);
     expect(entry(scenarioKey('flight-baseline')).indirect).toBe(0);
     expect(entry(scenarioKey('survey-course')).indirect).toBe(3);
     for (const start of characterStarts) {

@@ -3,6 +3,7 @@ import { Concourse } from '@/engine/characters/concourse';
 import { roamingResidentsEnabled } from '@/engine/characters/residentConfig';
 import { recommendedSuit, suitIds, suits } from '@/engine/characters/surfacePilot';
 import { type PortSite, walkingBerth, walkingPorts } from '@/engine/characters/walkingPorts';
+import { SHIP_MODELS } from '@/engine/fleet/definitions';
 import { productions } from '@/engine/fleet/story/productions';
 import { characterStarts } from '@/engine/realms/characterLab';
 import { stationStarts } from '@/engine/realms/stationVisits';
@@ -17,6 +18,7 @@ import {
   workerFitting,
 } from '@/features/characters/crewBindings';
 import { motionActors, originalMotion, studyMotions } from '@/features/characters/motionStudy';
+import { productionAsset } from './assetCatalogue';
 import {
   type AssetTarget,
   actorKey,
@@ -156,6 +158,11 @@ export function addCrewUsage(index: UsageIndex) {
   }
   for (const key of keys(pilot.actor, pilotClips, standard))
     bind(key, 'Player pilot · boarding and walking');
+  const cockpitPilot = keys(pilot.actor, ['Controls']);
+  for (const model of Object.values(SHIP_MODELS)) {
+    const assignment = `${productionAsset(model.asset).name} · cockpit forepaws`;
+    for (const key of cockpitPilot) bind(key, assignment);
+  }
   // The same contacts are reachable from multiple pads at a single destination.
   for (const site of Object.keys(walkingPorts) as PortSite[]) {
     const deck = new Concourse(site, 'standard', walkingPorts[site].ports[0]);
