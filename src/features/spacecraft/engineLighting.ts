@@ -43,6 +43,7 @@ export class EngineLighting implements AssetSurfaceEffect {
     white: number,
     jumping: boolean,
     reduced: boolean,
+    continuous = false,
   ) {
     const dt = this.time === null ? -1 : time - this.time;
     this.time = time;
@@ -54,7 +55,8 @@ export class EngineLighting implements AssetSurfaceEffect {
     if (reduced || jumping || dt < 0 || dt > 1) {
       heat.set(load, tint, 0, 1);
     } else {
-      const ignite = (!this.running && power > 0.12) || (!this.boosting && power > 1.12);
+      const ignite =
+        (!this.running && power > 0.12) || (!continuous && !this.boosting && power > 1.12);
       heat.z = ignite ? 1 : heat.z * Math.exp(-dt / 0.15);
       const cooling = load < heat.x;
       heat.x += (load - heat.x) * (1 - Math.exp(-dt / (cooling ? 0.65 : 0.21)));

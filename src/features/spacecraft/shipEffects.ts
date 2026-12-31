@@ -1,11 +1,15 @@
+import { MathUtils } from 'three';
 import { MAX_RCS_PORTS, type RcsPort } from './rcs';
 import type { EngineMount, HullLighting } from './spacecraftLighting';
 
 export const SPARKS_PER_ENGINE = 144;
 const wakeSegments = 8;
 export const MAX_ENGINE_POWER = 5;
+const EXTRA_PLUME_POWER = 1.4;
 
 export interface EngineAppearance {
+  /** A continuous drive has no secondary ignition when its plume brightens. */
+  readonly continuous?: boolean;
   power: number;
   tint: number;
   speed: number;
@@ -41,14 +45,31 @@ export function exhaustSpeedFactor(speed: number) {
 
 export function exhaustPlumeLength(power: number, speedFactor: number) {
   const thrust = Math.min(1, power);
-  const boost = Math.min(1, (power - thrust) / 1.4);
+  const boost = Math.min(1, (power - thrust) / EXTRA_PLUME_POWER);
   return thrust * (1.05 + speedFactor * 1.12 + boost * 1.85);
 }
 
 /** Normal throttle spans 0..1; boost has a distinct, brighter exhaust envelope. */
 export function engineEffectPower(throttle: number, boosting: boolean) {
   const power = Math.min(1, visualEnginePower(throttle));
-  return boosting ? 1.4 + power : power;
+  return boosting ? EXTRA_PLUME_POWER + power : power;
+}
+
+/** Reuse the blue / amber / crimson ramp. Load already follows the drive spool,
+ * so a fast ship with its engines cut cools even while it still has momentum. */
+export function sampleContinuousExhaust(
+  out: EngineAppearance,
+  enginePower: number,
+  speed: number,
+  amberSpeed: number,
+  maximumSpeed: number,
+) {
+  const load = Math.min(1, visualEnginePower(enginePower));
+  out.speed = Number.isFinite(speed) ? Math.max(0, speed) : 0;
+  const amber = MathUtils.smoothstep(out.speed, 0, amberSpeed);
+  const crimson = MathUtils.smoothstep(out.speed, amberSpeed, maximumSpeed);
+  out.tint = MathUtils.smoothstep(load, 0, 1) * (amber + crimson);
+  out.power = load + EXTRA_PLUME_POWER * (out.tint / 2);
 }
 
 /** Presentation-only boost blend; the shared effect clock freezes it with flight. */

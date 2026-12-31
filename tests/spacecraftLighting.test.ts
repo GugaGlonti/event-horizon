@@ -2,11 +2,16 @@
 import { readFileSync } from 'node:fs';
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { PLAYER_SHIP } from '@/engine/combat/config';
+import { Vector3 as FlightVector, Quaternion } from '@/engine/math/linear';
 import {
+  FLIGHT_STEP_CONFIG,
   MAX_SUBLIGHT_THROTTLE,
   SUBLIGHT_CONFIG,
   sublightBoostFraction,
 } from '@/engine/simulation/config';
+import { FlightController } from '@/engine/simulation/FlightController';
+import { createFlightInput } from '@/engine/simulation/flightTypes';
 import manifest from '@/features/spacecraft/assets/manifest.json';
 import { EngineLighting } from '@/features/spacecraft/engineLighting';
 import {
@@ -16,6 +21,7 @@ import {
   exhaustPlumeLength,
   exhaustSpeedFactor,
   SPARKS_PER_ENGINE,
+  sampleContinuousExhaust,
   visualEnginePower,
 } from '@/features/spacecraft/shipEffects';
 import { createHullLighting } from '@/features/spacecraft/spacecraftLighting';
@@ -144,6 +150,53 @@ describe('spacecraft visibility effects', () => {
     }
   });
 
+  it.each([80_000, 100_000])('blends continuous exhaust across a %i m/s hull range', (limit) => {
+    const appearance = { power: 0, speed: 0, tint: 0 };
+    const amber = limit / MAX_SUBLIGHT_THROTTLE;
+    const sample = (speed: number, load = 1) => {
+      sampleContinuousExhaust(appearance, load, speed, amber, limit);
+      return appearance.tint;
+    };
+    expect(sample(0)).toBe(0);
+    expect(sample(amber / 2)).toBeCloseTo(0.5);
+    expect(sample(amber - 1)).toBeCloseTo(1, 5);
+    expect(sample(amber)).toBe(1);
+    expect(sample(amber + 1)).toBeCloseTo(1, 5);
+    expect(sample((amber + limit) / 2)).toBeCloseTo(1.5);
+    expect(sample(limit)).toBe(2);
+    expect(appearance.power).toBeCloseTo(2.4);
+    expect(sample(limit * 2)).toBe(2);
+    expect(sample(limit, 0.5)).toBeCloseTo(1);
+    expect(sample(limit, 0)).toBe(0);
+    expect(appearance.power).toBe(0);
+  });
+
+  it('cools a fast ship as the drive spools down under braking without engaging boost', () => {
+    const ship = new FlightController(PLAYER_SHIP.flight);
+    ship.relocate(new FlightVector(), new Quaternion(), ship.travelMaxSpeed, 'travel');
+    const appearance = { power: 0, speed: 0, tint: 0 };
+    const sample = () => {
+      sampleContinuousExhaust(
+        appearance,
+        ship.enginePower,
+        ship.speed,
+        ship.throttleSpeed,
+        ship.travelMaxSpeed,
+      );
+      expect(ship.isBoosting).toBe(false);
+      return appearance.tint;
+    };
+    expect(sample()).toBe(2);
+    const brake = { ...createFlightInput(), throttleAdjust: -1 };
+    const dt = FLIGHT_STEP_CONFIG.fixedStep;
+    ship.step(brake, dt);
+    expect(sample()).toBeGreaterThan(1.9);
+    for (let tick = 1; tick < 1 / dt; tick++) ship.step(brake, dt);
+    expect(sample()).toBeLessThan(0.01);
+    expect(appearance.speed).toBeGreaterThan(80_000);
+    expect(appearance.power).toBeLessThan(0.05);
+  });
+
   it('uses the Sublight boost setting to move from amber to crimson at the same engine power', () => {
     const animation = new EngineBoostAnimation();
     animation.update(1, false, 0);
@@ -191,6 +244,17 @@ describe('spacecraft visibility effects', () => {
     // Boost extends the jet, but even the white-hot jump surge stays local to the ship.
     expect(exhaustPlumeLength(2.4, fast)).toBeGreaterThan(1.7 * exhaustPlumeLength(1, fast));
     expect(exhaustPlumeLength(5, exhaustSpeedFactor(1_000_000))).toBeLessThan(4.1);
+  });
+
+  it('brightens continuous exhaust without a second ignition flash', () => {
+    const lighting = new EngineLighting(manifest.spitfire.engines);
+    lighting.update(0, 0, 0, 0, false, false, true);
+    lighting.update(0.1, 0.3, 0, 0, false, false, true);
+    expect(lighting.thermal.z).toBe(1);
+    lighting.update(0.9, 1, 0.5, 0, false, false, true);
+    lighting.update(1, 1.7, 1, 0, false, false, true);
+    expect(lighting.thermal.z).toBeLessThan(0.01);
+    expect(lighting.thermal.y).toBe(1);
   });
 
   it('fires once on ignition and boost, then cools the collar after the jet cuts out', () => {

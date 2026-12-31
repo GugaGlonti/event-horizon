@@ -71,8 +71,8 @@ export class EngineTrail {
   time = 0;
   enabled = false;
 
-  readonly normalSpeed: number;
-  readonly maxSpeed: number;
+  normalSpeed: number;
+  maxSpeed: number;
 
   constructor(normalSpeed: number, maxSpeed: number) {
     this.normalSpeed = normalSpeed;

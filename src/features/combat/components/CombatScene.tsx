@@ -14,7 +14,6 @@ import { COMBAT_ENTITY_LIMITS } from '@/engine/combat/config';
 import { leadTime } from '@/engine/combat/targeting';
 import { STARTER_MODEL, shipModel } from '@/engine/fleet/definitions';
 import type { ShipFit } from '@/engine/fleet/fleetTypes';
-import { sublightBoostFraction } from '@/engine/simulation/config';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import { shipColors } from '@/features/fleet/shipColors';
@@ -23,7 +22,7 @@ import { ManeuverEffects } from '@/features/flight/maneuverEffects';
 import { authoredSpacecraft } from '@/features/spacecraft/authoredSpacecraft';
 import { Starfighter } from '@/features/spacecraft/components/Starfighter';
 import { type EngineTrail, EngineTrailEmitter } from '@/features/spacecraft/engineTrail';
-import { EngineBoostAnimation } from '@/features/spacecraft/shipEffects';
+import { EngineBoostAnimation, sampleContinuousExhaust } from '@/features/spacecraft/shipEffects';
 import type { SpacecraftModel, SpacecraftModels } from '@/features/spacecraft/useSpacecraftModels';
 import { useCombatStore } from '@/stores/combatStore';
 import { useFlightStore } from '@/stores/flightStore';
@@ -74,7 +73,7 @@ function EnemySlot({
     return Number(!!ship && session.landingGear.down(ship));
   }, [session, slots, slot]);
   const [maneuver] = useState(() => new ManeuverEffects());
-  const engineAppearance = useRef({ power: 0.3, tint: 0, speed: 0 });
+  const engineAppearance = useRef({ power: 0.3, tint: 0, speed: 0, continuous: false });
   const engineBoost = useRef(new EngineBoostAnimation());
   const [trailEmitter] = useState(() => new EngineTrailEmitter());
   const scratch = useMemo(() => ({ position: new Vector3(), orientation: new Quaternion() }), []);
@@ -100,18 +99,26 @@ function EnemySlot({
       model.current.visible = true;
       model.current.quaternion.copy(scratch.orientation);
       const controller = ship.controller;
-      engineAppearance.current.power = engineBoost.current.update(
-        controller.enginePower,
-        controller.isBoosting,
-        effectTimeRef.current,
-        reducedMotion,
-      );
-      engineAppearance.current.tint = engineBoost.current.exhaustTint(
-        controller.flightMode === 'travel'
-          ? sublightBoostFraction(controller.throttleSetting)
-          : 'combat',
-      );
-      engineAppearance.current.speed = controller.speed;
+      const engine = engineAppearance.current;
+      engine.continuous = controller.flightMode === 'travel';
+      if (engine.continuous)
+        sampleContinuousExhaust(
+          engine,
+          controller.enginePower,
+          controller.speed,
+          controller.throttleSpeed,
+          controller.travelMaxSpeed,
+        );
+      else {
+        engine.power = engineBoost.current.update(
+          controller.enginePower,
+          controller.isBoosting,
+          effectTimeRef.current,
+          reducedMotion,
+        );
+        engine.tint = engineBoost.current.exhaustTint('combat');
+        engine.speed = controller.speed;
+      }
       maneuver.sample(
         controller,
         scratch.orientation,

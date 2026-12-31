@@ -95,7 +95,7 @@ export function ShipEffects({
     const target = material.current.uniforms;
     if (emitter.current) emitter.current.visible = lodOpacity.current > 0;
     if (target.uLodOpacity) target.uLodOpacity.value = lodOpacity.current;
-    const { power, tint, speed } = engineAppearance.current;
+    const { power, tint, speed, continuous } = engineAppearance.current;
     const renderedPower = visualEnginePower(power);
     const speedFactor = exhaustSpeedFactor(speed);
     const jump = jumpExhaust?.current;
@@ -108,6 +108,7 @@ export function ShipEffects({
       jump?.white ?? 0,
       jump?.time != null,
       reducedMotion,
+      continuous,
     );
     if (!modelRef.current.visible) return;
     engineLighting.updatePorts(maneuver, time, reducedMotion);

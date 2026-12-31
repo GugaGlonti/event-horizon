@@ -22,7 +22,6 @@ import {
 import { RenderProfile } from '@/engine/rendering/renderProfile';
 import { createShadowDepthMaterial } from '@/engine/rendering/shadowDepth';
 import { StarShadowPass } from '@/engine/rendering/starShadow';
-import { SUBLIGHT_CONFIG, sublightBoostFraction } from '@/engine/simulation/config';
 import { stationPose as rimePose } from '@/engine/stations/stationGeometry';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
@@ -54,7 +53,7 @@ import { authoredSpacecraft } from '@/features/spacecraft/authoredSpacecraft';
 import { EngineTrailBatch } from '@/features/spacecraft/components/EngineTrailBatch';
 import { Starfighter } from '@/features/spacecraft/components/Starfighter';
 import { EngineTrail, EngineTrailEmitter } from '@/features/spacecraft/engineTrail';
-import { EngineBoostAnimation } from '@/features/spacecraft/shipEffects';
+import { sampleContinuousExhaust } from '@/features/spacecraft/shipEffects';
 import { useSpacecraftModels } from '@/features/spacecraft/useSpacecraftModels';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -99,13 +98,17 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   });
   const ship = useRef<Group>(null);
   const [maneuver] = useState(() => new ManeuverEffects());
-  const engineAppearance = useRef({ power: 0.25, tint: 0, speed: 0 });
+  const engineAppearance = useRef({
+    power: 0.25,
+    tint: 0,
+    speed: 0,
+    continuous: true,
+  });
   const departure = useRef({ power: 0, tint: 0, speed: 0, time: 0 });
-  const [engineBoost] = useState(() => new EngineBoostAnimation());
   const effectTime = useRef(0);
   const jumpExhaust = useRef(createJumpExhaustAppearance());
   const [trail] = useState(
-    () => new EngineTrail(SUBLIGHT_CONFIG.maxSpeed, SUBLIGHT_CONFIG.boostMaxSpeed),
+    () => new EngineTrail(session.controller.throttleSpeed, session.controller.travelMaxSpeed),
   );
   const [playerTrail] = useState(() => new EngineTrailEmitter());
   const spacecraft = useSpacecraftModels();
@@ -483,16 +486,10 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       }
     }
     const controller = session.controller;
-    const normalEnginePower = engineBoost.update(
-      controller.enginePower,
-      controller.isBoosting,
-      effectTime.current,
-      reducedMotion,
-    );
     const appearance = engineAppearance.current;
     const exhaust = jumpExhaust.current;
     if (jump.busy && exhaust.time === null) {
-      // Capture the last visible boost blend, including a partially spooled boost.
+      // Preserve the visible exhaust color and power through the jump handoff.
       Object.assign(departure.current, appearance);
       departure.current.time = effectTime.current - jump.journeyElapsed;
     }
@@ -504,16 +501,23 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       session.journey.departureSpeed,
       departure.current.time,
       session.journey,
+      controller.travelMaxSpeed,
     );
-    appearance.power = jump.busy ? exhaust.power : normalEnginePower;
-    appearance.tint = jump.busy
-      ? exhaust.tint
-      : engineBoost.exhaustTint(
-          controller.flightMode === 'travel'
-            ? sublightBoostFraction(controller.throttleSetting)
-            : 'combat',
-        );
-    appearance.speed = jump.busy ? exhaust.speed : controller.speed;
+    if (!jump.busy) {
+      sampleContinuousExhaust(
+        appearance,
+        controller.enginePower,
+        controller.speed,
+        controller.throttleSpeed,
+        controller.travelMaxSpeed,
+      );
+    } else {
+      appearance.power = exhaust.power;
+      appearance.tint = exhaust.tint;
+      appearance.speed = exhaust.speed;
+    }
+    trail.normalSpeed = controller.throttleSpeed;
+    trail.maxSpeed = controller.travelMaxSpeed;
     trail.beginFrame(
       effectTime.current,
       session.origin.position,
