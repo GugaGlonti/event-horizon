@@ -738,6 +738,14 @@ comes from the logical planet center and interpolated ship orientation. The seat
 pilot controls and signal lighting update on the cabin group without writing to the camera
 or simulation. Unmounting releases the atlas geometry, texture and instrument material.
 
+Every flight deck mounts the seated pilot's forearms on a throttle and flight stick.
+`assets-source/flight_controls.py` fits each pair relative to the pilot eye and builds
+the manufacturer's control heads above fixed sockets. On entry the cockpit samples the
+dressed `crew-pilot` skin in the `Controls` pose. The two Blender grip anchors define
+the contact planes, lever length and shaft radius. A private forearm mesh follows the moving
+sticks at the paws and blends to fixed elbows through the wrists. Leaving the cockpit
+releases the mesh, material, skeleton and pilot asset lease. The walking rig is independent.
+
 Rapier was evaluated against its official [CCD documentation](https://rapier.rs/docs/user_guides/javascript/rigid_bodies/)
 and [determinism contract](https://rapier.rs/docs/user_guides/javascript/determinism/). It offers richer
 rigid-body contacts and deterministic WASM simulation. The shared arcade controller already integrates

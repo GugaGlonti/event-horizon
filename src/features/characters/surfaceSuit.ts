@@ -15,7 +15,7 @@ import { type SuitId, suits } from '@/engine/characters/surfacePilot';
 
 // Use the dressed pilot's private skin. Leave facial markings, the harness,
 // insignia and joint weights alone. Only upload colours on a change of gear.
-function coveralls(scene: Object3D) {
+export function coveralls(scene: Object3D) {
   const skins: Array<(id: SuitId) => void> = [];
   scene.traverse((part) => {
     if (!(part instanceof SkinnedMesh)) return;

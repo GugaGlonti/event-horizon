@@ -26,6 +26,17 @@ export function flightDeck(model: Pick<ShipModel, 'asset'> | null) {
   return id && Object.hasOwn(decks, id) ? (id as Deck) : null;
 }
 
+// The lateral gate is narrower beside wide instruments. These are mechanical
+// stops for the cockpit animation only, measured at the paw in metres.
+export function stickLimits(lever: number, deck: Deck) {
+  const wideGate =
+    deck === 'meridian-peregrine' ||
+    deck === 'meridian-swift' ||
+    deck === 'foundry-gantry' ||
+    deck === 'aster-finch';
+  return { pitch: 0.046 / lever, roll: (wideGate ? 0.035 : 0.023) / lever };
+}
+
 // Safe inner outlines in the authored 1600 × 900 cockpit gate. Keep a margin
 // inside the coaming even while the camera responds to a nearby impact.
 export const windshield = {

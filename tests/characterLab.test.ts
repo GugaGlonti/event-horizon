@@ -46,10 +46,12 @@ import {
 import { SpeechCue } from '@/features/characters/DialogueAudio';
 import { headroom, inspectFit } from '@/features/characters/fitReview';
 import { cockpitMask, dressPilot, standard } from '@/features/characters/pilotAppearance';
+import { pilotControls } from '@/features/characters/pilotControls';
 import { portraitFrame } from '@/features/characters/portraitFrame';
 import { crewRig } from '@/features/characters/StationCrew';
 import { surfaceSuit } from '@/features/characters/surfaceSuit';
 import { walkingRig } from '@/features/characters/walkingRig';
+import { stickLimits } from '@/features/flight/cockpit/deck';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { serviceDeck } from './boardingFixture';
 
@@ -67,7 +69,133 @@ async function load(id: string) {
   return { entry, gltf, networkMs: 0, decodeMs: 0, transferBytes: bytes.length };
 }
 
+// Compare the grip silhouette with the data column in the pilot's viewing plane.
+function checkReadoutClearance(stick: Object3D, panel: Object3D, eye: Vector3) {
+  const point = new Vector3();
+  function bearing() {
+    point.sub(eye);
+    return point.x / -point.z;
+  }
+  stick.updateWorldMatrix(true, true);
+  panel.updateWorldMatrix(true, false);
+  const edge = Math.max(
+    ...[-0.5, 0.5].map((y) => {
+      point.set(0.5, y, 0).applyMatrix4(panel.matrixWorld);
+      return bearing();
+    }),
+  );
+  let nearest = Infinity;
+  stick.traverse((part) => {
+    if (!(part instanceof Mesh)) return;
+    const positions = part.geometry.getAttribute('position');
+    for (let i = 0; i < positions.count; i++) {
+      point.fromBufferAttribute(positions, i).applyMatrix4(part.matrixWorld);
+      nearest = Math.min(nearest, bearing());
+    }
+  });
+  expect(Number.isFinite(nearest)).toBe(true);
+  expect(nearest, panel.name).toBeGreaterThan(edge);
+}
+
 describe('character stage', () => {
+  it.each(Object.values(SHIP_MODELS))(
+    'plants both paws on the moving controls in $name',
+    async ({ asset, camera }) => {
+      const [pilot, hull] = await Promise.all([load('crew-pilot'), load(asset)]);
+      const interior = hull.gltf.scene.getObjectByName('Interior');
+      if (!interior) throw new Error('Missing cabin');
+      const controls = interior.clone();
+      const throttle = controls.getObjectByName('Control_throttle');
+      const stick = controls.getObjectByName('Control_stick');
+      if (!throttle || !stick) throw new Error('Missing controls');
+      const lever = stick.getObjectByName('PawRestR')?.position.y ?? 0;
+      const throttleLever = throttle.getObjectByName('PawRestL')?.position.y ?? 0;
+      expect(lever).toBeCloseTo(0.3, 5);
+      expect(throttleLever).toBeCloseTo(lever, 5);
+      const limits = stickLimits(lever, asset);
+      const readout =
+        controls.getObjectByName('Display_freight') ?? controls.getObjectByName('Display_science');
+      const rig = pilotControls(pilot, interior, standard);
+      const { mesh } = rig;
+      const weights = mesh.geometry.getAttribute('skinWeight');
+      const joints = mesh.geometry.getAttribute('skinIndex');
+      try {
+        mesh.updateMatrixWorld(true);
+        // Nomad's offset cab must translate the controls and the skin exactly once.
+        expect(mesh.matrix.equals(interior.matrix)).toBe(true);
+        const mid = stick.position.clone().lerp(throttle.position, 0.5).applyMatrix4(mesh.matrix);
+        expect(mid.x).toBeCloseTo(camera[0], 5);
+        expect(camera[1] - mid.y - lever).toBeCloseTo(0.3, 1);
+        expect(camera[2] - mid.z).toBeCloseTo(0.66, 1);
+        const neutral = Array.from({ length: weights.count }, (_, i) =>
+          mesh.getVertexPosition(i, new Vector3()),
+        );
+        const homes = [throttle.matrix.clone(), stick.matrix.clone()] as const;
+        const point = new Vector3();
+        for (const [pitch, roll] of [
+          [-1, -1],
+          [-1, 1],
+          [1, -1],
+          [1, 1],
+        ] as const) {
+          throttle.rotation.set(-pitch * limits.pitch, throttle.rotation.y, 0, 'YXZ');
+          stick.rotation.set(pitch * limits.pitch, stick.rotation.y, roll * limits.roll, 'YXZ');
+          rig.follow(throttle, stick);
+          mesh.updateMatrixWorld(true);
+          if (readout) checkReadoutClearance(stick, readout, new Vector3().fromArray(camera));
+          // The socket stays put and the paw sweeps a short arc above it.
+          const center = new Vector3(0, lever, 0)
+            .applyMatrix4(stick.matrix)
+            .applyMatrix4(homes[1].clone().invert());
+          expect(center.x).toBeCloseTo(-roll * limits.roll * lever, 3);
+          expect(center.z).toBeCloseTo(pitch * 0.0455, 3);
+          expect(center.y).toBeLessThan(lever);
+          expect(throttle.position.z).toBe(homes[0].elements[14]);
+          center
+            .set(0, throttleLever, 0)
+            .applyMatrix4(throttle.matrix)
+            .applyMatrix4(homes[0].clone().invert());
+          expect(center.x).toBeCloseTo(0, 5);
+          expect(center.z).toBeCloseTo(-pitch * 0.046, 3);
+          expect(center.y).toBeLessThan(throttleLever);
+          for (const [side, control] of [throttle, stick].entries()) {
+            const toGrip = control.matrix.clone().invert();
+            const paw = new Box3();
+            let closest = Infinity,
+              elbow = 0;
+            const home = side === 0 ? homes[0] : homes[1];
+            for (let i = 0; i < weights.count; i++) {
+              if (joints.getX(i) !== side) continue;
+              const start = neutral[i];
+              if (!start) throw new Error('Missing seated vertex');
+              mesh.getVertexPosition(i, point);
+              if (weights.getX(i) === 1) {
+                point.applyMatrix4(toGrip);
+                paw.expandByPoint(point);
+                closest = Math.min(closest, Math.hypot(point.x, point.z));
+                expect(point.applyMatrix4(home).distanceTo(start)).toBeLessThan(1e-6);
+              } else if (weights.getY(i) === 1) {
+                expect(point.distanceTo(start)).toBeLessThan(1e-6);
+                elbow++;
+              }
+            }
+            expect(closest).toBeCloseTo(0.045, 5);
+            // A reversed grip still touches the shaft. Check that the paw sits
+            // outboard and wraps from the back of the stick around to its front.
+            const outward = side === 0 ? -1 : 1;
+            expect(outward * paw.getCenter(point).x).toBeGreaterThan(0.03);
+            expect(paw.min.z).toBeLessThan(-0.01);
+            expect(paw.max.z).toBeGreaterThan(0.045);
+            expect(paw.getCenter(point).y).toBeCloseTo(lever, 1);
+            expect(elbow).toBeGreaterThan(0);
+          }
+        }
+      } finally {
+        rig.dispose();
+      }
+    },
+  );
+
   it('fits a sealed suit to the private pilot and restores the fitted coat on return', async () => {
     const actor = await load('crew-pilot');
     const rig = walkingRig(actor, walkingCourse, 1, false, standard);

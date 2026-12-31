@@ -2,10 +2,15 @@ import { useFrame } from '@react-three/fiber';
 import { useContext, useEffect, useMemo, useRef } from 'react';
 import { Color, type Group, type Material, type Object3D, Vector4 } from 'three';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
-import { FlightLightingContext } from '@/engine/rendering/flightLighting';
+import { FlightLightingContext, shadeFlightHull } from '@/engine/rendering/flightLighting';
+import { productionAsset } from '@/features/assets/assetCatalogue';
 import { type AssetSurfaceEffect, ProductionAsset } from '@/features/assets/ProductionAsset';
-import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
-import { harnessColors } from '@/features/characters/pilotAppearance';
+import {
+  type LoadedProductionAsset,
+  useProductionAsset,
+} from '@/features/assets/useProductionAsset';
+import { standard } from '@/features/characters/pilotAppearance';
+import { pilotControls } from '@/features/characters/pilotControls';
 import { sampleSignals } from '@/features/spacecraft/navigationLights';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useCombatStore } from '@/stores/combatStore';
@@ -14,7 +19,7 @@ import { useFlightStore } from '@/stores/flightStore';
 import { GAME_CONFIG } from '../config';
 import type { FlightSession } from '../FlightSession';
 import { BRAKE_NOW_SECONDS, PREPARE_BRAKE_SECONDS, throttleFraction } from '../flightInstruments';
-import { type Deck, decks } from './deck';
+import { type Deck, decks, stickLimits } from './deck';
 import { CockpitImpact } from './impact';
 import { createInstrumentAtlas } from './instrumentAtlas';
 import { instrumentMaterial } from './instrumentMaterial';
@@ -107,26 +112,31 @@ export function FlightDeck({
   const root = useRef<Group>(null);
   const reduced = useReducedMotion();
   const suit = session.fleet.surfaceSuit;
-  const harness = session.fleet.offlineLook?.harness ?? 'Lagoon';
-  const colors = useMemo(
-    () => ({
-      FlightSuit:
-        suit === 'pressure'
-          ? '#629fc0'
-          : suit === 'thermal' || suit === 'expedition'
-            ? '#dee8e7'
-            : harnessColors[harness],
-    }),
-    [suit, harness],
-  );
   const lighting = useMemo(() => cabinLighting(deck), [deck]);
-  const displays = useMemo(() => {
-    const interior = asset.gltf.scene.getObjectByName('Interior');
-    if (!interior) throw new Error(`Missing flight deck for ${deck}`);
-    return createInstrumentAtlas(interior, deck);
-  }, [asset, deck]);
-  const throttleHome = asset.gltf.scene.getObjectByName('Control_throttle')?.position.z ?? 0;
+  const interior = asset.gltf.scene.getObjectByName('Interior');
+  if (!interior) throw new Error(`Missing flight deck for ${deck}`);
+  const displays = useMemo(() => createInstrumentAtlas(interior, deck), [interior, deck]);
+  const limits = useMemo(() => {
+    const lever = interior.getObjectByName('PawRestR')?.position.y;
+    if (!lever) throw new Error(`Missing control pivot for ${deck}`);
+    return stickLimits(lever, deck);
+  }, [interior, deck]);
   const field = useContext(FlightLightingContext);
+  const pilot = useProductionAsset(productionAsset('crew-pilot'));
+  const look = session.fleet.offlineLook ?? standard;
+  const paws = useMemo(() => {
+    if (pilot.status !== 'ready' || !field) return null;
+    const rig = pilotControls(pilot.asset, interior, look, suit);
+    rig.mesh.receiveShadow = rig.mesh.castShadow = true;
+    rig.mesh.customDepthMaterial = shadowDepth;
+    rig.mesh.material.customProgramCacheKey = () => 'pilot-forearms';
+    rig.mesh.material.onBeforeCompile = (shader) => {
+      shadeFlightHull(shader, field);
+      lighting.surfaceEffect.apply(shader, 'Pilot');
+    };
+    return rig;
+  }, [pilot, interior, look, suit, lighting, field, shadowDepth]);
+  useEffect(() => () => paws?.dispose(), [paws]);
   const faces = useMemo(() => {
     if (!field) throw new Error('Flight deck requires flight lighting');
     return instrumentMaterial(displays.texture, field, lighting);
@@ -202,8 +212,13 @@ export function FlightDeck({
     motion.throttle ??= cabin.getObjectByName('Control_throttle');
     if (!motion.stick || !motion.throttle) return;
     session.controller.copyManeuver(motion.rate, motion.acceleration, motion.rotation);
-    motion.stick.rotation.x = reduced ? 0 : Math.tanh(motion.rate.x) * 0.24;
-    motion.stick.rotation.z = reduced ? 0 : Math.tanh(motion.rate.z + motion.rate.y * 0.45) * 0.26;
+    // Apply each throw in the socket's authored frame, including canted grips.
+    motion.stick.rotation.set(
+      reduced ? 0 : Math.tanh(motion.rate.x) * limits.pitch,
+      motion.stick.rotation.y,
+      reduced ? 0 : Math.tanh(motion.rate.z + motion.rate.y * 0.45) * limits.roll,
+      'YXZ',
+    );
     motion.auto ??= cabin.getObjectByName('Control_auto');
     motion.gear ??= cabin.getObjectByName('Control_gear');
     if (motion.auto) motion.auto.rotation.x = session.autopilotActive ? -0.62 : 0.62;
@@ -216,8 +231,13 @@ export function FlightDeck({
       ship.config.flight.reverseMaxSpeed,
     );
     const travel = (Math.sign(setting) * Math.log1p(fraction * 1000)) / Math.log1p(1000);
-    motion.throttle.rotation.x = reduced ? 0 : -0.36 * travel;
-    motion.throttle.position.z = throttleHome + (reduced ? 0 : -0.042 * travel);
+    motion.throttle.rotation.set(
+      reduced ? 0 : -limits.pitch * travel,
+      motion.throttle.rotation.y,
+      0,
+      'YXZ',
+    );
+    paws?.follow(motion.throttle, motion.stick);
     // Relative seat motion only. The flight camera and sight keep their exact aim.
     const wash = motion.acceleration.applyQuaternion(motion.rotation.invert());
     const blend = 1 - Math.exp(-9 * Math.min(delta, 0.1));
@@ -234,12 +254,12 @@ export function FlightDeck({
       <group position={[-eye[0], -eye[1], -eye[2]]}>
         <ProductionAsset
           asset={asset}
-          colors={colors}
           interior
           shadow={shadowDepth}
           surfaceEffect={lighting.surfaceEffect}
         />
         <mesh geometry={displays.geometry} material={faces} receiveShadow />
+        {paws && <primitive object={paws.mesh} dispose={null} />}
       </group>
     </group>
   );
