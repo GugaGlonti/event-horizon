@@ -59,11 +59,11 @@ export const REALMS = [
     name: 'Flight & Ship Laboratory',
     category: 'TEST',
     purpose:
-      'Repeat manoeuvres on a measured course or inspect the Kestrel from a fixed viewpoint.',
+      'Try continuous flight in vacuum and over Pelagos, compare the original course or inspect the Kestrel.',
     type: 'Flight and visual lab',
     multiplayer: false,
     hyperspace: false,
-    combat: false,
+    combat: true,
     persistence: 'DISPOSABLE',
   },
   {

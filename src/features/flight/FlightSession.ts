@@ -791,6 +791,15 @@ export class FlightSession {
       });
     }
     if (scenario) this.scenario = scenario;
+    if (
+      this.developerTools &&
+      realm.metadata.id === 'flight-range' &&
+      !realm.metadata.multiplayer &&
+      scenario?.continuousStart !== undefined
+    ) {
+      this.controller.configure({ ...PLAYER_SHIP.flight, continuousThrottle: true });
+      useFlightStore.getState().setFlightMode('travel');
+    }
     if (scenarioTime !== undefined) this.scenarioTime = scenarioTime;
     this.controller.setFlightMode(useFlightStore.getState().flightMode);
     this.combat = new CombatSession(this.controller, this.input, realm.metadata);
@@ -1559,9 +1568,11 @@ export class FlightSession {
     const arrival = setup || system.arrival();
     this.currentPosition.fromArray(arrival.position);
     this.currentOrientation.fromArray(arrival.orientation);
-    this.controller.relocate(this.currentPosition, this.currentOrientation);
+    const initialSpeed =
+      setup && this.controller.continuousThrottle ? this.scenario?.continuousStart : undefined;
+    this.controller.relocate(this.currentPosition, this.currentOrientation, initialSpeed);
     this.labHold = undefined;
-    if (setup) {
+    if (setup && initialSpeed === undefined) {
       const velocity = new Vector3().fromArray(setup.velocity);
       this.controller.resolveMotion(this.currentPosition, velocity);
       // Match the moving port for a repeatable inspection. Fly through
@@ -1614,6 +1625,9 @@ export class FlightSession {
       },
       onCamera: store.toggleCamera,
       onFlightMode: this.toggleFlightMode,
+      canReverse: this.controller.continuousThrottle
+        ? () => this.controller.speed < 0.1 || this.controller.throttleSetting < 0
+        : undefined,
       onWeapon: (slot) => this.combat.selectWeapon(slot),
       isSublight: () => useFlightStore.getState().flightMode === 'travel',
       onStop: () => this.setAutopilotHold(true),
@@ -2258,7 +2272,7 @@ export class FlightSession {
       event.preventDefault();
       if (event.code === 'KeyB') this.startEncounter();
       else {
-        if (this.controller.flightMode !== 'combat') return;
+        if (!this.controller.continuousThrottle && this.controller.flightMode !== 'combat') return;
         this.combat.simulation.cycleTarget();
         this.combat.publish();
         this.publishPlanetary();
@@ -2693,10 +2707,13 @@ export class FlightSession {
       (this.exploration.world.positions.has(candidate.id) || combat.ships.has(candidate.id))
         ? candidate
         : null;
-    const ship = mode === 'combat' && candidate ? combat.ships.get(candidate.id) : null;
+    const ship =
+      (mode === 'combat' || this.controller.continuousThrottle) && candidate
+        ? combat.ships.get(candidate.id)
+        : null;
     const suggestion = suggestContextAction({
       ...context,
-      mode,
+      mode: this.controller.continuousThrottle && ship?.team === 'hostile' ? 'combat' : mode,
       contact: reticleContact,
       combatTarget:
         ship && ship.id !== combat.targetId && validTarget(ship, combat.player, combat.targetRange)
@@ -2828,6 +2845,7 @@ export class FlightSession {
     this.publishPlanetary();
   };
   toggleFlightMode = () => {
+    if (this.controller.continuousThrottle) return;
     if (this.visit?.access.away) return;
     if (this.exploration.jump.busy || this.combat.simulation.player.health.destroyed) return;
     this.disengageAutopilot();

@@ -59,6 +59,16 @@ const controls = [
   ['ESC', 'Open / close flight menu'],
 ] as const;
 
+const trialControls = [
+  ['W / S', 'Accelerate / brake. Release to hold speed. Hold S from rest to reverse.'],
+  ['SS', 'Brake to a stop. On autopilot, hold position until Tab or W.'],
+  ['SPACE', 'Fire the selected weapon'],
+  ['B', 'Start a patrol in clear space'],
+  ...controls.filter(
+    ([key]) => !['W / S', 'WW', 'SS', 'SHIFT', 'SPACE', 'G', 'F', 'E', 'Y', 'L'].includes(key),
+  ),
+] as const;
+
 const menuTabs = [
   ['flight', 'Flight'],
   ['controls', 'Controls'],
@@ -252,25 +262,37 @@ function OpenFlightMenu({
     controls: (
       <>
         <dl className="grid gap-x-5 sm:grid-cols-2">
-          {controls.map(([key, action]) => (
-            <div
-              key={key}
-              className="flex items-start gap-3 border-b border-line/55 py-2 text-[11px]"
-            >
-              <dt className="w-19 shrink-0 font-bold text-instrument">
-                <kbd>{key}</kbd>
-              </dt>
-              <dd className="normal-case text-phosphor-dim">{action}</dd>
-            </div>
-          ))}
+          {(session.controller.continuousThrottle ? trialControls : controls).map(
+            ([key, action]) => (
+              <div
+                key={key}
+                className="flex items-start gap-3 border-b border-line/55 py-2 text-[11px]"
+              >
+                <dt className="w-19 shrink-0 font-bold text-instrument">
+                  <kbd>{key}</kbd>
+                </dt>
+                <dd className="normal-case text-phosphor-dim">{action}</dd>
+              </div>
+            ),
+          )}
         </dl>
         <p className="mt-4 border-l-2 border-instrument/70 pl-3 text-[11px] leading-5 normal-case text-phosphor-dim">
-          In solo Main, F exits any landed ship on safe ground or at a supported berth. H cycles
-          suits. Use WASD to walk, hold Shift to run and press Space to jump. Arrows look around. F
-          boards your ship and E interacts. Autopilot starts cruising from rest. In Sublight,
-          release W and S to hold the selected throttle. In Combat, hold W to accelerate and S to
-          brake, then reverse. Release both to slow to a stop. Thrust burns fuel, and boost burns it
-          faster. Refuel at a port.
+          {session.controller.continuousThrottle ? (
+            <>
+              Hold W through the full range up to 100,000 m/s. Air resistance increases with density
+              and airspeed. Stop estimates assume straight flight in vacuum. Choose the original
+              course in Laboratory to compare controls.
+            </>
+          ) : (
+            <>
+              In solo Main, F exits any landed ship on safe ground or at a supported berth. H cycles
+              suits. Use WASD to walk, hold Shift to run and press Space to jump. Arrows look
+              around. F boards your ship and E interacts. Autopilot starts cruising from rest. In
+              Sublight, release W and S to hold the selected throttle. In Combat, hold W to
+              accelerate and S to brake, then reverse. Release both to slow to a stop. Thrust burns
+              fuel, and boost burns it faster. Refuel at a port.
+            </>
+          )}
         </p>
       </>
     ),

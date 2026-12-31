@@ -27,6 +27,8 @@ export interface RealmScenario {
   readonly trajectory?: 'descent' | 'ascent' | 'forward' | 'boundary' | 'dock' | 'jump';
   readonly benchmark?: boolean;
   readonly inspection?: boolean;
+  /** Initial forward speed in m/s for the offline continuous throttle trial. */
+  readonly continuousStart?: number;
   readonly group?: string;
   readonly parked?: true;
   /** Enable ship controls for a disposable Structure Laboratory departure. */

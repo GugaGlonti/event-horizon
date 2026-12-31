@@ -665,13 +665,59 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
   switch (id) {
     case 'flight-range': {
       const system = range('flight-range', 'Kepler Flight Range');
+      const pelagos = bodySystem('solara', 'pelagos', 1);
       return {
-        systems: [system],
+        systems: [system, pelagos],
         startSystemId: system.id,
         scenarios: [
           {
+            id: 'continuous',
+            name: 'Single throttle · marked course',
+            systemId: system.id,
+            location: { kind: 'arrival' },
+            continuousStart: 0,
+          },
+          {
+            id: 'braking',
+            name: 'Single throttle · 100,000 m/s braking',
+            systemId: system.id,
+            location: { kind: 'arrival' },
+            continuousStart: 100_000,
+          },
+          {
+            id: 'orbital',
+            name: 'Pelagos · 2,000 m/s orbital pass',
+            systemId: pelagos.id,
+            time: 30,
+            location: {
+              kind: 'surface',
+              body: 'pelagos',
+              latitude: -0.027,
+              longitude: 2.257,
+              altitude: 22_000,
+              yaw: -0.33,
+              pitch: -0.12,
+            },
+            continuousStart: 2_000,
+          },
+          {
+            id: 'atmosphere',
+            name: 'Pelagos · 300 m/s atmospheric pass',
+            systemId: pelagos.id,
+            time: 30,
+            location: {
+              kind: 'surface',
+              body: 'pelagos',
+              latitude: -0.027,
+              longitude: 2.257,
+              altitude: 1_850,
+              yaw: -0.33,
+            },
+            continuousStart: 300,
+          },
+          {
             id: 'course',
-            name: 'Marked acceleration course',
+            name: 'Original · marked acceleration course',
             systemId: system.id,
             location: { kind: 'arrival' },
             trajectory: 'forward',

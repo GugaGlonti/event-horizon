@@ -15,7 +15,7 @@ import { MANUFACTURERS } from '@/engine/fleet/definitions';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { smoothRamp } from '@/engine/navigation/HyperspaceController';
 import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
-import { sublightBoostFraction } from '@/engine/simulation/config';
+import { SUBLIGHT_CONFIG, sublightBoostFraction } from '@/engine/simulation/config';
 import { BoardingHud } from '@/features/characters/BoardingHud';
 import { CrewRadioHud } from '@/features/characters/CrewRadioHud';
 import { SpokenCaption } from '@/features/characters/SpokenCaption';
@@ -289,6 +289,32 @@ const Velocity = memo(function Velocity({
   );
 });
 
+function SpeedScale({ speed, acceleration }: { speed: number; acceleration: number }) {
+  // Equal spacing for each decade keeps small docking adjustments visible.
+  const fraction = Math.log10(1 + speed / 10) / Math.log10(1 + SUBLIGHT_CONFIG.boostMaxSpeed / 10);
+  return (
+    <div className="space-y-1 text-[10px] tabular-nums">
+      <div className="flex justify-between">
+        <span>Drive</span>
+        <span className="text-instrument">
+          {acceleration > 0 ? '+' : ''}
+          {Math.round(acceleration)} m/s²
+        </span>
+      </div>
+      <div className="h-1.5 bg-phosphor/15" aria-hidden="true">
+        <div className="h-full bg-phosphor" style={{ width: `${Math.min(1, fraction) * 100}%` }} />
+      </div>
+      <div className="flex justify-between text-phosphor-dim">
+        <span>0</span>
+        <span>100</span>
+        <span>1k</span>
+        <span>10k</span>
+        <span>100k</span>
+      </div>
+    </div>
+  );
+}
+
 const Propulsion = memo(function Propulsion({
   hidden,
   active,
@@ -296,6 +322,8 @@ const Propulsion = memo(function Propulsion({
   fuel,
   throttle,
   boostThrottle,
+  speed,
+  acceleration,
   fuelWarning,
   destinationFuel,
   burnRate,
@@ -307,6 +335,8 @@ const Propulsion = memo(function Propulsion({
   fuel: number;
   throttle: number;
   boostThrottle: number;
+  speed: number;
+  acceleration: number | undefined;
   fuelWarning: boolean;
   destinationFuel: boolean;
   burnRate: string;
@@ -316,10 +346,14 @@ const Propulsion = memo(function Propulsion({
     <section hidden={hidden} aria-label="Ship systems" className="min-w-0 max-w-72">
       <InstrumentHeading>Propulsion</InstrumentHeading>
       <div className="space-y-3">
-        <div className="space-y-1">
-          <ThrottleBar label="Throttle" value={Math.min(throttle, 1)} />
-          <ThrottleBar label="Boost" value={boostThrottle} />
-        </div>
+        {acceleration !== undefined ? (
+          <SpeedScale speed={speed} acceleration={acceleration} />
+        ) : (
+          <div className="space-y-1">
+            <ThrottleBar label="Throttle" value={Math.min(throttle, 1)} />
+            <ThrottleBar label="Boost" value={boostThrottle} />
+          </div>
+        )}
         <div>
           <Meter
             label={fuel <= 0 ? 'FUEL EMPTY' : 'FUEL'}
@@ -599,12 +633,27 @@ function FlightInstruments({
   }
 
   const travelMode = planet?.travelMode ?? 'normal';
-  const modeLabel = flightMode === 'travel' ? 'Sublight' : 'Combat';
+  const continuous = session.controller.continuousThrottle;
+  const drive = continuous ? telemetry.continuousDrive : undefined;
+  const modeLabel = continuous
+    ? 'Single throttle'
+    : flightMode === 'travel'
+      ? 'Sublight'
+      : 'Combat';
   const sublight = flightMode === 'travel' && travelMode !== 'surface';
   const throttle = flightMode === 'travel' ? telemetry.selectedThrottle : telemetry.throttle;
   const boostThrottle =
     flightMode === 'travel' ? sublightBoostFraction(throttle) : Number(telemetry.boosting);
-  const speedMode = travelMode === 'surface' ? 'Surface coast' : modeLabel;
+  const speedMode =
+    travelMode === 'surface'
+      ? 'Surface coast'
+      : drive?.reversing
+        ? 'Reverse'
+        : continuous && planet && planet.altitude < SURFACE_FLIGHT_CONFIG.liftMaxAltitude
+          ? planet.density > 0
+            ? 'Air · suggested 100–300 m/s'
+            : 'Orbit · suggested 1–3 km/s'
+          : modeLabel;
   const displaySpeed = Math.round(aligning ? session.journey.departureSpeed : telemetry.speed)
     .toString()
     .padStart(3, '0');
@@ -752,17 +801,23 @@ function FlightInstruments({
                 >
                   <kbd className="text-instrument">C</kbd> / {cameraLabel}
                 </button>
-                <button
-                  type="button"
-                  aria-label="Switch Sublight or Combat mode"
-                  title="Sublight cruises between bodies. Combat enables weapons, shields and fuel-burning boost."
-                  aria-pressed={flightMode === 'combat'}
-                  onClick={session.toggleFlightMode}
-                  disabled={!active}
-                  className={`cursor-pointer border-l px-2 py-2 hover:text-instrument focus-visible:outline-2 focus-visible:outline-focus ${combatLighting ? 'border-combat/60 bg-combat/10 text-combat' : 'border-line'}`}
-                >
-                  <kbd className="text-instrument">G</kbd> / {modeLabel}
-                </button>
+                {continuous ? (
+                  <span className="border-l border-line px-2 py-2 text-instrument">
+                    W / S · Speed
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label="Switch Sublight or Combat mode"
+                    title="Sublight cruises between bodies. Combat enables weapons, shields and fuel-burning boost."
+                    aria-pressed={flightMode === 'combat'}
+                    onClick={session.toggleFlightMode}
+                    disabled={!active}
+                    className={`cursor-pointer border-l px-2 py-2 hover:text-instrument focus-visible:outline-2 focus-visible:outline-focus ${combatLighting ? 'border-combat/60 bg-combat/10 text-combat' : 'border-line'}`}
+                  >
+                    <kbd className="text-instrument">G</kbd> / {modeLabel}
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -820,7 +875,13 @@ function FlightInstruments({
               brakingFrom={brakingToCombat ? combatEntryStartSpeed : null}
               speed={brakingToCombat ? telemetry.speed : 0}
               limit={sublight ? formatSpeed(telemetry.sublightLimit) : null}
-              stop={sublight ? formatDistance(telemetry.brakingDistance) : ''}
+              stop={
+                drive
+                  ? `≈ ${formatDistance(telemetry.brakingDistance)} · ${drive.stopSeconds.toFixed(1)} s`
+                  : sublight
+                    ? formatDistance(telemetry.brakingDistance)
+                    : ''
+              }
             />
             <Propulsion
               hidden={!!radio}
@@ -829,6 +890,8 @@ function FlightInstruments({
               fuel={telemetry.fuel}
               throttle={throttle}
               boostThrottle={boostThrottle}
+              speed={continuous ? telemetry.speed : 0}
+              acceleration={drive?.acceleration}
               fuelWarning={!!fuelWarning}
               destinationFuel={!!destinationFuel}
               burnRate={formatBurnRate(fuelBurnRate)}
@@ -855,7 +918,7 @@ function FlightInstruments({
           combatPriority={combatLighting && combatContact}
         />
       )}
-      {!dead && session.realm.metadata.combat && <CombatHud session={session} />}
+      {!dead && session.combat.combatEnabled && <CombatHud session={session} />}
       <RenderingDiagnostics />
       <HyperspaceStatus exploration={session.exploration} />
       {busy && !pauseMenuOpen && cameraMode === 'chase' && session.travelView && (
@@ -865,18 +928,29 @@ function FlightInstruments({
       )}
       <p id="scene-instructions" className="sr-only">
         Up arrow pitches the nose down and Down arrow pitches the nose up. Left and Right arrows
-        roll left and right. Q and E yaw left and right. W and S adjust Sublight throttle.
-        Double-tap W for full normal throttle or S for zero. In Combat, hold W to accelerate or S to
-        brake and then reverse. Release both keys to slow to a stop. Space fires in Combat. A/D
-        strafe and R/V raise or lower the ship. Tab confirms the displayed action, including
-        takeoff. Double-tap S to hold position on autopilot. Press Tab or W to resume. Aim at a
-        contact and press Tab to lock it. Press Tab again in Sublight to engage autopilot, including
-        landing at ports and marked zones. In Sublight, hold Shift at full normal throttle to raise
-        the boost setting, release to hold it, and press S to lower it. In Combat, hold Shift with W
-        to boost. Boost burns extra fuel. C cycles views, G requests Sublight or Combat, L cycles
-        the lane display during a jump, and Escape opens or closes the flight menu. M opens or
-        closes the navigation map. Select a world under Local to survey it under Planet. In realms
-        with hyperspace travel, select a system under Galaxy to plot a jump.
+        roll left and right. Q and E yaw left and right.{' '}
+        {continuous ? (
+          <>
+            W accelerates and S brakes. Release to hold speed. Double-tap S to stop. Hold S from
+            rest to reverse. A and D strafe. R and V lift and descend. Space fires. C changes
+            camera. Escape opens the flight menu.
+          </>
+        ) : (
+          <>
+            W and S adjust Sublight throttle. Double-tap W for full normal throttle or S for zero.
+            In Combat, hold W to accelerate or S to brake and then reverse. Release both keys to
+            slow to a stop. Space fires in Combat. A/D strafe and R/V raise or lower the ship. Tab
+            confirms the displayed action, including takeoff. Double-tap S to hold position on
+            autopilot. Press Tab or W to resume. Aim at a contact and press Tab to lock it. Press
+            Tab again in Sublight to engage autopilot, including landing at ports and marked zones.
+            In Sublight, hold Shift at full normal throttle to raise the boost setting, release to
+            hold it, and press S to lower it. In Combat, hold Shift with W to boost. Boost burns
+            extra fuel. C cycles views, G requests Sublight or Combat, L cycles the lane display
+            during a jump, and Escape opens or closes the flight menu. M opens or closes the
+            navigation map. Select a world under Local to survey it under Planet. In realms with
+            hyperspace travel, select a system under Galaxy to plot a jump.
+          </>
+        )}
       </p>
       {!away && <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />}
     </div>

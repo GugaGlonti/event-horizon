@@ -1,4 +1,5 @@
 import { SHIP_MODELS } from '@/engine/fleet/definitions';
+import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { SYSTEMS } from '@/engine/world/systems';
 import { validateCatalog, validateSystem } from '@/engine/world/validateSystem';
 import {
@@ -95,6 +96,15 @@ export function validateRealm(realm: RealmDefinition) {
     )
       throw new Error('Invalid scenario identity, time or system.');
     ids.add(scenario.id);
+    if (
+      scenario.continuousStart !== undefined &&
+      (metadata.id !== 'flight-range' ||
+        metadata.multiplayer ||
+        !Number.isFinite(scenario.continuousStart) ||
+        scenario.continuousStart < 0 ||
+        scenario.continuousStart > SUBLIGHT_CONFIG.boostMaxSpeed)
+    )
+      throw new Error('Invalid continuous flight trial.');
     const location = scenario.location;
     if (
       scenario.configurableAsteroids &&

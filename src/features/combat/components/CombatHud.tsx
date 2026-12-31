@@ -21,7 +21,9 @@ export function CombatHud({ session }: { session: FlightSession }) {
   const respawnReady = useCombatStore((state) => state.respawnReady);
   const marker = useCombatStore((state) => state.marker);
   const phase = useFlightStore((state) => state.phase);
-  const flightMode = useFlightStore((state) => state.flightMode);
+  const combat =
+    useFlightStore((state) => state.flightMode === 'combat') ||
+    session.controller.continuousThrottle;
   const rearView = useFlightStore((state) => state.cameraMode === 'rear');
   const overlay = useExplorationStore((state) => state.overlay);
   const jump = useExplorationStore((state) => state.jump.phase);
@@ -66,7 +68,7 @@ export function CombatHud({ session }: { session: FlightSession }) {
         className="pointer-events-auto absolute top-36 left-8 w-56 max-h-[calc(100svh-390px)] overflow-y-auto overscroll-contain text-xs tracking-wider [@media(max-height:650px)]:top-28"
       >
         {fleet.profile && <OperationsHud session={session} career={fleet.profile.career} />}
-        {flightMode === 'combat' && (
+        {combat && (
           <section
             aria-label="Combat target and weapon status"
             className="mb-2 border-y border-line bg-linear-to-r from-console/90 to-console/55 px-2.5 py-2"
@@ -118,7 +120,7 @@ export function CombatHud({ session }: { session: FlightSession }) {
               ? '/ Protected'
               : '/ Live'}
         </p>
-        <div className={flightMode === 'combat' ? 'grid grid-cols-2 items-center gap-3' : ''}>
+        <div className={combat ? 'grid grid-cols-2 items-center gap-3' : ''}>
           {readout.shieldsEnabled ? (
             <DefenseGauge label="Shield" value={readout.shields} />
           ) : (
@@ -126,7 +128,7 @@ export function CombatHud({ session }: { session: FlightSession }) {
           )}
           <DefenseGauge label="Hull" value={readout.hull} />
         </div>
-        {flightMode === 'travel' ? (
+        {!combat ? (
           <div className="mt-3 text-phosphor-dim">
             <p>
               SUBLIGHT / WEAPONS OFFLINE
@@ -223,7 +225,7 @@ export function CombatHud({ session }: { session: FlightSession }) {
           </>
         )}
       </section>
-      {flightMode === 'combat' && marker && (
+      {combat && marker && (
         <>
           <div
             aria-hidden="true"

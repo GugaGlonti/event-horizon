@@ -80,6 +80,14 @@ function shortcuts(session: FlightSession): Binding[] {
         ['O', visit.obstructed ? 'Raise the boarding gate' : 'Lower the boarding gate'],
       ];
     case 'flight-range':
+      if (session.controller.continuousThrottle)
+        return [
+          ['W / S', 'Accelerate or brake · release to hold speed'],
+          ['S twice', 'Stop · hold S from rest to reverse'],
+          ['A / D · R / V', 'Strafe · lift or descend'],
+          ['1–4 / Space', 'Select weapon and fire · N cycles targets'],
+          ['C', 'Cycle cameras'],
+        ];
       return scenario?.inspection
         ? [
             ['Drag', 'Orbit in chase view'],
@@ -167,9 +175,11 @@ export function FlightTestPanel({
       info={
         destroyed
           ? 'Reset to repeat this scenario or choose another starting point.'
-          : session.combat.manualEncounters
-            ? `Patrol ships return after ${ENCOUNTER_CONFIG.respawnDelay} seconds. The practice drone stays still and does not respawn.`
-            : `Active · ${session.scenario.name}`
+          : session.controller.continuousThrottle
+            ? `Active · ${session.scenario.name}. Hold W all the way to 100,000 m/s.`
+            : session.combat.manualEncounters
+              ? `Patrol ships return after ${ENCOUNTER_CONFIG.respawnDelay} seconds. The practice drone stays still and does not respawn.`
+              : `Active · ${session.scenario.name}`
       }
       bindings={destroyed ? [] : shortcuts(session)}
     >

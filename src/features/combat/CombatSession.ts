@@ -35,7 +35,7 @@ export class CombatSession {
   private readonly point = new Vector3();
   private readonly direction = new Vector3();
   private readonly orientation = new Quaternion();
-  private readonly combatEnabled: boolean;
+  readonly combatEnabled: boolean;
   readonly manualEncounters: boolean;
   private readonly command: {
     flight: FlightInput;
@@ -46,8 +46,10 @@ export class CombatSession {
   status = 'Range ready';
 
   constructor(controller: FlightController, input: FlightInput, realm?: RealmMetadata) {
-    this.combatEnabled = realm?.combat ?? true;
-    this.manualEncounters = import.meta.env.DEV && realm?.id === COMBAT_ARENA_ID;
+    const trial =
+      import.meta.env.DEV && realm?.id === 'flight-range' && controller.continuousThrottle;
+    this.combatEnabled = realm?.id === 'flight-range' ? trial : (realm?.combat ?? true);
+    this.manualEncounters = import.meta.env.DEV && (realm?.id === COMBAT_ARENA_ID || trial);
     this.simulation = new CombatSimulation(PLAYER_SHIP, AI_CONFIG, controller, TARGETING_CONFIG);
     this.command = { flight: input, fire: false, weapon: 1 };
   }
@@ -86,7 +88,8 @@ export class CombatSession {
   selectWeapon(slot: WeaponSlot) {
     if (
       this.simulation.player.health.destroyed ||
-      this.simulation.player.controller.flightMode !== 'combat'
+      (!this.simulation.player.controller.continuousThrottle &&
+        this.simulation.player.controller.flightMode !== 'combat')
     )
       return;
     if (this.simulation.player.weapon !== slot) this.simulation.player.railgunCharge = 0;
