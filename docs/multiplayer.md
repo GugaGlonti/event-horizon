@@ -20,7 +20,7 @@ npm run dev
 Open `http://127.0.0.1:43170` in two tabs or windows. The authority listens at
 `ws://127.0.0.1:43172`. Enter the Main Universe, press **Esc**, enter different callsigns, and choose
 **Connect multiplayer**. Press **Esc** again to fly. Pilots join the public Solara instance. Main can use a persistent server fleet or a guest deployment. Manual patrols
-and practice targets are available in the solo Combat & Debris Arena and Flight & Ship.
+and practice targets are available in the solo Combat & Debris Arena.
 Only the Hyperspace & Multiplayer Range starts a patrol after eight seconds of engaged controls.
 Use W/S to accelerate and brake, Space to fire, 1–4 to select weapons,
 N or Tab to select hostile ships, and C for cameras. Remote pilot markers include names and distance.

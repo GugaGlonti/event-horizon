@@ -8,8 +8,9 @@ Later iterations are recorded separately: [Travel/Combat controls](../flight-mod
 [hyperspace safety, pacing and guidance](../hyperspace.md). The acceptance figures below describe the
 historical Milestone 4 run. Cannon heat and its HUD gauge have since been removed. The current
 `weapons.test.ts` checks sustained fire at the configured cooldown, range and hardpoint emission.
-Main Universe patrols now require a pilot request. The timed arrival patrol remains in the
-multiplayer transition range.
+Main and Flight & Ship start without a patrol. The [Combat & Debris Arena](../playtesting/README.md#combat--debris-arena)
+offers three patrol zones, finite drills and manual staging in Custom and Asteroid field.
+The timed arrival patrol remains in the multiplayer transition range.
 
 ## Audit and implementation outcome
 

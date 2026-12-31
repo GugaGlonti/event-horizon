@@ -67,6 +67,12 @@ Visit [Rime Survey and the Listening Post](docs/rime-survey.md) in Vesper.
 In development, bookmark or refresh a [Test Realm](docs/playtesting/README.md#test-realm-links)
 to reopen the selected scenario or asset. Inspection cameras stay in the current tab.
 Main Universe still opens through the realm picker.
+
+[Combat & Debris](docs/playtesting/README.md#combat--debris-arena) opens in clear space.
+Follow the scout, interceptor or squadron marker to engage a patrol. Open **Test controls**
+to change ships or switch to target practice, dogfight, survival, custom encounters or asteroids.
+Flight & Ship stays clear for handling and weapon tests.
+
 The read-only [Performance Test Realm](docs/playtesting/README.md#performance) compares saved
 rendering results, frame profiles and screenshots. Its [3D trajectories](docs/playtesting/README.md#3d-trajectories)
 map recorded timings or geometry counts onto saved flight paths.

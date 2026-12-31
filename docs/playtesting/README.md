@@ -30,13 +30,34 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
 | Planetary Laboratory           | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Eight Pelagos starts, a Lyra → Pelagos handoff, Concord, Cairn, Serein, Rime, Pyra and Nacre        |
 | Capital & Weather Laboratory   | City generation, district streaming, approach and weather                                              | Port Helios high approach, low flyover and active weather, plus Serein at day, dawn, dusk and night |
 | Pad Landing Laboratory         | Assisted approach, pad reservations, geometry clearance and takeoff                                    | Solara Orbital hangar, Vesper external berth and a Pelagos surface pad                              |
-| Combat & Debris Arena          | Practice, production AI patrols, collidable asteroid traversal and combat rendering                    | Open space with selectable hostile count and a fixed debris field                                   |
+| Combat & Debris Arena          | Practice, production AI patrols, collidable asteroid traversal and combat rendering                    | [Patrol zones, practice, dogfight, survival, custom and debris](#combat--debris-arena)              |
 | Hyperspace & Multiplayer Range | Masked destination handoff, failure recovery, rings, reconnect, contention, PvP and cooperative combat | Solara, Vesper and Aether with shortened chart distances, plus a Nacre ring start                   |
 | Experimental Sandbox           | Bounded experiments with debris and existing planetary and station layouts                             | Up to eight collidable rocks, Pelagos with custom altitude and heading, or Solara Orbital           |
 | [Performance](#performance)    | Compare saved rendering benchmarks, flight stages and screenshots                                      | Read-only reports from Solara Orbital, Port Helios and the Flight Range                             |
 
 The `panels` browser suite exercises scenario selectors and resets in flight realms.
 The `controls` suite checks the Main HUD, arena encounters, on-foot controls and chamber shortcuts.
+
+## Combat & Debris Arena
+
+Launch [Patrol zones](http://127.0.0.1:43170/?realm=combat-arena&scenario=patrol) in development.
+Use **Test controls → Scenario** or **Esc → Laboratory** to select a mode and a factory ship.
+Choose **Start scenario** to apply both. **Reset scenario** repeats the current setup.
+
+- **Patrol zones** starts at rest with a 900 m clear area. Fly straight toward two scouts,
+  left toward three interceptors or right toward five fighters. The numbers mark patrol sizes.
+  The HUD counts contacts within sensor range. **N** cycles them and **X** releases
+  the lock to see zone markers again. Head back toward **Safe start** to break contact.
+- **Target practice** puts a stationary drone 260 m ahead. Destroy it once, then reset to repeat.
+- **Dogfight** starts with three nearby fighters and ends when all three are destroyed.
+- **Survival** starts with two fighters. Clear each wave to face three, five, seven and finally ten.
+  There are eight seconds between waves. Hull damage carries over.
+- **Custom · open space** (`arena`) and **Asteroid field** (`debris`) start clear of fighters.
+  Fly solo or use **Hostile count → Start patrol** for 1–10 enemies. **Practice target**
+  stages a drone. The fixed debris course keeps its eight collidable rocks.
+
+Run the `arena` browser suite to check the peaceful starts, all six modes, hull selection,
+weapons, targeting, and the absence of a combat shortcut on **B**.
 
 ## Flight Range
 
@@ -86,8 +107,8 @@ Release **Shift** mid-run to compare rates. The fitted speed limit stays the sam
 Double-tap **W** and release to see **Auto Accel**. Tap **Shift** to toggle the amber
 **×1.5** on and off. Press **S** once to cancel, then double-tap **S** for **Auto Brake**.
 Check that each maneuver starts at 1× and clears its indicator on completion.
-Choose **Practice target** in clear space or press **B** for a patrol. **N** cycles targets,
-**1–4** select weapons and **Space** fires. Shields remain available throughout flight.
+Flight trials stay clear of enemies. **1–4** select weapons and **Space** fires.
+Shields remain available throughout flight.
 Near-surface lift and station pad capture retain their shared procedures.
 
 Run the `continuous` and `autopilot` browser suites for the configured starts.
@@ -230,10 +251,9 @@ and walking courses the selector switches directly between the stage, drills and
    Hold **V** from _Low orbit · descent_ to reach Pelagos Survey Base. Press **Tab** to take off from
    the landed state. **R** provides manual lift. Use **W/S** to adjust the speed setting during
    a flyover. Select a port and press **Enter** to land on a reserved pad.
-3. The solo **Combat & Debris Arena** and **Flight & Ship** allow manual encounters. Press **B** for five ships
-   or choose **Practice target** in **Test controls** for a stationary drone that stays destroyed.
-   Set **Hostile count** and choose **Start patrol** for a custom patrol. **Space** fires and **N** cycles
-   targets. Destroyed patrol ships return after 12 seconds.
+3. In [Combat & Debris](#combat--debris-arena), approach a patrol or start a combat drill.
+   **Space** fires and **N** cycles targets. Destroyed patrol ships return after 12 seconds.
+   Zone reinforcements return to their assigned locations. Blocked slots retry after two seconds.
 4. Open **Rendering diagnostics** for draw calls, triangle counts, resources, frame timing, worker
    activity and floating origin. Select an overlay for terrain wireframe, terrain LOD, city LOD,
    scenery coverage or scenery bounds. Clear the overlay before measuring. Near Western Ridge,

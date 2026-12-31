@@ -783,16 +783,18 @@ private to gameplay and are not sent to stores. These are export contracts, not 
 schema migration or reconciliation.
 
 `Encounter` owns pure simulation-time scheduling; `CombatSession` adapts it to analytical world
-colliders. Main arrivals leave the schedule dormant. The solo Combat & Debris Arena and Flight & Ship accept
-manual encounters from B, Test controls or the Laboratory menu. The server rejects legacy
-encounter requests. The multiplayer transition range schedules a five-slot patrol after eight
-active seconds. A destroyed slot waits
-12 active seconds and reuses its stable system/generation/slot ID. Each respawn searches again around
-the current player, rejecting overlap with celestial bodies, asteroids and ships, and receives three
-seconds of protection. Failed spawns retry after two seconds. At most ten slots exist; B cannot stack
-patrols. Practice uses the shared ship/health/hit path with stationary AI and ends permanently when
-its single target dies. Reset/respawn clears pending work, restores the player at the current system's
-safe arrival in offline flight. Departure/disposal makes the schedule dormant.
+colliders. Main and Flight & Ship arrivals leave the schedule dormant. Combat & Debris
+scenarios supply serializable encounter plans. The shared scheduler assigns fixed homes to
+zone slots, waits for all members of a finite wave to be destroyed before queuing the next,
+and ends practice when the drone dies. Only Custom and Asteroid field expose manual staging.
+The server rejects legacy encounter requests. The multiplayer transition range schedules a
+five-slot patrol after eight active seconds.
+
+Patrol slots reuse their system, generation and slot IDs after 12 active seconds. Fixed homes
+stay clear of the starting area and retry when occupied or within 600 m of the pilot.
+Other patrols search around the current player. Spawns check ships and obstacles, receive
+three seconds of protection and retry after two seconds if blocked. The scheduler caps active
+slots at ten. Reset and respawn rebuild the selected setup. Departure and disposal clear it.
 
 Target cycling follows stable insertion order and is range-limited. Tab locks the offered combat contact.
 X clears the target. Selection and lead math use logical

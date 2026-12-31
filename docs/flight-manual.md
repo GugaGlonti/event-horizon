@@ -812,17 +812,19 @@ Contracts. See [operations, persistence and verification](operations.md).
 ## Combat sandbox
 
 Main Universe arrivals and resets leave the area clear of automatic patrols and asteroid fields.
-To start a manual encounter, enter **Combat & Debris Arena** or **Flight & Ship** in solo development play.
-Expand **Test controls** at the top of the screen and choose **Practice target** for one stationary
-shielded contact 260 m ahead. Choose **Start patrol** or press **B** for five ships. To set a
-different patrol size, use **Esc → Laboratory**. Both exercises add a small asteroid field.
+For solo training, open **Combat & Debris Arena**. The first 900 m around the Patrol zones
+start are clear of enemy patrols. Approach the scouts ahead, the interceptors on your left
+or the squadron on your right. The zone markers show group sizes. The HUD counts nearby ships.
+Clear your lock with **X** to find the return marker. There is no combat shortcut on **B**.
 
-Destroyed patrol slots return after **12 seconds**, keeping their system-scoped IDs and gaining
-**three seconds of spawn protection**. The HUD reports the next reinforcement. Every spawn searches
-clear space around the current player, outside ships and solid celestial bodies; blocked slots retry
-after two seconds. These timers keep running in maps and freeze on pause. B can replace a cleared
-wave immediately.
-Offline reset, player respawn and departure cancel all pending reinforcements.
+Open **Test controls → Scenario** to change your [training mode](playtesting/README.md#combat--debris-arena)
+or ship. Target practice, Dogfight and Survival end when you destroy the final ship.
+Select Custom or Asteroid field to stage a drone or a patrol of 1–10 ships from Test controls.
+
+Destroyed patrol ships return after **12 seconds** with the same IDs and three seconds
+of spawn protection. Zone fighters return to their posts. Custom patrols search for space
+near the pilot. Blocked spawns retry after two seconds. Pausing freezes these timers.
+Player respawn and reset restart the selected drill. Leaving cancels pending reinforcements.
 
 Tab locks the hostile ship marked inside the reticle within sensor range. N cycles nearby
 hostiles and X clears both targets.
@@ -1181,7 +1183,7 @@ and exact regeneration timing are covered by headless tests. See the
 - Rapier was evaluated for CCD and deterministic rigid-body support. This milestone extends the
   existing double-precision movement model with an analytical sphere solver instead of adding a
   second integrator and WASM dependency. See the architecture notes for the tradeoff.
-- Manual patrols and practice targets are available in the solo Combat & Debris Arena and Flight & Ship.
+- Manual patrols and practice targets are available in the solo Combat & Debris Arena.
   Practice ends when the target is destroyed. AI uses simple steering and obstacle avoidance.
   It has no tactical planning or pathfinding. Aim leading assumes constant target velocity.
 - Bundled procedural systems are prepared in memory. The Main Universe remembers the last settled
