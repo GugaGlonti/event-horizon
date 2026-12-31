@@ -348,7 +348,6 @@ try {
     assert.equal(await button(page, 'Stage patrol').count(), 0);
     await page.keyboard.press('Escape');
     await page.keyboard.press('b');
-    await page.keyboard.press('g');
     await page.keyboard.down('Space');
     try {
       await page.waitForTimeout(600);

@@ -168,11 +168,65 @@ function lab() {
     rendererReady: true,
     phase: 'flying',
     pauseMenuOpen: false,
-    flightMode: 'travel',
   });
   return s;
 }
 describe('nonblocking radio activity', () => {
+  it('matches Main throttle, braking and fuel with a radio mission active', () => {
+    const keys = new EventTarget();
+    vi.stubGlobal('window', keys);
+    vi.stubGlobal(
+      'document',
+      Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true }),
+    );
+    const mission = lab();
+    const fly = (s: FlightSession, accept: boolean) => {
+      useFlightStore.setState({ phase: 'ready', pauseMenuOpen: false });
+      const detach = s.attach({ focus: vi.fn() } as unknown as HTMLElement);
+      try {
+        s.markReady();
+        if (accept) {
+          for (let i = 0; i < 720; i++) s.activities.step();
+          expect(
+            s.storyAction({
+              beat: job.beat,
+              revision: need(s.fleet.getSnapshot().profile).revision,
+              attempt: 0,
+              step: null,
+              action: take,
+            }),
+          ).toBe(true);
+          expect(s.fleet.story?.active).toBeTruthy();
+        }
+        const samples = [];
+        for (const [type, code, ticks] of [
+          ['keydown', 'KeyW', 150],
+          ['keyup', 'KeyW', 10],
+          ['keydown', 'KeyS', 5],
+          ['keyup', 'KeyS', 10],
+        ] as const) {
+          keys.dispatchEvent(Object.assign(new Event(type), { code }));
+          for (let i = 0; i < ticks; i++) s.advance(0.1);
+          samples.push([
+            s.controller.speed,
+            s.controller.throttleSetting,
+            s.controller.fuelFraction,
+          ]);
+        }
+        expect(samples[0]?.[0]).toBeGreaterThan(900);
+        return samples;
+      } finally {
+        detach();
+      }
+    };
+    const start = mission.controller.snapshot();
+    const time = mission.exploration.world.time;
+    const missionSamples = fly(mission, true);
+    useFlightStore.setState(useFlightStore.getInitialState(), true);
+    const main = new FlightSession(undefined, undefined, 'solara', time, true);
+    main.controller.restore(start);
+    expect(fly(main, false)).toEqual(missionSamples);
+  });
   it.each([30, 60, 144])('offers once during continuous free flight at %i FPS', (fps) => {
     const s = lab();
     const hail = vi.spyOn(s.missionRadio, 'enqueue');

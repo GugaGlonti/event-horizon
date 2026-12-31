@@ -23,6 +23,8 @@ const [base = 'http://127.0.0.1:43170', suite = 'smoke', output = 'test-results/
   process.argv.slice(2);
 const suites = [
   'controls',
+  'continuous',
+  'autopilot',
   'panels',
   'links',
   'smoke',
@@ -55,6 +57,7 @@ const suites = [
   'travel',
   'main',
   'main-landing',
+  'main-flight',
   'field-walk',
   'endurance',
   'benchmark',
@@ -503,16 +506,214 @@ try {
     await page.getByText('Ready', { exact: true }).waitFor();
     await leave(page);
     report.checks.push({ id: 'character-lab', stage: true, courses: 3, gate: true });
+  } else if (suite === 'autopilot') {
+    const range = 'flight-range';
+    await enter(page, range);
+    await scenario(page, range, 'solara');
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(() => window.eventHorizonLab.status().speed > 120);
+    await page.keyboard.press('s');
+    await page.keyboard.press('s');
+    await page.waitForFunction(() => {
+      const state = window.eventHorizonLab.status();
+      return state.autopilotStage === 'Position hold' && state.speed < 20;
+    });
+    await page.keyboard.press('w');
+    await page.waitForFunction(() => window.eventHorizonLab.status().speed > 60);
+    await page.keyboard.press('q');
+    await page.waitForFunction(() => window.eventHorizonLab.status().autopilotStage === null);
+    const handoff = (await from(page)).speed;
+    await delay(500);
+    assert(Math.abs((await from(page)).speed - handoff) < 5);
+    report.checks.push({ hold: true, resume: true, handoff });
+
+    await page.setViewportSize({ width: 1024, height: 650 });
+    await menu(page);
+    const picker = page.getByRole('combobox', { name: 'Ship · factory fit' });
+    await picker.selectOption('swift');
+    await page.getByRole('combobox', { name: 'Scenario', exact: true }).selectOption('braking');
+    await restart(page, 'Start scenario', range, 'braking');
+    const fast = await from(page);
+    assert.equal(fast.model, 'swift');
+    assert(Math.abs(fast.speed - fast.maximumSpeed) < 0.01);
+    await page.screenshot({ path: join(output, 'fitted-drive.jpg') });
+    await menu(page);
+    await picker.selectOption('mule');
+    await page
+      .getByRole('combobox', { name: 'Scenario', exact: true })
+      .selectOption('solara-landing');
+    await restart(page, 'Start scenario', range, 'solara-landing');
+    const slow = await from(page);
+    assert.equal(slow.model, 'mule');
+    assert(slow.maximumSpeed < fast.maximumSpeed);
+    await page.keyboard.press('m');
+    await button(page, 'GO').click();
+    await page.waitForFunction(() => window.eventHorizonLab.status().autopilotStage === 'Landing');
+    await page.screenshot({ path: join(output, 'auto-descent.jpg') });
+    await page.waitForFunction(
+      () => window.eventHorizonLab.status().surface.phase === 'landed',
+      null,
+      { timeout: 35000 },
+    );
+    const landed = await from(page);
+    assert.equal(landed.surface.zoneId, 'pelagos-survey');
+    assert.equal(landed.hull, slow.hull);
+    report.checks.push({
+      swift: fast.maximumSpeed,
+      mule: slow.maximumSpeed,
+      landed: landed.surface.zoneId,
+    });
+    await scenario(page, range, 'course');
+    assert((await from(page)).maximumSpeed > 0);
+    await leave(page);
+  } else if (suite === 'continuous') {
+    const range = 'flight-range';
+    const mode = button(page, 'Switch Sublight or Combat mode');
+    const toggle = button(page, 'Test controls');
+    await enter(page, range);
+    assert.equal((await from(page)).scenarioId, 'continuous');
+    assert.equal(await mode.count(), 0);
+    await page.keyboard.press('g');
+    await page.keyboard.press('w');
+    await page.keyboard.press('w');
+    await delay(400);
+    assert((await from(page)).speed < 10);
+    await hold(page, 'w', () => window.eventHorizonLab.status().speed > 80, null, 10000);
+    await delay(200);
+    const cruise = (await from(page)).speed;
+    await delay(400);
+    assert.equal((await from(page)).speed, cruise);
+    await page.keyboard.press('s');
+    await page.keyboard.press('s');
+    await page.waitForFunction(() => window.eventHorizonLab.status().speed === 0);
+    await hold(page, 's', () => window.eventHorizonLab.status().speed > 10, null, 6000);
+    await page.getByText('Reverse', { exact: true }).waitFor();
+    await page.setViewportSize({ width: 1024, height: 650 });
+    await page.screenshot({ path: join(output, 'reverse.jpg') });
+    await menu(page);
+    await restart(page, 'Reset scenario', range, 'continuous');
+    assert.equal((await from(page)).speed, 0);
+    await toggle.click();
+    await button(page, 'Practice target').click();
+    await page.waitForFunction(() => window.eventHorizonLab.status().hostiles === 1);
+    await toggle.click();
+    await hold(page, 'Space', () => window.eventHorizonLab.status().hostiles === 0, null, 16000);
+    await page.setViewportSize(options.viewport);
+    await scenario(page, range, 'braking');
+    assert.equal((await from(page)).speed, 100000);
+    await page.keyboard.down('Shift');
+    await hold(page, 's', () => window.eventHorizonLab.status().speed < 97000, null, 5000);
+    await page.keyboard.up('Shift');
+    await delay(300);
+    const reduced = (await from(page)).speed;
+    assert(reduced > 5000);
+    await delay(400);
+    assert.equal((await from(page)).speed, reduced);
+    for (const id of ['orbital', 'atmosphere']) {
+      await scenario(page, range, id);
+      await page.waitForFunction(
+        () => window.eventHorizonLab.status().surface.bodyId === 'pelagos',
+      );
+      const speed = (await from(page)).speed;
+      assert(id === 'orbital' ? Math.abs(speed - 2000) < 10 : speed > 260 && speed < 310);
+      await page.screenshot({ path: join(output, `${id}.jpg`) });
+    }
+    await scenario(page, range, 'solara');
+    assert.equal((await from(page)).systemId, 'solara');
+    assert.equal(await mode.count(), 0);
+    await page.keyboard.press('m');
+    const chart = page.getByRole('region', { name: 'Local system chart' });
+    for (const contact of [
+      'Solara',
+      'Pelagos',
+      'Lyra',
+      'Cairn',
+      'Aureole',
+      'Tala',
+      'Solara Orbital',
+    ])
+      await button(chart, `Target ${contact}`).waitFor();
+    await page.getByText('Solara → Cairn', { exact: true }).waitFor();
+    await button(chart, 'Target Lyra').click();
+    await page.getByText('Solara → Lyra', { exact: true }).waitFor();
+    await page.keyboard.press('Escape');
+    const guidance = page.getByRole('region', { name: 'Planet braking' });
+    const alert = page.getByRole('region', { name: 'Braking warning' });
+    await guidance.waitFor({ state: 'hidden' });
+    await scenario(page, range, 'solara');
+    await hold(page, 'w', () => window.eventHorizonLab.status().speed >= 99999.99, null, 150000);
+    await guidance.getByText('Stop ≈ 601.6 km').waitFor();
+    await alert.getByText('Prepare to brake').waitFor({ timeout: 110000 });
+    await page.screenshot({ path: join(output, 'cairn-approach.jpg') });
+    await alert.getByText('S · Brake now').waitFor({ timeout: 10000 });
+    const onset = await from(page);
+    assert(onset.speed > 99999 && onset.surface.bodyId === 'cairn');
+    assert(onset.surface.altitude > 700000 && onset.surface.altitude < 830000);
+    await page.screenshot({ path: join(output, 'cairn-brake.jpg') });
+    await page.keyboard.press('s');
+    await page.keyboard.press('s');
+    await page.waitForFunction(() => window.eventHorizonLab.status().speed < 1, null, {
+      timeout: 65000,
+    });
+    const stopped = await from(page);
+    assert(stopped.surface.altitude > 0);
+    await alert.waitFor({ state: 'hidden' });
+    report.checks.push({
+      brakeAt: onset.surface.altitude,
+      stoppedAboveCairn: stopped.surface.altitude,
+    });
+    await scenario(page, range, 'solara-approach');
+    await page.waitForFunction(
+      () => {
+        const { speed, surface } = window.eventHorizonLab.status();
+        return speed > 99000 && surface.bodyId === 'pelagos' && surface.altitude < 40000;
+      },
+      null,
+      { timeout: 50000 },
+    );
+    const pass = await from(page);
+    await guidance.getByText('Clear flyby').waitFor();
+    assert.equal(await alert.count(), 0);
+    assert.equal(await page.getByText('Descent too fast').count(), 0);
+    await page.screenshot({ path: join(output, 'solara-flyby.jpg') });
+    await guidance.getByText('Range opening').waitFor({ timeout: 15000 });
+    assert.equal(await alert.count(), 0);
+    await scenario(page, range, 'solara-landing');
+    await hold(
+      page,
+      'v',
+      () => window.eventHorizonLab.status().surface.phase === 'landed',
+      null,
+      30000,
+    );
+    const landing = await from(page);
+    assert.equal(landing.systemId, 'solara');
+    assert.equal(landing.surface.zoneId, 'pelagos-survey');
+    await page.getByText('Landed · ground speed', { exact: true }).waitFor();
+    await page.getByText('Take off', { exact: true }).first().waitFor();
+    await page.screenshot({ path: join(output, 'solara-landing.jpg') });
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(() => window.eventHorizonLab.status().surface.phase === 'flying');
+    report.checks.push({ flyby: pass.speed, landing: landing.surface.zoneId, takeoff: true });
+    await scenario(page, range, 'course');
+    assert.equal(await mode.count(), 0);
+    await leave(page);
+    await enter(page, mainId);
+    await page.getByText('W / S · Speed', { exact: true }).waitFor();
+    assert.equal(await toggle.count(), 0);
+    assert.equal(await mode.count(), 0);
+    await leave(page);
+    report.checks.push({ cruise, reduced, practice: true, main: true });
   } else if (suite === 'controls') {
     const toggle = button(page, 'Test controls');
     const panel = page.getByRole('complementary', { name: 'Test realm controls' });
     await enter(page, mainId);
     const mode = button(page, 'Switch Sublight or Combat mode');
-    await mode.waitFor();
+    await page.getByText('W / S · Speed', { exact: true }).waitFor();
     assert.equal(await toggle.count(), 0);
     await page.keyboard.press('b');
     await delay(250);
-    assert.equal(await mode.getAttribute('aria-pressed'), 'false');
+    assert.equal(await mode.count(), 0);
     await leave(page);
 
     await enter(page, 'combat-arena');
@@ -2620,6 +2821,45 @@ try {
       takeoff: true,
     });
     await leave(page);
+  } else if (suite === 'main-flight') {
+    await enter(page, mainId);
+    assert.equal(await from(page), undefined);
+    await page.getByText('W / S · Speed', { exact: true }).waitFor();
+    assert.equal(await button(page, 'Switch Sublight or Combat mode').count(), 0);
+    const speed = page.locator('output[aria-label="Speed"]');
+    const readSpeed = async () => Number(await speed.textContent());
+    await page.keyboard.down('w');
+    await page.waitForFunction(
+      () => Number(document.querySelector('output[aria-label="Speed"]')?.textContent) > 40,
+    );
+    await page.keyboard.up('w');
+    await delay(500);
+    const cruise = await readSpeed();
+    await page.keyboard.press('g');
+    await page.keyboard.press('Shift');
+    await delay(500);
+    assert(Math.abs((await readSpeed()) - cruise) <= 1);
+    await page.keyboard.press('s');
+    await page.keyboard.press('s');
+    await page.waitForFunction(
+      () => Number(document.querySelector('output[aria-label="Speed"]')?.textContent) < 1,
+    );
+    await engageDocking(page);
+    await button(page, 'Release autopilot').waitFor();
+    await page.waitForFunction(
+      () => Number(document.querySelector('output[aria-label="Speed"]')?.textContent) > 35,
+    );
+    await page.keyboard.press('s');
+    await page.keyboard.press('s');
+    await button(page, 'Resume autopilot').waitFor();
+    await page.screenshot({ path: join(output, 'hold.jpg') });
+    await page.keyboard.press('w');
+    await button(page, 'Release autopilot').waitFor();
+    await page.getByText(/^LANDED /).waitFor({ timeout: 125000 });
+    await button(page, 'F · Exit ship').waitFor();
+    await page.screenshot({ path: join(output, 'landed.jpg') });
+    report.checks.push({ cruise, hold: true, resumed: true, landed: 'Solara Orbital' });
+    await leave(page);
   } else if (suite === 'main-landing') {
     await enter(page, mainId);
     await page.getByText('Flight active', { exact: true }).waitFor();
@@ -2782,27 +3022,18 @@ try {
     await scenario(page, 'planetary-lab', 'forest-fast');
     const start = await from(page);
     const boost = [];
-    await page.keyboard.down('w');
-    try {
-      await delay(4100);
-      await page.keyboard.down('Shift');
-      try {
-        for (let frame = 0; frame < 14; frame++) {
-          await delay(570);
-          const sample = await from(page);
-          assert.equal(sample.rendering.workerFailures, 0);
-          assert(sample.rendering.terrainPatches >= 6);
-          boost.push(sample);
-        }
-      } finally {
-        await page.keyboard.up('Shift');
-      }
-    } finally {
-      await page.keyboard.up('w');
+    // Preserve the high-speed terrain coverage across changes in drive tuning.
+    await hold(page, 'w', () => window.eventHorizonLab.status().speed > 2750, null, 90000);
+    for (let frame = 0; frame < 14; frame++) {
+      const sample = await from(page);
+      assert.equal(sample.rendering.workerFailures, 0);
+      assert(sample.rendering.terrainPatches >= 6);
+      boost.push(sample);
+      await delay(570);
     }
     assert(
       boost.some((sample) => sample.speed > 2750),
-      'The biome traverse must reach full boost speed.',
+      'Expected a high-speed biome traverse.',
     );
     await page.screenshot({ path: join(output, 'forest-fast-boost.png') });
     report.checks.push({ view: 'forest-fast', start, boost });
@@ -2985,7 +3216,10 @@ try {
       const { speed, rendering } = await from(page);
       assert.equal(rendering.fogDensity, 0);
       assert.ok(rendering.exposure >= 1 && rendering.exposure <= 1.32);
-      assert(Math.abs(speed - 100_000) < 1, 'Expected maximum Sublight boost after arrival');
+      assert(
+        Math.abs(speed - (await from(page)).maximumSpeed) < 1,
+        'Expected fitted maximum speed after arrival',
+      );
       await page.locator('meter[aria-label="Throttle"][value="1"]').waitFor({ state: 'attached' });
       await page.locator('meter[aria-label="Boost"][value="1"]').waitFor({ state: 'attached' });
       report.checks.push({
@@ -3131,7 +3365,6 @@ try {
         if (await respawn.isVisible()) {
           await respawn.click();
           await ready(page, id);
-          await page.keyboard.press('g');
         }
         await page.keyboard.press('n');
         const key = pass % 2 === 0 ? 'e' : 'q';

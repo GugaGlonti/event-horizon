@@ -19,8 +19,7 @@ async function throttleShortcut(page, key) {
 }
 
 export async function driveBoostRoute(page) {
-  await throttleShortcut(page, 'w');
-  await held(page, ['Shift'], 10500);
+  await held(page, ['w'], 33000);
   await throttleShortcut(page, 's');
   await held(page, ['r', 'e'], 2600);
   await delay(2300);
@@ -100,14 +99,13 @@ export async function playPlanetaryRoutes(
     const started = performance.now();
     const samples = [];
     if (id === 'ridge-interceptor') {
-      await throttleShortcut(page, 'w');
-      await page.keyboard.down('Shift');
+      await page.keyboard.down('w');
       try {
         await page.waitForFunction(() => window.eventHorizonLab?.status().speed > 2730, undefined, {
-          timeout: 19500,
+          timeout: 90000,
         });
       } finally {
-        await page.keyboard.up('Shift');
+        await page.keyboard.up('w');
       }
       await delay(300);
       samples.push(await from(page));
@@ -121,7 +119,6 @@ export async function playPlanetaryRoutes(
       await delay(4200);
       samples.push(await from(page));
       await throttleShortcut(page, 's');
-      await page.keyboard.press('g');
       await held(page, ['w', 'Space'], 1800);
       samples.push(await from(page));
     } else {
@@ -171,7 +168,8 @@ export async function playPlanetaryRoutes(
       samples.some(({ speed }) => speed > 30),
       `${id} must include moving flight.`,
     );
-    if (id === 'ridge-interceptor') assert(flight.fastest > 2650, 'Expected a boosted Peregrine.');
+    if (id === 'ridge-interceptor')
+      assert(flight.fastest > 2650, 'Expected a high-speed Peregrine traverse.');
     if (id === 'planetary-stress')
       assert(flight.traffic > 0, 'Expected nearby production couriers.');
     // A destroyed ship has no Laboratory tab. Preserve the final sample and

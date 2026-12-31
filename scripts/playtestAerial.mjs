@@ -12,7 +12,7 @@ const gpu = seconds === 'gpu';
 const duration = sweep || maneuver || gpu ? 0 : Number(seconds);
 assert(
   process.env.PLAYWRIGHT_MODULE && passes.length && duration >= 0 && duration <= 180,
-  'Set PLAYWRIGHT_MODULE and supply <url> <directory> <seconds, 0 for stills or sweep for a descent or maneuver for a boost or gpu for GL queries> <scenario IDs...>',
+  'Set PLAYWRIGHT_MODULE and supply <url> <directory> <seconds, 0 for stills or sweep for a descent or maneuver for a high-speed turn or gpu for GL queries> <scenario IDs...>',
 );
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
 await mkdir(directory, { recursive: true });
@@ -131,10 +131,10 @@ try {
         await page.screenshot({ path: `${file}-${preset}.jpg`, quality: 94, scale: 'css' });
       }
       await page.setViewportSize({ width: 1280, height: 800 });
-      await page.keyboard.press('w');
-      await page.waitForTimeout(105);
-      await page.keyboard.press('w');
-      await page.keyboard.down('Shift');
+      await page.keyboard.down('w');
+      await page.waitForFunction(() => window.eventHorizonLab.status().speed > 1000, null, {
+        timeout: 60000,
+      });
       const speeds = [];
       for (const key of ['q', 'e', 'ArrowLeft', 'ArrowRight', 'e', 'q']) {
         await page.keyboard.down(key);
@@ -147,7 +147,7 @@ try {
           scale: 'css',
         });
       }
-      await page.keyboard.up('Shift');
+      await page.keyboard.up('w');
       metrics = { presets, speeds };
       assert(Math.max(...speeds) > 1000);
     }
