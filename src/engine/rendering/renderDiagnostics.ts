@@ -65,6 +65,7 @@ export const renderDiagnostics = {
   terrainDepth: 0,
   terrainTransitions: 0,
   workersQueued: 0,
+  oldestJobMs: 0,
   workersRunning: 0,
   stationDetails: 0,
   origin: [0, 0, 0],

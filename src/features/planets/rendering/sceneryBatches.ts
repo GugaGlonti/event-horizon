@@ -182,6 +182,11 @@ function createBatch(
   const mesh = new InstancedMesh(geometry, material, capacity);
   if (kind === 'rock' && !impostor) mesh.userData.starCaster = 5;
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+  // Three selects USE_INSTANCING_COLOR at compile time. Allocate the same
+  // bounded attribute that setColorAt would create on the first visible frame.
+  mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3).setUsage(
+    DynamicDrawUsage,
+  );
   mesh.count = 0;
   mesh.visible = false;
   mesh.boundingSphere = new Sphere();

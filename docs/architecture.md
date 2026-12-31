@@ -1735,8 +1735,12 @@ At walking speed, `SceneryStream` can retain a completed cell for eight seconds
 after its last selection or prefetch nomination. This covers short reversals in
 rank near a cell boundary. Only the CPU data stays warm. Keep the 850 ms visible
 hold, 460 ms fade, four publications per tick and 32 entries per tier. An incoming
-request can immediately replace a cold entry. Above walking speed, fall back to
-the regular fade and eviction path.
+request can immediately replace a cold entry. At 15 m/s or more of tangential
+motion, predict the shortlist 240 ms plus one bounded worker round trip ahead.
+Use at most two spare requests when visible work has drained. Reprioritize a
+prediction on selection and cancel it on diversion. A prediction never starts
+a fade. After 500 ms queued optional jobs may pass newer optional work, behind
+terrain, nearby city geometry and visible scenery.
 
 A small pure building-recipe module supplies normalized parts to renderer geometry and oriented
 collision boxes. District layouts and the authored pad corridor remain static and serializable.

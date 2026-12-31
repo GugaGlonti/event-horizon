@@ -33,6 +33,7 @@ interface Entry {
   instances?: SceneryInstance[];
   renderable: boolean;
   requestId?: number;
+  speculative?: boolean;
   cancel?: (() => void) | undefined;
 }
 
@@ -58,6 +59,7 @@ export class SceneryStream {
     tiles: readonly SceneryTile[],
     now: number,
     upcoming: readonly SceneryTile[] = [],
+    warmLimit = 1,
   ): ReadySceneryTile[] {
     const dt = Math.min(140, Math.max(0, now - this.lastTick));
     this.lastTick = now;
@@ -83,6 +85,13 @@ export class SceneryStream {
         entry = { tile, lastWanted: now, wanted: true, fade: 0, renderable: false };
         this.entries.set(key, entry);
         residents[tile.lod]++;
+      }
+      if (entry.speculative && entry.cancel) {
+        // Rejoin a running job or move a queued one to visible priority.
+        // Old completions cannot publish into the replacement subscription.
+        entry.cancel();
+        entry.cancel = undefined;
+        this.pending--;
       }
       entry.lastWanted = now;
     }
@@ -146,16 +155,17 @@ export class SceneryStream {
       if (this.pending >= JOB_LIMIT) break;
       this.request(key, entry, 1.15 + priority * 0.045);
     }
-    // Warm at most one cell per tick, only with idle workers and spare cache.
+    // With no visible work pending, warm at most one cell per worker.
     // These records never publish, fade in or displace a required tile.
-    if (!this.pending && !queued.length) {
+    if (!this.pending && !queued.length && warmLimit > 0) {
       for (const tile of upcoming) {
         const key = sceneryTileKey(tile);
         if (residents[tile.lod] >= SCENERY_CELL_LIMIT || this.entries.has(key)) continue;
         const entry = { tile, lastWanted: now, wanted: false, fade: 0, renderable: false };
         this.entries.set(key, entry);
+        residents[tile.lod]++;
         this.request(key, entry, 4);
-        break;
+        if (this.pending >= Math.min(2, warmLimit)) break;
       }
     }
     return ready;
@@ -166,6 +176,7 @@ export class SceneryStream {
     entry.cancel = () => {};
     const requestId = ++this.requestId;
     entry.requestId = requestId;
+    entry.speculative = !entry.wanted;
     const start = performance.now();
     const settle = () => {
       if (this.entries.get(key) !== entry || entry.requestId !== requestId || !entry.cancel)

@@ -197,6 +197,7 @@ function status(session: FlightSession, inspection?: SurfaceInspection | null) {
       sceneryInstances: stats.sceneryInstances,
       cityBlocks: stats.cityBlocks,
       workersQueued: renderDiagnostics.workersQueued,
+      oldestJobMs: renderDiagnostics.oldestJobMs,
       workersRunning: renderDiagnostics.workersRunning,
       workerFailures: stats.workerFailures,
       terrainHandoff: renderDiagnostics.events.findLast(({ kind }) => kind === 'terrain-handoff')

@@ -14,6 +14,7 @@ import { Vector3 as LogicalVector } from '@/engine/math/linear';
 import { bodyRotation, tangentFrame } from '@/engine/planetary/coordinates';
 import { environmentArt } from '@/engine/planetary/environmentArt';
 import { type SceneryTile, selectSceneryTiles } from '@/engine/planetary/sceneryCells';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import atlas from '@/features/assets/canopyAtlas.json';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -43,6 +44,7 @@ export function SurfaceScenery({
   terrainWeight: RefObject<number>;
   star: CelestialDefinition | undefined;
 }) {
+  const lighting = useContext(FlightLightingContext);
   const group = useRef<Group>(null);
   const style = environmentArt(body);
   const canopy = useSurfaceTexture(
@@ -55,6 +57,7 @@ export function SurfaceScenery({
     loadModels: () => void;
     mistSun: Vector3;
     woodland: Woodland;
+    prepared: Set<string>;
   } | null>(null);
   const lastPatch = useRef<WalkingPatch | null>(null);
   const debugRef = useRef<ReturnType<typeof createSceneryDebug>>(null);
@@ -123,6 +126,7 @@ export function SurfaceScenery({
       stream,
       mistSun,
       woodland,
+      prepared: new Set(),
       loadModels: () => {
         cancelModels ??= streamSceneryModels(gl, art, batches.addModel);
       },
@@ -154,7 +158,7 @@ export function SurfaceScenery({
     };
   }, [body, selectedMode]);
 
-  useFrame(({ camera, size }) => {
+  useFrame(({ camera, scene, size }) => {
     const root = group.current;
     const runtime = active.current;
     const world = session.renderWorld;
@@ -208,22 +212,39 @@ export function SurfaceScenery({
     if (altitude < 18500) runtime.loadModels();
     // Woodland fades to the filtered terrain field before 3.4 km.
     // Lead a descending pilot by one second and allow for nearby uphill cells.
-    const radialSpeed = scratch.pilot.dot(scratch.velocity) / Math.max(1, scratch.pilot.length());
     const limit = style === 'meadow' || style === 'orchard' ? 4100 : 9500;
     scratch.upcoming.length = 0;
-    const wanted =
-      altitude + Math.min(0, radialSpeed) < limit
-        ? selectSceneryTiles(
-            body,
-            scratch.pilot,
-            scratch.velocity,
-            scratch.look,
-            altitude,
-            stream.latencyMs,
-            scratch.upcoming,
-          )
-        : [];
-    const ready = stream.update(wanted, now, scratch.upcoming);
+    const wanted = selectSceneryTiles(
+      body,
+      scratch.pilot,
+      scratch.velocity,
+      scratch.look,
+      altitude,
+      stream.latencyMs,
+      scratch.upcoming,
+      limit,
+    );
+    const moving = scratch.velocity.lengthSq() >= 15 ** 2;
+    const ready = stream.update(wanted, now, scratch.upcoming, moving ? 2 : 1);
+    if (lighting && altitude < 1600 && terrainWeight.current > 0) {
+      // Only offer the close materials of families already in our local tiles.
+      // Combined with the frame budget this submits at most one variant per tick.
+      for (const tile of ready) {
+        if (tile.tile.lod !== 'local') continue;
+        let offered = false;
+        for (const item of tile.instances) {
+          if (runtime.prepared.has(item.kind)) continue;
+          const batch = batches.batches.get(item.kind);
+          if (!batch) continue;
+          if (batch.mesh.visible || lighting.pacing.prepare(gl, scene, camera, batch.mesh)) {
+            runtime.prepared.add(item.kind);
+          }
+          offered = true;
+          break;
+        }
+        if (offered) break;
+      }
+    }
     const quality = useSceneStore.getState().graphics;
     const projected = size.height * 0.5 * camera.projectionMatrix.elements[5];
     const publishing = batches.isPublishing(now);

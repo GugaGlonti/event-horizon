@@ -89,6 +89,7 @@ export function selectSceneryTiles(
   altitude: number,
   latencyMs = 0,
   upcoming?: SceneryTile[],
+  regionalAltitude = Infinity,
 ) {
   const up = new Vector3().copy(eye).normalize();
   const tangent = (vector: Readonly<Vector3>) =>
@@ -96,9 +97,23 @@ export function selectSceneryTiles(
   const motion = tangent(velocity);
   const aim = tangent(look).multiplyScalar(Math.min(1420, 510 + altitude * 0.58));
   const latency = Math.min(0.55, latencyMs / 1000);
-  const predictedAltitude = altitude + Math.min(0, up.dot(velocity)) * (0.78 + latency);
-  const toward = (offset: Vector3) =>
-    up.clone().multiplyScalar(body.radius).add(offset).normalize();
+  const descent = Math.min(0, up.dot(velocity));
+  const predictedAltitude = altitude + descent * (0.78 + latency);
+  const regional = altitude + descent < regionalAltitude;
+  const local = altitude < 1575 || predictedAltitude < 1260;
+  // On steep descents an entire tier enters the selection at once. Stage
+  // CPU data ahead of that boundary, keeping the normal publication cap.
+  const reserveAltitude = altitude + descent * (3 + latency);
+  if (!regional && (!upcoming || reserveAltitude >= regionalAltitude)) return [];
+  // Spare cache slots may cover a fast-moving shortlist, but never contribute
+  // to the current draw list. Predict one worker round trip plus two 10 Hz ticks.
+  const next =
+    upcoming && motion.lengthSq() >= 15 ** 2
+      ? new Vector3()
+          .copy(eye)
+          .addScaledVector(velocity, 0.24 + latency)
+          .normalize()
+      : null;
   const orderedTiles = (
     lod: SceneryTile['lod'],
     eyeCount: number,
@@ -109,38 +124,41 @@ export function selectSceneryTiles(
     lead.add(aim.clone().multiplyScalar(lod === 'regional' ? 1 : 0.18));
     if (lead.lengthSq() > leadMetres ** 2) lead.normalize().multiplyScalar(leadMetres);
     const regional = lod === 'regional';
-    const current = nearbyCells(body.radius, up, regional, eyeCount);
-    const nearCorridor = nearbyCells(
-      body.radius,
-      toward(lead.clone().multiplyScalar(0.31)),
-      regional,
-      3,
-    );
-    const farCorridor = nearbyCells(
-      body.radius,
-      toward(lead.clone().multiplyScalar(0.66)),
-      regional,
-      3,
-    );
-    // Retain the next two candidates for walking-speed changes in rank. They
-    // are speculative worker input only, outside the visible selection.
+    const shortlist = (center: Vector3, extra: number) => {
+      const toward = (amount: number) =>
+        center.clone().multiplyScalar(body.radius).addScaledVector(lead, amount).normalize();
+      const current = nearbyCells(body.radius, center, regional, eyeCount);
+      const nearCorridor = nearbyCells(body.radius, toward(0.31), regional, 3);
+      const farCorridor = nearbyCells(body.radius, toward(0.66), regional, 3);
+      const ahead = nearbyCells(body.radius, toward(1), regional, limit + extra);
+      const cells = new Map(current.map((cell) => [sceneryCellKey(cell), cell]));
+      for (const cell of [...nearCorridor, ...farCorridor, ...ahead]) {
+        if (cells.size === limit + extra) break;
+        cells.set(sceneryCellKey(cell), cell);
+      }
+      return cells;
+    };
     const extra = upcoming && velocity.lengthSq() < 15 ** 2 ? 2 : 0;
-    const ahead = nearbyCells(body.radius, toward(lead), regional, limit + extra);
-    const cells = new Map(current.map((cell) => [sceneryCellKey(cell), cell]));
-    for (const cell of [...nearCorridor, ...farCorridor, ...ahead]) {
-      if (cells.size === limit + extra) break;
-      cells.set(sceneryCellKey(cell), cell);
+    const cells = shortlist(up, extra);
+    if (next && upcoming) {
+      for (const [key, cell] of shortlist(next, 0)) {
+        if (!cells.has(key)) upcoming.push({ ...cell, lod });
+      }
     }
     const ordered = [...cells.values()].map((cell) => ({ ...cell, lod }));
     if (extra) upcoming?.push(...ordered.splice(limit));
     return ordered;
   };
-  return [
-    ...orderedTiles('regional', 9, SCENERY_REGION_LIMIT, 2650),
-    ...(altitude < 1575 || predictedAltitude < 1260
-      ? orderedTiles('local', 6, SCENERY_LOCAL_LIMIT, 2550)
-      : []),
-  ];
+  const selected = orderedTiles('regional', 9, SCENERY_REGION_LIMIT, 2650);
+  if (!regional) {
+    upcoming?.unshift(...selected);
+    return [];
+  }
+  if (local) selected.push(...orderedTiles('local', 6, SCENERY_LOCAL_LIMIT, 2550));
+  else if (upcoming && reserveAltitude < 1575) {
+    upcoming.push(...orderedTiles('local', 6, SCENERY_LOCAL_LIMIT, 2550));
+  }
+  return selected;
 }
 
 // Conservative projection of a small body-local neighbourhood onto every

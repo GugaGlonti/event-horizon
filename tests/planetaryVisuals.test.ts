@@ -575,6 +575,33 @@ describe('generation lifetime and performance accounting', () => {
     row: 0,
     rows: 16,
   };
+  it('lets aged strips precede speculative work while keeping visible work first', () => {
+    const workers: FakeWorker[] = [];
+    const pool = new PlanetGeneration(() => {
+      const worker = new FakeWorker();
+      workers.push(worker);
+      return worker;
+    });
+    const timer = vi.spyOn(performance, 'now').mockReturnValue(100);
+    try {
+      pool.request('old-strip', 5, job, vi.fn());
+      timer.mockReturnValue(700);
+      pool.request('speculative', 4, job, vi.fn());
+      pool.request('new-root', 0, job, vi.fn());
+      pool.request('visible', 2, job, vi.fn());
+      pool.start();
+      expect(workers.map((worker) => worker.sent[0]?.id)).toEqual([3, 4]);
+      const first = required(workers[0]);
+      first.finish();
+      expect(first.sent[1]?.id).toBe(1);
+      first.finish();
+      expect(first.sent[2]?.id).toBe(2);
+    } finally {
+      pool.dispose();
+      timer.mockRestore();
+    }
+  });
+
   it('uses two workers, prioritizes roots and suppresses cancelled/stale generation', () => {
     const workers: FakeWorker[] = [],
       pool = new PlanetGeneration(() => {

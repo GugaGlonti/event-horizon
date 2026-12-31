@@ -16,6 +16,7 @@ interface Pending {
   id: number;
   key: string;
   priority: number;
+  queuedAt: number;
   job: PlanetJob;
   attempts: number;
   listeners: Set<Listener>;
@@ -122,6 +123,7 @@ export class PlanetGeneration {
         id: ++this.serial,
         key: qualified,
         priority,
+        queuedAt: performance.now(),
         job,
         attempts: 0,
         listeners: new Set(),
@@ -146,7 +148,15 @@ export class PlanetGeneration {
   }
   private pump() {
     if (this.stopped) return;
-    this.queue.sort((a, b) => a.priority - b.priority || a.id - b.id);
+    if (!this.queue.length || !this.slots.some((slot) => slot.id === null)) return;
+    if (this.queue.length > 1) {
+      // Preserve required terrain, local scenery and street handoffs. Behind
+      // those, let an old atlas strip progress ahead of new optional detail.
+      const now = performance.now();
+      const rank = (p: Pending) =>
+        now - p.queuedAt >= 500 ? Math.min(2.5, p.priority) : p.priority;
+      this.queue.sort((a, b) => rank(a) - rank(b) || a.id - b.id);
+    }
     for (const slot of this.slots) {
       if (slot.id !== null) continue;
       const next = this.queue.shift();
@@ -161,6 +171,10 @@ export class PlanetGeneration {
   }
   publishMetrics() {
     if (!import.meta.env.DEV) return;
+    const now = performance.now();
+    let oldest = now;
+    for (const job of this.queue) oldest = Math.min(oldest, job.queuedAt);
+    renderDiagnostics.oldestJobMs = Math.round(now - oldest);
     renderDiagnostics.workersQueued = this.queue.length;
     renderDiagnostics.workersRunning = this.slots.filter(({ id }) => id !== null).length;
   }

@@ -67,6 +67,84 @@ function mockQueue() {
 }
 
 describe('planetary environment ownership', () => {
+  it('predicts a fast crossing without changing the current draw selection', () => {
+    const eye = new Vector3(body.radius + 620, 0, 0);
+    const velocity = new Vector3(0, 500, 0);
+    const look = velocity.clone().normalize();
+    const future: SceneryTile[] = [];
+    const current = selectSceneryTiles(body, eye, velocity, look, 620, 60, future);
+    expect(current).toEqual(selectSceneryTiles(body, eye, velocity, look, 620, 60));
+    expect(
+      future.some((cell) =>
+        current.some((visible) => sceneryTileKey(cell) === sceneryTileKey(visible)),
+      ),
+    ).toBe(false);
+    const moved = eye.clone().addScaledVector(velocity, 0.3);
+    const next = new Set(
+      selectSceneryTiles(body, moved, velocity, look, 620, 60).map(sceneryTileKey),
+    );
+    expect(future.some((item) => next.has(sceneryTileKey(item)))).toBe(true);
+  });
+
+  it('only stages the next altitude tier while descending toward its boundary', () => {
+    const reserve: SceneryTile[] = [];
+    const select = (height: number, speed: number) => {
+      reserve.length = 0;
+      return selectSceneryTiles(
+        body,
+        new Vector3(body.radius + height, 0, 0),
+        new Vector3(speed, 0, 0),
+        new Vector3(0, 1, 0),
+        height,
+        0,
+        reserve,
+        4100,
+      );
+    };
+    expect(select(5500, -800)).toHaveLength(0);
+    expect(reserve).toHaveLength(18);
+    expect(select(5500, 800)).toHaveLength(0);
+    expect(reserve).toHaveLength(0);
+    expect(select(2600, -600)).toHaveLength(18);
+    expect(reserve).toHaveLength(14);
+    expect(reserve.every((tile) => tile.lod === 'local')).toBe(true);
+    expect(select(1300, -300)).toHaveLength(32);
+  });
+
+  it('reserves at most two idle slots and cancels speculative work on diversion', () => {
+    const queue = mockQueue();
+    const stream = new SceneryStream(body, queue);
+    const near = tile(1);
+    const future = [tile(2), tile(3), tile(4)];
+    stream.update([near], 100, future, 5);
+    expect(queue.jobs).toHaveLength(1);
+    queue.finish(0);
+    expect(stream.update([near], 200, future, 5).map((item) => item.tile)).toEqual([near]);
+    expect(stream.pending).toBe(2);
+    stream.update([near, tile(6)], 300, [], 2);
+    expect(queue.jobs.slice(1, 3).every((job) => job.cancelled)).toBe(true);
+    queue.finish(1);
+    expect(stream.pending).toBe(1);
+    stream.dispose();
+    expect(stream.pending).toBe(0);
+    expect(stream.cacheSize).toBe(0);
+  });
+  it('promotes a queued prediction when it becomes visible and ignores the old completion', () => {
+    const queue = mockQueue();
+    const stream = new SceneryStream(body, queue);
+    const future = tile(2);
+    stream.update([], 100, [future]);
+    stream.update([future], 200);
+    expect(queue.jobs[0]?.cancelled).toBe(true);
+    queue.finish(0);
+    expect(stream.pending).toBe(1);
+    expect(stream.update([future], 300)).toHaveLength(0);
+    queue.finish(1);
+    expect(stream.update([future], 400)).toHaveLength(1);
+    expect(stream.pending).toBe(0);
+    stream.dispose();
+  });
+
   it('uses spare cache for a walking handoff without rendering speculative tiles', () => {
     const queue = mockQueue();
     const stream = new SceneryStream(body, queue);
