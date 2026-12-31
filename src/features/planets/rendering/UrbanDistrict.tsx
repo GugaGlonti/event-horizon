@@ -1,15 +1,17 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   BoxGeometry,
   DoubleSide,
   type Group,
+  Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { UrbanPlan } from '@/engine/planetary/urbanPlan';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
 import { focalPixels, projectedRadius } from '@/engine/rendering/renderLod';
 import { lightSurface } from '@/engine/rendering/surfaceLighting';
@@ -33,6 +35,7 @@ export function UrbanDistrict({
   grid: GridLighting;
 }) {
   const ref = useRef<Group>(null);
+  const lighting = useContext(FlightLightingContext);
   const [near, detail] = useState(false);
   const [prepare, setPrepare] = useState(false);
   const [resident, setResident] = useState<{
@@ -167,8 +170,8 @@ export function UrbanDistrict({
   useViewBatches(ref, batches, 48);
   const firstSolid = shapes.find((g) => g.userData.urbanMaterial === 0);
   const sheen = useMemo(
-    () => (near && data ? streetFinish(plan, shapes, grid, data.mask) : null),
-    [plan, near, shapes, grid, data],
+    () => (fine && data ? streetFinish(plan, fine, grid, data.mask) : null),
+    [plan, fine, grid, data],
   );
   useEffect(() => () => sheen?.map.dispose(), [sheen]);
   const pavement = useMemo(() => {
@@ -179,6 +182,12 @@ export function UrbanDistrict({
     return p;
   }, [materials, sheen]);
   useEffect(() => () => pavement?.dispose(), [pavement]);
+  // Use the worker's real geometry and receiver. The unmounted mesh borrows
+  // both and never participates in culling, drawing or shadow selection.
+  const preview = useMemo(() => {
+    const solid = fine?.find((g) => g.userData.urbanMaterial === 0);
+    return solid && pavement ? { mesh: new Mesh(solid, pavement), ready: false } : null;
+  }, [fine, pavement]);
   useEffect(() => {
     if (import.meta.env.DEV) {
       const triangles = shapes.reduce((n, g) => n + (g.index?.count ?? 0) / 3, 0);
@@ -194,7 +203,7 @@ export function UrbanDistrict({
     },
     [materials],
   );
-  useFrame(({ camera, size }) => {
+  useFrame(({ gl, scene, camera, size }) => {
     if (!ref.current) return;
     ref.current.worldToLocal(pos.copy(camera.position));
     const [x, y, z] = plan.street;
@@ -207,6 +216,9 @@ export function UrbanDistrict({
     // on departure. Active terrain retains priority in the shared queue.
     if (prepare ? pixels < 1.5 : pixels > 3) setPrepare(!prepare);
     if (near ? pixels < 4 : pixels > 6) detail(!near);
+    if (lighting && preview && !preview.ready && !near && pixels > 3) {
+      preview.ready = lighting.pacing.prepare(gl, scene, camera, preview.mesh);
+    }
     const night = grid.night.value,
       power = grid.supply.value;
     materials[1].color.setScalar(0.32 + power * (0.86 + 0.25 * night));
@@ -219,7 +231,7 @@ export function UrbanDistrict({
           userData={g === firstSolid ? blockers : {}}
           geometry={g}
           material={
-            g.userData.urbanMaterial === 0 && pavement
+            near && g.userData.urbanMaterial === 0 && pavement
               ? pavement
               : (materials[g.userData.urbanMaterial] ?? materials[0])
           }

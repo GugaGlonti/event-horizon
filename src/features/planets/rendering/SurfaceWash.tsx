@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useContext, useMemo, useRef } from 'react';
 import {
   BufferAttribute,
   Color,
@@ -11,6 +11,7 @@ import {
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { seededRandom } from '@/engine/planetary/seededRandom';
 import { terrainHeight } from '@/engine/planetary/terrain';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
@@ -27,6 +28,8 @@ const palette = {
 
 /** Bounded surface particles driven by the normal descent and takeoff state. */
 export function SurfaceWash({ session }: { session: FlightSession }) {
+  const lighting = useContext(FlightLightingContext);
+  const prepared = useRef(false);
   const reduced = useReducedMotion();
   const points = useRef<Points>(null);
   const material = useRef<ShaderMaterial>(null);
@@ -53,9 +56,12 @@ export function SurfaceWash({ session }: { session: FlightSession }) {
     }),
     [],
   );
-  useFrame(() => {
+  useFrame(({ gl, scene, camera }) => {
     if (!points.current || !material.current) return;
     const readout = session.planetaryReadout;
+    if (!prepared.current && !reduced && lighting && readout.bodyId && readout.altitude < 1500) {
+      prepared.current = lighting.pacing.prepare(gl, scene, camera, points.current);
+    }
     const thrust =
       readout.phase === 'taking-off'
         ? 1

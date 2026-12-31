@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import {
   CanvasTexture,
   type Group,
@@ -9,6 +9,7 @@ import {
   SRGBColorSpace,
   Vector3,
 } from 'three';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
 import { dockingGuidancePoint, portPose } from '@/engine/stations/stationGeometry';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -48,6 +49,8 @@ const corners = new Float32Array(
 );
 
 export function DockingGuide({ session }: { session: FlightSession }) {
+  const lighting = useContext(FlightLightingContext);
+  const prepared = useRef(false);
   const group = useRef<Group>(null);
   const brackets = useRef<Group>(null);
   const frame = useRef<MeshBasicMaterial>(null);
@@ -80,12 +83,15 @@ export function DockingGuide({ session }: { session: FlightSession }) {
     };
   }, []);
 
-  useFrame(({ camera }) => {
+  useFrame(({ gl, scene, camera }) => {
     const root = group.current;
     if (!root || !brackets.current || !frame.current) return;
     root.visible = false;
     if (useFlightStore.getState().phase !== 'flying' || session.exploration.jump.busy) return;
     const readout = session.stationReadout;
+    if (!prepared.current && lighting && label.current?.map && readout.distance < 16000) {
+      prepared.current = lighting.pacing.prepare(gl, scene, camera, root);
+    }
     if (
       readout.phase !== 'requested' &&
       readout.phase !== 'approaching' &&

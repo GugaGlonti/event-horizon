@@ -1,6 +1,7 @@
 import { createContext } from 'react';
 import { type MeshStandardMaterial, Vector2, Vector3, Vector4 } from 'three';
 import { FixtureField } from './fixtureLighting';
+import { FramePacing } from './framePacing';
 import { PlanetCover } from './planetCover';
 import { createSurfaceLight, lightSurface } from './surfaceLighting';
 import { ViewCulling } from './viewCulling';
@@ -12,6 +13,7 @@ export function createFlightLighting() {
     ...sample,
     fixtures: new FixtureField(sample),
     visibility: new ViewCulling(),
+    pacing: new FramePacing(),
     planetCover: new PlanetCover(sample),
     bypassFixtures: { value: false },
     yieldToTerrain: null as null | ((root: boolean) => void),

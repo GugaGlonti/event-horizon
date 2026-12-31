@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useContext, useMemo, useRef } from 'react';
 import {
   type BufferAttribute,
   DoubleSide,
@@ -8,6 +8,7 @@ import {
   type PointsMaterial,
   Vector3,
 } from 'three';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { smoothLod } from '@/engine/rendering/renderLod';
 import type { RenderOrigin } from '@/engine/world/RenderOrigin';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
@@ -21,6 +22,8 @@ export function FlightEnvironment({
   world: SystemRuntime;
   origin: RenderOrigin;
 }) {
+  const lighting = useContext(FlightLightingContext);
+  const prepared = useRef(false);
   const dustObject = useRef<Points>(null);
   const dustMaterial = useRef<PointsMaterial>(null);
   const beacons = useRef<Group>(null);
@@ -35,7 +38,7 @@ export function FlightEnvironment({
     });
   }, [world]);
   const positions = useMemo(() => new Float32Array(field.length), [field]);
-  useFrame(() => {
+  useFrame(({ gl, scene, camera }) => {
     const density = usePlanetaryStore.getState().readout?.density ?? 0;
     const dustWeight = 1 - smoothLod(0.015, 0.145, density);
     if (dustObject.current) dustObject.current.visible = dustWeight > 0;
@@ -43,6 +46,11 @@ export function FlightEnvironment({
     if (beacons.current) {
       origin.toRender(arrival, beacons.current.position);
       beacons.current.visible = beacons.current.position.lengthSq() < 60000 ** 2;
+      // The beacon rings can first enter view as the pilot steps clear of the seat.
+      const ring = beacons.current.children[0];
+      if (!prepared.current && beacons.current.visible && ring && lighting) {
+        prepared.current = lighting.pacing.prepare(gl, scene, camera, ring);
+      }
       if (!beacons.current.visible) beacons.current.position.set(0, 0, 0);
     }
     if (lastOrigin.equals(origin.position) || !dust.current) return;
@@ -76,11 +84,13 @@ export function FlightEnvironment({
         {[180, 400, 680].map((distance) => (
           <mesh key={distance} position={[0, 0, -distance]}>
             <ringGeometry args={[23.8, 24, 64]} />
+            {/* A flat ring has no overlapping front and rear surfaces. */}
             <meshBasicMaterial
               color={world.definition.environment.accent}
               transparent
               opacity={0.2}
               side={DoubleSide}
+              forceSinglePass
               depthWrite={false}
             />
           </mesh>

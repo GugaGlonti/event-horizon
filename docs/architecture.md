@@ -1109,6 +1109,21 @@ or closing the map releases its surface textures and cancels outstanding work.
 
 ## Rendering and resource lifetime
 
+`FramePacing` lives with the flight lighting context. It measures CPU time
+from flight advance through main scene submission. It can reduce the current
+preset's optional terrain publications to one or zero. Roots and handoffs
+keep a slot and a pending result gets another opportunity after 64 ms.
+No timing sample influences movement, collision, leases or the simulation clock.
+
+On drivers with parallel shader compilation, one nearby object or small
+group per spare frame can offer its real material and geometry to Three.
+The active camera and scene supply the lighting. The first draw still
+works independently. The renderer owns the programs and the material owner
+retains disposal. There are no delayed compilation callbacks. In particular,
+street preparation borrows the worker's geometry and the actual pavement
+material without mounting a second draw. Map input subscribes separately
+from the flight world so orbit controls can change without rebuilding it.
+
 The opaque player exterior can skip rear faces of closed shells. Check
 oppositely paired edges after welding exact positions and require positive
 signed volume for each connected part. Expand each local box by the

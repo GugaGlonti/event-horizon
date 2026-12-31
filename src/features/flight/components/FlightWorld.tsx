@@ -199,6 +199,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     const overlay = import.meta.env.DEV && choice === 'explain' ? visibilityOverlay(view) : null;
     let applied = false;
     scene.onAfterRender = function (...args) {
+      if (args[2] === camera && !args[0].getRenderTarget()) field.pacing.finish(performance.now());
       view.restoreTerrain();
       if (applied && args[2] === camera && !args[0].getRenderTarget()) {
         view.restore();
@@ -292,6 +293,13 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   const inspecting = useSceneStore((state) => state.labInspection);
 
   useFrame((state, delta) => {
+    field?.pacing.begin(
+      performance.now(),
+      // A jump releases manual controls but continues presenting frames.
+      firstFrame.current &&
+        (useFlightStore.getState().phase === 'flying' ||
+          (session.exploration.jump.busy && !session.exploration.isSuspended)),
+    );
     frameTime.current = delta;
     if (session.visit !== visit) setVisit(session.visit);
     if (!firstFrame.current && state.gl.info.render.frame > 0 && exterior.status !== 'loading') {

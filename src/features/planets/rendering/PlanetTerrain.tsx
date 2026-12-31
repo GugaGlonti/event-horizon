@@ -315,7 +315,10 @@ export function PlanetTerrain({
     let disposed = false,
       busy = false;
     let runningKey = '';
-    const completed = new Map<string, { patch: TerrainPatch; data: PatchMesh; ms: number }>();
+    const completed = new Map<
+      string,
+      { patch: TerrainPatch; data: PatchMesh; ms: number; readyAt: number }
+    >();
     let cancel = () => {};
     const desired = new Map<string, TerrainPatch>();
     let shown = new Set<string>();
@@ -353,6 +356,7 @@ export function PlanetTerrain({
               patch: next,
               data: response.result.data,
               ms: response.ms,
+              readyAt: performance.now(),
             });
             pump();
           },
@@ -465,11 +469,24 @@ export function PlanetTerrain({
     };
     drain.current = () => {
       const start = performance.now();
-      const budget = useSceneStore.getState().graphics.terrainUploads;
+      const cap = useSceneStore.getState().graphics.terrainUploads;
+      let budget = cap;
       let uploads = 0;
-      for (const [key, { patch, data, ms }] of completed) {
+      for (const [key, { patch, data, ms, readyAt }] of completed) {
+        if (!desired.has(key)) {
+          completed.delete(key);
+          continue;
+        }
+        if (!uploads) {
+          budget =
+            viewerLight?.pacing.uploads(
+              cap,
+              start - readyAt,
+              patch.level === 0 || !weight.current,
+            ) ?? cap;
+          if (!budget) break;
+        }
         completed.delete(key);
-        if (!desired.has(key)) continue;
         receive(patch, data, ms);
         if (++uploads === budget || performance.now() - start > 1.1) break;
       }
