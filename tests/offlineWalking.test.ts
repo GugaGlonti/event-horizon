@@ -34,6 +34,8 @@ describe('Solo Main pilot', () => {
   const advance = (seconds: number) => {
     for (let i = 0; i < seconds * 10; i++) session.advance(0.1);
   };
+  const press = (code: string) =>
+    window.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code }));
   beforeEach(() => {
     record = null;
     vi.stubGlobal('window', new EventTarget());
@@ -145,6 +147,40 @@ describe('Solo Main pilot', () => {
       expect(session.controller.surface.phase).toBe('taking-off');
     });
   });
+  it('refills the active tank on Reset flight and saves damage and ammunition unchanged', () => {
+    launch();
+    const player = session.combat.simulation.player;
+    const hull = player.health.hull - 10;
+    player.health.hull = hull;
+    player.missiles = 1;
+    session.controller.setFuel(0);
+    press('Escape');
+    expect(useFlightStore.getState().pauseMenuOpen).toBe(true);
+    session.reset();
+
+    expect(session.controller.fuelFraction).toBe(1);
+    expect(useFlightStore.getState().telemetry.fuel).toBe(1);
+    const profile = session.fleet.getSnapshot().profile;
+    if (!profile) throw new Error('Missing Main fleet');
+    expect(activeShip(profile).fuel).toBe(1);
+    launch();
+    expect(session.controller.fuelFraction).toBe(1);
+    expect(session.combat.simulation.player.health.hull).toBeCloseTo(hull);
+    expect(session.combat.simulation.player.missiles).toBe(1);
+  });
+
+  it('keeps the emergency fuel allowance when respawning without insurance funds', () => {
+    const fleet = createFleet(() => crypto.randomUUID());
+    fleet.credits = 0;
+    record = JSON.stringify(fleet);
+    launch();
+    session.combat.simulation.player.health.hull = 0;
+    advance(6);
+    session.respawn();
+    expect(session.combat.simulation.player.health.destroyed).toBe(false);
+    expect(session.controller.fuelFraction).toBe(0.55);
+  });
+
   it('switches boarding paths on retrieval and locks the active hull during an excursion', () => {
     const fleet = createFleet(() => crypto.randomUUID(), 'peregrine', 250000);
     activeShip(fleet).site = { systemId: 'solara', stationId: 'solara-orbital' };
@@ -489,8 +525,6 @@ describe('Solo Main pilot', () => {
     expect(session.fleet.parked?.anchor).toBeTruthy();
     const { player, stations } = session.combat.simulation;
     const shipId = session.fleet.getSnapshot().profile?.activeId;
-    const press = (code: string) =>
-      window.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code }));
     session.returnToSpace();
     expect(session.visit?.access.mode).toBe('walking');
     press('Escape');

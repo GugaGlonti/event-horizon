@@ -2519,7 +2519,7 @@ export class FlightSession {
     if (local) applyOwnedShip(this.combat.simulation.player, local, true, this.fleet.storyTonnes);
     else this.combat.simulation.player.configure(PLAYER_SHIP);
     this.exploration.authorizeJump = null;
-    this.resetFlight(false);
+    this.resetFlight('disconnect');
     if (resume) this.startFlight();
   };
   returnToSpace = () => {
@@ -2552,23 +2552,22 @@ export class FlightSession {
     this.togglePauseMenu();
   };
 
-  reset = () => {
-    if (this.direction?.owns) {
+  reset = () => this.resetFlight('manual');
+
+  private resetFlight(reason: 'manual' | 'respawn' | 'disconnect') {
+    if (reason !== 'disconnect' && this.direction?.owns) {
       this.direction.reset();
       this.syncPilotKeys();
       return;
     }
-    this.resetFlight(true);
-  };
-
-  private resetFlight(keepCurrentCondition: boolean) {
     if (this.visit?.access.away) return;
     this.pause();
     if (this.multiplayer.enabled) {
       if (!this.fleet.getSnapshot().profile) this.multiplayer.network.action({ kind: 'respawn' });
       return;
     }
-    if (keepCurrentCondition) this.checkpointFleet();
+    if (reason === 'manual') this.controller.refuel();
+    if (reason !== 'disconnect') this.checkpointFleet();
     this.clearDestruction();
     this.exploration.clearLabPreparationFailure();
     this.exploration.cancelJump();
@@ -2933,7 +2932,7 @@ export class FlightSession {
       return;
     }
     if (this.fleet.getSnapshot().profile && !this.fleetCommand({ kind: 'recover' })) return;
-    this.reset();
+    this.resetFlight('respawn');
     this.startFlight();
   };
   markReady = () => {
