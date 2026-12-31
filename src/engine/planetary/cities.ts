@@ -145,7 +145,7 @@ export function settlementPorts(city: SettlementDefinition): StationDefinition['
     : Array.from({ length: pads }, (_, i) => ({
         id: `pad-${i + 1}`,
         name: `Pad ${i + 1}`,
-        kind: 'surface',
+        clearance: [24, 12, 32],
         position: [(i - (pads - 1) / 2) * padSpacing, 8, city.radius * 0.64],
         approach: [(i - (pads - 1) / 2) * padSpacing, 180, city.radius * 0.64 + approachRun],
         orientation: [0, 0, 0, 1],

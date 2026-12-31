@@ -43,7 +43,7 @@ it('uses one Solara station for Main, multiplayer and all laboratory starts', ()
   }
   expect(mantaStation.boxes.length).toBeLessThanOrEqual(512);
   expect(mantaStation.ports).toHaveLength(12);
-  expect(mantaStation.ports.every((p) => p.kind === 'hangar')).toBe(true);
+  for (const spot of mantaStation.ports) expect(spot.clearance).toEqual([16, 8, 16]);
 });
 
 it('keeps the portal, overhead, descent and exit clear but stops hull and deck crossings', () => {

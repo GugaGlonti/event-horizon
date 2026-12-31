@@ -1,4 +1,3 @@
-import { standardBerths } from '@/engine/fleet/definitions';
 import { mantaPadIds } from '@/engine/stations/mantaHangar';
 import type { StationWalkways } from '@/engine/stations/stationTypes';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
@@ -109,7 +108,7 @@ export function walkingBerth(
       ports: facility.ports.map((p) => p.id),
       surface: !!facility.surfaceAnchor,
       spotName: spot.name,
-      clearance: spot.clearance ?? standardBerths[spot.kind],
+      clearance: spot.clearance,
       ...(entrance ? { entrance: entrance.id } : {}),
     },
   };

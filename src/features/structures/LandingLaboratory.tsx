@@ -1,13 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { walkingBerth } from '@/engine/characters/walkingPorts';
-import {
-  portFits,
-  SHIP_MODELS,
-  type ShipModelId,
-  STARTER_MODEL,
-  standardBerths,
-} from '@/engine/fleet/definitions';
+import { portFits, SHIP_MODELS, type ShipModelId, STARTER_MODEL } from '@/engine/fleet/definitions';
 import {
   blankStation,
   type LandingMode,
@@ -25,7 +19,7 @@ import {
   view,
 } from '@/engine/realms/structureSites';
 import { portVariant } from '@/engine/stations/portModules';
-import type { DockingPortDefinition, LandingGuide } from '@/engine/stations/stationTypes';
+import type { LandingGuide, LandingSpot } from '@/engine/stations/stationTypes';
 import type { Position3 } from '@/engine/world/worldTypes';
 import { indexIn, option, useAssetLink, useAssetParams } from '@/features/assets/assetLinks';
 import { resetCamera } from '@/features/assets/inspectionCamera';
@@ -51,7 +45,7 @@ const landingModes = ['Inspect', 'Boarding', 'Approach'] as const;
 const models = Object.keys(SHIP_MODELS) as ShipModelId[];
 const number = (n: number) => String(Number(n.toFixed(2)));
 const triple = (v: Position3) => v.map(number).join('  ·  ');
-const heading = (p: DockingPortDefinition) =>
+const heading = (p: LandingSpot) =>
   (Math.atan2(p.orientation[1], p.orientation[3]) * 360) / Math.PI;
 const defaultLayers = { clearance: false, path: false, support: false };
 const layers = [
@@ -66,13 +60,7 @@ const parts = [
   ['number', 'Number'],
 ] as const;
 
-function Placement({
-  port,
-  apply,
-}: {
-  port: DockingPortDefinition;
-  apply: (port: DockingPortDefinition) => void;
-}) {
+function Placement({ port, apply }: { port: LandingSpot; apply: (port: LandingSpot) => void }) {
   const [error, setError] = useState('');
   return (
     <form
@@ -184,7 +172,7 @@ function Workbench({
   setHidden,
 }: Props & {
   site: Site;
-  original: DockingPortDefinition;
+  original: LandingSpot;
   model: ShipModelId;
   setModel: (id: ShipModelId) => void;
   setSpot: (id: string) => void;
@@ -218,8 +206,8 @@ function Workbench({
   const studio = site.station === blankStation;
   const inspect = mode === 'Inspect';
   const ship = SHIP_MODELS[model];
-  const bounds = port.clearance ?? standardBerths[port.kind];
-  const fits = portFits(model, port.kind, port.clearance);
+  const bounds = port.clearance;
+  const fits = portFits(model, port.clearance);
   const prepared = useMemo(() => {
     const lab = resolveRealm('structure-lab', true);
     if (!lab) throw Error('Lab unavailable');

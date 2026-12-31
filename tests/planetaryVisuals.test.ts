@@ -470,7 +470,7 @@ describe('districts and shared building recipes', () => {
         {
           id: 'test-port',
           name: 'Test',
-          kind: 'external' as const,
+          clearance: [18, 12, 28] as const,
           position: [0, 1000, 0] as const,
           approach: [0, 1200, 0] as const,
           orientation: [0, 0, 0, 1] as const,

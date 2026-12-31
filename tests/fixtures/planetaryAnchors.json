@@ -134,7 +134,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-100, 8, 1536],
             "approach": [-100, 180, 1916],
             "orientation": [0, 0, 0, 1]
@@ -142,7 +142,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 1536],
             "approach": [0, 180, 1916],
             "orientation": [0, 0, 0, 1]
@@ -150,7 +150,7 @@
           {
             "id": "pad-3",
             "name": "Pad 3",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [100, 8, 1536],
             "approach": [100, 180, 1916],
             "orientation": [0, 0, 0, 1]
@@ -168,7 +168,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 932.7695688009262],
             "approach": [-50, 180, 1312.7695688009262],
             "orientation": [0, 0, 0, 1]
@@ -176,7 +176,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 932.7695688009262],
             "approach": [50, 180, 1312.7695688009262],
             "orientation": [0, 0, 0, 1]
@@ -194,7 +194,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 800.0878940671682],
             "approach": [-50, 180, 1180.0878940671682],
             "orientation": [0, 0, 0, 1]
@@ -202,7 +202,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 800.0878940671682],
             "approach": [50, 180, 1180.0878940671682],
             "orientation": [0, 0, 0, 1]
@@ -220,7 +220,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 920.1536411195993],
             "approach": [-50, 180, 1300.1536411195993],
             "orientation": [0, 0, 0, 1]
@@ -228,7 +228,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 920.1536411195993],
             "approach": [50, 180, 1300.1536411195993],
             "orientation": [0, 0, 0, 1]
@@ -246,7 +246,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 771.2942449897528],
             "approach": [-50, 180, 1151.2942449897528],
             "orientation": [0, 0, 0, 1]
@@ -254,7 +254,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 771.2942449897528],
             "approach": [50, 180, 1151.2942449897528],
             "orientation": [0, 0, 0, 1]
@@ -272,7 +272,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -290,7 +290,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -424,7 +424,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -442,7 +442,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 800.9053909182549],
             "approach": [-50, 180, 1180.9053909182549],
             "orientation": [0, 0, 0, 1]
@@ -450,7 +450,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 800.9053909182549],
             "approach": [50, 180, 1180.9053909182549],
             "orientation": [0, 0, 0, 1]
@@ -468,7 +468,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -486,7 +486,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -620,7 +620,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -638,7 +638,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 828.8505574464798],
             "approach": [-50, 180, 1208.8505574464798],
             "orientation": [0, 0, 0, 1]
@@ -646,7 +646,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 828.8505574464798],
             "approach": [50, 180, 1208.8505574464798],
             "orientation": [0, 0, 0, 1]
@@ -664,7 +664,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -682,7 +682,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -852,7 +852,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-100, 8, 2176],
             "approach": [-100, 180, 2556],
             "orientation": [0, 0, 0, 1]
@@ -860,7 +860,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 2176],
             "approach": [0, 180, 2556],
             "orientation": [0, 0, 0, 1]
@@ -868,7 +868,7 @@
           {
             "id": "pad-3",
             "name": "Pad 3",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [100, 8, 2176],
             "approach": [100, 180, 2556],
             "orientation": [0, 0, 0, 1]
@@ -886,7 +886,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 789.0028393417597],
             "approach": [-50, 180, 1169.0028393417597],
             "orientation": [0, 0, 0, 1]
@@ -894,7 +894,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 789.0028393417597],
             "approach": [50, 180, 1169.0028393417597],
             "orientation": [0, 0, 0, 1]
@@ -912,7 +912,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 835.2229996174574],
             "approach": [-50, 180, 1215.2229996174574],
             "orientation": [0, 0, 0, 1]
@@ -920,7 +920,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 835.2229996174574],
             "approach": [50, 180, 1215.2229996174574],
             "orientation": [0, 0, 0, 1]
@@ -938,7 +938,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 909.4938047379255],
             "approach": [-50, 180, 1289.4938047379255],
             "orientation": [0, 0, 0, 1]
@@ -946,7 +946,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 909.4938047379255],
             "approach": [50, 180, 1289.4938047379255],
             "orientation": [0, 0, 0, 1]
@@ -964,7 +964,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 1004.2064183354378],
             "approach": [-50, 180, 1384.2064183354378],
             "orientation": [0, 0, 0, 1]
@@ -972,7 +972,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 1004.2064183354378],
             "approach": [50, 180, 1384.2064183354378],
             "orientation": [0, 0, 0, 1]
@@ -990,7 +990,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 788.4350449740887],
             "approach": [-50, 180, 1168.4350449740887],
             "orientation": [0, 0, 0, 1]
@@ -998,7 +998,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 788.4350449740887],
             "approach": [50, 180, 1168.4350449740887],
             "orientation": [0, 0, 0, 1]
@@ -1016,7 +1016,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -1034,7 +1034,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -1168,7 +1168,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 1003.0195382386446],
             "approach": [-50, 180, 1383.0195382386446],
             "orientation": [0, 0, 0, 1]
@@ -1176,7 +1176,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 1003.0195382386446],
             "approach": [50, 180, 1383.0195382386446],
             "orientation": [0, 0, 0, 1]
@@ -1194,7 +1194,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -1212,7 +1212,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -1230,7 +1230,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -1364,7 +1364,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 796.0291315764189],
             "approach": [-50, 180, 1176.0291315764189],
             "orientation": [0, 0, 0, 1]
@@ -1372,7 +1372,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 796.0291315764189],
             "approach": [50, 180, 1176.0291315764189],
             "orientation": [0, 0, 0, 1]
@@ -1390,7 +1390,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -1408,7 +1408,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -1426,7 +1426,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -1578,7 +1578,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 949.2307789027691],
             "approach": [-50, 180, 1329.230778902769],
             "orientation": [0, 0, 0, 1]
@@ -1586,7 +1586,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 949.2307789027691],
             "approach": [50, 180, 1329.230778902769],
             "orientation": [0, 0, 0, 1]
@@ -1604,7 +1604,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -1622,7 +1622,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -1640,7 +1640,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 713.6977254748344],
             "approach": [-50, 180, 1093.6977254748344],
             "orientation": [0, 0, 0, 1]
@@ -1648,7 +1648,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 713.6977254748344],
             "approach": [50, 180, 1093.6977254748344],
             "orientation": [0, 0, 0, 1]
@@ -1666,7 +1666,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -1684,7 +1684,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -1790,7 +1790,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -1951,7 +1951,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-100, 8, 1536],
             "approach": [-100, 180, 1916],
             "orientation": [0, 0, 0, 1]
@@ -1959,7 +1959,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 1536],
             "approach": [0, 180, 1916],
             "orientation": [0, 0, 0, 1]
@@ -1967,7 +1967,7 @@
           {
             "id": "pad-3",
             "name": "Pad 3",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [100, 8, 1536],
             "approach": [100, 180, 1916],
             "orientation": [0, 0, 0, 1]
@@ -1985,7 +1985,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 869.688942745328],
             "approach": [-50, 180, 1249.688942745328],
             "orientation": [0, 0, 0, 1]
@@ -1993,7 +1993,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 869.688942745328],
             "approach": [50, 180, 1249.688942745328],
             "orientation": [0, 0, 0, 1]
@@ -2011,7 +2011,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 1023.9625658243895],
             "approach": [-50, 180, 1403.9625658243895],
             "orientation": [0, 0, 0, 1]
@@ -2019,7 +2019,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 1023.9625658243895],
             "approach": [50, 180, 1403.9625658243895],
             "orientation": [0, 0, 0, 1]
@@ -2037,7 +2037,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 822.7419512867928],
             "approach": [-50, 180, 1202.7419512867928],
             "orientation": [0, 0, 0, 1]
@@ -2045,7 +2045,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 822.7419512867928],
             "approach": [50, 180, 1202.7419512867928],
             "orientation": [0, 0, 0, 1]
@@ -2063,7 +2063,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [-50, 8, 968.6143729239702],
             "approach": [-50, 180, 1348.6143729239702],
             "orientation": [0, 0, 0, 1]
@@ -2071,7 +2071,7 @@
           {
             "id": "pad-2",
             "name": "Pad 2",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [50, 8, 968.6143729239702],
             "approach": [50, 180, 1348.6143729239702],
             "orientation": [0, 0, 0, 1]
@@ -2089,7 +2089,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]
@@ -2107,7 +2107,7 @@
           {
             "id": "pad-1",
             "name": "Pad 1",
-            "kind": "surface",
+            "clearance": [24, 12, 32],
             "position": [0, 8, 217.6],
             "approach": [0, 180, 597.6],
             "orientation": [0, 0, 0, 1]

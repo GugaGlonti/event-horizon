@@ -45,7 +45,7 @@ export function plan(variant = 0): KitPlan {
     marks,
     ports: padX.map((x, i) => ({
       id: `pad-${i + 1}`,
-      kind: 'external',
+      clearance: [18, 12, 28],
       name: `Apron 0${i + 1}`,
       position: [x, -surveyDeckY, padZ],
       orientation: [0, 0, 0, 1],

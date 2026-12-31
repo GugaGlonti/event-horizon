@@ -1,7 +1,7 @@
 import type { CombatShip } from '@/engine/combat/combatTypes';
 import type { StationSimulation } from '@/engine/stations/StationSimulation';
 import type {
-  DockingPortDefinition,
+  LandingSpot,
   StationDefinition,
   StationService,
 } from '@/engine/stations/stationTypes';
@@ -32,8 +32,7 @@ import { activeShip, deriveShip, fitFor, fitStats } from './shipFit';
 
 interface Dock {
   site: FleetSite;
-  port: DockingPortDefinition['kind'];
-  clearance?: DockingPortDefinition['clearance'];
+  clearance: LandingSpot['clearance'];
   trade: StationDefinition['type'];
   services?: readonly StationService[];
 }
@@ -70,7 +69,6 @@ export function fleetContext(
       stations.occupancy.get(`${station.id}/${port.id}`) === ship.id
         ? {
             site: { systemId: stations.world.definition.id, stationId: station.id },
-            port: port.kind,
             clearance: port.clearance,
             trade: station.type,
             services: station.services,
@@ -293,7 +291,7 @@ export function applyFleetRequest(
       if (current.parcel || weight(current.goods))
         return fail('Unload your cargo before changing ships.');
       if (!target || target === current) return fail('This spacecraft is already deployed.');
-      if (!portFits(target.model, dock.port, dock.clearance))
+      if (!portFits(target.model, dock.clearance))
         return fail('The incoming spacecraft does not fit this berth.');
       if (fitStats(fitFor(profile, target)).error)
         return fail('The requested spacecraft has an invalid loadout.');

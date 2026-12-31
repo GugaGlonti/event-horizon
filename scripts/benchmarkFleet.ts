@@ -53,7 +53,7 @@ try {
         },
         {
           dock: {
-            port: 'hangar',
+            clearance: [16, 8, 16],
             trade: 'orbital',
             site: { systemId: 'solara', stationId: 'solara-orbital' },
           },

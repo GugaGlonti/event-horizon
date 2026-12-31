@@ -2,11 +2,10 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { type Group, Quaternion, Vector3 } from 'three';
 import { surveyDeckY, type Tread, treadHeight } from '@/engine/characters/deck';
-import { standardBerths } from '@/engine/fleet/definitions';
 import { blankStation, type LandingRun } from '@/engine/realms/landingLab';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
 import { portPose } from '@/engine/stations/stationGeometry';
-import type { DockingPortDefinition, LandingGuide } from '@/engine/stations/stationTypes';
+import type { LandingGuide, LandingSpot } from '@/engine/stations/stationTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { berthMarkings } from '@/features/stations/berthMarkings';
 
@@ -18,7 +17,7 @@ export type LandingDisplay = {
   support: boolean;
 };
 
-export function inbound(port: DockingPortDefinition) {
+export function inbound(port: LandingSpot) {
   const approach = new Vector3()
     .fromArray(port.approach)
     .sub(new Vector3().fromArray(port.position))
@@ -79,7 +78,7 @@ export function LandingOverlay({
     guide,
   } = display;
   const frame = useRef<Group>(null);
-  const [width, height, depth] = port.clearance ?? standardBerths[port.kind];
+  const [width, height, depth] = port.clearance;
   const markings = useMemo(
     () =>
       berthMarkings({

@@ -39,12 +39,32 @@ describe('construction compiler', () => {
     expect(r.pilot.pose.position.x).toBeCloseTo(a.x + dx + Math.sin(a.turn) * -4, 0);
     expect(r.pilot.pose.position.z).toBeCloseTo(a.z + dz + Math.cos(a.turn) * -4, 0);
   });
+  it('places the entire landing route in the station frame and preserves hull limits', () => {
+    const room = instance('pier', crossroads('Pier'), [10, 4, 8], Math.PI / 2);
+    const spot = {
+      id: 'one',
+      name: 'Quay',
+      clearance: [17, 7, 23],
+      position: [1, 0, 0],
+      orientation: [0, 0, 0, 1],
+      approach: [0, 10, 20],
+      departure: [0, 12, -30],
+    } as const;
+    room.plan.site = { masses: [], ports: [spot] };
+    const [placed] = destination('quay', [room]).graph.ports;
+    expect(placed?.clearance).toEqual(spot.clearance);
+    expect(placed?.position).toEqual([10, 4, 7]);
+    expect(placed?.approach).toEqual([30, 14, expect.closeTo(8)]);
+    expect(placed?.departure).toEqual([-20, 16, expect.closeTo(8)]);
+    room.plan.site.ports = [{ ...spot, clearance: [17, 0, 23] }];
+    expect(() => destination('quay', [room])).toThrow('Invalid pad');
+  });
   it('rejects ambiguous berth ids across independently named terminals', () => {
     const a = instance('west-hall', crossroads('A'));
     const b = snap(a, 'exit', 'west', crossroads('B'));
     const berth = {
       id: 'p1',
-      kind: 'external',
+      clearance: [18, 12, 28],
       name: 'Pad',
       position: [0, 1.397, 0],
       approach: [0, 10, 20],
@@ -134,7 +154,7 @@ describe('construction compiler', () => {
       ],
       ports: [-100, 0, 100].map((x, i) => ({
         id: `p${i}`,
-        kind: 'external',
+        clearance: [18, 12, 28],
         name: `Pad ${i}`,
         position: [x, 1.397, -28],
         approach: [x, 10, 220],

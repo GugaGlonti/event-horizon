@@ -1,7 +1,7 @@
 import { mantaLifts } from './mantaLiftLayout';
 import { mantaPlatform, padOffset, padSlots, padX } from './mantaPlatform';
 import { mantaGates, mantaSpan, upperDeck } from './solara';
-import type { DockingPortDefinition, StationBox } from './stationTypes';
+import type { LandingSpot, StationBox } from './stationTypes';
 
 export const mantaBay = {
   deck: -48,
@@ -46,7 +46,6 @@ export const mantaPads = padSlots.map(([id, number], i) => {
     number: numberText,
     lift,
     name: `Manta Pad ${numberText}`,
-    kind: 'hangar',
     position: [x, y, z],
     orientation: [0, 0, 0, 1],
     clearance: [16, 8, 16],
@@ -58,7 +57,7 @@ export const mantaPads = padSlots.map(([id, number], i) => {
       y + (190 - depth) * (depth > 20 ? 1.06 : 0.91),
       Math.sign(z) * 190,
     ],
-  } as const satisfies DockingPortDefinition & { number: string; lift: typeof lift };
+  } as const satisfies LandingSpot & { number: string; lift: typeof lift };
 });
 
 export function mantaSolids() {

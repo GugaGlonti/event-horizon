@@ -3,7 +3,7 @@ import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
 import { daylightAt } from '@/engine/planetary/environment';
 import { SOLARA_STATION } from '@/engine/stations/stations';
-import type { DockingPortDefinition, StationDefinition } from '@/engine/stations/stationTypes';
+import type { LandingSpot, StationDefinition } from '@/engine/stations/stationTypes';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
 import type { Position3 } from '@/engine/world/worldTypes';
@@ -25,7 +25,7 @@ export const blankStation: StationDefinition = {
     {
       id: 'spot-1',
       name: 'Spot 01',
-      kind: 'external',
+      clearance: [18, 12, 28],
       position: [0, 0, 0],
       orientation: [0, 0, 0, 1],
       approach: [0, 60, 220],
@@ -89,11 +89,11 @@ export const landingSites: readonly Site[] = [
 
 export type LandingMode = 'Inspect' | 'Boarding' | 'Approach';
 export function placeSpot(
-  original: DockingPortDefinition,
+  original: LandingSpot,
   position: Position3,
   yaw: number,
   approach: Position3,
-): DockingPortDefinition {
+): LandingSpot {
   if (
     ![...position, ...approach, yaw].every(Number.isFinite) ||
     Math.hypot(...position) > 10000 ||
@@ -111,7 +111,7 @@ export function placeSpot(
 export function landingRun(
   lab: RealmDefinition,
   site: Site,
-  port: DockingPortDefinition,
+  port: LandingSpot,
   model: ShipModelId,
   mode: LandingMode,
   light: SiteLight,
@@ -123,8 +123,7 @@ export function landingRun(
     !site.station.ports.some((p) => p.id === port.id)
   )
     throw Error('Invalid inspection scope.');
-  if (!portFits(model, port.kind, port.clearance))
-    throw Error('Hull exceeds the available clearance.');
+  if (!portFits(model, port.clearance)) throw Error('Hull exceeds the available clearance.');
   // The selected guide is drawn by the lab so individual switches never reset the session.
   const station: StationDefinition = {
     ...site.station,

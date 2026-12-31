@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { boardingLayouts } from '@/engine/characters/boardingLayout';
 import { neutralWalk } from '@/engine/characters/CharacterController';
@@ -6,12 +7,16 @@ import { ShipBoarding } from '@/engine/characters/peregrineBoarding';
 import { stationRounds } from '@/engine/characters/residentRoutine';
 import { walkingBerth } from '@/engine/characters/walkingPorts';
 import { walkingDestinations } from '@/engine/characters/walkingRoutes';
+import { shipModel } from '@/engine/fleet/definitions';
+import { createFleet, fleetContext } from '@/engine/fleet/fleetOperations';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { snapshotSchema } from '@/engine/network/protocol';
 import { MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { SOLARA_STATION } from '@/engine/stations/stations';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
+import { stationTelemetry } from '@/engine/stations/telemetry';
+import { validateSystem } from '@/engine/world/validateSystem';
 import { concoursePanels } from '@/features/characters/ConcourseScene';
 import { RemoteFrame } from '@/features/multiplayer/remoteFrame';
 import { boardingPanels } from '@/features/stations/BerthAccess';
@@ -29,7 +34,7 @@ const station: StationDefinition = {
     {
       id: 'quay-north',
       name: 'North quay',
-      kind: 'external',
+      clearance: [18, 12, 28],
       position: [0, 0, 0],
       orientation: [0, Math.SQRT1_2, 0, Math.SQRT1_2],
       approach: [330, 0, 0],
@@ -42,6 +47,64 @@ const system = {
   ...original,
   stations: [station, ...(original.stations ?? []).filter((s) => s.id !== SOLARA_STATION.id)],
 };
+
+it('retains the declared clearances for all Main landing spots', () => {
+  const counts = new Map<string, number>();
+  for (const system of MAIN_REALM.systems) {
+    for (const host of system.stations ?? []) {
+      for (const spot of host.ports) {
+        expect(spot).not.toHaveProperty('kind');
+        const size = spot.clearance.join('x');
+        counts.set(size, (counts.get(size) ?? 0) + 1);
+        expect(walkingBerth(host.id, spot.id, system)?.site.clearance).toEqual(spot.clearance);
+      }
+    }
+  }
+  expect(Object.fromEntries(counts)).toEqual({ '16x8x16': 12, '18x12x28': 21, '24x12x32': 71 });
+});
+
+it('rejects missing or invalid clearance when loading a catalogue', () => {
+  validateSystem(system);
+  for (const clearance of [undefined, [1, 2], [0, 1, 1], [1, -2, 1], [1, 1, Infinity]]) {
+    const invalid = structuredClone(system);
+    const spot = invalid.stations[0]?.ports[0];
+    if (!spot) throw Error('Missing spot');
+    Object.assign(spot, { clearance });
+    expect(() => validateSystem(invalid)).toThrow(/landing spot/);
+  }
+});
+
+it('uses each spot’s own dimensions for fit, occupancy and fleet operations', () => {
+  const spot = station.ports[0];
+  if (!spot) throw Error('Missing spot');
+  const [w, h, l] = shipModel('peregrine').dimensions;
+  const pier: StationDefinition = {
+    ...station,
+    ports: [
+      { ...spot, id: 'narrow', clearance: [w - 0.1, h, l] },
+      { ...spot, id: 'low', clearance: [w, h - 0.1, l] },
+      { ...spot, id: 'short', clearance: [w, h, l - 0.1] },
+      { ...spot, id: 'exact', clearance: [w, h, l] },
+    ],
+  };
+  const world = new MultiplayerWorld(system.id, 'fit-test', 30, {
+    ...MAIN_REALM,
+    systems: [{ ...system, stations: [pier, ...system.stations.slice(1)] }],
+  });
+  const fleet = createFleet(randomUUID, 'peregrine');
+  const pilot = world.addPlayer('pilot', 'Pilot', undefined, undefined, fleet);
+  const stations = world.simulation.stations;
+  if (!stations) throw Error('Missing stations');
+  const readout = stationTelemetry(world.simulation, pilot.id, pier.id);
+  expect(readout.ports.map(({ id }) => id)).toEqual(['exact']);
+  for (const id of ['narrow', 'low', 'short']) {
+    expect(stations.request(pilot.id, pier.id, id)).toMatch(/does not fit/);
+    expect(stations.restorePadLanding(pilot.id, pier.id, id)).toBe(false);
+  }
+  expect(stations.restorePadLanding(pilot.id, pier.id)).toBe(true);
+  expect(stations.state(pilot.id).portId).toBe('exact');
+  expect(fleetContext(stations, pilot.ship).dock?.clearance).toEqual([w, h, l]);
+});
 
 it('requires no station model, guide, workshop or population to board any hull', () => {
   expect(berthMarkings(station)).toBeNull();

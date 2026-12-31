@@ -234,9 +234,12 @@ and reserves one interaction at a time. While a dialog owns focus the pilot can 
 but cannot walk, fly or engage autopilot. Pip and Socket own separate skeletons and
 mixers. Their poses use the explicit world clock. Conversations have no career effects.
 
-`StationDefinition.ports` defines landing, clearance and leases. A spot alone adds
-no rendered geometry, interaction targets or residents. Each station supplies its
-visible floor. Optional `guidance` selects individual Kit 08 markings and lights.
+Each entry in `StationDefinition.ports` is a [`LandingSpot`](destination-construction.md#adding-a-landing-spot).
+Every spot declares its own width, height and length limits in metres. Autopilot,
+landing requests, ship retrieval and the lab compare those limits with the hull.
+A lease uses the existing station and spot IDs. The host supplies the reference
+frame and visible floor. A spot alone adds no geometry, interaction targets or residents.
+Optional `guidance` selects individual Kit 08 markings and lights.
 The station's `walkways` pin entrances in station coordinates. `Concourse` uses
 the matching entrance's `NativeApron` plan for floor support, routes, obstacles
 and any staff or consoles. Without a matching entrance, the hull's lift and

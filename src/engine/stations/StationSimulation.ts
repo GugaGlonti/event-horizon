@@ -91,7 +91,7 @@ export class StationSimulation {
     if (!available.length) return 'Landing pad occupied.';
     const model = ship.config.fit?.model;
     const compatible = model
-      ? available.filter((port) => portFits(model, port.kind, port.clearance))
+      ? available.filter((port) => portFits(model, port.clearance))
       : available;
     if (!compatible.length) return 'This spacecraft does not fit the free berths.';
     const nearby = compatible
@@ -156,8 +156,7 @@ export class StationSimulation {
     for (const port of station.ports) {
       if (portId && port.id !== portId) continue;
       const key = `${stationId}/${port.id}`;
-      if (this.occupancy.has(key) || (model && !portFits(model, port.kind, port.clearance)))
-        continue;
+      if (this.occupancy.has(key) || (model && !portFits(model, port.clearance))) continue;
       const pose = portPose(this.world, station, port);
       if (!this.clearance(id, pose.position, pose.position)) continue;
       this.occupancy.set(key, id);

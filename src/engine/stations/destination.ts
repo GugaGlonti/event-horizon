@@ -1,4 +1,4 @@
-import type { DockingPortDefinition, StationBox } from './stationTypes';
+import { type LandingSpot, type StationBox, validLandingClearance } from './stationTypes';
 import { place, rotate } from './structureFrame';
 import {
   type Assembly,
@@ -50,7 +50,7 @@ export interface ConstructionData {
   openings?: Opening[];
   marks?: SiteMark[];
   masses: Mass[];
-  ports?: DockingPortDefinition[];
+  ports?: LandingSpot[];
 }
 export interface Instance extends Section {
   key: string;
@@ -69,7 +69,7 @@ export interface DestinationGraph {
   links: Link[];
   marks: SiteMark[];
   boxes: StationBox[];
-  ports: DockingPortDefinition[];
+  ports: LandingSpot[];
 }
 export type Destination = Omit<Assembly, 'sections'> & {
   graph: DestinationGraph;
@@ -198,6 +198,8 @@ export function destination(id: string, sections: Instance[]): Destination {
         c = Math.cos(turn / 2),
         s = Math.sin(turn / 2);
       if (
+        !validLandingClearance(pad.clearance) ||
+        (pad.departure !== undefined && !finite(pad.departure)) ||
         !finite([...pad.position, ...pad.approach, x, y, z, w]) ||
         Math.abs(Math.hypot(x, y, z, w) - 1) > 0.0001
       )
@@ -209,6 +211,7 @@ export function destination(id: string, sections: Instance[]): Destination {
         id: berth,
         position: place([...pad.position], room),
         approach: place([...pad.approach], room),
+        ...(pad.departure && { departure: place([...pad.departure], room) }),
         orientation: [c * x + s * z, c * y + s * w, c * z - s * x, c * w - s * y],
       });
     }

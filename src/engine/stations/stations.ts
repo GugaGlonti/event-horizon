@@ -5,7 +5,7 @@ import { dockZ, foundryId, foundrySolids } from './foundry';
 import { mantaPads, mantaSolids } from './mantaHangar';
 import { solaraId } from './solara';
 import {
-  type DockingPortDefinition,
+  type LandingSpot,
   STATION_SERVICES,
   type StationBox,
   type StationDefinition,
@@ -60,11 +60,11 @@ function sideBerths(
   z: number,
   y = 0,
   centerX = 0,
-): DockingPortDefinition[] {
+): LandingSpot[] {
   return offsets.map((x) => ({
     id: x < 0 ? 'port-west' : 'port-east',
     name: x < 0 ? 'West Berth' : 'East Berth',
-    kind: 'external',
+    clearance: [18, 12, 28],
     position: [centerX + x, y, z],
     approach: [centerX + x, y, z + 330],
     orientation: [0, 0, 0, 1],
@@ -111,11 +111,11 @@ export function createOrbitalFacility(
     research: 'Survey',
     trading: 'Visitor',
   }[site.type];
-  const ports: DockingPortDefinition[] = [
+  const ports: LandingSpot[] = [
     {
       id: 'berth-1',
       name: `${berth} Berth`,
-      kind: 'external',
+      clearance: [18, 12, 28],
       position: [0, 0, z],
       approach: [0, 0, z + 330],
       orientation: [0, 0, 0, 1],
@@ -165,11 +165,11 @@ export const SOLARA_STATION: StationDefinition = {
   boxes: mantaSolids(),
   services: STATION_SERVICES,
 };
-const vesperPorts: DockingPortDefinition[] = [
+const vesperPorts: LandingSpot[] = [
   {
     id: 'freight-1',
     name: 'Freight Berth',
-    kind: 'external',
+    clearance: [18, 12, 28],
     position: [0, 0, 100],
     orientation: [0, 0, 0, 1],
     approach: [0, 0, 430],

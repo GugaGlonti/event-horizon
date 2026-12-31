@@ -10,7 +10,7 @@ import { FleetRepository } from '../server/FleetRepository';
 const docked: FleetContext = {
   dock: {
     site: { systemId: 'solara', stationId: 'solara-orbital' },
-    port: 'hangar',
+    clearance: [16, 8, 16],
     trade: 'orbital',
   },
 };

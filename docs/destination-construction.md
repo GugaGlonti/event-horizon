@@ -189,19 +189,20 @@ Add a record to the station's `ports` array. This example faces local −Z
 with a clear approach from +Z.
 
 ```ts
-const quay: DockingPortDefinition = {
+const quay: LandingSpot = {
   id: 'north-quay',
   name: 'North quay',
-  kind: 'external',
+  clearance: [18, 12, 28],
   position: [0, 0, 0],
   orientation: [0, 0, 0, 1],
   approach: [0, 0, 330],
 };
 ```
 
-Keep the ID stable for leases and saved visits. Set `clearance` in metres
-as width, height and length if the standard dimensions for the kind differ
-from the available space. Place the spot over the station's own floor, with
+Keep the ID stable for leases and saved visits. Every spot declares its maximum
+ship width, height and length in metres in `clearance`. Add an optional `departure`
+point when takeoff follows a different route from approach. Use station coordinates
+for all three positions. Place the spot over the station's own floor, with
 the ship reference 1.397 m above it. Without a walkway, the pilot can walk
 within that footprint and board again. No model or kit is required.
 

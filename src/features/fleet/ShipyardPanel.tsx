@@ -334,7 +334,7 @@ export function ShipyardPanel({ session }: { session: FlightSession }) {
                     disabled ||
                     !available ||
                     !dock ||
-                    !portFits(selected.model, dock.port, dock.clearance) ||
+                    !portFits(selected.model, dock.clearance) ||
                     pending
                   }
                   onClick={() => session.fleetCommand({ kind: 'retrieve', ship: selected.id })}
@@ -372,7 +372,7 @@ export function ShipyardPanel({ session }: { session: FlightSession }) {
               </label>
             )}
           </div>
-          {selected !== active && dock && !portFits(selected.model, dock.port, dock.clearance) && (
+          {selected !== active && dock && !portFits(selected.model, dock.clearance) && (
             <p className="text-xs normal-case text-instrument">
               The selected spacecraft exceeds this berth's clearance.
             </p>

@@ -33,7 +33,7 @@ describe('authoritative station operations', () => {
     expect(
       SYSTEMS.flatMap((s) => s.stations ?? []).filter((s) => s.type !== 'surface'),
     ).toHaveLength(8);
-    expect(fixture().station.ports.some((p) => p.kind === 'hangar')).toBe(true);
+    expect(fixture().station.ports).toHaveLength(12);
     expect(fixture('vesper').station.type).toBe('industrial');
   });
   it('carries approach velocity into the flare and slows before pad contact', () => {

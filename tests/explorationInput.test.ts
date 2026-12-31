@@ -567,7 +567,7 @@ describe('exploration input integration', () => {
     (speed) => {
       const world = session.exploration.world;
       const station = world.definition.stations?.find((entry) => entry.id === 'solara-orbital');
-      const port = station?.ports.find((entry) => entry.kind === 'hangar');
+      const port = station?.ports[0];
       if (!station || !port) throw new Error('Missing hangar');
       const pose = portPose(world, station, port);
       const start = pose.position.clone().lerp(pose.approach, 0.5);

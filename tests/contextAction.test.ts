@@ -81,7 +81,6 @@ describe('contextual Tab suggestions', () => {
       {
         id: 'occupied',
         name: 'Occupied',
-        kind: 'external' as const,
         occupant: 'other',
         approachDistance: 100,
         relativeSpeed: 0,
@@ -89,7 +88,6 @@ describe('contextual Tab suggestions', () => {
       {
         id: 'far',
         name: 'Far',
-        kind: 'external' as const,
         occupant: null,
         approachDistance: DOCKING_CONFIG.requestRange + 1,
         relativeSpeed: 0,
@@ -97,7 +95,6 @@ describe('contextual Tab suggestions', () => {
       {
         id: 'near',
         name: 'Near',
-        kind: 'external' as const,
         occupant: null,
         approachDistance: DOCKING_CONFIG.requestRange,
         relativeSpeed: DOCKING_CONFIG.requestMaxSpeed - 1,
@@ -197,7 +194,6 @@ describe('Tab prompt display', () => {
         {
           id: 'berth',
           name: 'Berth',
-          kind: 'external' as const,
           occupant: null,
           approachDistance: 500,
           relativeSpeed: 30,

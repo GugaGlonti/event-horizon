@@ -4,7 +4,7 @@ import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary
 import { orbitalOffset, type SystemRuntime } from '@/engine/world/SystemRuntime';
 import { DOCKING_CONFIG } from './config';
 import { solaraId } from './solara';
-import type { DockingPortDefinition, PadStatus, StationDefinition } from './stationTypes';
+import type { LandingSpot, PadStatus, StationDefinition } from './stationTypes';
 
 export function stationPose(world: SystemRuntime, station: StationDefinition) {
   const position = new Vector3().fromArray(station.position);
@@ -59,11 +59,7 @@ export function stationPose(world: SystemRuntime, station: StationDefinition) {
   }
   return { position, velocity, orientation, angularVelocity };
 }
-export function portPose(
-  world: SystemRuntime,
-  station: StationDefinition,
-  port: DockingPortDefinition,
-) {
+export function portPose(world: SystemRuntime, station: StationDefinition, port: LandingSpot) {
   const pose = stationPose(world, station);
   const orientation = pose.orientation
     .clone()

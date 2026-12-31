@@ -2,7 +2,7 @@ import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
 import { waterLevel } from '@/engine/planetary/inlandWater';
 import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
-import { STATION_SERVICES } from '@/engine/stations/stationTypes';
+import { STATION_SERVICES, validLandingClearance } from '@/engine/stations/stationTypes';
 import { civilizations, validatePlanet } from './validatePlanet';
 import type { StarSystemDefinition } from './worldTypes';
 
@@ -252,13 +252,9 @@ export function validateSystem(system: StarSystemDefinition): void {
         (port.departure !== undefined && !tuple(port.departure, 3)) ||
         !tuple(port.orientation, 4) ||
         Math.abs(Math.hypot(...port.orientation) - 1) > 0.001 ||
-        !['external', 'hangar', 'surface'].includes(port.kind) ||
-        (port.clearance !== undefined &&
-          (port.clearance.length !== 3 ||
-            !port.clearance.every(Number.isFinite) ||
-            port.clearance.some((length) => length <= 0)))
+        !validLandingClearance(port.clearance)
       )
-        fail('Invalid docking port.');
+        fail('Invalid landing spot.');
       ports.add(port.id);
     }
     if (

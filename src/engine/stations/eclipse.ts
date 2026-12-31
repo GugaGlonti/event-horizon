@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import type { Position3 } from '@/engine/world/worldTypes';
-import type { DockingPortDefinition, StationBox } from './stationTypes';
+import type { LandingSpot, StationBox } from './stationTypes';
 
 export const eclipseId = 'nivalis-orbital';
 
@@ -69,12 +69,12 @@ export function armPoint(pad: string, x: number, reach: number, height = 0): Pos
   const p = armPlan(pad, x, reach);
   return [mastX + p.x, eclipseDeck.y + height, mastZ + p.z];
 }
-export const eclipsePorts: DockingPortDefinition[] = eclipsePads.map((id, i) => {
+export const eclipsePorts: LandingSpot[] = eclipsePads.map((id, i) => {
   const yaw = armYaw(id);
   return {
     id,
     name: ['Survey Berth', 'West Berth', 'East Berth'][i] ?? id,
-    kind: 'external',
+    clearance: [18, 12, 28],
     position: armPoint(id, 0, arrivals.landing),
     approach: armPoint(id, 0, arrivals.landing + 330),
     orientation: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)],

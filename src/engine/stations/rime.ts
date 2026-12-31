@@ -68,7 +68,7 @@ function listeningPost() {
     ports: rime.padX.map((x, i) => ({
       id: `pad-${i + 1}`,
       name: `Pad ${i + 1}`,
-      kind: 'surface',
+      clearance: [24, 12, 32],
       position: [x, 8 - rime.deck, 0],
       approach: [x, 180 - rime.deck, 380],
       orientation: [0, 0, 0, 1],

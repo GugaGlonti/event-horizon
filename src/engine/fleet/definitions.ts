@@ -768,18 +768,7 @@ export function shipModel(id: ShipModelId): ShipModel {
   return SHIP_MODELS[id];
 }
 
-export const standardBerths = {
-  surface: [24, 12, 32],
-  external: [18, 12, 28],
-  hangar: [28, 16, 44],
-} as const;
-
-export function portFits(
-  model: ShipModelId,
-  kind: keyof typeof standardBerths,
-  clearance?: Position3,
-) {
+export function portFits(model: ShipModelId, bounds: Position3) {
   const [width, height, length] = shipModel(model).dimensions;
-  const bounds = clearance ?? standardBerths[kind];
   return width <= bounds[0] && height <= bounds[1] && length <= bounds[2];
 }

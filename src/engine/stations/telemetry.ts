@@ -76,13 +76,12 @@ export function stationTelemetry(
         : 0,
     ports:
       station?.ports
-        .filter((port) => !model || portFits(model, port.kind, port.clearance))
+        .filter((port) => !model || portFits(model, port.clearance))
         .map((port) => {
           const berth = operations && portPose(operations.world, station, port);
           return {
             id: port.id,
             name: port.name,
-            kind: port.kind,
             occupant: operations?.occupancy.get(`${station.id}/${port.id}`) ?? null,
             approachDistance: ship && berth ? ship.position.distanceTo(berth.approach) : Infinity,
             relativeSpeed: ship && berth ? ship.velocity.distanceTo(berth.velocity) : Infinity,

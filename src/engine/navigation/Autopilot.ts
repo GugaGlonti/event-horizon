@@ -790,7 +790,7 @@ export class Autopilot {
         .filter(
           (port) =>
             !occupancy?.has(`${station.id}/${port.id}`) &&
-            (!model || portFits(model, port.kind, port.clearance)),
+            (!model || portFits(model, port.clearance)),
         )
         .map((port) => {
           const pose = portPose(world, station, port);
@@ -828,9 +828,7 @@ export class Autopilot {
         .sort((a, b) => a.cost - b.cost);
       const berth = options[0];
       if (!berth) {
-        this.waiting = station.ports.some(
-          (port) => !model || portFits(model, port.kind, port.clearance),
-        )
+        this.waiting = station.ports.some((port) => !model || portFits(model, port.clearance))
           ? 'Waiting for berth'
           : null;
         this.reason = this.waiting ? 'No compatible free berth' : 'No compatible berth';

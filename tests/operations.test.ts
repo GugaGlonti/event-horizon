@@ -35,7 +35,7 @@ import { FleetRepository } from '../server/FleetRepository';
 
 const home: FleetContext = {
   dock: {
-    port: 'hangar',
+    clearance: [16, 8, 16],
     site: { systemId: 'solara', stationId: 'solara-orbital' },
     trade: 'orbital',
   },
@@ -83,7 +83,11 @@ it('requires a real trip and destination berth, and burns the sealed load once',
   expect(execute(loaded, claim).ok).toBe(false);
   expect(execute(loaded, claim, { dock: null, systemId: 'vesper' }).ok).toBe(false);
   const there: FleetContext = {
-    dock: { port: 'hangar', trade: 'industrial', site: { systemId: 'vesper', stationId: 'depot' } },
+    dock: {
+      clearance: [18, 12, 28],
+      trade: 'industrial',
+      site: { systemId: 'vesper', stationId: 'depot' },
+    },
   };
   const paid = execute(loaded, claim, there);
   expect(paid.profile.credits).toBe(p.credits + 1800);

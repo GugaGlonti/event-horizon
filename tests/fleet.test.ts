@@ -19,7 +19,7 @@ import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 
 const site = { systemId: 'solara', stationId: 'solara-orbital' };
-const docked: FleetContext = { dock: { site, port: 'hangar', trade: 'orbital' } };
+const docked: FleetContext = { dock: { site, clearance: [16, 8, 16], trade: 'orbital' } };
 const apply = (profile: FleetProfile, command: FleetCommand, context = docked) =>
   applyFleetRequest(
     profile,
@@ -97,11 +97,15 @@ describe('Fleet production assets and authority', () => {
     const retrieve = { kind: 'retrieve', ship: purchased.id } as const;
     expect(
       apply(bought.profile, retrieve, {
-        dock: { site: { ...site, stationId: 'different' }, port: 'hangar', trade: 'orbital' },
+        dock: {
+          site: { ...site, stationId: 'different' },
+          clearance: [16, 8, 16],
+          trade: 'orbital',
+        },
       }).ok,
     ).toBe(false);
     const constrained = apply(bought.profile, retrieve, {
-      dock: { site, port: 'hangar', trade: 'orbital', clearance: [4, 4, 10] },
+      dock: { site, trade: 'orbital', clearance: [4, 4, 10] },
     });
     expect(constrained.profile).toBe(bought.profile);
     expect(constrained.message).toMatch(/does not fit/);
@@ -171,7 +175,7 @@ describe('Fleet production assets and authority', () => {
         applied.profile,
         { kind: 'service', service: 'repair' },
         {
-          dock: { site, port: 'hangar', trade: 'orbital', services: ['shields'] },
+          dock: { site, clearance: [16, 8, 16], trade: 'orbital', services: ['shields'] },
         },
       ).ok,
     ).toBe(false);

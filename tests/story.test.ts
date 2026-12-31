@@ -40,7 +40,7 @@ function required<T>(value: T | undefined): T {
 }
 const m = required(missions[0]);
 const site = { systemId: 'solara', stationId: 'solara-orbital' };
-const dock = { site, port: 'hangar', trade: 'orbital' } as const;
+const dock = { site, clearance: [16, 8, 16], trade: 'orbital' } as const;
 const drive = { kind: 'drive', speed: 22, throttle: 0.15 } as const;
 function initial() {
   let i = 0;

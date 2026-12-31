@@ -135,8 +135,9 @@ server/client contacts. Do not copy rendered meshes into physics.
 
 For another facility, add a `StationDefinition` to its system. Match visible structures with oriented
 box proxies; leave a radius-6 m corridor for ship/camera clearance. Set port -Z approach orientation,
-a clear waypoint, exclusive ID and optional services. `surface` station/port kinds reuse the same
-operations; the current planetary survey markings are landing zones, not service stations. Validate
+a clear waypoint, unique ID and hull clearance in metres. All facilities use the same
+`LandingSpot` definition. The host station supplies services and the `surfaceAnchor`
+that makes a spaceport follow its rotating body. Survey markings alone provide no services. Validate
 approach and takeoff clearances and test simultaneous occupancy and teardown. Keep total ports
 within the protocol's 32-port budget.
 

@@ -14,18 +14,25 @@ export interface StationBox {
   readonly role: 'hull' | 'hangar' | 'arm';
   readonly orientation?: Rotation4;
 }
-export interface DockingPortDefinition {
+export interface LandingSpot {
   readonly id: string;
   readonly name: string;
-  readonly kind: 'external' | 'hangar' | 'surface';
   /** Maximum fitted hull width, height and length in metres. */
-  readonly clearance?: Position3;
+  readonly clearance: Position3;
   readonly position: Position3;
   readonly orientation: Rotation4;
   readonly approach: Position3;
   /** Optional takeoff route marker in the station frame. */
   readonly departure?: Position3;
 }
+export function validLandingClearance(value: unknown): value is Position3 {
+  return (
+    Array.isArray(value) &&
+    value.length === 3 &&
+    value.every((length) => Number.isFinite(length) && length > 0)
+  );
+}
+
 /** Optional station architecture. Walkway origins are fixed in the station frame.
  * Adding, removing or reordering flight spots never builds or moves a walkway. */
 export interface StationWalkways {
@@ -38,7 +45,7 @@ export interface StationWalkways {
     | 'rime'
     | 'city'
     | 'exchange';
-  readonly entrances: readonly Pick<DockingPortDefinition, 'id' | 'position' | 'orientation'>[];
+  readonly entrances: readonly Pick<LandingSpot, 'id' | 'position' | 'orientation'>[];
 }
 
 export function stationWalkways(
@@ -86,7 +93,7 @@ export interface StationDefinition {
     readonly phase: number;
     readonly inclination: number;
   };
-  readonly ports: readonly DockingPortDefinition[];
+  readonly ports: readonly LandingSpot[];
   readonly boxes: readonly StationBox[];
   readonly services: readonly StationService[];
 }
