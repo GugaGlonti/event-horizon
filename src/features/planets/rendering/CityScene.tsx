@@ -57,7 +57,7 @@ import { RimeSurvey } from '@/features/stations/RimeSurvey';
 import { TerminalScene } from '@/features/stations/TerminalScene';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
-import { BUILDING_TEMPLATES, createBuildingGeometry } from './buildingGeometry';
+import { BUILDING_TEMPLATES, createBuildingKit } from './buildingGeometry';
 import { CityFootprint } from './CityFootprint';
 import { Marina, ParkRows, PavingGeometry, ScorchedLots } from './CityLandscape';
 import { CityLights, type GridLighting } from './CityLights';
@@ -83,15 +83,7 @@ const palettes = {
   industrial: '#96918a',
   modules: '#a0a4a8',
 };
-type Kit = Map<string, BufferGeometry>;
-function kitKey(city: SettlementDefinition) {
-  return urbanSite(city.id) ?? city.style;
-}
-function kitGeometry(kit: Kit, key: string) {
-  const geometry = kit.get(key);
-  if (!geometry) throw new Error(`Missing building geometry: ${key}`);
-  return geometry;
-}
+type Kit = ReturnType<typeof createBuildingKit>;
 function BuildingBatch({
   capacity,
   buildings,
@@ -913,7 +905,7 @@ function City({
                   buildings={buildings}
                   city={city}
                   session={session}
-                  geometry={kitGeometry(kit, `${kitKey(city)}/${template}/proxy`)}
+                  geometry={kit.get(city, template, true)}
                   art={art}
                   districtWeights={districts.weights}
                   representation="underlay"
@@ -925,7 +917,7 @@ function City({
                     buildings={detailed}
                     city={city}
                     session={session}
-                    geometry={kitGeometry(kit, `${kitKey(city)}/${template}`)}
+                    geometry={kit.get(city, template, false)}
                     art={art}
                     districtWeights={districts.weights}
                     representation="upgrade"
@@ -1059,9 +1051,11 @@ export function CityScene({
 }) {
   const world = session.renderWorld;
   const observer = useContext(SurfaceInspectionContext);
+  const [kit] = useState(createBuildingKit);
+  const field = useContext(FlightLightingContext);
   const nearestCity = useCallback(() => {
-    let id: string | null = null,
-      distance = 18000;
+    let nearest: SettlementDefinition | undefined,
+      distance = 170000;
     for (const body of world.definition.bodies)
       for (const city of body.settlements ?? []) {
         const next =
@@ -1069,51 +1063,29 @@ export function CityScene({
           Infinity;
         if (next < distance) {
           distance = next;
-          id = city.id;
+          nearest = city;
         }
       }
-    return id;
+    return { nearby: nearest, detail: distance < 18000 ? nearest?.id : undefined };
   }, [world, session, observer]);
-  const [detailedCity, setDetailedCity] = useState(nearestCity);
+  const [detailedCity, setDetailedCity] = useState(() => nearestCity().detail);
   useEffect(() => {
-    const timer = setInterval(() => setDetailedCity(nearestCity()), 250);
-    return () => clearInterval(timer);
-  }, [nearestCity]);
-  const kit = useMemo(() => {
-    const geometries: Kit = new Map();
-    const types = new Map<string, SettlementDefinition>();
-    for (const body of world.definition.bodies)
-      for (const city of body.settlements ?? []) types.set(kitKey(city), city);
-    for (const [key, city] of types)
-      for (const template of BUILDING_TEMPLATES) {
-        geometries.set(
-          `${key}/${template}`,
-          createBuildingGeometry(template, city.style, false, city.id),
-        );
-        geometries.set(
-          `${key}/${template}/proxy`,
-          createBuildingGeometry(template, city.style, true, city.id),
-        );
-      }
-    return geometries;
-  }, [world]);
-  useEffect(() => {
-    const bytes = [...kit.values()].reduce(
-      (sum, geometry) =>
-        sum +
-        (geometry.index?.array.byteLength ?? 0) +
-        Object.values(geometry.attributes).reduce(
-          (n, attribute) => n + attribute.array.byteLength,
-          0,
-        ),
-      0,
-    );
-    const release = reserveVisualBytes(bytes);
-    return () => {
-      for (const geometry of kit.values()) geometry.dispose();
-      release?.();
+    const update = () => {
+      const { nearby, detail } = nearestCity();
+      // Same approach distance as ordinary layout requests. If a batch
+      // arrives first it can always obtain its geometry synchronously.
+      kit.approach(nearby);
+      setDetailedCity(detail);
     };
-  }, [kit]);
+    update();
+    const timer = setInterval(update, 250);
+    return () => clearInterval(timer);
+  }, [nearestCity, kit]);
+  useEffect(() => () => kit.dispose(), [kit]);
+  useFrame(() => {
+    if (field && !session.exploration.jump.busy) kit.prepare(field.pacing);
+    kit.account();
+  });
   return (
     <>
       {world.definition.bodies.flatMap((body) =>

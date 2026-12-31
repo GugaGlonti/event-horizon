@@ -1124,6 +1124,14 @@ street preparation borrows the worker's geometry and the actual pavement
 material without mounting a second draw. Map input subscribes separately
 from the flight world so orbit controls can change without rebuilding it.
 
+Track the actual program returned for each material. The next main draw can
+select a different program for the same material. Check ownership before
+polling readiness or resolving uniforms. System changes replace the system
+subtree. The rest of the player scene can stay mounted. Build settlement
+geometry on demand and share it within that system. On approach, one
+template can use the same spare slot as a shader. Required geometry never
+waits for that slot.
+
 The opaque player exterior can skip rear faces of closed shells. Check
 oppositely paired edges after welding exact positions and require positive
 signed volume for each connected part. Expand each local box by the

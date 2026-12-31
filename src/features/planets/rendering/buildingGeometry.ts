@@ -9,7 +9,9 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type BuildingTemplate, buildingParts } from '@/engine/planetary/buildingTemplates';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
+import type { FramePacing } from '@/engine/rendering/framePacing';
 import { urbanGeometry, urbanSite } from './urbanBuildings';
+import { reserveVisualBytes } from './visualBudget';
 export const BUILDING_TEMPLATES: readonly BuildingTemplate[] = [
   'slab',
   'arcade',
@@ -120,4 +122,59 @@ export function createBuildingGeometry(
   for (const part of parts) part.dispose();
   if (!merged) throw new Error('Invalid building kit.');
   return merged;
+}
+
+// Orbit and long-range jumps need only the footprints. Share one lazy kit
+// per system and keep a built template for the rest of that system's life.
+export function createBuildingKit() {
+  const built = new Map<string, BufferGeometry>();
+  const releases: (() => void)[] = [];
+  let accounted = 0;
+  let next = 0;
+  let approaching: SettlementDefinition | undefined;
+  return {
+    get(city: SettlementDefinition, template: BuildingTemplate, proxy: boolean) {
+      const key = `${urbanSite(city.id) ?? city.style}/${template}/${proxy}`;
+      let geometry = built.get(key);
+      if (!geometry) {
+        geometry = createBuildingGeometry(template, city.style, proxy, city.id);
+        built.set(key, geometry);
+      }
+      return geometry;
+    },
+    approach(city: SettlementDefinition | undefined) {
+      if (city === approaching) return;
+      approaching = city;
+      next = 0;
+    },
+    prepare(pacing: FramePacing) {
+      if (!approaching) return;
+      const template = BUILDING_TEMPLATES[next >> 1];
+      if (!template || !pacing.claimPreparation()) return;
+      this.get(approaching, template, (next & 1) === 0);
+      next++;
+    },
+    // Charge new buffers once outside React render. Keep CPU geometry
+    // usable across Strict Mode's effect cleanup and re-attachment.
+    account() {
+      if (accounted === built.size) return;
+      let index = 0;
+      for (const geometry of built.values()) {
+        if (index++ < accounted) continue;
+        const bytes = Object.values(geometry.attributes).reduce(
+          (sum, attr) => sum + attr.array.byteLength,
+          geometry.index?.array.byteLength ?? 0,
+        );
+        const release = reserveVisualBytes(bytes);
+        if (!release) break;
+        releases.push(release);
+        accounted++;
+      }
+    },
+    dispose() {
+      for (const geometry of built.values()) geometry.dispose();
+      for (const release of releases) release();
+      releases.length = accounted = 0;
+    },
+  };
 }

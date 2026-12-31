@@ -25,12 +25,14 @@ import {
 } from '@/engine/planetary/terrain';
 import { buildTerrainPatch, cubeDirection } from '@/engine/planetary/terrainLod';
 import { FrameCapture } from '@/engine/rendering/FrameCapture';
+import { FramePacing } from '@/engine/rendering/framePacing';
 import { portPose, traceStation } from '@/engine/stations/stationGeometry';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
 import {
   BUILDING_TEMPLATES,
   createBuildingGeometry,
+  createBuildingKit,
 } from '@/features/planets/rendering/buildingGeometry';
 import { PlanetGeneration, type PlanetWorker } from '@/features/planets/rendering/PlanetGeneration';
 import type {
@@ -58,6 +60,43 @@ function required<T>(value: T | undefined | null): T {
 }
 const solara = required(SYSTEMS[0]),
   pelagos = required(solara.bodies.find((body) => body.id === 'pelagos'));
+
+it('shares a lazy city kit across approach, synchronous detail and strict remount', () => {
+  const city = required(pelagos.settlements?.[0]);
+  const kit = createBuildingKit();
+  const pacing = new FramePacing();
+  const before = visualMetrics.bytes;
+  const time = vi.spyOn(performance, 'now').mockReturnValue(120);
+  try {
+    kit.approach(city);
+    pacing.begin(100, true);
+    kit.prepare(pacing);
+    kit.account();
+    expect(visualMetrics.bytes).toBe(before);
+    pacing.begin(116, true);
+    kit.prepare(pacing);
+    kit.account();
+    const proxyBytes = visualMetrics.bytes;
+    expect(proxyBytes).toBeGreaterThan(before);
+    const proxy = kit.get(city, 'slab', true);
+    kit.prepare(pacing);
+    kit.account();
+    expect(visualMetrics.bytes).toBe(proxyBytes);
+    expect(kit.get(city, 'slab', true)).toBe(proxy);
+    expect(kit.get(city, 'slab', false)).not.toBe(proxy);
+    kit.account();
+    const total = visualMetrics.bytes;
+    expect(total).toBeGreaterThan(proxyBytes);
+    kit.dispose();
+    expect(visualMetrics.bytes).toBe(before);
+    kit.account();
+    expect(visualMetrics.bytes).toBe(total);
+  } finally {
+    time.mockRestore();
+    kit.dispose();
+  }
+  expect(visualMetrics.bytes).toBe(before);
+});
 
 describe('surface revision and preserved chart', () => {
   it('preserves pre-revision body sizes, spin, geography, local berths and arrivals', () => {
