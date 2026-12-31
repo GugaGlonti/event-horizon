@@ -64,7 +64,7 @@ export async function playExposure(
   base,
   output,
   report,
-  { enter, leave, menu, ready, button },
+  { enter, leave, menu, ready, button, scenario },
 ) {
   const initial = await profile(page);
   const capture = async (label) => {
@@ -89,6 +89,7 @@ export async function playExposure(
     await page.screenshot({ path: join(output, `${label}.png`) });
   };
   await enter(page, 'combat-arena');
+  await scenario(page, 'combat-arena', 'arena');
   await menu(page);
   await button(page, 'Stage practice target').click();
   await page.keyboard.press('Escape');

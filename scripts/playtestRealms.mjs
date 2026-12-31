@@ -23,6 +23,7 @@ const [base = 'http://127.0.0.1:43170', suite = 'smoke', output = 'test-results/
   process.argv.slice(2);
 const suites = [
   'controls',
+  'arena',
   'continuous',
   'autopilot',
   'panels',
@@ -404,7 +405,7 @@ try {
       await enter(page, id);
       await open();
       assert.equal(await picker.inputValue(), (await from(page)).scenarioId);
-      assert.equal(await button(panel, 'Start patrol').count(), id === 'combat-arena' ? 1 : 0);
+      assert.equal(await button(panel, 'Start patrol').count(), 0);
       assert.equal(await panel.getByText('Rendering diagnostics').count(), 0);
       if (id === 'sandbox') {
         const rocks = panel.getByRole('spinbutton', { name: 'Asteroid count' });
@@ -438,6 +439,9 @@ try {
         await button(panel, 'Inspect hull').click();
         await button(panel, 'Restore flight camera').click();
       } else if (id === 'combat-arena') {
+        await picker.selectOption('arena');
+        await restart(page, 'Start scenario', id, 'arena');
+        await open();
         await panel.getByLabel('Hostile count').fill('3');
         await button(panel, 'Start patrol').click();
         await page.waitForFunction(() => window.eventHorizonLab.status().hostiles === 3);
@@ -595,10 +599,10 @@ try {
     await restart(page, 'Reset scenario', range, 'continuous');
     assert.equal((await from(page)).speed, 0);
     await toggle.click();
-    await button(page, 'Practice target').click();
-    await page.waitForFunction(() => window.eventHorizonLab.status().hostiles === 1);
+    assert.equal(await button(page, 'Practice target').count(), 0);
     await toggle.click();
-    await hold(page, 'Space', () => window.eventHorizonLab.status().hostiles === 0, null, 16000);
+    await page.keyboard.press('b');
+    assert.equal((await from(page)).hostiles, 0);
     await page.setViewportSize(options.viewport);
     await scenario(page, range, 'braking');
     assert.equal((await from(page)).speed, 100000);
@@ -704,7 +708,59 @@ try {
     assert.equal(await toggle.count(), 0);
     assert.equal(await mode.count(), 0);
     await leave(page);
-    report.checks.push({ cruise, reduced, practice: true, main: true });
+    report.checks.push({ cruise, reduced, peaceful: true, main: true });
+  } else if (suite === 'arena') {
+    const arena = 'combat-arena';
+    const toggle = button(page, 'Test controls');
+    await enter(page, mainId);
+    await page.keyboard.press('b');
+    await page.getByRole('meter', { name: 'Throttle' }).waitFor();
+    assert.equal(await toggle.count(), 0);
+    await leave(page);
+    await enter(page, 'flight-range');
+    await page.keyboard.press('b');
+    await toggle.click();
+    assert.equal(await button(page, 'Start patrol').count(), 0);
+    assert.equal((await from(page)).hostiles, 0);
+    await leave(page);
+    await enter(page, arena);
+    assert.equal((await from(page)).scenarioId, 'patrol');
+    assert.equal((await from(page)).hostiles, 10);
+    await page.getByText('Scouts · 2', { exact: true }).waitFor();
+    await page.screenshot({ path: join(output, 'patrol.jpg') });
+    await page.setViewportSize({ width: 1024, height: 650 });
+    await toggle.click();
+    const picker = page.getByRole('combobox', { name: 'Scenario', exact: true });
+    await page.screenshot({ path: join(output, 'arena-controls.jpg') });
+    await picker.selectOption('dogfight');
+    await page.getByLabel('Ship · factory fit').selectOption('swift');
+    await restart(page, 'Start scenario', arena, 'dogfight');
+    assert.equal((await from(page)).model, 'swift');
+    assert.equal((await from(page)).hostiles, 3);
+    await scenario(page, arena, 'survival');
+    assert.equal((await from(page)).hostiles, 2);
+    await scenario(page, arena, 'debris');
+    assert.equal((await from(page)).asteroidCount, 8);
+    await scenario(page, arena, 'arena');
+    await page.keyboard.press('b');
+    await delay(250);
+    assert.equal((await from(page)).hostiles, 0);
+    await toggle.click();
+    await page.getByLabel('Hostile count').fill('4');
+    await button(page, 'Start patrol').click();
+    assert.equal((await from(page)).hostiles, 4);
+    await toggle.click();
+    await scenario(page, arena, 'practice');
+    await hold(page, 'Space', () => window.eventHorizonLab.status().hostiles === 0, null, 16000);
+    await scenario(page, arena, 'patrol');
+    await hold(page, 'w', () => window.eventHorizonLab.status().position[2] < -3900, null, 16000);
+    await page.keyboard.press('n');
+    await page
+      .getByText(/Corsair [12]$/)
+      .first()
+      .waitFor();
+    await page.screenshot({ path: join(output, 'scouts.jpg') });
+    await leave(page);
   } else if (suite === 'controls') {
     const toggle = button(page, 'Test controls');
     const panel = page.getByRole('complementary', { name: 'Test realm controls' });
@@ -720,14 +776,15 @@ try {
     await enter(page, 'combat-arena');
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
     await toggle.click();
-    await panel.getByText('B', { exact: true }).waitFor();
+    assert.equal(await panel.getByText('B', { exact: true }).count(), 0);
     await page.screenshot({ path: join(output, 'arena.jpg') });
-    await button(page, 'Practice target').click();
-    await page.waitForFunction(() => window.eventHorizonLab.status().hostiles === 1);
     await toggle.click();
+    await scenario(page, 'combat-arena', 'practice');
     await hold(page, 'Space', () => window.eventHorizonLab.status().hostiles === 0, null, 16000);
     await page.keyboard.press('b');
-    await page.waitForFunction(() => window.eventHorizonLab.status().hostiles === 5);
+    assert.equal((await from(page)).hostiles, 0);
+    await scenario(page, 'combat-arena', 'patrol');
+    assert.equal((await from(page)).hostiles, 10);
     report.checks.push({ patrol: await from(page) });
     await leave(page);
 
@@ -2251,7 +2308,7 @@ try {
   } else if (suite === 'exposure-benchmark') {
     await measureExposure(page, base, report, { ready, button, output });
   } else if (suite === 'atmosphere-exposure') {
-    await playExposure(page, base, output, report, { enter, leave, menu, ready, button });
+    await playExposure(page, base, output, report, { enter, leave, menu, ready, button, scenario });
   } else if (suite === 'indirect-lighting') {
     await playIndirectLighting(page, base, output, report);
   } else if (suite === 'artificial-lighting') {
@@ -3145,6 +3202,7 @@ try {
     report.checks.push({ docked: await from(page) });
     await leave(page);
     await enter(page, 'combat-arena');
+    await scenario(page, 'combat-arena', 'arena');
     await menu(page);
     await button(page, 'Stage practice target').click();
     assert.equal((await from(page)).hostiles, 1);
