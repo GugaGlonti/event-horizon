@@ -88,6 +88,7 @@ const views: Record<string, string> = {
   helios: 'Port Helios · City',
   'helios-matched': 'Port Helios · Matched city',
   arrivals: 'Port Helios · Arrivals',
+  'arrivals-matched': 'Port Helios · Arrivals at matched time',
   powered: 'Port Helios · Powered',
   blackout: 'Port Helios · Blackout',
   restored: 'Port Helios · Power restored',

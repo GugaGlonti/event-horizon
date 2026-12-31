@@ -106,6 +106,7 @@ const editions: Record<string, [string, string]> = {
   '13.11.4': ['Batching', 'batching'],
   '13.11.5': ['Stability', 'stability'],
   '13.11.5-finish': ['Stability review', 'stability-finish'],
+  '13.11.5-pacing': ['Frame pacing', 'stability-pacing'],
 };
 
 export function readReport(id: string, input: unknown): Report | undefined {
