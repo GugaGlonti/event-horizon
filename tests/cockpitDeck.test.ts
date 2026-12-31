@@ -7,7 +7,7 @@ import { factoryFit, fitStats } from '@/engine/fleet/shipFit';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { localChart } from '@/features/exploration/localChart';
 import { CollisionProjection } from '@/features/flight/camera/CollisionProjection';
-import { flightDeck, velocityScale } from '@/features/flight/cockpit/deck';
+import { flightDeck } from '@/features/flight/cockpit/deck';
 import { fittings, LocalHorizon, speedArc } from '@/features/flight/cockpit/flightReference';
 import { instrumentFaces } from '@/features/flight/cockpit/instrumentAtlas';
 
@@ -199,9 +199,12 @@ describe('Fitted flight decks', () => {
     expect(chart.marker({ ...contact, id: 'dock', kind: 'station' })).toEqual([x + 8, y + 7]);
     expect(localChart([]).project([0, 0, 0])).toEqual([50, 50]);
   });
-  it('keeps low speeds readable and respects the fitted speed ceiling', () => {
-    expect(velocityScale(100, 91000)).toEqual({ limit: 200, fraction: 0.5 });
-    expect(velocityScale(1000, 91000)).toEqual({ limit: 2000, fraction: 0.5 });
-    expect(velocityScale(100000, 91000)).toEqual({ limit: 91000, fraction: 1 });
+  it('keeps fine approach markings visible on the Swift and Mule without changing ranges', () => {
+    for (const maximum of [81000, 100000]) {
+      expect(speedArc(100, maximum)).toBeGreaterThan(0.18);
+      expect(speedArc(100, maximum)).toBeLessThan(speedArc(1000, maximum));
+      expect(speedArc(10000, maximum)).toBeLessThan(speedArc(maximum, maximum));
+      expect(speedArc(maximum, maximum)).toBe(1);
+    }
   });
 });

@@ -1,9 +1,9 @@
 import type { ShipModel } from '@/engine/fleet/definitions';
 
-const meridian = { ink: '#69ffe9', shade: '#0a3841' };
-const foundry = { ink: '#ffc762', shade: '#412407' };
-const cinder = { ink: '#ff866e', shade: '#43161b' };
-const aster = { ink: '#98e5ff', shade: '#123054' };
+const meridian = { ink: '#69ffe9', paint: '#273e41' };
+const foundry = { ink: '#ffc762', paint: '#473e33' };
+const cinder = { ink: '#ff866e', paint: '#403336' };
+const aster = { ink: '#98e5ff', paint: '#44545e' };
 
 export const decks = {
   'meridian-peregrine': meridian,
@@ -24,12 +24,6 @@ export type Deck = keyof typeof decks;
 export function flightDeck(model: Pick<ShipModel, 'asset'> | null) {
   const id = model?.asset;
   return id && Object.hasOwn(decks, id) ? (id as Deck) : null;
-}
-
-// Unitless fractions on the auto-ranging speed instruments.
-export function velocityScale(speed: number, maximum: number) {
-  const limit = speed <= 200 ? 200 : speed <= 2000 ? 2000 : maximum;
-  return { limit, fraction: Math.min(1, speed / limit) };
 }
 
 // Safe inner outlines in the authored 1600 × 900 cockpit gate. Keep a margin

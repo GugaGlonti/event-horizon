@@ -30,6 +30,7 @@ import {
   NavigationMarkers,
   type NavigationMarkerView,
 } from '@/features/exploration/components/NavigationMarkers';
+import { LocalHorizon } from '@/features/flight/cockpit/flightReference';
 import {
   CollisionGuidance,
   type CollisionGuidanceView,
@@ -441,15 +442,22 @@ function FlightInstruments({
       : null;
 
   const { x, y, z, w } = session.orientation;
+  const horizon = cameraMode === 'cockpit' && fittedDeck && planet ? new LocalHorizon() : null;
+  const local = horizon?.update(session, planet, station);
   const heading =
     Math.round(
-      aligning
-        ? (Math.atan2(-2 * (x * z + w * y), 1 - 2 * (x * x + y * y)) * 180) / Math.PI + 360
-        : telemetry.heading,
+      local && planet
+        ? planet.heading
+        : aligning
+          ? (Math.atan2(-2 * (x * z + w * y), 1 - 2 * (x * x + y * y)) * 180) / Math.PI + 360
+          : telemetry.heading,
     ) % 360;
-  const pitch = aligning
-    ? (Math.asin(Math.max(-1, Math.min(1, 2 * (w * x - y * z)))) * 180) / Math.PI
-    : telemetry.pitch;
+  const pitch =
+    local && horizon
+      ? horizon.pitch
+      : aligning
+        ? (Math.asin(Math.max(-1, Math.min(1, 2 * (w * x - y * z)))) * 180) / Math.PI
+        : telemetry.pitch;
   const combatSystems = showGuidance && !dead && session.combat.combatEnabled;
   const airframe = deployedModel
     ? MANUFACTURERS[deployedModel.manufacturer].name
