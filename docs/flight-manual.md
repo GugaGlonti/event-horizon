@@ -7,7 +7,7 @@
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | First flight | [Controls](#controls) · [Instruments and collision warnings](#instruments-and-collision-warnings) · [Audio](#spacecraft-audio)                            |
 | Navigation   | [System catalogue](#the-charted-reaches) · [Landing and takeoff](#landing-and-takeoff) · [Hyperspace](#hyperspace)                                        |
-| Missions     | [Spacecraft and shipyards](#spacecraft-and-shipyards) · [Pilot operations](#pilot-operations) · [Combat sandbox](#combat-sandbox)                         |
+| Missions     | [Spacecraft and shipyards](#spacecraft-and-shipyards) · [Pilot operations](#pilot-operations) · [Combat Arena](#combat-arena)                             |
 | Test flights | [Realms](#realms-and-playtesting) · [Port Helios](#port-helios) · [Night flight](#night-flight)                                                           |
 | Development  | [Blender assets](#blender-asset-pipeline) · [Architecture](#architecture-and-coordinates) · [Verification and limitations](#verification-and-limitations) |
 
@@ -402,20 +402,20 @@ flower patches, coastal water and color-trimmed survey facilities. Serein's bloo
 Cairn's terracotta, Rime's ice and Pyra's charcoal terrain have distinct palettes and ecosystems.
 Surface generation revision 8 retains the links between the Western Ridge, Silverglass Tarn, Silver Run and
 Southreach Estuary. Blender foliage, detailed coastal depth and bounded valley mist render
-through the production planetary scene. In the **Planetary Laboratory**, try **Silver Run in
+through the production planetary scene. In **Planets & Terrain**, try **Silver Run in
 the mist** and **Alder Bend at water level** for the same stretch from two altitudes. The
 distant canopy uses a compressed Blender bake and a filtered terrain pattern. Nearby trees
 upgrade to instanced meshes. The [Milestone 9.5 handover](milestones/milestone-9.5.md)
 records the architecture, laboratory routes, measurements and remaining art work. The
 [landscape overhaul](planetary-landscapes.md) records the earlier surface revision.
 
-**Aerial landscapes (9.5.1)** adds fifteen starts under Planetary Laboratory → Aerial
+**Aerial landscapes (9.5.1)** adds fifteen starts under Planets & Terrain → Aerial
 landscapes. Fly Elysium's coast at 2.5 km in daylight, sunset or darkness and inspect
 Boreal's ice at 25 and 55 km. [Flight comparisons and timings](milestones/milestone-9.5.1.md)
 cover the regional terrain shading, canopy, water and lighting changes.
 
-**Volumetric clouds and dynamic weather (9.5.2)** adds ten starts in **Planetary
-Laboratory → Clouds and weather**. Fly between Elysium's sunlit cloud banks, turn toward
+**Volumetric clouds and dynamic weather (9.5.2)** adds ten starts in **Planets & Terrain →
+Clouds and weather**. Fly between Elysium's sunlit cloud banks, turn toward
 the storm at sunset or hold V over Thalassa to descend through the rain. Cloud detail
 follows the graphics preset and adapts to sustained frame pressure. See the
 [flight comparisons, measurements and limits](milestones/milestone-9.5.2.md).
@@ -499,7 +499,7 @@ Autopilot requests clearance and lands. The chart and flight warning use the sam
 City pads use the same landing limits, exclusive leases and services as orbital pads.
 Weather and winds derive from shared seeds and simulation time. Nearby non-firing couriers cross
 the local area and depart at its edge. Pelagos and the other inhabited worlds rotate through sunrise and sunset. Radio contacts use portraits. At selected ports you can also [meet crew on foot](#walking-at-a-port).
-In the development [Story & Missions lab](playtesting/README.md#carrier-noise),
+In the development realm [Story & Missions](playtesting/README.md#carrier-noise),
 Socket may hail you near Solara Orbital. **Accept activity** takes the job.
 **Decline** or keep flying to leave it for later. Find the signal again in
 manual flight and choose **Review signal**.
@@ -849,9 +849,9 @@ in this browser. Multiplayer uses separate authoritative fleets. **Use persisten
 fleet** is selected by default in Main. Clear it to connect as a guest. The standalone
 authority stores fleets at `data/fleet.sqlite`. Set `SERVER_FLEET_DB` to use another location.
 
-The development **Spacecraft & Shipyard Laboratory** supplies disposable test fleets,
+In development, **Shipyard & Fleet** supplies disposable test fleets,
 standardized flight and Pelagos scenarios for each hull, and optional loopback multiplayer.
-Open **Assets → 3D Models** to inspect hulls, paint, LODs, weapons and landing gear.
+Open **Asset Library → 3D Models** to inspect hulls, paint, LODs, weapons and landing gear.
 See the [spacecraft guide and milestone verification](milestones/milestone-9.md).
 
 The starter Kestrel uses the original Blender P-8 Peregrine. Owned ships use their model's
@@ -867,21 +867,21 @@ or recruit a wing pilot in **Task force**. Loaded cargo affects handling. Main o
 and the server's persistent multiplayer pilots are separate. **Squadron** requires a connected
 fleet pilot. Select another pilot to invite, save as a contact or send a direct message.
 
-For a short sortie select **Spacecraft & Shipyard Laboratory → Daybreak**, accept **Daybreak
+For a short sortie select **Shipyard & Fleet → Daybreak**, accept **Daybreak
 escort** under Contracts, then **Task force → Answer fleet call**. Resume, aim at
 Halberd, press **N** and hold **Space**. Stay near Daybreak, contribute fire and survive.
 Use **Tab** to request a free recovery deck once the carrier stops. Claim the reward in
 Contracts. See [operations, persistence and verification](operations.md).
 
-## Combat sandbox
+## Combat Arena
 
 Main Universe arrivals and resets leave the area clear of automatic patrols and asteroid fields.
-For solo training, open **Combat & Debris Arena**. The first 900 m around the Patrol zones
+For solo training, open **Combat Arena**. The first 900 m around the Patrol zones
 start are clear of enemy patrols. Approach the scouts ahead, the interceptors on your left
 or the squadron on your right. The zone markers show group sizes. The HUD counts nearby ships.
 Clear your lock with **X** to find the return marker. There is no combat shortcut on **B**.
 
-Open **Test controls → Scenario** to change your [training mode](playtesting/README.md#combat--debris-arena)
+Open **Test controls → Scenario** to change your [training mode](playtesting/README.md#combat-arena)
 or ship. Target practice, Dogfight and Survival end when you destroy the final ship.
 Select Custom or Asteroid field to stage a drone or a patrol of 1–10 ships from Test controls.
 
@@ -1062,22 +1062,22 @@ Optional settings are listed in `.env.example`. `VITE_MULTIPLAYER_URL` is the pu
 Node settings control host/port, tick/snapshot rates, capacity, relevance and reconnection grace.
 When overriding `SERVER_PORT` in `.env`, update `VITE_MULTIPLAYER_URL` to the matching address and
 restart the server and Vite. Existing `.env` files may still contain the previous port `2567`.
-With `SERVER_TEST_REALMS=true` on a loopback server, the Hyperspace & Multiplayer Range and
-Spacecraft & Shipyard Laboratory support named test instances and simulated network conditions.
+With `SERVER_TEST_REALMS=true` on a loopback server, Hyperspace & Multiplayer and
+Shipyard & Fleet support named test instances and simulated network conditions.
 See [multiplayer setup, protocol and architecture](multiplayer.md) and the
 [Milestone 5 verification record](milestones/milestone-5.md) for measured limits and remaining caveats.
 
 ## Realms and playtesting
 
-The desktop launcher opens before the flight deck. **Event Horizon — Main Universe** contains the
+The desktop launcher opens before the flight deck. **Main Universe** contains the
 existing ten-system galaxy and resumes the last settled system on this browser. In a development
 build, **Test Realms** provides isolated flight, planetary, city/weather, pad landing, combat/debris,
 hyperspace/multiplayer and sandbox scenarios. Start, reset or benchmark a test from **Esc →
 Laboratory**. Leave a flight realm with **Esc → Return to realm selection**.
 
-To try a passenger corridor on foot, choose **[Assets → Architecture](playtesting/README.md#structure-laboratory)**
+To try a passenger corridor on foot, choose **[Asset Library → Architecture](playtesting/README.md#architecture)**
 from the development launcher. **Layout** lets you configure the bays and the end gate.
-Choose **Explore on foot** to enter, press **H** to hide the controls and use **Exit lab** to leave.
+Choose **Explore on foot** to enter, press **H** to hide the controls and use **Exit library** to leave.
 
 See the [playtesting guide](playtesting/README.md) for scenario selection, scripted flight,
 rendering diagnostics, artifact exports and isolated multiplayer.
@@ -1088,12 +1088,12 @@ Use `npm run dev -- --mode editing` for React Fast Refresh while editing UI.
 
 ## Port Helios
 
-Fly the **Capital & Weather Laboratory** city plan, waterfront, skyline and district streaming
+Fly **Cities & Weather** city plan, waterfront, skyline and district streaming
 starts. The **Vesper occupation** start shows the same waterfront after loss of the command
 tower and part of the civic district. Return to a normal start to compare the intact city.
-Choose **Capital & Weather Laboratory → Port Helios · terminal and shipyard** for
+Choose **Cities & Weather → Port Helios · terminal and shipyard** for
 a low approach facing the three pads, control tower and maintenance bay.
-Use **Pad Landing Laboratory → Port Helios · spaceport apron** to inspect the pads up close.
+Use **Landing & Docking → Port Helios · spaceport apron** to inspect the pads up close.
 In flight near Pelagos press **M**, choose **Port Helios → GO** and use **Tab**
 to take off. See [city architecture, screenshots and measurements](milestones/milestone-10.md).
 
@@ -1102,7 +1102,7 @@ ownership remain future work. Use matching protocol 34 clients and servers for m
 
 ## Night flight
 
-In **Capital & Weather Laboratory**, press **Escape → Laboratory**, select a scenario and
+In **Cities & Weather**, press **Escape → Laboratory**, select a scenario and
 choose **Start scenario**. These starts use the same lighting and flight controls as Main.
 
 - **Port Helios · orbital descent** starts above the night cloud layer. Open **M** and
@@ -1119,7 +1119,7 @@ time per rotation. See [night flight comparisons, timing and limitations](milest
 ## Blender asset pipeline
 
 Milestone 8.9 adds an original Blender reference collection, compressed GLBs, typed manifests,
-automated validation, and the development-only Assets Realm. Playing and building
+automated validation, and the development-only Asset Library. Playing and building
 the game use the checked-in assets. Use `npm run assets:doctor` and the
 [asset authoring guide](asset-pipeline.md) to create and inspect new models.
 
@@ -1266,7 +1266,7 @@ and exact regeneration timing are covered by headless tests. See the
 - Rapier was evaluated for CCD and deterministic rigid-body support. This milestone extends the
   existing double-precision movement model with an analytical sphere solver instead of adding a
   second integrator and WASM dependency. See the architecture notes for the tradeoff.
-- Manual patrols and practice targets are available in the solo Combat & Debris Arena.
+- Manual patrols and practice targets are available in Combat Arena.
   Practice ends when the target is destroyed. AI uses simple steering and obstacle avoidance.
   It has no tactical planning or pathfinding. Aim leading assumes constant target velocity.
 - Bundled procedural systems are prepared in memory. The Main Universe remembers the last settled

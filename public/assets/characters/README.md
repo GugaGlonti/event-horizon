@@ -38,7 +38,7 @@ conversation opens.
 
 ## Rigged crew
 
-The Character & Interior Laboratory includes all 96 named characters.
+Characters & Interiors includes all 96 named characters.
 The customizable pilot is a separate border collie. Choose **Portrait** to compare
 a named actor with the artwork in this directory. The lab loads GLBs by lineup.
 The [Blender recipes](../../../docs/asset-pipeline.md#character-prototypes) and editable

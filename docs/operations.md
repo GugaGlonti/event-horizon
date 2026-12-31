@@ -1,6 +1,6 @@
 # Pilot operations · Combined milestones 10–12
 
-This is a playable slice that extends the existing Main game, Shipyard Laboratory and asset range.
+This is a playable slice that extends the existing Main game, Shipyard & Fleet and the Asset Library.
 The earlier Port Helios, lighting and hyperspace milestones keep their original numbers.
 The controls below use a desktop browser. Open **Esc → Operations**. Game time continues online.
 
@@ -53,7 +53,7 @@ markup by one percentage point up to nine. Choosing an affiliation does not gran
 | Cut the spear     | Sable / Foundry   | Requires a prior win and the killing blow on Halberd during a victory            | 3,200 |
 | Lifeboat run      | Patch / Survey    | One recovery assignment per victory, from carrier to permanent port              | 1,300 |
 
-The solo [Story & Missions lab](playtesting/README.md#carrier-noise) also offers
+The solo realm [Story & Missions](playtesting/README.md#carrier-noise) also offers
 one-time work by radio. Accepting **Carrier noise** occupies the same job slot
 as a contract. Use Story to abandon it or replay a completed transmission.
 Repeatable work stays in Contracts. Declining a signal leaves the slot free.
@@ -114,7 +114,7 @@ The six factions in `public/assets/characters` each have 16 named characters, fo
 format and animation flags and rebuild `src/engine/fleet/roster.json` and the
 [character tracker](character-tracker.html). Keep profile IDs unique across factions.
 The flight UI uses stills in lists, a selected idle portrait and situational talking clips,
-with still fallbacks for reduced motion. In a development fleet lab the Pilot controls also
+with still fallbacks for reduced motion. In Shipyard & Fleet, the Pilot controls also
 preview expression, speech, idle and laughter. Species and economic allegiance are independent.
 The pilot ID combines an animated portrait with a separate vector faction badge from
 `Insignia.tsx`. See the [source notes](../public/assets/characters/README.md).
@@ -216,7 +216,7 @@ peaks are sampled every 2.2 seconds. Neither run logged browser errors.
 | Stress       |      60 | 59.44 | 16.7 / 16.8 / 16.8 |          156 / 179,597 |
 
 The final models each used six draws at LOD0, three textures and an estimated 0.167 MiB
-of textures in the asset lab. Local load/decode times were 10.3/70 ms for Daybreak
+of textures in the Asset Library. Local load/decode times were 10.3/70 ms for Daybreak
 and 10/68 ms for Halberd. These figures exclude isolated GPU upload timing.
 
 ### Local multiplayer
@@ -278,7 +278,7 @@ connected. This does not measure two human pilots independently maneuvering in c
 
 - Pilot selection, character speech preview and reduced-motion still for Miso passed.
   The roster build validated 36 profiles, five expression pairs, idle, laugh and portrait.
-- In the fleet lab the Harrow approached Port Helios under autopilot, secured a surface
+- In Shipyard & Fleet, the Harrow approached Port Helios under autopilot, secured a surface
   pad and bought one tonne of sungrain for 107 CR. The lab confirmed the balance fell
   from 250,000 to 249,893 CR. The first replay expected 73 CR in error. The corrected
   check uses the 140 CR base price, 70% export factor and 9% spread rounded up.
@@ -309,7 +309,7 @@ connected. This does not measure two human pilots independently maneuvering in c
   The claim button and authority use the same physical delivery rules, with a regression
   check against claiming at a temporary carrier. The real server also rejected a reused squad tag in the
   repeated local run. Replay tags now use a larger namespace.
-- The production asset lab loaded both final models at close, medium and distant LOD,
+- The Asset Library loaded both final models at close, medium and distant LOD,
   exercised Studio and Ember light, then returned to Main and switched cameras. No browser
   errors or warnings were reported by this asset replay. All 37 catalogue items validated.
   Each new GLB generated four nonblocking glTF warnings in the VALUE_NOT_IN_LIST and
@@ -337,7 +337,7 @@ connected. This does not measure two human pilots independently maneuvering in c
   completed on patrol. A squad shares the chosen objective and rendezvous as information.
   Coordinated automatic jumps, offline messaging, moderation and cross-server presence
   are open. Further balance work needs sustained trade and combat sessions.
-- Character, economy, squadron and battle checks share the existing fleet lab.
+- Character, economy, squadron and battle checks share Shipyard & Fleet.
   Hyperspace integration uses isolated Main runs. No new all-in-one test galaxy.
   Long soaks, WAN tests, simultaneous multi-berth browser stress, full city-to-city trade routes,
   independent profiling of every commodity and continuous browser runs for every job remain

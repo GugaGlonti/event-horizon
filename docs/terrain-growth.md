@@ -1,6 +1,6 @@
 # Terrain, growth and foundations
 
-Use **Assets → Architecture → Cities → Terrain & Foundations**. The survey replaces the
+Use **Asset Library → Architecture → Cities → Terrain & Foundations**. The survey replaces the
 live visit while it is open. Drag to orbit, right drag to pan, scroll to zoom and use
 Top view to compare outlines. The eight layers show the unbuilt surface, graded ground,
 cut and fill, foundation supports, streets, water, planting and a combined massing model.
@@ -181,7 +181,7 @@ The local street and foundation cores still set final heights. Keep the
 terrain query independent of the renderer and bump the surface revision
 when changing this profile.
 
-In **Assets → Architecture** select **Cities → Pelagos Haven → Entire City**.
+In **Asset Library → Architecture** select **Cities → Pelagos Haven → Entire City**.
 Compare **Canal ascent**, **Western hills**, **Northern approach**,
 **Research terraces** and **Civic slope** in Noclip. Check both the upper
 street and the lower towpath. Longitudinal grade alone misses deep cuttings.
@@ -264,7 +264,7 @@ flight envelope pitch and 5 m radius sweeps above and below exposed street secti
 and across pier shafts. `cityGrowthContinuity.test.ts` exercises damage keys, staged
 placement and rotated footprints. See `cityTransitSave.test.ts` and `urbanWalk.test.ts`
 for berth recovery, foot support, residents and return. Check intact and damaged
-Capital Laboratory starts, live leases and reconnect before shipping a plan revision.
+Cities & Weather starts, live leases and reconnect before shipping a plan revision.
 
 `elevationPlan.test.ts` checks the three selected levels, production approaches,
 road and plot clearance, ocean connection and frame stability. The road probe

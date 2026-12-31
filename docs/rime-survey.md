@@ -2,7 +2,7 @@
 
 Rime Survey in Vesper is the first production site assembled with the destination
 compiler. Solo and multiplayer use the same station, city, berths and boarding rules.
-The Structure Laboratory loads the same builders in a disposable visit. See the
+The Asset Library loads the same builders in a disposable visit. See the
 [production port assemblies](destination-construction.md#production-port-assemblies).
 
 ## Walk the port
@@ -68,8 +68,7 @@ from fixtures are approximations.
 
 ## Reproduce the checks
 
-Use the default Vite server and a desktop Chromium build. In **Character &
-Interior Laboratory**, choose a Rime Survey start. Blue hour, Day, Night and
+Use the default Vite server and a desktop Chromium build. In **Characters & Interiors**, choose a Rime Survey start. Blue hour, Day, Night and
 Snow front hold the ship relative to the port until manual input. Pad 1 and
 Pad 2 start seated. Arrivals, Emergency, Relay, Receiver, Watch log and Night
 Shift restore supported walking positions after obtaining a berth. The initial

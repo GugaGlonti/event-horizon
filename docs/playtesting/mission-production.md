@@ -1,6 +1,6 @@
 # Mission production
 
-[Story & Missions](README.md#story-and-missions-laboratory) · [14.5](../milestones/milestone-14.md#145--mission-production)
+[Story & Missions](README.md#story--missions) · [14.5](../milestones/milestone-14.md#145--mission-production)
 
 ## Production checklist
 

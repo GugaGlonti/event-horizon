@@ -108,7 +108,7 @@ Biome and Vitest to your own files. The lead verifies the integrated browser.
 ## Integrated examples
 
 The lab selector lists 26 kits and four walks. Connected tour and District spaceport
-keep their original layouts. See [browser controls and commands](playtesting/README.md#structure-laboratory).
+keep their original layouts. See [browser controls and commands](playtesting/README.md#architecture).
 The new plans are in `src/engine/stations/expedition.ts`.
 
 - **Expedition campus** joins 14 rooms with 14 links. From Terminal Square walk
@@ -217,7 +217,7 @@ the station plan. Moving a landing spot leaves those features in place.
 
 ## Production port assemblies
 
-The authored ports share component recipes with Structure Laboratory. Main
+The authored ports share component recipes with Asset Library. Main
 retains its own station frames, berth transforms and collision authorities.
 The lab uses those builders under Cities and Space Stations. Assemblies provides
 smaller through routes with inspection collars, lit display bays and a choice of

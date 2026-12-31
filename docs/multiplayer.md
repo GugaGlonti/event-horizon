@@ -20,8 +20,8 @@ npm run dev
 Open `http://127.0.0.1:43170` in two tabs or windows. The authority listens at
 `ws://127.0.0.1:43172`. Enter the Main Universe, press **Esc**, enter different callsigns, and choose
 **Connect multiplayer**. Press **Esc** again to fly. Pilots join the public Solara instance. Main can use a persistent server fleet or a guest deployment. Manual patrols
-and practice targets are available in the solo Combat & Debris Arena.
-Only the Hyperspace & Multiplayer Range starts a patrol after eight seconds of engaged controls.
+and practice targets are available in the solo Combat Arena.
+Only Hyperspace & Multiplayer starts a patrol after eight seconds of engaged controls.
 Use W/S to accelerate and brake, Space to fire, 1–4 to select weapons,
 N or Tab to select hostile ships, and C for cameras. Remote pilot markers include names and distance.
 PvP is enabled between guests. Hostiles do not damage other hostiles. The server runs all four
@@ -47,7 +47,7 @@ snapshots include the realm, pool, and actual room ID. Direct joins validate all
 Travel permits stay in the source realm and pool, including when a destination needs a new room.
 Client reconnect tokens use the endpoint, realm and pool as their per-tab storage namespace.
 
-`SERVER_TEST_REALMS=true` enables the Hyperspace & Multiplayer Range and the Spacecraft & Shipyard Laboratory on loopback. Main users use
+`SERVER_TEST_REALMS=true` enables Hyperspace & Multiplayer and Shipyard & Fleet on loopback. Main users use
 the public pool and the full catalogue. Lab users can name an instance and travel among its scoped
 systems. Both use the same validated gameplay intentions and authority. The server caps test room
 creation at 24 rooms, including rooms waiting for grace expiry or idle cleanup.
@@ -230,7 +230,7 @@ remain separate from authority and never determine damage or simulation timing.
 
 ## Debugging and tests
 
-In the development-only Hyperspace & Multiplayer Range, enable Network diagnostics in the
+In the development-only Hyperspace & Multiplayer, enable Network diagnostics in the
 Multiplayer tab (or set `VITE_NETWORK_DEBUG=true`). It shows
 RTT, snapshot age, server tick rate, client FPS, prediction correction count, player count and room /
 system IDs. The controls and `VITE_NETWORK_LATENCY_MS`, `VITE_NETWORK_JITTER_MS`,

@@ -53,17 +53,16 @@ lab runs, and profiling often ran concurrently and appear separately in the evid
 | Realm or fixture               | Exercised browser paths                                                                                                                                                                                                                                           |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Main Universe                  | Initial Solara flight, the ten-system circuit, maps and local targeting, chase/cockpit/rear cameras, Solara Orbital docking and departure, Pelagos descent and takeoff, Port Helios arrival and surface docking, Lyra terrain handoff, Vesper profile restoration |
-| Flight & Ship Laboratory       | Marked inertial course, cold startup and full teardown                                                                                                                                                                                                            |
-| Planetary Laboratory           | Pelagos high orbit, cloud deck, low-orbit survey descents and Western Ridge, both directions of the Lyra terrain handoff, short controlled flight at Concord, Cairn, Serein, Rime, Pyra, Lyra and Nacre                                                           |
-| Capital & Weather Laboratory   | Port Helios district-streaming flyover and overcast approach, Serein city at day, dawn, dusk and night                                                                                                                                                            |
-| Docking Laboratory             | Solara Orbital hangar, Vesper external berth, Pelagos surface berth                                                                                                                                                                                               |
-| Combat & Debris Arena          | Finite practice destruction, five-pilot hostile encounter, fixed debris traversal                                                                                                                                                                                 |
-| Hyperspace & Multiplayer Range | Injected destination failure, Solara → Vesper → Aether → Solara circuit, scoped rooms, latency and loss, reconnect, respawn and network travel                                                                                                                    |
-| Experimental Sandbox           | Asteroid reconfiguration, scenario reset and Main isolation during launcher switching                                                                                                                                                                             |
+| Flight Range                   | Marked inertial course, cold startup and full teardown                                                                                                                                                                                                            |
+| Planets & Terrain              | Pelagos high orbit, cloud deck, low-orbit survey descents and Western Ridge, both directions of the Lyra terrain handoff, short controlled flight at Concord, Cairn, Serein, Rime, Pyra, Lyra and Nacre                                                           |
+| Cities & Weather               | Port Helios district-streaming flyover and overcast approach, Serein city at day, dawn, dusk and night                                                                                                                                                            |
+| Landing & Docking              | Solara Orbital hangar, Vesper external berth, Pelagos surface berth                                                                                                                                                                                               |
+| Combat Arena                   | Finite practice destruction, five-pilot hostile encounter, fixed debris traversal                                                                                                                                                                                 |
+| Hyperspace & Multiplayer       | Injected destination failure, Solara → Vesper → Aether → Solara circuit, scoped rooms, latency and loss, reconnect, respawn and network travel                                                                                                                    |
+| Sandbox                        | Asteroid reconfiguration, scenario reset and Main isolation during launcher switching                                                                                                                                                                             |
 | Fixture-assisted checks        | Above/inside/below clouds, local weather, Serein day/night cycle starts, repeated world resource checks and High/Low clients at the same authority altitude                                                                                                       |
 
-New controlled reproduction **Lyra → Pelagos · terrain handoff** lives in the existing Planetary
-Laboratory. The standard `terrain` suite drives both directions using R/V. The `main-landing` suite
+New controlled reproduction **Lyra → Pelagos · terrain handoff** lives in Planets & Terrain. The standard `terrain` suite drives both directions using R/V. The `main-landing` suite
 uses visible cues from a fresh Main start. The ordinary main gameplay and the lab tests share the
 same production terrain, flight and readout logic.
 
@@ -73,18 +72,18 @@ same production terrain, flight and readout logic.
 | ------ | -------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | HUD-01 | P2       | Main Universe, Solara → Pelagos cockpit descent | At 1600 × 900 CSS pixels, `-800.0 m/s` wrapped the unit beneath the value on the right-hand instruments. Bright land also reduced the legibility of nearby navigation and docking text. See `baseline/solara-cockpit-turn.png`. | Confirmed                                                                                     |
 | LOD-01 | P2       | Main Universe, fresh Solara arrival             | Pelagos showed a visible stipple as low detail terrain emerged above the ocean. The shapes and shading differ between the still-fading globe atlas and the full terrain.                                                        | Reproduced independently of LOD-02.                                                           |
-| LOD-02 | P1       | Planetary Laboratory and the Main Universe      | Lyra briefly became transparent when its patches were retired in favor of Pelagos. The globe continued to discard pixels as though the outgoing patches still covered them.                                                     | Fixed. Controlled climb went from 36 affected frames to zero.                                 |
-| HUD-02 | P2       | Planetary Laboratory, Rime at low altitude      | Aft and low target cues crossed the digits and throttle on 1600 × 900 and 1024 × 680. Their projection used the full camera perimeter.                                                                                          | Fixed and measured on both viewport sizes.                                                    |
+| LOD-02 | P1       | Planets & Terrain and the Main Universe         | Lyra briefly became transparent when its patches were retired in favor of Pelagos. The globe continued to discard pixels as though the outgoing patches still covered them.                                                     | Fixed. Controlled climb went from 36 affected frames to zero.                                 |
+| HUD-02 | P2       | Planets & Terrain, Rime at low altitude         | Aft and low target cues crossed the digits and throttle on 1600 × 900 and 1024 × 680. Their projection used the full camera perimeter.                                                                                          | Fixed and measured on both viewport sizes.                                                    |
 | HUD-03 | P2       | Main Universe, normal Solara start to Pelagos   | A steady descent reached the pad with adequate speed and excessive bank. Guidance reported “Level with horizon” without giving a direction.                                                                                     | Fixed. The Main replay touched down and took off.                                             |
 | HUD-04 | P2       | Main Universe, Port Helios Spaceport            | The station panel offered automatic docking at 3.3 km from Port Helios, with the nearest free approach outside the 2.5 km request envelope.                                                                                     | Fixed. The approach now shows the range or speed requirement until a free berth is available. |
-| RUN-01 | P1       | Planetary Laboratory, WebGL context loss        | Chromium lost the graphics context while W was held. Flight stayed active and the ship continued accelerating.                                                                                                                  | Fixed. The session returns to realm selection and a fresh flight starts at rest.              |
+| RUN-01 | P1       | Planets & Terrain, WebGL context loss           | Chromium lost the graphics context while W was held. Flight stayed active and the ship continued accelerating.                                                                                                                  | Fixed. The session returns to realm selection and a fresh flight starts at rest.              |
 
 Additional findings
 
 - **PERF-01 · P2.** The marked acceleration course held 60.0 FPS with no generation jobs. Its
   scene nevertheless started two planetary workers on each mount. Worker startup is now conditional
   on terrain. A browser check at one second after readiness measured two workers before and zero
-  after in the Flight Range. Planetary Laboratory started two in both builds. Every exit returned
+  after in the Flight Range. Planets & Terrain started two in both builds. Every exit returned
   to zero workers.
 - **BENCH-01 · P2.** The `capital-flyover` authored baseline finished landed. Its metrics include
   flying and grounded frames. The preset's berth-relative pitch pointed the sustained course toward
@@ -95,7 +94,7 @@ Additional findings
 
 ### Terrain handoff
 
-Start **Planetary Laboratory → Lyra → Pelagos · terrain handoff**. Select the rear view with C
+Start **Planets & Terrain → Lyra → Pelagos · terrain handoff**. Select the rear view with C
 twice and hold R. At roughly 34 km above Lyra, the terrain selector hands control to Pelagos.
 Before the fix, the outgoing terrain component unmounted as soon as the selector changed. The
 globe kept the old dissolve progress for another 0.6 seconds. A read-only renderer probe observed
@@ -160,7 +159,7 @@ undock. From the standard Solara arrival, the complete route took 2 min 9 s. The
 
 ### Renderer failure during flight
 
-Chromium's WebGL test extension reproduced context loss in the Planetary Laboratory. On the
+Chromium's WebGL test extension reproduced context loss in Planets & Terrain. On the
 baseline, rendered output stopped while simulation time advanced another 1.42 seconds and the
 ship accelerated from about 142 to 535 m/s. The canvas and both terrain workers were still
 present. The canvas now reports context loss to the existing renderer failure path. The test
@@ -285,8 +284,8 @@ Representative visual captures include [Nacre during flight](../../test-results/
   0.0045 at idle to 0.0263 at full Sublight and 0.0468 in the boost segment. Cannon and hit cues
   reached a sampled peak of 0.223 relative to full scale. Both observed flight audio contexts
   closed on realm exit. This verifies playback and measured signal changes in Chrome.
-- **Resource lifecycle.** A separate browser performed 12 resets each in the Planetary Laboratory,
-  Capital Laboratory and Debris Arena. All 36 resets launched, with no worker failures. The
+- **Resource lifecycle.** A separate browser performed 12 resets each in Planets & Terrain,
+  Cities & Weather and Combat Arena. All 36 resets launched, with no worker failures. The
   planetary and capital scenes had two workers, the terrain-free debris scene had zero, and each
   realm exit released all workers and the active flight view.
 - **Exterior inspection.** Five camera positions covered close profiles, nozzle detail and a
@@ -464,7 +463,7 @@ The largest interval in either replay was 33.3 ms and occurred around the switch
   16 clients across three scenarios.
 - The production launcher ran at 1024 × 680. Phone and tablet emulation both showed the desktop
   notice and fetched no flight bundle, terrain worker or ship model in the browser resource log.
-- The browser suite verified Main profile restore, two cockpit descents in the planetary realm,
+- The browser suite verified Main profile restore, two cockpit descents in Planets & Terrain,
   the Main touchdown and takeoff, both terrain transfers, dock and combat gameplay, injected
   travel failure, room isolation, and the renderer loss recovery path.
 - This session used browser-controlled inputs and local Chrome diagnostics. Rendering and resource

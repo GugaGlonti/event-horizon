@@ -67,10 +67,10 @@ basins and out-of-range levels. An optional outlet supplies a heading, width, ru
 same terrain data feeds the chart and its rendered counterpart, and clients generate decorative
 instances locally. Use the existing settlement anchors for authored cities.
 
-The Planetary Laboratory has authored starts for Western Ridge, the Pelagos forest corridor,
+Planets & Terrain has authored starts for Western Ridge, the Pelagos forest corridor,
 Silverglass Tarn, Silverfall, Southreach, Port Helios farm belts, the Thalassa shelf, Cairn canyon,
 Rime glacier, Pyra caldera and Serein woodland. It also has Thalassa and Rime descents and a Pelagos
-boost traverse. The Capital & Weather Laboratory retains the day, dawn, dusk, night and weather
+boost traverse. Cities & Weather retains the day, dawn, dusk, night and weather
 scenarios. Use **Graphics** to vary vegetation, scenery distance, water, cloud, atmospheric and
 shadow quality independently. Use the [playtesting guide](playtesting/README.md) to replay the
 routes, collect matched timings and inspect worker and memory counters.

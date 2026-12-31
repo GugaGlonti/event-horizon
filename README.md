@@ -75,18 +75,18 @@ In development, bookmark or refresh a [Test Realm](docs/playtesting/README.md#te
 to reopen the selected scenario or asset. Inspection cameras stay in the current tab.
 Main Universe still opens through the realm picker.
 
-[Combat & Debris](docs/playtesting/README.md#combat--debris-arena) opens in clear space.
+[Combat Arena](docs/playtesting/README.md#combat-arena) opens in clear space.
 Follow the scout, interceptor or squadron marker to engage a patrol. Open **Test controls**
 to change ships or switch to target practice, dogfight, survival, custom encounters or asteroids.
-Flight & Ship stays clear for handling and weapon tests.
+Flight Range stays clear for handling and weapon tests.
 
-The read-only [Performance Test Realm](docs/playtesting/README.md#performance) compares saved
+The read-only [Performance](docs/playtesting/README.md#performance) view compares saved
 rendering results, frame profiles and screenshots. Its [3D trajectories](docs/playtesting/README.md#3d-trajectories)
 map recorded timings or geometry counts onto saved flight paths.
 
-In the [Assets Realm](docs/playtesting/README.md#assets-realm),
+In the [Asset Library](docs/playtesting/README.md#asset-library),
 **Usage & Statistics** shows unused models, variant coverage and reuse across destinations.
-Choose **Characters** for actor lineups, animations, wardrobe, equipment and walking
+Choose **Characters & Interiors** for actor lineups, animations, wardrobe, equipment and walking
 scenarios. [Compare motion](docs/playtesting/README.md#comparing-character-motion) shows
 the original and in-game animations side by side for all 96 named characters and the flight pilot.
 Open **3D Models** for the production showroom, LODs, materials and stress tests.
@@ -278,7 +278,7 @@ Plans for species without a model are provisional. A present clip still needs vi
   Choose walking directions on the [minimap](docs/flight-manual.md#walking-minimap). The offline fleet resumes a parked visit and its route.
   Compare [body profiles](docs/verification/milestone-13/crew-side.jpg),
   [match the crew to their portraits](docs/verification/milestone-13/crew-comparison.jpg)
-  or [watch the lineups](docs/verification/milestone-13/crew-lineups.mp4). In **Assets → Characters**,
+  or [watch the lineups](docs/verification/milestone-13/crew-lineups.mp4). In **Asset Library → Characters & Interiors**,
   choose any of the six factions and switch lineups to inspect the whole crew.
   **Bears → Play motion study** compares four bears at a time.
   In development, open **Characters & Interiors → Sealed chamber** and press **E** for
@@ -325,7 +325,7 @@ Plans for species without a model are provisional. A present clip still needs vi
   [indirect lighting](docs/benchmarks/lighting-13.10.4.md) and
   [atmosphere and exposure](docs/benchmarks/lighting-13.10.5.md). Exposure follows
   local sky, shelter and powered fixtures as you fly or walk.
-  In Assets → Architecture → Lighting, toggle **Fixture spill** at Solara Orbital’s
+  In Asset Library → Architecture → Lighting, toggle **Fixture spill** at Solara Orbital’s
   Pad 01 and in the Port Helios boarding gallery.
 - **In progress** — [13.11 · Galaxy-Wide Rendering Performance](docs/milestones/milestone-13.11.md).
   Target consistent 60 FPS at fixed High through docking, walking, flight and combat.
@@ -357,7 +357,7 @@ Plans for species without a model are provisional. A present clip still needs vi
 - **In Main** — [13.13 · Flight Model Overhaul](docs/milestones/milestone-13.13.md).
   One throttle covers close maneuvering and interplanetary flight. Autopilot and manual
   braking guidance account for the fitted ship. Compare factory hulls on the same Solara
-  route in [Flight & Ship](docs/playtesting/README.md#flight-range).
+  route in [Flight Range](docs/playtesting/README.md#flight-range).
 - **Planned** — [13.14 · Flight Computer & Voice Integration](docs/milestones/milestone-13.14.md).
   Start with an [ATHENA journey audition](docs/milestones/milestone-13.14.md#first-listening-review)
   from Port Helios to Rime Survey. Expand the three existing voices with separate volume
@@ -369,7 +369,7 @@ Plans for species without a model are provisional. A present clip still needs vi
   Phases 14.0 through [14.7 · Open-world activities](docs/milestones/milestone-14.md#147--open-world-activities)
   passed in the lab. [Shared simulation integration](docs/milestones/milestone-14.md#shared-simulation-integration)
   is mandatory before final cinematic production and release. Missions direct live entities
-  through the same gameplay systems as free roam. In [Story & Missions](docs/playtesting/README.md#story-and-missions-laboratory),
+  through the same gameplay systems as free roam. In [Story & Missions](docs/playtesting/README.md#story--missions),
   play [Dead Air](docs/playtesting/README.md#dead-air) for a seven-shot scene rendered
   live at Port Helios. Press Enter to start or skip, E to cut power and R to retry.
   Edit and export live shots in the [Cinematic Laboratory](docs/playtesting/mission-production.md#cinematic-laboratory).

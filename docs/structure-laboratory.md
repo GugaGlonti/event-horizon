@@ -1,10 +1,10 @@
-# Structure Laboratory construction guide
+# Asset Library construction guide
 
 See [Procedural cities](procedural-cities.md) for the production skyline variants, street bookmarks and ride starts.
 
-Open [Assets → Architecture](playtesting/README.md#assets-realm) in the desktop development
+Open [Asset Library → Architecture](playtesting/README.md#asset-library) in the desktop development
 launcher. Layout changes and visits stay in memory. The **Usage & Statistics** tab compares usage
-across the catalogue. Choose **Characters** to inspect a crew member or fitting.
+across the catalogue. Choose **Characters & Interiors** to inspect a crew member or fitting.
 [Rime Survey](rime-survey.md) uses the shared compiler with its own production layout.
 Kit 01 is the reference. See `galleryPlan` in `src/engine/stations/passengerGallery.ts`,
 `src/features/structures/passengerParts.ts` and `tests/structureKit.test.ts`.
@@ -16,7 +16,7 @@ Expedition campus and Habitation wheel, production adapters and scale guidance.
 
 Open **Interiors** to browse room variants or **Furniture & Props** to inspect individual
 parts. Both lists share the kit catalogue's counts. Choose **Explore on foot** in a layout
-or supported destination. Dedicated walking starts live under **Characters → Walking Scenarios**.
+or supported destination. Dedicated walking starts live under **Characters & Interiors → Walking Scenarios**.
 
 Use **Catalogue** at the top left to show or hide the sidebar. In Kits and
 Assemblies, Explore on foot and Noclip start with the catalogue tucked away.
@@ -224,7 +224,7 @@ against a running development server to check the views and both walking levels.
   In any Noclip view, choose **Shift speed** in the bottom bar. Auto keeps the
   original speed for the scene. The other choices multiply normal movement by
   2, 5, 10, 25 or 50 while either Shift key is held. The menu shows metres per
-  second and remembers the multiplier across tabs until you exit the lab.
+  second and remembers the multiplier across tabs until you exit the library.
 - **Flight** starts a fresh P-8 Peregrine on Pad 01 or at the station’s walkable berth. Press
   Tab or click Take off. Once clear, use W/S for throttle, R/V for lift, A/D to
   strafe, Q/E to yaw and the arrows to pitch and roll. C cycles ship cameras.
@@ -370,7 +370,7 @@ triangle count. Its bounding box remains usable for Locate.
    cancels work. Rendering continues with normal streaming. A focused Rime filter
    can admit the associated indoor batch to reveal a selected fixture.
 5. Exercise `tests/architectureBreakdown.test.ts` and the architecture replay in
-   [Playtesting](playtesting/README.md#structure-laboratory). When migrating an
+   [Playtesting](playtesting/README.md#architecture). When migrating an
    actual kit part, check for nonzero attribution in the affected scopes and verify
    the corresponding variant on return.
 
@@ -559,7 +559,7 @@ gallery measured 224 before migration, 225 after, with stationary walking at 165
 times. At the end of the finish sweep the gallery returned to 58 renderer geometries
 and 11 textures. This checks a single return cycle, not long-term memory or slower GPUs.
 
-Use the [browser replay](playtesting/README.md#structure-laboratory) alongside the
+Use the [browser replay](playtesting/README.md#architecture) alongside the
 fixed-step tests. The lab demonstrates physical mechanisms and architectural finishes.
 The fan rotors, workbench displays and high tower cabins are scenery. The pads do not
 accept flight traffic. Fixtures reset on leaving the walk.
@@ -694,7 +694,7 @@ economy transactions, medical effects, or persistent player changes.
 
 ### Verification and costs
 
-Run the [desktop replays](playtesting/README.md#structure-laboratory). The selector
+Run the [desktop replays](playtesting/README.md#architecture). The selector
 check requires all 26 kit IDs. The spaceport replay starts at the
 interchange, crosses the bridge, rides in both directions, restarts on the stairs, reaches
 the upper control deck and checks rest, seating, power and flight inspection. The tests in

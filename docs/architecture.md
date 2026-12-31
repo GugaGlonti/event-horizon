@@ -14,7 +14,7 @@ are [required replacements](milestones/milestone-14.8.md#shared-simulation-integ
 Keep save isolation when integrating the chapter into the normal game session.
 
 The desktop RealmLauncher loads ChapterGame on demand for the offline chapter or a
-matching Story Lab start. Both use a separate chapter session. No FlightSession,
+matching Story & Missions start. Both use a separate chapter session. No FlightSession,
 normal fleet transactions, room or contract endpoints participate. The prototype
 reuses the fixed tick loop, Timeline cue and visible prompt semantics,
 CharacterController, FlightController, navigation validation and production model
@@ -29,7 +29,7 @@ the start. Only its rendered frame can release the arrival hold. The stage owns
 its effects, procedural geometry, cloned skeletons and animation mixers. The
 loader releases shared asset leases on teardown. The audio adapter owns one
 gesture-unlocked FlightAudioMix and drops transient sounds on interruption.
-Main writes a versioned chapter slot in local storage. The Story Lab uses a
+Main writes a versioned chapter slot in local storage. Story & Missions uses a
 different session storage key. Only the furthest checkpoint or the final receipt
 survives a restart. No live transforms or held input are restored.
 
@@ -130,7 +130,7 @@ selection and publishes the active IDs. Inspection cameras save local poses and 
 in tab storage on page hide and teardown. The URL carries no camera or pilot coordinates.
 The Main Universe and unsupported devices bypass Test Realm link handling.
 
-In development, **Assets → Characters** lazy-loads the inspection stage. The stage acquires renderer-local production assets. Each actor uses its own
+In development, **Asset Library → Characters & Interiors** lazy-loads the inspection stage. The stage acquires renderer-local production assets. Each actor uses its own
 skeleton and animation mixer over shared mesh data. A one-time measurement poses isolated copies
 of the GLBs. These measurements and mockups stay in presentation. Choosing a flight start
 unmounts the stage, creates a disposable pilot and uses the ordinary station clearance and
@@ -166,7 +166,7 @@ walk and run speeds. A single projected-depth shadow map serves the inspection s
 
 The on-foot keyboard queues one Space press for the next fixed step. The controller
 integrates the leap relative to the deck and keeps four valid support probes below it.
-It sweeps headroom, forward motion and landing clearance. The character lab plays
+It sweeps headroom, forward motion and landing clearance. Characters & Interiors plays
 the full authored jump. In play the controller supplies the height, the mixer samples
 the tuck and extension, and the feet resume ground contact during landing.
 The following camera tracks part of the rise while the shadow stays on the deck.
@@ -804,11 +804,11 @@ private to gameplay and are not sent to stores. These are export contracts, not 
 schema migration or reconciliation.
 
 `Encounter` owns pure simulation-time scheduling; `CombatSession` adapts it to analytical world
-colliders. Main and Flight & Ship arrivals leave the schedule dormant. Combat & Debris
+colliders. Main and Flight Range arrivals leave the schedule dormant. Combat Arena
 scenarios supply serializable encounter plans. The shared scheduler assigns fixed homes to
 zone slots, waits for all members of a finite wave to be destroyed before queuing the next,
 and ends practice when the drone dies. Only Custom and Asteroid field expose manual staging.
-The server rejects legacy encounter requests. The multiplayer transition range schedules a
+The server rejects legacy encounter requests. Hyperspace & Multiplayer schedules a
 five-slot patrol after eight active seconds.
 
 Patrol slots reuse their system, generation and slot IDs after 12 active seconds. Fixed homes
@@ -1256,7 +1256,7 @@ For standard materials, set paint in `color_fragment`, add powered pixels to
 hook preserves Three's BRDF, depth path and existing spotlight. It depends on Three r182
 applying point and spot lights before the single directional light. Check this order and
 the light contribution replay when upgrading Three. Bind the same sample across detail
-levels, including the proxy. The Assets Realm can isolate contributions and hold exposure.
+levels, including the proxy. The Asset Library can isolate contributions and hold exposure.
 
 [Artificial lighting](benchmarks/lighting-13.10.3.md) uses the same surface sample.
 Register a `FixtureBank` with `useFixtureBank` on the rigid frame that owns the lamp batch.
@@ -1993,9 +1993,9 @@ contrails. It exercised the reduced-motion shader path. Browser OS motion prefer
 capture and all-system flybys were outside its scope. No browser warnings/errors were captured.
 
 
-## Structure Laboratory and passenger gallery
+## Asset Library and passenger gallery
 
-The desktop development launcher exposes a single Assets card. Its shared shell loads
+The desktop development launcher groups Characters & Interiors under Asset Library. Its shared shell loads
 one inspector at a time. The existing `structure-lab` and `character-lab` identifiers
 keep flight starts, checkpoints and replay scopes separate. Returning from a character
 start opens the character stage. The **3D Models** tab mounts the production inspector
@@ -2004,10 +2004,10 @@ manifest into a shared index for **Search Assets** and **Usage & Statistics**. M
 clip keys are shared across inspectors. Terrain slots come from the same catalogue used by
 the scenery renderer. Interiors and furniture filter the kit inventory by variant or part.
 Kits and Assemblies own a local construction scene. Cities and Space Stations
-lazy-load the production SpaceScene with a disposable, offline Structure Laboratory
+lazy-load the production SpaceScene with a disposable, offline Asset Library
 FlightSession. This reuses the same systems, station components, city generation, boarding
 and visit interactions as Main. The lab selects a private berth and bypasses both Main
-persistence and the character lab checkpoint. Noclip owns the inspection camera and
+persistence and the Characters & Interiors checkpoint. Noclip owns the inspection camera and
 keeps the berth occupied. Flight remounts the site with a dedicated departure scenario
 that enables the ship keyboard. The production camera and ship position drive rendering
 and terrain detail, with inspection filters disabled. Leaving Flight disposes of that session.
@@ -2016,7 +2016,7 @@ walking deck directly. Visibility is local to the inspection render. The
 [construction guide](structure-laboratory.md) covers kit ownership, connection planes,
 moving solids, level selection, camera clearance, material batches and verification.
 
-The Assets realm runs one usage worker per visit. It reads the same
+The Asset Library runs one usage worker per visit. It reads the same
 source IDs as Architecture Breakdown without sampling shell coverage or loading
 landmark binaries. It joins placements to registered variants and assembly plans,
 then joins character lineups, clip bindings, fitting options, suit recommendations and
@@ -2070,7 +2070,7 @@ follow the asset lease. Instance meshes and material overrides belong to their m
 
 Asset LOD uses `engine/rendering` projected-size helpers and complementary dither. The player
 Peregrine exterior shares the regular flight scene, render origin, shadow pass and exhaust effects.
-Flight poses and weapon origins remain authoritative simulation data. The asset laboratory
+Flight poses and weapon origins remain authoritative simulation data. The Asset Library
 reuses SceneCanvas and the production presentation component. See the [asset guide](asset-pipeline.md).
 
 ## Local story progression
@@ -2212,7 +2212,7 @@ transition, HUD, contact guide and journal share that target. Dialogue restorati
 fact gates before resuming a saved node. Settlement grants each entitlement once across
 beats. The journal attaches the contact’s note to the source receipt once the person
 is known. No relationship score or market standing enters the story save.
-See [the lab walkthrough](playtesting/README.md#story-and-missions-laboratory).
+See [the lab walkthrough](playtesting/README.md#story--missions).
 
 ### Local activity offers
 

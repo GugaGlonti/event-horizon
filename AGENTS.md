@@ -54,7 +54,7 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
 - Prefer extending existing patterns over introducing new ones.
 - **Prefer asset reuse.** Before creating models, structures, interiors, props, characters or
   animations, review **Usage & Statistics → Reuse Opportunities** in the
-  [Assets Realm](docs/playtesting/README.md#assets-realm). Use **Search Assets** to find assets
+  [Asset Library](docs/playtesting/README.md#asset-library). Use **Search Assets** to find assets
   you can reuse, adapt or extend. Prefer underused assets when they fit the visual style and
   gameplay requirements. Keep usage counters accurate when adding or changing assets.
 - Keep the change focused. Avoid large, unrelated refactors and speculative abstractions.
@@ -101,7 +101,7 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   long-distance resume and return with the Lyra test and the `field-walk` replay.
   Keep public wing support and collision resident. Retire room detail only behind a closed
   shutter. Check the clinics, lounge, light switch and room revisit with the `wings` suite.
-  Keep the Silver Run start, blocked lift test and sealed chamber in the solo character lab.
+  Keep the Silver Run start, blocked lift test and sealed chamber in Characters & Interiors.
   Keep the original combat ship, berth lease or body anchor and fixed clock. Save lab
   orbital endpoints with the disposable fleet in tab storage. Save Main endpoints and
   fittings with the offline fleet, outside the shared profile and protocol. Validate
@@ -372,7 +372,7 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   every collision part. Rebuild a facility from the intact plan and validated CityState at a
   scene boundary. Preserve immutable collider cache keys. Bump the city snapshot version if
   keys change meaning. Never accept damage, ownership or capture totals from a client.
-  Exercise both intact and recovery starts in Capital & Weather Laboratory after city changes.
+  Exercise both intact and recovery starts in Cities & Weather after city changes.
 - [Night flight](docs/milestones/milestone-10.1.md) uses shared world time and body rotation. Pelagos
   rotates at 0.00006 rad/s. Use the actual moving ground velocity for terrain and pad landing
   tests. Keep time offsets in authored laboratory starts. Never move the sun independently.
@@ -453,7 +453,7 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
 - Keep source recipes and editable Blender scenes with licensing information. Generate bounded
   PBR assets, reuse textures, validate hashes, attachment transforms, LOD extents and budgets.
   Use the shared projected-size dither and release renderer resources at the last lease.
-- Run `npm run assets:validate`. Inspect authored assets in the Production Asset Laboratory,
+- Run `npm run assets:validate`. Inspect authored assets in the Asset Library,
   playtest assets integrated into flight and record measured performance and limitations before
   adopting them across the game.
 
