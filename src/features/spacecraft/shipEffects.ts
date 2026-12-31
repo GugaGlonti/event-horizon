@@ -17,6 +17,7 @@ export interface EngineAppearance {
 
 export interface JumpExhaustAppearance {
   time: number | null;
+  timeOffset: number;
   power: number;
   speed: number;
   tint: number;

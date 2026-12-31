@@ -491,7 +491,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     if (jump.busy && exhaust.time === null) {
       // Preserve the visible exhaust color and power through the jump handoff.
       Object.assign(departure.current, appearance);
-      departure.current.time = effectTime.current - jump.journeyElapsed;
+      departure.current.time = effectTime.current + exhaust.timeOffset - jump.journeyElapsed;
     }
     sampleJumpExhaust(
       jump,
@@ -502,7 +502,10 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       departure.current.time,
       session.journey,
       controller.travelMaxSpeed,
+      controller.fuelFraction > 0 ? 1 : 0,
     );
+    // Carry any destination loading hold into the plume clock, including subsequent jumps.
+    if (exhaust.time !== null) exhaust.timeOffset = exhaust.time - effectTime.current;
     if (!jump.busy) {
       sampleContinuousExhaust(
         appearance,

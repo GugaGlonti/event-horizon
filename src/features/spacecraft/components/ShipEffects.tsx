@@ -99,7 +99,7 @@ export function ShipEffects({
     const renderedPower = visualEnginePower(power);
     const speedFactor = exhaustSpeedFactor(speed);
     const jump = jumpExhaust?.current;
-    const time = jump?.time ?? effectTimeRef.current;
+    const time = jump?.time ?? effectTimeRef.current + (jump?.timeOffset ?? 0);
     engineLighting.frame.value = modelRef.current.matrixWorld;
     engineLighting.update(
       time,

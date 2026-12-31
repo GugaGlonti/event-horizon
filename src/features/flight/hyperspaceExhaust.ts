@@ -7,8 +7,13 @@ import {
   type HyperspaceController,
   smoothRamp,
 } from '@/engine/navigation/HyperspaceController';
+import { MAX_SUBLIGHT_THROTTLE } from '@/engine/simulation/config';
 import { jumpImpactAge } from '@/features/exploration/hyperspaceVisuals';
-import type { EngineAppearance, JumpExhaustAppearance } from '@/features/spacecraft/shipEffects';
+import {
+  type EngineAppearance,
+  type JumpExhaustAppearance,
+  sampleContinuousExhaust,
+} from '@/features/spacecraft/shipEffects';
 
 type WakePose = Readonly<{ x: number; y: number; yaw: number; pitch: number }>;
 
@@ -17,6 +22,7 @@ const transit = { power: 3.85, drive: 0.76, wake: 0.74, wakeLength: 12, sparks: 
 export function createJumpExhaustAppearance(): JumpExhaustAppearance {
   return {
     time: null,
+    timeOffset: 0,
     power: 0,
     speed: 0,
     tint: 0,
@@ -51,6 +57,7 @@ export function sampleJumpExhaust(
   startTime = 0,
   path?: { ride: WakePose; follow: WakePose },
   resumeSpeed: number = HYPERSPACE_MOTION.resumeSpeedMps,
+  resumePower = 1,
 ) {
   out.time = jump.busy ? startTime + jump.journeyElapsed : null;
   out.power = 0;
@@ -79,14 +86,14 @@ export function sampleJumpExhaust(
     const surge = charge * (1 - cover);
     out.drive = surge + cover * transit.drive;
     out.power = loaded + surge * (4.7 - loaded) + cover * (transit.power - loaded);
-    const cruise = resumeSpeed;
-    out.speed = speed + Math.max(0, cruise - speed) * surge + (cruise - speed) * cover;
+    // At low speeds even a small fraction of cruise stretches the plume sharply.
+    const handoff = smoothRamp(0, HYPERSPACE_TIMING.overlapSeconds, jump.elapsed);
+    const delta = resumeSpeed - speed;
+    out.speed = speed + Math.max(0, delta) * surge * handoff + delta * cover;
     out.tint = departureTint(progress, initial.tint);
     out.white = thrust;
     // Crossfade while still following the turn. Once the straight run starts,
     // the ship can outpace even the boost-speed world particle sampler.
-    const turnEnd = HYPERSPACE_TIMING.overlapSeconds;
-    const handoff = smoothRamp(turnEnd * 0.5, turnEnd, jump.elapsed);
     out.trailStrength = 1 - handoff;
     const stretch = (charge + (1 - charge) * 0.82 * handoff) * (1 - cover);
     // Match the brightness of the colored contrail until the white ignition surge.
@@ -100,8 +107,17 @@ export function sampleJumpExhaust(
     out.sparks = 1 + surge * 0.58 + cover * (transit.sparks - 1);
     out.burstSpread = 0.48;
   } else {
+    // Keep the fitted cruise color under the white core throughout transit and cooling.
+    sampleContinuousExhaust(
+      out,
+      resumePower,
+      resumeSpeed,
+      resumeSpeed / MAX_SUBLIGHT_THROTTLE,
+      resumeSpeed,
+    );
+    const cruisePower = out.power;
+    out.wakeTailTint = out.tint;
     out.power = transit.power;
-    out.speed = resumeSpeed;
     out.white = 1;
     out.drive = transit.drive;
     out.wake = transit.wake;
@@ -119,11 +135,15 @@ export function sampleJumpExhaust(
       const cool = smoothRamp(HYPERSPACE_EXIT.brakingStart + 0.1, HYPERSPACE_EXIT.settle, progress);
       const braking = jumpImpactAge(jump);
       const flare = smoothRamp(0, 0.08, braking) * (1 - smoothRamp(0.13, 0.6, braking));
-      out.power = (transit.power + flare * 0.62) * (1 - cool) + cool;
+      out.power = (transit.power + flare * 0.62) * (1 - cool) + cruisePower * cool;
       out.drive = transit.drive * (1 - cool);
       out.white = 1 - cool;
-      out.wake = (transit.wake + reveal * 0.13) * (1 - cool);
-      out.wakeLength = 3.5 + (transit.wakeLength - 3.5 + reveal * 2.7) * (1 - cool);
+      // Only the final second of the braking path is slow enough for world-space
+      // particles. Let them take over while the ship-local wake is still long.
+      const remaining = HYPERSPACE_TIMING.EXITING - jump.elapsed;
+      out.trailStrength = 1 - smoothRamp(0.08, 1.1, remaining);
+      out.wake = (transit.wake + reveal * 0.13) * (1 - out.trailStrength);
+      out.wakeLength = transit.wakeLength + reveal * 2.7;
       out.wakeTailWhite =
         1 -
         smoothRamp(

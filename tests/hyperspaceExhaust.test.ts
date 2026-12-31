@@ -1,15 +1,24 @@
 import { describe, expect, it } from 'vitest';
+import { Quaternion, Vector3 } from '@/engine/math/linear';
 import {
   HYPERSPACE_ENTRY,
   HYPERSPACE_EXIT,
   HYPERSPACE_MOTION,
   HYPERSPACE_TIMING,
   HyperspaceController,
+  hyperspaceArrivalRemainingDistance,
 } from '@/engine/navigation/HyperspaceController';
+import { FLIGHT_CONFIG } from '@/engine/simulation/config';
+import { FlightController } from '@/engine/simulation/FlightController';
 import {
   createJumpExhaustAppearance,
   sampleJumpExhaust,
 } from '@/features/flight/hyperspaceExhaust';
+import {
+  exhaustPlumeLength,
+  exhaustSpeedFactor,
+  sampleContinuousExhaust,
+} from '@/features/spacecraft/shipEffects';
 
 const departureBurst = HYPERSPACE_TIMING.ACCELERATING * HYPERSPACE_ENTRY.impactStart;
 const brakingTime = HYPERSPACE_TIMING.EXITING * HYPERSPACE_EXIT.brakingStart;
@@ -94,6 +103,19 @@ describe('hyperspace exhaust choreography', () => {
     expect(exhaust.burstAge).toBe(-1);
     expect(exhaust.tint).toBe(2);
     expect(exhaust.white).toBe(1);
+  });
+
+  it('eases the plume out of the turn without a first-frame stretch', () => {
+    const jump = new HyperspaceController();
+    const out = createJumpExhaustAppearance();
+    jump.phase = 'ACCELERATING';
+    const length = () => exhaustPlumeLength(out.power, exhaustSpeedFactor(out.speed));
+    sampleJumpExhaust(jump, out, false, undefined, 400);
+    const start = length();
+    jump.elapsed = 1 / 60;
+    sampleJumpExhaust(jump, out, false, undefined, 400);
+    expect(length()).toBeGreaterThan(start);
+    expect(length() - start).toBeLessThan(0.025);
   });
 
   it.each([
@@ -181,6 +203,7 @@ describe('hyperspace exhaust choreography', () => {
     sampleJumpExhaust(jump, exhaust, false);
     expect(exhaust.burstAge).toBeCloseTo(0.13 / 1.2);
     expect(exhaust.burstSpread).toBeGreaterThan(1);
+    expect(exhaust.power).toBeGreaterThan(4.4);
     expect(exhaust.white).toBe(1);
 
     jump.elapsed = brakingTime + 0.85;
@@ -192,12 +215,55 @@ describe('hyperspace exhaust choreography', () => {
     jump.elapsed = HYPERSPACE_TIMING.EXITING;
     sampleJumpExhaust(jump, exhaust, false);
     expect(exhaust).toMatchObject({
-      power: 1,
+      power: 2.4,
+      tint: 2,
       speed: HYPERSPACE_MOTION.resumeSpeedMps,
       white: 0,
       wake: 0,
+      trailStrength: 1,
       sparks: 1,
     });
+  });
+
+  it.each([45_000, 100_000, 125_000])(
+    'overlaps the wake and contrail before returning to fitted cruise at %i m/s',
+    (speed) => {
+      const pilot = new FlightController({ ...FLIGHT_CONFIG, travelMaxSpeed: speed });
+      pilot.relocate(new Vector3(), new Quaternion(), speed, 'travel');
+      const cruise = { power: 0, speed: 0, tint: 0 };
+      sampleContinuousExhaust(cruise, pilot.enginePower, pilot.speed, pilot.throttleSpeed, speed);
+      const jump = new HyperspaceController();
+      const out = createJumpExhaustAppearance();
+      const motion = { ...HYPERSPACE_MOTION, resumeSpeedMps: speed };
+      jump.phase = 'EXITING';
+      jump.arrivalReady = true;
+      let overlap = false;
+      for (let frame = 0; frame <= Math.ceil(HYPERSPACE_TIMING.EXITING * 60); frame++) {
+        jump.elapsed = Math.min(HYPERSPACE_TIMING.EXITING, frame / 60);
+        const previous = frame === 0 ? 0 : out.trailStrength;
+        sampleJumpExhaust(jump, out, false, undefined, 0, 0, undefined, speed);
+        expect(out.tint).toBe(cruise.tint);
+        expect(out.trailStrength - previous).toBeGreaterThanOrEqual(0);
+        expect(out.trailStrength - previous).toBeLessThan(0.03);
+        if (out.trailStrength === 0) continue;
+        const distance = hyperspaceArrivalRemainingDistance(jump.progress, motion);
+        const coast = speed * (HYPERSPACE_TIMING.EXITING - jump.elapsed);
+        expect(Math.abs(distance - coast)).toBeLessThan(1);
+        if (out.trailStrength > 0.3 && out.wake > 0.3 && out.wakeLength > 10) overlap = true;
+      }
+      expect(overlap).toBe(true);
+      expect(out).toMatchObject({ ...cruise, drive: 0, white: 0, wake: 0, trailStrength: 1 });
+    },
+  );
+
+  it('cools to an unpowered coast when the drive has no fuel at arrival', () => {
+    const jump = new HyperspaceController();
+    jump.phase = 'EXITING';
+    jump.arrivalReady = true;
+    jump.elapsed = HYPERSPACE_TIMING.EXITING;
+    const out = createJumpExhaustAppearance();
+    sampleJumpExhaust(jump, out, false, undefined, 0, 0, undefined, 100_000, 0);
+    expect(out).toMatchObject({ speed: 100_000, power: 0, tint: 0, white: 0, wake: 0 });
   });
 
   it('suppresses wake motion and bursts with reduced motion and clears on abort', () => {
