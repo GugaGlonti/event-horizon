@@ -1921,9 +1921,16 @@ with a slight downward tilt. The ship stays visible and the HUD hides forward ai
 rotates the offset and view together in ship space before camera clearance checks. The return
 interpolates angles so the camera follows an arc around the hull. Flight inputs stay independent.
 
-`CinematicCamera` cycles through eight shots in 72 seconds. Four arcs and a distant side
-view follow the hull. The extreme wide and panorama select the planet or moon with the
-largest apparent diameter at the cut and track its horizon independently of ship roll.
+`CinematicCamera` times eight cuts over 72 seconds of ordinary flight. At each cut,
+`CinematicDirector` selects a view using the live hull, presentation world, surface
+sample, pad and nearby escorts. It checks the shared stellar disc coverage four times
+per second. First light and takeoff can advance the cut. Hyperspace owns its own cuts
+and resets the ordinary sequence on return.
+
+Ground observers use a rotating body-local point above the shared surface height.
+Formation views use the same interpolated partner pose as the renderer and fall back
+when that ship leaves. The long lens prefers an unobstructed moon, then a planet or its
+limb. Wide views track the largest apparent disc independently of ship roll.
 The flyby anchors beside the projected midpoint in logical space at 12–150 m/s. At other
 speeds it moves with respect to the ship to keep the pass visible. All shots return a
 ship-local pose to `FlightCamera`, which applies the interpolated ship transform directly

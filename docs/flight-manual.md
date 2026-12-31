@@ -68,15 +68,20 @@ cuts back after the same delay.
 
 ### Cinematic camera
 
-Press **C** three times from Chase to watch your ship in a letterboxed, 72-second loop.
-The camera opens on the engines, crosses the nose and pulls far back to frame the ship
-against a planet or moon. The ship overtakes the camera, crosses the frame in a distant
-side view and passes beneath an overhead shot. A flyby and a slow orbital panorama
-finish the sequence.
+Press **C** three times from Chase for a letterboxed view. The camera chooses an angle
+at each cut in a 72-second sequence. On alternate passes, familiar close-ups give way
+to a wing-mounted view, a crossing of the sun and a telephoto view of a moon or planet.
+At cruise speed, the camera can look forward through your engine wake. Fly alongside
+a nearby escort or squadmate to bring both ships into frame.
 
-For a stationary flyby, hold a steady course at 12–150 m/s as the shot starts at 51 seconds.
-Outside that speed range the camera moves to keep the pass in view. With reduced motion
-enabled, each angle holds still between cuts.
+The camera pulls back to reveal the horizon on descent and tracks alongside the ship
+in the atmosphere. Fly low over terrain for a view from the ground, or approach Solara
+Orbital to see your ship through the hangar entrance. Takeoff and the return of sunlight
+after an eclipse can trigger an early cut.
+
+For a stationary flyby, fly straight at 12–150 m/s in open space. On an uninterrupted
+first pass, the flyby starts at 51 seconds. Outside that speed range the camera moves
+to keep the pass in view. Reduced motion holds each composition between cuts.
 
 You can keep flying or let an active autopilot route run. The instruments, targeting cues
 and route line disappear. Collision warnings stay in the top bar.
