@@ -309,6 +309,11 @@ Plans for species without a model are provisional. A present clip still needs vi
   peaked at 43.6 ms. Helios docking reached 56.46 FPS at the median and one
   Solara visit still had 16 long frames. Frame delivery, geometry, scenery
   coverage and GPU timing remain open.
+- **Planned · Deferred until the world grows** — [13.12 · WebGPU Evaluation](docs/milestones/milestone-13.12.md).
+  Keep WebGL 2 in Main. Once a busier city, station or battle is playable, use a
+  dedicated Test Realm to compare WebGL 2 and WebGPU there, at Solara Orbital and
+  at Port Helios. Require matched visuals and repeatable frame-time gains before
+  proposing a migration. World and mission development can proceed independently.
 - **Integration pending** — [14 · Mission Framework & Real-Time Cinematics](docs/milestones/milestone-14.md).
   Phases 14.0 through [14.7 · Open-world activities](docs/milestones/milestone-14.md#147--open-world-activities)
   passed in the lab. [Shared simulation integration](docs/milestones/milestone-14.md#shared-simulation-integration)
