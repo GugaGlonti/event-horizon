@@ -110,7 +110,7 @@ export function NavigationHud({
       (feedback?.message === action?.label ? null : feedback?.message));
   if (session.combat.plan || session.combat.manualEncounters)
     return (
-      <section aria-label="Arena mode" className="col-end-[-1] self-end text-right text-copy">
+      <section aria-label="Arena mode" className="self-end text-right text-copy">
         <h2 className="font-mono text-xs uppercase tracking-widest text-phosphor">
           Combat &amp; Debris
         </h2>

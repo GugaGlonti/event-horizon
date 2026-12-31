@@ -61,7 +61,10 @@ export function PlanetMarkersProjection({
     }
 
     // FlightWorld has already updated the rendered camera and origin for this frame.
-    const inset = view.getInstrumentInset();
+    // Keep a central bearing visible even if the side instruments extend above the sight.
+    const inset = beacons
+      ? Math.min(view.getInstrumentInset(), size.height / 2 - 60)
+      : view.getInstrumentInset();
     const origin = session.origin.position;
     const { departure } = exploration;
     if (departure) {
