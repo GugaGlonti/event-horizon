@@ -117,7 +117,7 @@ export const REALMS = [
     name: 'Combat & Debris Arena',
     category: 'TEST',
     purpose:
-      'Run bounded encounters in open space or fly through a fixed field of collidable asteroids.',
+      'Approach patrol zones, practice targeting, fight waves or fly through an asteroid field.',
     type: 'Combat and performance test',
     multiplayer: false,
     hyperspace: false,

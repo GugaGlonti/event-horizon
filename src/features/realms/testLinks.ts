@@ -78,7 +78,7 @@ export function readTestLink(params: URLSearchParams): LauncherSelection | undef
   if (realmId === 'structure-lab' || !scenarioId) return { realmId };
   const setup: Partial<Record<NumericSetup, number>> & { trialShip?: string } = {};
   const model = params.get('trialShip');
-  if (realmId === 'flight-range' && model) setup.trialShip = model;
+  if ((realmId === 'flight-range' || realmId === 'combat-arena') && model) setup.trialShip = model;
   for (const key of setupKeys) {
     const raw = params.get(key);
     if (!raw?.trim()) continue;

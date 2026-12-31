@@ -1,5 +1,6 @@
 import type { DeckAnchor } from '@/engine/characters/peregrineBoarding';
 import type { CrewId } from '@/engine/characters/walkingTargets';
+import type { EncounterPlan } from '@/engine/combat/Encounter';
 import type { ShipModelId } from '@/engine/fleet/definitions';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
 import type { RealmId, RealmMetadata } from './realmDirectory';
@@ -27,6 +28,7 @@ export interface RealmScenario {
   readonly trajectory?: 'descent' | 'ascent' | 'forward' | 'boundary' | 'dock' | 'jump';
   readonly benchmark?: boolean;
   readonly inspection?: boolean;
+  readonly encounter?: EncounterPlan;
   /** Flight Range starting speed in m/s or the selected fit's ceiling. */
   readonly continuousStart?: number | 'max';
   readonly trialShip?: ShipModelId;

@@ -56,7 +56,7 @@ export const cardCopy: Record<LauncherCard['id'], { title: string; description: 
   },
   'combat-arena': {
     title: 'Combat & Debris',
-    description: 'Fight in open space or dodge a field of asteroids.',
+    description: 'Hunt patrols, survive waves or dodge asteroids.',
   },
   'transition-range': {
     title: 'Hyperspace',

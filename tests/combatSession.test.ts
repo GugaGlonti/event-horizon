@@ -61,7 +61,7 @@ function flyRealm(id: string = COMBAT_ARENA_ID, start?: string) {
 }
 
 describe('integrated combat lifecycle', () => {
-  it.each(['event-horizon', 'fleet-lab', 'transition-range', 'sandbox'])(
+  it.each(['event-horizon', 'fleet-lab', 'transition-range', 'sandbox', 'flight-range'])(
     'blocks manual patrols and practice without changing modes in %s',
     (id) => {
       if (id !== 'event-horizon') flyRealm(id);
@@ -79,9 +79,9 @@ describe('integrated combat lifecycle', () => {
     },
   );
 
-  it('allows normal weapons and practice without a mode switch in the flight trial', () => {
+  it('allows weapons testing without hostiles in the flight trial', () => {
     flyRealm('flight-range');
-    expect(session.startEncounter(true)).toBe(true);
+    expect(session.startEncounter(true)).toBe(false);
     key('KeyG');
     key('Digit2');
     expect(session.combat.requestedWeapon).toBe(2);
@@ -129,14 +129,105 @@ describe('integrated combat lifecycle', () => {
     expect(cue()).toBeNull();
   });
 
-  it('starts a patrol with B in the arena and clears it on reset', () => {
+  it('starts clear of every patrol, engages only the approached group and resets safely', () => {
     flyRealm();
+    const { simulation, encounter } = session.combat;
+    expect(session.scenario?.id).toBe('patrol');
+    expect(session.startLabEncounter(1)).toBe(false);
+    const homes = encounter.slots.map((slot) => slot.home);
+    expect(homes).toHaveLength(10);
+    const enemies = () => [...simulation.ships.values()].filter((s) => s.team === 'hostile');
+    advance(20);
+    expect(enemies()).toHaveLength(10);
+    expect(
+      enemies().every(
+        (s) => s.position.distanceTo(simulation.player.position) > AI_CONFIG.detectionRange,
+      ),
+    ).toBe(true);
+    expect(simulation.projectiles).toHaveLength(0);
+    expect(simulation.player.health.shields).toBe(100);
+    expect(simulation.targetId).toBeNull();
+    expect(useCombatStore.getState().readout.hostiles).toBe(0);
+    expect(useCombatStore.getState().readout.status).toContain('Safe start');
+    key('KeyW');
+    for (let tick = 0; tick < 2400 && session.position.z > -4450; tick++) session.advance(dt);
+    key('KeyW', 'keyup');
+    advance(0.2);
+    expect(enemies().filter((s) => ['attack', 'evade', 'pursue'].includes(s.aiState))).toHaveLength(
+      2,
+    );
+    key('KeyN');
+    expect(simulation.targetId).toBeTruthy();
+    expect(useCombatStore.getState().readout.hostiles).toBe(2);
+    session.reset();
+    expect(simulation.player.position.length()).toBe(0);
+    expect(simulation.targetId).toBeNull();
+    expect(encounter.slots.map((slot) => slot.home)).toEqual(homes);
+    expect(enemies()).toHaveLength(10);
+  });
+
+  it('retries an occupied patrol home and restores the same slot away from the pilot', () => {
+    flyRealm();
+    const { simulation, encounter } = session.combat;
+    const slot = encounter.slots[0];
+    const enemy = slot && simulation.ships.get(slot.id);
+    if (!slot?.home || !enemy) throw Error('Missing patrol');
+    enemy.health.invulnerability = 0;
+    simulation.damage(enemy, 500, 'player');
+    simulation.player.health.invulnerability = 100;
+    session.controller.relocate(new Vector3().fromArray(slot.home), new Quaternion(), 0);
+    advance(12.1);
+    expect(simulation.ships.has(slot.id)).toBe(false);
+    expect(encounter.nextRespawn).toBeGreaterThan(0);
+    session.controller.relocate(new Vector3(), new Quaternion(), 0);
+    advance(2);
+    const replacement = simulation.ships.get(slot.id);
+    expect(replacement?.home.toArray()).toEqual(slot.home);
+    expect(replacement?.health.invulnerability).toBeGreaterThan(2);
+  });
+
+  it('runs finite practice, dogfight and survival presets without manual enemies', () => {
+    flyRealm(COMBAT_ARENA_ID, 'practice');
+    key('Space');
+    advance(1.5);
+    key('Space', 'keyup');
+    expect(session.combat.encounter.mode).toBe('complete');
+    expect(session.combat.simulation.kills).toBe(1);
+    for (const [mode, sizes] of [
+      ['dogfight', [3]],
+      ['survival', [2, 3, 5, 7, 10]],
+    ] as const) {
+      flyRealm(COMBAT_ARENA_ID, mode);
+      const { simulation, encounter } = session.combat;
+      for (const [index, count] of sizes.entries()) {
+        if (index) {
+          expect(encounter.nextRespawn).toBe(8);
+          advance(8);
+        }
+        expect(simulation.ships.size).toBe(count + 1);
+        for (const ship of simulation.ships.values()) {
+          if (ship.team !== 'hostile') continue;
+          ship.health.invulnerability = 0;
+          simulation.damage(ship, 500, 'player');
+        }
+        advance(dt);
+      }
+      expect(encounter.mode).toBe('complete');
+      expect(encounter.nextRespawn).toBeNull();
+      expect(simulation.ships.size).toBe(1);
+    }
+  });
+
+  it('ignores B in custom open space and clears staged patrols on reset', () => {
+    flyRealm(COMBAT_ARENA_ID, 'arena');
     const simulation = session.combat.simulation;
     const rocks = () => simulation.obstacles.filter((obstacle) => obstacle.kind === 'asteroid');
     advance(10);
     expect(simulation.ships.size).toBe(1);
     expect(rocks()).toHaveLength(0);
     key('KeyB');
+    expect(simulation.ships.size).toBe(1);
+    expect(session.startLabEncounter(5)).toBe(true);
     expect(simulation.ships.size).toBe(6);
     expect(rocks()).toHaveLength(8);
     expect(session.controller.flightMode).toBe('travel');
@@ -165,7 +256,7 @@ describe('integrated combat lifecycle', () => {
   });
 
   it('preserves shield charge while an AI contact changes its steering command', () => {
-    flyRealm();
+    flyRealm(COMBAT_ARENA_ID, 'arena');
     session.startEncounter(true);
     const simulation = session.combat.simulation;
     const contact = simulation.targetId && simulation.ships.get(simulation.targetId);
@@ -227,7 +318,7 @@ describe('integrated combat lifecycle', () => {
   });
 
   it('offers only the reticle contact and revalidates it against sensor range', () => {
-    flyRealm();
+    flyRealm(COMBAT_ARENA_ID, 'arena');
     session.startEncounter(true);
     const simulation = session.combat.simulation;
     const id = simulation.targetId;
@@ -254,7 +345,7 @@ describe('integrated combat lifecycle', () => {
   });
 
   it('switches a combat lock only to a newly aimed contact', () => {
-    flyRealm();
+    flyRealm(COMBAT_ARENA_ID, 'arena');
     session.startEncounter();
     const simulation = session.combat.simulation;
     const original = simulation.targetId;
@@ -325,7 +416,7 @@ describe('integrated combat lifecycle', () => {
     expect(updates).toBeLessThanOrEqual(10);
   });
   it('starts and wins a practice encounter with real fire input, then starts a patrol', () => {
-    flyRealm();
+    flyRealm(COMBAT_ARENA_ID, 'arena');
     session.startEncounter(true);
     key('Space');
     advance(1.5);
@@ -333,7 +424,7 @@ describe('integrated combat lifecycle', () => {
     expect(session.combat.simulation.kills).toBe(1);
     expect(session.combat.simulation.ships.size).toBe(1);
     expect(useCombatStore.getState().readout.status).toContain('Sector clear');
-    key('KeyB');
+    expect(session.startLabEncounter(5)).toBe(true);
     expect(session.combat.simulation.ships.size).toBe(6);
     const first = session.combat.simulation.targetId;
     key('KeyN');
@@ -457,10 +548,10 @@ describe('integrated combat lifecycle', () => {
   it.each([true, false])(
     'pauses on death and respawns safely with combat audio set to %s',
     (sound) => {
-      flyRealm();
+      flyRealm(COMBAT_ARENA_ID, 'arena');
       useCombatStore.setState({ sound });
       const cue = vi.spyOn(session.combat.audio, 'playDestructionCue');
-      key('KeyB');
+      expect(session.startLabEncounter(5)).toBe(true);
       key('Space');
       session.combat.simulation.player.health.invulnerability = 0;
       session.combat.simulation.damage(session.combat.simulation.player, 500);
@@ -530,8 +621,8 @@ describe('integrated combat lifecycle', () => {
   });
 
   it('releases encounter state and input on detach and can attach again in Strict Mode', () => {
-    flyRealm();
-    key('KeyB');
+    flyRealm(COMBAT_ARENA_ID, 'arena');
+    expect(session.startLabEncounter(5)).toBe(true);
     key('Space');
     advance(0.1);
     detach();
@@ -542,7 +633,7 @@ describe('integrated combat lifecycle', () => {
     expect(session.combat.simulation.ships.size).toBe(1);
     detach = session.attach({ focus: vi.fn() } as unknown as HTMLElement);
     session.markReady();
-    key('KeyB');
+    expect(session.startLabEncounter(5)).toBe(true);
     expect(session.combat.simulation.ships.size).toBe(6);
   });
 });

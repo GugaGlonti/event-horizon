@@ -68,7 +68,7 @@ function shortcuts(session: FlightSession): Binding[] {
   switch (session.realm.metadata.id) {
     case 'combat-arena':
       return [
-        ['B', `Start a ${ENCOUNTER_CONFIG.enemies}-ship patrol`],
+        ['W / S', 'Accelerate or brake · double-tap S to stop'],
         ['N / X', 'Cycle targets or clear the lock'],
         ['1–4 / Space', 'Select a weapon and fire'],
       ];
@@ -127,6 +127,7 @@ function shortcuts(session: FlightSession): Binding[] {
 function FlightActions({ session }: { session: FlightSession }) {
   const action = useFlightStore((state) => state.contextAction);
   const toggleCamera = useFlightStore((state) => state.toggleCamera);
+  if (session.combat.plan) return null;
   if (session.combat.manualEncounters) return <ArenaActions session={session} />;
   if (session.scenario?.inspection) return <InspectionControls session={session} compact />;
   const visit = session.visit;

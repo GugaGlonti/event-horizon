@@ -58,7 +58,12 @@ import {
 import { sameSite, walkSite } from '@/engine/network/SharedWalk';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { planetaryTelemetry, skyAt } from '@/engine/planetary/telemetry';
-import { CHARACTER_LAB_ID, FLEET_LAB_ID, STORY_LAB_ID } from '@/engine/realms/realmDirectory';
+import {
+  CHARACTER_LAB_ID,
+  COMBAT_ARENA_ID,
+  FLEET_LAB_ID,
+  STORY_LAB_ID,
+} from '@/engine/realms/realmDirectory';
 import type { RealmDefinition, RealmScenario } from '@/engine/realms/realmTypes';
 import { flightRangeShip, MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { scenarioPose } from '@/engine/realms/scenarioPose';
@@ -839,16 +844,23 @@ export class FlightSession {
     let player = PLAYER_SHIP;
     if (
       this.developerTools &&
-      realm.metadata.id === 'flight-range' &&
       !realm.metadata.multiplayer &&
-      scenario?.continuousStart !== undefined
+      scenario &&
+      (realm.metadata.id === COMBAT_ARENA_ID ||
+        (realm.metadata.id === 'flight-range' && scenario.continuousStart !== undefined))
     ) {
       player = flightRangeShip(scenario.trialShip);
       this.controller.configure(player.flight, player.planetary);
     }
     if (scenarioTime !== undefined) this.scenarioTime = scenarioTime;
     this.controller.setFlightMode('travel');
-    this.combat = new CombatSession(this.controller, this.input, realm.metadata, player);
+    this.combat = new CombatSession(
+      this.controller,
+      this.input,
+      realm.metadata,
+      player,
+      scenario?.encounter,
+    );
     this.combat.audio.connect(this.audioMix);
     this.exploration = new ExplorationSession(
       {
@@ -2343,15 +2355,12 @@ export class FlightSession {
     }
     if (event.repeat) return;
     this.unlockFlightAudio();
-    if ((event.code === 'KeyB' && this.combat.manualEncounters) || event.code === 'KeyN') {
+    if (event.code === 'KeyN') {
       if (!inFlight || jumping) return;
       event.preventDefault();
-      if (event.code === 'KeyB') this.startEncounter();
-      else {
-        this.combat.simulation.cycleTarget();
-        this.combat.publish();
-        this.publishPlanetary();
-      }
+      this.combat.simulation.cycleTarget();
+      this.combat.publish();
+      this.publishPlanetary();
       return;
     }
     if (event.code === 'KeyC' && inFlight && jumping) {

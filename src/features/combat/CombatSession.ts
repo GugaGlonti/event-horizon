@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import { carrier, destroyer } from '@/engine/combat/capital';
 import type { WeaponSlot } from '@/engine/combat/combatTypes';
-import { Encounter } from '@/engine/combat/Encounter';
+import { Encounter, type EncounterPlan, type EncounterSlot } from '@/engine/combat/Encounter';
 import { encounterSpace } from '@/engine/combat/encounterSpace';
 import { addSystemObstacles } from '@/engine/combat/systemObstacles';
 import { missileCanLock } from '@/engine/combat/weapons';
@@ -33,10 +33,12 @@ export class CombatSession {
   readonly encounter = new Encounter(ENCOUNTER_CONFIG);
   private readonly forward = new Vector3(0, 0, -1);
   private readonly point = new Vector3();
+  private readonly arrival = new Vector3();
   private readonly direction = new Vector3();
   private readonly orientation = new Quaternion();
   readonly combatEnabled: boolean;
   readonly manualEncounters: boolean;
+  readonly plan: EncounterPlan | undefined;
   private readonly command: {
     flight: FlightInput;
     fire: boolean;
@@ -50,10 +52,12 @@ export class CombatSession {
     input: FlightInput,
     realm?: RealmMetadata,
     player = PLAYER_SHIP,
+    plan?: EncounterPlan,
   ) {
     this.combatEnabled = realm?.combat ?? true;
-    this.manualEncounters =
-      import.meta.env.DEV && (realm?.id === COMBAT_ARENA_ID || realm?.id === 'flight-range');
+    const arena = import.meta.env.DEV && realm?.id === COMBAT_ARENA_ID;
+    this.plan = arena ? plan : undefined;
+    this.manualEncounters = arena && !plan;
     this.simulation = new CombatSimulation(player, AI_CONFIG, controller, TARGETING_CONFIG);
     this.command = { flight: input, fire: false, weapon: 1 };
   }
@@ -73,6 +77,12 @@ export class CombatSession {
     addSystemObstacles(world, this.simulation.obstacles);
     this.simulation.player.sync();
     this.status = this.combatEnabled ? 'Sector clear' : 'Range ready';
+    if (this.plan) {
+      this.arrival.fromArray(world.arrival().position);
+      this.encounter.schedule(this.plan);
+      this.encounter.advance(0, this.simulation.ships, this.spawnSlot);
+      if (this.plan.kind !== 'zones') this.simulation.targetAhead();
+    }
     this.publish();
   }
 
@@ -120,11 +130,18 @@ export class CombatSession {
     );
   }
 
-  private spawnSlot = (slot: Readonly<{ id: string; index: number }>) => {
+  private findSpawn(slot: Readonly<EncounterSlot>, practice: boolean) {
     const player = this.simulation.player;
     if (!encounterSpace(this.simulation, player)) return false;
-    const practice = this.encounter.mode === 'practice';
     const index = slot.index;
+    if (slot.home) {
+      // Keep the original patrol assignment. Retry occupied positions on the scheduler.
+      this.point.fromArray(slot.home);
+      return (
+        this.point.distanceTo(player.position) >= ENCOUNTER_CONFIG.spawnDistance &&
+        this.safe(this.point, ENEMY_SHIP.radius)
+      );
+    }
     for (let attempt = 0; attempt < 48; attempt++) {
       const angle = index * 2.399 + attempt * 0.7;
       const radius =
@@ -139,21 +156,26 @@ export class CombatSession {
         )
         .applyQuaternion(player.orientation)
         .add(player.position);
-      if (!this.safe(this.point, ENEMY_SHIP.radius)) continue;
-      this.direction.subVectors(player.position, this.point).normalize();
-      this.orientation.setFromUnitVectors(this.forward, this.direction);
-      return (
-        this.simulation.spawn(
-          practice ? PRACTICE_TARGET : ENEMY_SHIP,
-          this.point,
-          this.orientation,
-          practice,
-          slot.id,
-          practice ? 0 : ENCOUNTER_CONFIG.spawnProtection,
-        ) !== null
-      );
+      if (this.safe(this.point, ENEMY_SHIP.radius)) return true;
     }
     return false;
+  }
+
+  private spawnSlot = (slot: Readonly<EncounterSlot>) => {
+    const practice = this.encounter.mode === 'practice';
+    if (!this.findSpawn(slot, practice)) return false;
+    this.direction.subVectors(this.simulation.player.position, this.point).normalize();
+    this.orientation.setFromUnitVectors(this.forward, this.direction);
+    return (
+      this.simulation.spawn(
+        practice ? PRACTICE_TARGET : ENEMY_SHIP,
+        this.point,
+        this.orientation,
+        practice,
+        slot.id,
+        practice ? 0 : ENCOUNTER_CONFIG.spawnProtection,
+      ) !== null
+    );
   };
 
   startEncounter(practice = false, count: number = ENCOUNTER_CONFIG.enemies) {
@@ -175,7 +197,6 @@ export class CombatSession {
     this.encounter.begin(practice, count);
     this.encounter.advance(0, this.simulation.ships, this.spawnSlot);
     this.seedAsteroids();
-    this.updateStatus();
     this.simulation.targetAhead();
     this.publish();
     return this.simulation.ships.size > 1;
@@ -209,18 +230,42 @@ export class CombatSession {
     }
   }
 
-  private updateStatus() {
-    const hostiles = [...this.simulation.ships.values()].filter((s) => s.team === 'hostile').length;
+  private updateStatus(hostiles: number) {
     if (this.simulation.ships.has(destroyer)) this.status = 'Defend Daybreak / destroy Halberd';
     else if (this.simulation.ships.has(carrier)) this.status = 'Daybreak / recovery decks';
-    else if (this.encounter.mode === 'complete') this.status = 'Sector clear';
+    else if (this.encounter.mode === 'complete')
+      this.status =
+        this.plan?.kind === 'waves' && this.plan.sizes.length > 1
+          ? 'All waves cleared'
+          : 'Sector clear';
     else if (this.encounter.mode === 'practice') this.status = 'Practice target / Space to fire';
     else if (this.encounter.mode === 'patrol') {
       const next = this.encounter.nextRespawn;
-      this.status =
-        next !== null
-          ? `${hostiles} contacts / Reinforcements in ${Math.ceil(next)}s`
-          : `Patrol engaged / ${hostiles} contacts`;
+      if (this.plan?.kind === 'waves') {
+        const wave = this.encounter.wave;
+        this.status =
+          this.plan.sizes.length === 1
+            ? 'Dogfight'
+            : `Wave ${wave}/${this.plan.sizes.length}${next === null ? '' : ` in ${Math.ceil(next)}s`}`;
+        return;
+      }
+      if (this.plan?.kind === 'zones') {
+        const atStart =
+          this.simulation.player.position.distanceTo(this.arrival) <=
+          ENCOUNTER_CONFIG.safeStartRadius;
+        this.status = atStart
+          ? 'Safe start · fly toward a patrol'
+          : next !== null
+            ? `Reinforcements in ${Math.ceil(next)}s`
+            : hostiles
+              ? 'Patrol in sensor range'
+              : 'Approach a patrol marker';
+      } else {
+        this.status =
+          next !== null
+            ? `${hostiles} contacts / Reinforcements in ${Math.ceil(next)}s`
+            : `Patrol engaged / ${hostiles} contacts`;
+      }
     }
   }
 
@@ -249,7 +294,6 @@ export class CombatSession {
     }
     if (!this.simulation.player.health.destroyed)
       this.encounter.advance(dt, this.simulation.ships, this.spawnSlot);
-    this.updateStatus();
   }
 
   dispose() {
@@ -265,6 +309,15 @@ export class CombatSession {
       player = simulation.player;
     const target = simulation.targetId ? simulation.ships.get(simulation.targetId) : null;
     const gun = player.config.fit?.equipment[SLOT_IDS.indexOf('weapon')];
+    const hostiles = [...simulation.ships.values()].filter(
+      (ship) =>
+        ship.team === 'hostile' &&
+        (this.plan?.kind !== 'zones' ||
+          (!ship.health.destroyed &&
+            !ship.transferring &&
+            ship.position.distanceToSquared(player.position) <= simulation.targetRange ** 2)),
+    ).length;
+    this.updateStatus(hostiles);
     useCombatStore.setState({
       readout: {
         weapon: player.weapon,
@@ -294,9 +347,9 @@ export class CombatSession {
         hull: player.health.hull / player.config.defense.hull,
         dead: player.health.destroyed,
         invulnerable: player.health.invulnerability > 0,
-        hostiles: [...simulation.ships.values()].filter((s) => s.team === 'hostile').length,
+        hostiles,
         kills: simulation.kills,
-        status: simulation.ships.has(destroyer) ? 'Defend Daybreak / destroy Halberd' : this.status,
+        status: this.status,
         target: target
           ? {
               id: target.id,

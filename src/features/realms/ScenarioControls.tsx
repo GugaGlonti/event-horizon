@@ -30,12 +30,13 @@ export function ScenarioControls({
   compact = false,
 }: ScenarioProps & { compact?: boolean }) {
   const scenario = session.scenario;
+  const arena = session.realm.metadata.id === 'combat-arena';
   const offline = useOfflineLab();
   const input = compact ? panelInput : menuInput;
   const [selected, setSelected] = useState(scenario?.id ?? '');
   const [trialShip, setTrialShip] = useState(setup?.trialShip ?? '');
   const [fits] = useState(() =>
-    session.realm.metadata.id === 'flight-range'
+    arena || session.realm.metadata.id === 'flight-range'
       ? [undefined, ...(Object.keys(SHIP_MODELS) as ShipModelId[])].map((model) => {
           const hull = flightRangeShip(model);
           return {
@@ -51,6 +52,8 @@ export function ScenarioControls({
   const [heading, setHeading] = useState(setup?.heading?.toString() ?? '');
   const [asteroids, setAsteroids] = useState(setup?.asteroids?.toString() ?? '');
   const selectedPreset = session.realm.scenarios.find((entry) => entry.id === selected);
+  const chooseShip = arena || selectedPreset?.continuousStart !== undefined;
+  const plan = selectedPreset?.encounter;
   const surfaceSetup = selectedPreset?.location.kind === 'surface';
   const asteroidSetup = selectedPreset?.configurableAsteroids === true;
   const asteroidLimit = ENCOUNTER_CONFIG.asteroids;
@@ -113,7 +116,20 @@ export function ScenarioControls({
           ))}
         </select>
       </label>
-      {selectedPreset?.continuousStart !== undefined && (
+      {arena && (
+        <p className="col-span-full leading-5 text-phosphor-dim">
+          {plan?.kind === 'zones'
+            ? `Fly toward a marker to engage. Destroyed fighters return to their zones after ${ENCOUNTER_CONFIG.respawnDelay} seconds.`
+            : plan?.kind === 'practice'
+              ? 'One stationary drone, 260 m ahead. Reset to repeat the drill.'
+              : plan?.kind === 'waves'
+                ? plan.sizes.length === 1
+                  ? 'Start in combat. Destroy the patrol to finish. No reinforcements.'
+                  : `Start in combat. Clear ${plan.sizes.join(' → ')} fighters with ${ENCOUNTER_CONFIG.arrivalDelay} seconds between waves.`
+                : 'Start without enemies. Use the encounter controls after launch to add a patrol or a practice drone.'}
+        </p>
+      )}
+      {chooseShip && (
         <label className="col-span-full">
           Ship · factory fit
           <select
@@ -207,7 +223,7 @@ export function ScenarioControls({
           disabled={!validSetup}
           onClick={() =>
             onScenario(selected, {
-              ...(selectedPreset?.continuousStart !== undefined && trialShip ? { trialShip } : {}),
+              ...(chooseShip && trialShip ? { trialShip } : {}),
               ...(time !== '' ? { time: Number(time) } : {}),
               ...(surfaceSetup && altitude !== '' ? { altitude: Number(altitude) } : {}),
               ...(surfaceSetup && heading !== '' ? { heading: Number(heading) } : {}),

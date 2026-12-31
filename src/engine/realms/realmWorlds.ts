@@ -1,4 +1,4 @@
-import { PLAYER_SHIP } from '@/engine/combat/config';
+import { AI_CONFIG, ENCOUNTER_CONFIG, PLAYER_SHIP } from '@/engine/combat/config';
 import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
 import { deriveShip, factoryFit } from '@/engine/fleet/shipFit';
 import { navigationContacts } from '@/engine/navigation/contacts';
@@ -7,6 +7,7 @@ import { SYSTEMS } from '@/engine/world/systems';
 import { validateCatalog, validateSystem } from '@/engine/world/validateSystem';
 import {
   CHARACTER_LAB_ID,
+  COMBAT_ARENA_ID,
   FLEET_LAB_ID,
   MAIN_REALM_ID,
   REALMS,
@@ -99,7 +100,49 @@ export function validateRealm(realm: RealmDefinition) {
     )
       throw new Error('Invalid scenario identity, time or system.');
     ids.add(scenario.id);
-    if (scenario.trialShip !== undefined) withTrialShip(scenario, scenario.trialShip);
+    if (scenario.trialShip !== undefined) withTrialShip(scenario, scenario.trialShip, metadata.id);
+    const plan = scenario.encounter;
+    if (plan) {
+      const validCount = (n: number) =>
+        Number.isInteger(n) && n > 0 && n <= ENCOUNTER_CONFIG.maximumEnemies;
+      if (
+        metadata.id !== COMBAT_ARENA_ID ||
+        system.kind !== 'range' ||
+        scenario.location.kind !== 'arrival'
+      )
+        throw Error('Encounter starts require a solo combat range.');
+      if (
+        plan.kind === 'waves' &&
+        (!plan.sizes.length || plan.sizes.length > 10 || !plan.sizes.every(validCount))
+      )
+        throw Error('Invalid encounter waves.');
+      if (plan.kind === 'zones') {
+        const arrival = system.spawns.find((spawn) => spawn.id === system.arrivalId)?.offset;
+        if (
+          !arrival ||
+          !validCount(plan.zones.reduce((n, zone) => n + zone.count, 0)) ||
+          new Set(plan.zones.map((zone) => zone.id)).size !== plan.zones.length ||
+          plan.zones.some(
+            ({ position, count, name, id }) =>
+              !id ||
+              !name.trim() ||
+              !validCount(count) ||
+              position.length !== 3 ||
+              !position.every(Number.isFinite) ||
+              Math.hypot(
+                position[0] - arrival[0],
+                position[1] - arrival[1],
+                position[2] - arrival[2],
+              ) <
+                AI_CONFIG.disengageRange +
+                  AI_CONFIG.attackRange +
+                  ENCOUNTER_CONFIG.patrolRadius +
+                  ENCOUNTER_CONFIG.safeStartRadius,
+          )
+        )
+          throw Error('Invalid patrol or unsafe arrival.');
+      }
+    }
     if (
       scenario.continuousStart !== undefined &&
       (metadata.id !== 'flight-range' ||
@@ -166,10 +209,15 @@ export function flightRangeShip(model?: ShipModelId) {
 export function withTrialShip(
   scenario: RealmScenario | undefined,
   model: string | undefined,
+  realmId?: RealmId,
 ): RealmScenario | undefined {
   if (!model) return scenario;
-  if (scenario?.continuousStart === undefined || !Object.hasOwn(SHIP_MODELS, model))
-    throw new Error('Invalid Flight Range ship selection.');
+  if (
+    !scenario ||
+    (scenario.continuousStart === undefined && realmId !== COMBAT_ARENA_ID) ||
+    !Object.hasOwn(SHIP_MODELS, model)
+  )
+    throw new Error('Invalid trial ship selection.');
   return { ...scenario, trialShip: model as ShipModelId };
 }
 

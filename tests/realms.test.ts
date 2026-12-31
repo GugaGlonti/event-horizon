@@ -97,6 +97,32 @@ describe('realm catalogue', () => {
     ).toThrow(/capability policy/);
   });
 
+  it('rejects unsafe patrols and oversized waves before launching the arena', () => {
+    const arena = resolveRealm('combat-arena', true);
+    const start = arena?.scenarios[0];
+    if (!arena || !start) throw Error('Missing arena');
+    expect(() =>
+      validateRealm({
+        ...arena,
+        scenarios: [
+          {
+            ...start,
+            encounter: {
+              kind: 'zones',
+              zones: [{ id: 'near', name: 'Near', position: [0, 0, -2000], count: 2 }],
+            },
+          },
+        ],
+      }),
+    ).toThrow(/unsafe arrival/);
+    expect(() =>
+      validateRealm({
+        ...arena,
+        scenarios: [{ ...start, encounter: { kind: 'waves', sizes: [1, 11] } }],
+      }),
+    ).toThrow(/waves/);
+  });
+
   it('creates a disposable copy for a bounded sandbox field and leaves the catalogue intact', () => {
     const sandbox = resolveRealm('sandbox', true);
     if (!sandbox) throw new Error('Missing sandbox');
