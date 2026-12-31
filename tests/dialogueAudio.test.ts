@@ -343,13 +343,61 @@ describe('NPC speech playback', () => {
 });
 
 describe('emergency interruptions', () => {
+  it('previews only the latest computer, keeps other voices cached and retunes live speech', async () => {
+    const { speech, mix, request, context } = fixture();
+    const comms = new CommsAudio(mix, speech);
+    comms.volume = 0.8;
+    comms.update(undefined, 0);
+    expect(request.mock.calls.filter(([url]) => url.includes('/athena/'))).toHaveLength(9);
+    const first = comms.preview('ATLAS', false, 0.7);
+    const last = comms.preview('ECHO', true, 0.7);
+    await Promise.all([first, last]);
+    expect(context.sources).toHaveLength(1);
+    expect(request.mock.calls.filter(([url]) => url.endsWith('/seal.wav'))).toHaveLength(1);
+    expect(request.mock.calls.filter(([url]) => url.includes('/echo/'))).toHaveLength(9);
+    expect(comms.notice()).toBeNull();
+    comms.stopPreview();
+    expect(context.sources[0]?.stop).toHaveBeenCalledOnce();
+    comms.enabled = true;
+    comms.shieldsDown = true;
+    comms.update(undefined, 1);
+    const source = context.sources[1];
+    const high = source?.connect.mock.lastCall?.[0];
+    const low = high?.connect.mock.lastCall?.[0];
+    expect(high?.frequency.value).toBe(75);
+    expect(low?.frequency.value).toBe(12500);
+    comms.cockpit = false;
+    comms.update(undefined, 1.2);
+    expect(high?.frequency.setTargetAtTime).toHaveBeenCalledWith(250, 0, 0.045);
+    expect(low?.frequency.setTargetAtTime).toHaveBeenCalledWith(4250, 0, 0.045);
+    expect(context.sources).toHaveLength(2);
+    comms.dispose();
+    expect(source?.stop).toHaveBeenCalledOnce();
+    expect(low?.disconnect).toHaveBeenCalledOnce();
+  });
+
+  it('cancels a pending menu preview without replaying muted warnings on resume', async () => {
+    const { speech, mix, context } = fixture();
+    const comms = new CommsAudio(mix, speech);
+    const loading = comms.preview('ATLAS', false, 0.8);
+    comms.inbound = true;
+    comms.update(undefined, 0);
+    comms.stopPreview();
+    await loading;
+    comms.enabled = true;
+    comms.update(undefined, 1);
+    expect(context.sources).toHaveLength(0);
+    expect(comms.notice()).toBeNull();
+    comms.dispose();
+  });
+
   it('resumes the same take, caption clock and spatial path after a sustained warning', async () => {
     const { speech, context, mix, request } = fixture();
     const comms = new CommsAudio(mix, speech);
     comms.enabled = true;
     comms.volume = 0.8;
     comms.update(undefined, 0);
-    await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(7));
+    await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(12));
     speech.play('pip', line, 0.8, 'hangar');
     await vi.waitFor(() => expect(speech.current?.state).toBe('playing'));
     const cue = speech.current;
@@ -467,7 +515,7 @@ describe('emergency interruptions', () => {
     comms.shieldsDown = true;
     comms.update(undefined, 1);
     expect(comms.notice()?.text).toMatch(/Shields/);
-    await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(7));
+    await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(12));
     comms.update(undefined, 2);
     expect(context.sources).toHaveLength(0);
     const [, options] = request.mock.calls[0] as [string, RequestInit?];

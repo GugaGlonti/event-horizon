@@ -921,6 +921,15 @@ Solid objects occlude the effects, and the small running-light glow stays readab
 
 ## Spacecraft audio
 
+Open **Esc → Audio → Flight computer voice** to select and preview **ATHENA** (default),
+**ATLAS** or **ECHO**. Each realm remembers its own selection. The cockpit gives you a close,
+clear voice. Chase, rear and cinematic views use a slightly quieter radio feed. **NPC voices**
+and **Voice volume** also control the computer. Muting speech keeps the captions.
+
+Listen for incoming missiles, shield collapse, half and critical hull, confirmed kills,
+shield restart and full charge. Combat audio controls these calls. Collision and fuel
+warnings follow their own audio switch. Urgent warnings can interrupt routine confirmations.
+
 **Engine audio on/off** in the flight menu controls machinery and airflow. Hold W to hear
 Perihelion build from a low pulse to a full exhaust roar. Release W to cruise at a quieter
 level. Hold S and the engine note falls with your speed. Chase view emphasizes Caldera's

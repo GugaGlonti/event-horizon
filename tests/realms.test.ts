@@ -22,9 +22,11 @@ import { trackPhysicalLightingLookup } from '@/engine/rendering/physicalLighting
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
 import {
+  computerVoice,
   lastMainSystem,
   pauseWhenUnfocused,
   recentRealms,
+  rememberComputerVoice,
   rememberPauseWhenUnfocused,
   rememberRealm,
   rememberSystem,
@@ -124,6 +126,11 @@ it('keeps Main progress separate from disposable test activity and bounds recent
   }
   expect(lastMainSystem()).toBe('vesper');
   expect(contents.size).toBe(2);
+  expect(computerVoice(MAIN_REALM_ID)).toBe('ATHENA');
+  rememberComputerVoice(MAIN_REALM_ID, 'ATLAS');
+  rememberComputerVoice('flight-range', 'ECHO');
+  expect(computerVoice(MAIN_REALM_ID)).toBe('ATLAS');
+  expect(computerVoice('flight-range')).toBe('ECHO');
   expect(pauseWhenUnfocused(MAIN_REALM_ID)).toBe(false);
   rememberPauseWhenUnfocused('docking-lab', true);
   expect(pauseWhenUnfocused('docking-lab')).toBe(true);

@@ -14,10 +14,11 @@ import { FullscreenButton } from '@/components/ui/Fullscreen';
 import { Icon } from '@/components/ui/Icon';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { activeShip } from '@/engine/fleet/shipFit';
+import { computerVoices } from '@/features/characters/computerVoice';
 import { MapCharts } from '@/features/exploration/components/ExplorationOverlay';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { MultiplayerPanel } from '@/features/multiplayer/MultiplayerPanel';
-import { rememberPauseWhenUnfocused } from '@/features/realms/realmStorage';
+import { rememberComputerVoice, rememberPauseWhenUnfocused } from '@/features/realms/realmStorage';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
@@ -140,6 +141,7 @@ function OpenFlightMenu({
   const notice = useFlightStore((state) => state.notice);
   const speechEnabled = useFlightStore((state) => state.speechEnabled);
   const speechVolume = useFlightStore((state) => state.speechVolume);
+  const computerVoice = useFlightStore((state) => state.computerVoice);
   const engineSound = useFlightStore((state) => state.engineSound);
   const collisionSound = useFlightStore((state) => state.collisionSound);
   const jumpPhase = useExplorationStore((state) => state.jump.phase);
@@ -147,6 +149,10 @@ function OpenFlightMenu({
   const multiplayer = useMultiplayerStore((state) => state.status !== 'offline');
   const system = session.exploration.systems.find((candidate) => candidate.id === systemId);
   const jumping = jumpPhase !== 'IDLE' && jumpPhase !== 'COOLDOWN';
+  useEffect(() => {
+    if (!speechEnabled || !speechVolume) session.comms.stopPreview();
+    if (activeTab === 'audio' && !overlay) return session.comms.stopPreview;
+  }, [activeTab, overlay, session, speechEnabled, speechVolume]);
   useEffect(() => {
     if (!overlay)
       tabList.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus();
@@ -259,6 +265,33 @@ function OpenFlightMenu({
           >
             NPC voices {speechEnabled ? 'on' : 'off'}
           </InstrumentButton>
+          <fieldset>
+            <legend className="mb-2 text-sm text-copy">Flight computer voice</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {computerVoices.map((voice) => (
+                <InstrumentButton
+                  key={voice}
+                  aria-pressed={voice === computerVoice}
+                  onClick={() => {
+                    useFlightStore.setState({ computerVoice: voice });
+                    rememberComputerVoice(session.realm.metadata.id, voice);
+                    void session.comms.preview(
+                      voice,
+                      useFlightStore.getState().cameraMode === 'cockpit',
+                      speechEnabled ? speechVolume : 0,
+                    );
+                  }}
+                >
+                  {voice}
+                </InstrumentButton>
+              ))}
+            </div>
+            <p className="mt-2 text-sm text-phosphor-dim">
+              {speechEnabled && speechVolume
+                ? 'Select a voice to hear it in the current camera view.'
+                : 'Voices are muted. Your selection is saved.'}
+            </p>
+          </fieldset>
           <label className="flex flex-1 items-center gap-3 text-sm text-copy">
             Voice volume
             <input

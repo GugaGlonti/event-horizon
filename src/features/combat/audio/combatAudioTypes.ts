@@ -24,7 +24,15 @@ export interface CombatAudioFrame {
   readonly player: AudioShip & {
     readonly weapon: WeaponSlot;
     readonly railgunCharge: number;
-    readonly config: { readonly railgun: { readonly chargeTime: number } };
+    readonly health: { readonly shields: number };
+    readonly controller: {
+      readonly shieldsEnabled: boolean;
+      readonly surface: { readonly phase: string };
+    };
+    readonly config: {
+      readonly railgun: { readonly chargeTime: number };
+      readonly defense: { readonly shields: number };
+    };
   };
   readonly ships: ReadonlyMap<string, AudioShip>;
   readonly projectiles: readonly AudioProjectile[];

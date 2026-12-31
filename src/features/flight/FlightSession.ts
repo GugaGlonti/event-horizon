@@ -88,6 +88,7 @@ import { CommsAudio } from '@/features/characters/CommsAudio';
 import { DialogueAudio, type SpokenLine } from '@/features/characters/DialogueAudio';
 import { HangarVisit, type InteractionFocus, readVisit } from '@/features/characters/hangarVisit';
 import { type VoiceSpace, voiceRoom } from '@/features/characters/voiceAcoustics';
+import { missileInbound } from '@/features/combat/audio/missileThreat';
 import { CombatSession } from '@/features/combat/CombatSession';
 import { ExplorationSession } from '@/features/exploration/ExplorationSession';
 import { galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
@@ -2674,6 +2675,8 @@ export class FlightSession {
     comms.enabled =
       flying && !this.background && !this.wreck && !health.destroyed && !state.pauseMenuOpen;
     comms.volume = state.speechEnabled ? state.speechVolume : 0;
+    comms.voice = state.computerVoice;
+    comms.cockpit = input.cockpit;
     comms.busy =
       !!this.radioView || !!this.visit?.focus || !!useExplorationStore.getState().overlay;
     comms.chime = this.alertAudio.activity > 0;
@@ -2683,7 +2686,15 @@ export class FlightSession {
       !!state.collisionWarning && state.collisionWarning.seconds <= COLLISION_IMMINENT_SECONDS;
     comms.lowFuel = !!state.destinationFuel?.warning;
     comms.criticalHull = health.hull <= health.config.hull * 0.25;
+    comms.halfHull = health.hull <= health.config.hull * 0.5;
+    comms.inbound = missileInbound(
+      this.combat.simulation,
+      this.multiplayer.network.latest?.playerId,
+    );
+    comms.recovery = this.combat.audio.recoveryCue;
+    comms.neutralized = this.combat.audio.neutralized;
     comms.shieldsDown = health.config.shields > 0 && health.shields <= 0;
+    comms.shieldsFull = health.config.shields > 0 && health.shields >= health.config.shields;
     comms.update(this.visit);
     if (this.storyMissions.length) {
       if (!this.canUseRadio || !this.transmitterReady) this.activities.clear();

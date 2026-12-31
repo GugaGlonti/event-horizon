@@ -30,6 +30,13 @@ function ship(id: string, distance = 0): AudioShip {
 function scene() {
   const player = {
     ...ship('player'),
+    health: { destroyed: false, shields: PLAYER_SHIP.defense.shields },
+    controller: {
+      enginePower: 0.6,
+      isBoosting: false,
+      shieldsEnabled: true,
+      surface: { phase: 'flying' },
+    },
     weapon: 1 as WeaponSlot,
     railgunCharge: 0,
     config: PLAYER_SHIP,

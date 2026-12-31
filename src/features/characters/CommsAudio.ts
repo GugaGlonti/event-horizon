@@ -1,6 +1,7 @@
 import type { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
 import { exposureRate, suits } from '@/engine/characters/surfacePilot';
 import type { PortSite } from '@/engine/characters/walkingPorts';
+import { type ComputerVoice, ComputerVoicePath } from './computerVoice';
 import type { DialogueAudio } from './DialogueAudio';
 import type { HangarVisit } from './hangarVisit';
 import { VoicePath } from './voiceAcoustics';
@@ -11,6 +12,9 @@ function warning(text: string, priority: number, channel = 'Flight computer') {
 function announcement(text: string) {
   return { text, priority: 0, channel: 'Station PA', kind: 'station' } as const;
 }
+function confirmation(text: string) {
+  return { text, priority: 1, channel: 'Flight computer', kind: 'confirmation' } as const;
+}
 
 const gateCalls = ['gate1', 'gate2', 'gate3', 'gate4'] as const;
 const messages = {
@@ -18,10 +22,15 @@ const messages = {
   gate2: announcement('Attention please. An inbound flight has docked at Gate 02.'),
   gate3: announcement('Attention please. An inbound flight has docked at Gate 03.'),
   gate4: announcement('Attention please. An inbound flight has docked at Gate 04.'),
-  collision: warning('Collision alert!', 5),
+  collision: warning('Collision alert!', 7),
   exposure: warning('Hazardous exposure. Return to shelter.', 5, 'Suit'),
-  hull: warning('Hull integrity critical!', 4),
-  shields: warning('Shields down!', 3),
+  hull: warning('Hull integrity critical!', 6),
+  missile: warning('Missile inbound.', 5),
+  half: warning('Hull integrity at fifty percent.', 4),
+  shields: warning('Shields down.', 3),
+  online: confirmation('Shields online.'),
+  restored: confirmation('Shields restored.'),
+  neutralized: confirmation('Target neutralized.'),
   fuel: warning('Insufficient fuel for this route.', 2),
   seal: { text: 'Suit sealed. Life support online.', priority: 1, channel: 'Suit', kind: 'suit' },
   port: announcement(
@@ -29,7 +38,19 @@ const messages = {
   ),
 } as const;
 type Message = keyof typeof messages;
+// Leave space for the attack of the associated impact, relay or reactor blast.
+const callDelay: Partial<Record<Message, number>> = {
+  shields: 0.38,
+  half: 0.48,
+  hull: 0.32,
+  online: 0.38,
+  restored: 0.38,
+  neutralized: 0.85,
+};
 const root = `${import.meta.env.BASE_URL}assets/comms/`;
+const computerCalls = (Object.keys(messages) as Message[]).filter(
+  (id) => messages[id].channel === 'Flight computer',
+);
 
 /** One system voice, one expiring arrival notice, and one resumable conversation. */
 export class CommsAudio {
@@ -37,6 +58,11 @@ export class CommsAudio {
   private readonly dialogue: DialogueAudio;
   private readonly clips = new Map<Message, AudioBuffer>();
   private loading: AbortController | null = null;
+  private pack: AbortController | null = null;
+  private selected: ComputerVoice | null = null;
+  private computerPath: ComputerVoicePath | null = null;
+  private previewClip: Promise<void> | null = null;
+  private previewing: symbol | null = null;
   private readonly listeners = new Set<() => void>();
   private active: Message | null = null;
   private source: AudioBufferSourceNode | null = null;
@@ -48,6 +74,8 @@ export class CommsAudio {
   private collision = false;
   private fuel = false;
   private hull = false;
+  private half: boolean | undefined;
+  private missile = false;
   private shields = false;
   private exposed = false;
 
@@ -58,7 +86,14 @@ export class CommsAudio {
   danger = false;
   lowFuel = false;
   criticalHull = false;
+  halfHull = false;
+  inbound = false;
+  recovery: 'online' | 'restored' | null = null;
+  neutralized = false;
+  cockpit = false;
+  voice: ComputerVoice = 'ATHENA';
   shieldsDown = false;
+  shieldsFull = false;
   chime = false;
   alertSound = true;
   combatSound = true;
@@ -83,22 +118,60 @@ export class CommsAudio {
   }
 
   private gatePack = false;
-  private preload(context: AudioContext, gates = false) {
-    this.loading ??= new AbortController();
-    const { signal } = this.loading;
-    for (const id of Object.keys(messages) as Message[]) {
-      if (id.startsWith('gate') !== gates) continue;
-      void fetch(`${root}${id}.wav`, { signal })
-        .then(async (response) => {
-          if (!response.ok) return;
-          const bytes = await response.arrayBuffer();
-          if (signal.aborted || bytes.byteLength > 400000) return;
-          const clip = await context.decodeAudioData(bytes);
-          if (!signal.aborted && clip.duration <= 8) this.clips.set(id, clip);
-        })
-        .catch(() => {}); // Chimes and text remain available without this pack.
+  private async load(context: AudioContext, id: Message, folder: string, signal: AbortSignal) {
+    try {
+      const response = await fetch(`${root}${folder}${id}.wav`, { signal });
+      if (!response.ok) return;
+      const bytes = await response.arrayBuffer();
+      if (signal.aborted || bytes.byteLength > 400000) return;
+      const clip = await context.decodeAudioData(bytes);
+      if (!signal.aborted && clip.duration <= 8) this.clips.set(id, clip);
+    } catch {
+      // Chimes and text remain available without this pack.
     }
   }
+
+  private preload(context: AudioContext, gates = false) {
+    this.loading ??= new AbortController();
+    for (const id of gates ? gateCalls : (['seal', 'exposure', 'port'] as const))
+      void this.load(context, id, '', this.loading.signal);
+  }
+
+  private selectPack(context: AudioContext) {
+    if (this.selected === this.voice) return;
+    this.pack?.abort();
+    this.pack = new AbortController();
+    this.selected = this.voice;
+    for (const id of computerCalls) {
+      this.clips.delete(id);
+      const loading = this.load(context, id, `${this.voice.toLowerCase()}/`, this.pack.signal);
+      if (id === 'online') this.previewClip = loading;
+    }
+  }
+
+  // Only an explicit menu preview may wait for a download. Combat always consumes the edge.
+  async preview(voice: ComputerVoice, cockpit: boolean, volume: number) {
+    this.stop();
+    if (!volume) return;
+    this.mix.unlock();
+    const context = this.mix.context;
+    if (!context) return;
+    this.voice = voice;
+    this.cockpit = cockpit;
+    this.volume = volume;
+    this.selectPack(context);
+    const request = Symbol();
+    this.previewing = request;
+    await this.previewClip;
+    if (this.previewing !== request) return;
+    const buffer = this.clips.get('online');
+    if (buffer) this.playClip(buffer, null);
+    if (!this.source) this.stopPreview();
+  }
+
+  stopPreview = () => {
+    if (this.previewing) this.stop();
+  };
 
   gateArrival(index: number) {
     const id = gateCalls[index];
@@ -122,12 +195,14 @@ export class CommsAudio {
     this.publish(id);
     this.last.set(id, now);
     const pa = messages[id].kind === 'station';
+    const delay = callDelay[id] ?? 0;
     // Never queue a late warning when its download completes.
-    this.until = now + (clip?.duration ?? (pa ? 6 : 2.5)) + (pa ? 0.4 : 0.06);
-    if (clip) this.playClip(clip, pa ? 'pa' : id === 'seal' || id === 'exposure' ? 'suit' : null);
+    this.until = now + delay + (clip?.duration ?? (pa ? 6 : 2.5)) + (pa ? 0.4 : 0.06);
+    if (clip)
+      this.playClip(clip, pa ? 'pa' : id === 'seal' || id === 'exposure' ? 'suit' : null, delay);
   }
 
-  private playClip(clip: AudioBuffer, space: 'pa' | 'suit' | null) {
+  private playClip(clip: AudioBuffer, space: 'pa' | 'suit' | null, delay = 0) {
     const { context, speech } = this.mix;
     if (!speech || !this.volume || context?.state !== 'running') return;
     try {
@@ -140,8 +215,13 @@ export class CommsAudio {
         source.connect(
           this.path.connect(context, speech, this.dialogue.impulses, this.dialogue.helmet),
         );
-      } else source.connect(speech);
-      source.start();
+      } else {
+        this.computerPath = new ComputerVoicePath(context, speech);
+        this.computerPath.setPerspective(this.cockpit, context.currentTime);
+        source.connect(this.computerPath.input);
+      }
+      if (this.previewing) source.onended = this.stopPreview;
+      source.start(context.currentTime + delay);
     } catch {
       this.stopVoice();
     }
@@ -149,6 +229,9 @@ export class CommsAudio {
 
   update(visit?: HangarVisit, now = performance.now() / 1000) {
     const context = this.mix.context;
+    if (this.enabled || !this.volume) this.stopPreview();
+    if (context && this.volume > 0) this.selectPack(context);
+    if (context) this.computerPath?.setPerspective(this.cockpit, context.currentTime);
     if (context && !this.loading && this.volume > 0) this.preload(context);
     const walking = visit?.access.mode === 'walking';
     const outside =
@@ -168,11 +251,18 @@ export class CommsAudio {
     if (this.danger && !this.collision && this.alertSound) warning = 'collision';
     else if (exposed && !this.exposed) warning = 'exposure';
     else if (this.criticalHull && !this.hull && this.combatSound) warning = 'hull';
+    else if (this.inbound && !this.missile && this.combatSound) warning = 'missile';
+    else if (this.halfHull && this.half === false && !this.criticalHull && this.combatSound)
+      warning = 'half';
     else if (this.shieldsDown && !this.shields && this.combatSound) warning = 'shields';
     else if (this.lowFuel && !this.fuel && this.alertSound) warning = 'fuel';
+    else if (this.combatSound && !this.busy && !this.dialogue.current && !this.chime)
+      warning = this.recovery ?? (this.neutralized ? 'neutralized' : null);
     this.collision = this.danger;
     this.exposed = exposed;
     this.hull = this.criticalHull;
+    this.half = this.halfHull;
+    this.missile = this.inbound;
     this.shields = this.shieldsDown;
     this.fuel = this.lowFuel;
     if (site !== this.site) {
@@ -182,7 +272,7 @@ export class CommsAudio {
     }
     this.dialogue.setHelmet(sealed);
     if (!this.enabled) {
-      this.stop();
+      if (!this.previewing) this.stop();
       return;
     }
 
@@ -194,6 +284,8 @@ export class CommsAudio {
         (this.notice()?.kind !== 'warning' && (busy || this.chime || danger || exposed)) ||
         (this.active === 'seal' && !sealed) ||
         (this.active === 'exposure' && !exposed) ||
+        (this.active === 'online' && this.shieldsDown) ||
+        (this.active === 'restored' && !this.shieldsFull) ||
         (this.active === 'fuel' && !this.lowFuel))
     )
       this.clear();
@@ -225,6 +317,7 @@ export class CommsAudio {
   }
   private stopVoice() {
     if (this.source) {
+      this.source.onended = null;
       this.source.disconnect();
       try {
         this.source.stop();
@@ -235,12 +328,15 @@ export class CommsAudio {
     }
     this.path?.disconnect();
     this.path = null;
+    this.computerPath?.disconnect();
+    this.computerPath = null;
   }
   private clear() {
     this.stopVoice();
     this.publish(null);
   }
   stop() {
+    this.previewing = null;
     this.arrivalUntil = 0;
     this.clear();
     this.dialogue.interrupt(false);
@@ -248,6 +344,11 @@ export class CommsAudio {
   dispose() {
     this.stop();
     this.loading?.abort();
+    this.pack?.abort();
+    this.pack = null;
+    this.previewClip = null;
+    this.selected = null;
+    this.half = undefined;
     this.gatePack = false;
     this.loading = null;
     this.site = null;

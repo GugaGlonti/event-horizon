@@ -1,4 +1,5 @@
 import { isRealmId, MAIN_REALM_ID, type RealmId } from '@/engine/realms/realmDirectory';
+import { type ComputerVoice, computerVoices } from '@/features/characters/computerVoice';
 
 const mainKey = `event-horizon:realm:${MAIN_REALM_ID}:profile:v1`;
 const recentKey = 'event-horizon:realm-picker:recent:v1';
@@ -40,6 +41,15 @@ export function pauseWhenUnfocused(id: RealmId) {
 
 export function rememberPauseWhenUnfocused(id: RealmId, enabled: boolean) {
   writeJson(`event-horizon:realm:${id}:pause-unfocused:v1`, enabled);
+}
+
+export function computerVoice(id: RealmId) {
+  const saved = readJson(`event-horizon:realm:${id}:computer-voice:v1`);
+  return computerVoices.find((voice) => voice === saved) ?? 'ATHENA';
+}
+
+export function rememberComputerVoice(id: RealmId, voice: ComputerVoice) {
+  writeJson(`event-horizon:realm:${id}:computer-voice:v1`, voice);
 }
 
 export function recentRealms(): RealmId[] {

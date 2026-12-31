@@ -81,6 +81,12 @@ export class CombatAudio {
   private readonly missiles = new Map<number, Voice>();
   private readonly missileCandidates: AudioProjectile[] = [];
   private charge: ChargeVoice | null = null;
+  private shieldPilot: string | null = null;
+  private shieldCapacity = 0;
+  private lastShields = 0;
+  // Single-frame announcements share the event cursor and charge transitions with the effects.
+  recoveryCue: 'online' | 'restored' | null = null;
+  neutralized = false;
   private frame: CombatAudioFrame | null = null;
   private cursor = 0;
   private fireCursor = 0;
@@ -317,6 +323,29 @@ export class CombatAudio {
       ownHit ? 1 : centered ? 0.8 : this.projection.level * 0.5,
     );
   }
+  private updateShieldRecovery(player: CombatAudioFrame['player'], playerId: string, hit: boolean) {
+    const { health, controller } = player;
+    const capacity = player.config.defense.shields;
+    const shields = health.shields;
+    const active =
+      !health.destroyed &&
+      controller.shieldsEnabled &&
+      controller.surface.phase !== 'landed' &&
+      capacity > 0;
+    const continuous = active && this.shieldPilot === playerId && this.shieldCapacity === capacity;
+    const previous = this.lastShields;
+    this.shieldPilot = active ? playerId : null;
+    this.shieldCapacity = capacity;
+    this.lastShields = shields;
+
+    if (!continuous || hit || shields < previous) return;
+    // Both solo flight and multiplayer expose the pilot's actual charge. A direct
+    // empty-to-full restore is a reset, not a pair of regeneration transitions.
+    if (shields <= previous || (previous === 0 && shields >= capacity)) return;
+    const online = previous === 0;
+    if (!online && (previous >= capacity || shields < capacity)) return;
+    this.recoveryCue = online ? 'online' : 'restored';
+  }
   private updateRailgunCharge(player: CombatAudioFrame['player'], held: boolean) {
     const context = this.mix.context;
     const buffer = this.recordings.get('railgun-charge');
@@ -484,6 +513,8 @@ export class CombatAudio {
     chargeHeld = true,
   ) {
     this.frame = frame;
+    this.recoveryCue = null;
+    this.neutralized = false;
     this.activity = Math.max(0, this.activity - Math.max(0, Math.min(delta, 0.1)) * 3);
     try {
       const context = this.mix.context;
@@ -498,10 +529,15 @@ export class CombatAudio {
         if (!this.preparationStarted) this.prepareImpacts(context);
         this.updateRailgunCharge(frame.player, chargeHeld);
       }
+      let playerHit = false;
       for (const event of frame.events) {
         if (event.id <= this.fireCursor) continue;
         this.fireCursor = event.id;
-        if (!audible || event.kind !== 'fired' || frame.time - event.time > CUE_MAX_AGE) continue;
+        if (!enabled || frame.time - event.time > CUE_MAX_AGE) continue;
+        if (event.kind === 'destroyed' && event.sourceId === playerId && event.shipId !== playerId)
+          this.neutralized = true;
+        if (event.kind === 'damage' && event.shipId === playerId) playerHit = true;
+        if (!audible || event.kind !== 'fired') continue;
         this.playCue(
           frame.player,
           firingTimbres[event.weapon],
@@ -524,6 +560,8 @@ export class CombatAudio {
           effect.position.distanceToSquared(frame.player.position) <= 12 ** 2;
         this.playCue(frame.player, kind, effect.position, effect.id, cabin, ownHit);
       }
+      if (enabled) this.updateShieldRecovery(frame.player, playerId, playerHit);
+      else this.shieldPilot = null;
       if (audible) {
         this.updateMissiles(frame, cabin, context.currentTime);
         this.updateEnemies(frame, cabin, engine);
@@ -539,6 +577,9 @@ export class CombatAudio {
     this.frame = null;
   }
   stop() {
+    this.shieldPilot = null;
+    this.recoveryCue = null;
+    this.neutralized = false;
     if (this.frame) {
       this.fireCursor = Math.max(this.fireCursor, this.frame.events.at(-1)?.id ?? 0);
       this.cursor = Math.max(this.cursor, this.frame.effects.at(-1)?.id ?? 0);

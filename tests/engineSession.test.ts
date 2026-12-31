@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PRACTICE_TARGET } from '@/engine/combat/config';
+import { Vector3 } from '@/engine/math/linear';
 import { HYPERSPACE_ENTRY, HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
 import { MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
+import { missileInbound } from '@/features/combat/audio/missileThreat';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -46,6 +49,80 @@ afterEach(() => {
 });
 
 describe('engine audio session boundaries', () => {
+  it('announces Main damage, recovery and only a fresh local kill with speech muted', () => {
+    const { session } = setup();
+    expect(session.realm.metadata.id).toBe(MAIN_REALM_ID);
+    useFlightStore.setState({ speechEnabled: false, computerVoice: 'ATLAS' });
+    const sim = session.combat.simulation;
+    const { player } = sim;
+    const { health } = player;
+    health.invulnerability = 0;
+    const sample = () => {
+      session.advance(0);
+      return session.comms.notice()?.text;
+    };
+    expect(sample()).toBeUndefined();
+    expect(session.comms.voice).toBe('ATLAS');
+    sim.damage(player, health.shields);
+    expect(sample()).toBe('Shields down.');
+    sim.damage(player, health.config.hull / 2);
+    expect(sample()).toBe('Hull integrity at fifty percent.');
+    session.comms.stop();
+    expect(sample()).toBeUndefined();
+    health.step(health.config.regenerationDelay + 0.1);
+    expect(sample()).toBe('Shields online.');
+    session.comms.stop();
+    health.step(health.config.shields / health.config.regeneration);
+    expect(sample()).toBe('Shields restored.');
+    sim.damage(player, 1);
+    expect(sample()).toBeUndefined();
+    for (const owner of ['other', player.id]) {
+      const enemy = sim.spawn(PRACTICE_TARGET, player.position, player.orientation, true);
+      if (!enemy) throw Error('Missing target');
+      sim.damage(enemy, 500, owner);
+      expect(sample()).toBe(owner === player.id ? 'Target neutralized.' : undefined);
+      session.comms.stop();
+      expect(sample()).toBeUndefined();
+    }
+  });
+
+  it('recognizes missile locks and direct network intercepts, excluding friendly fire and misses', () => {
+    const { session } = setup();
+    const sim = session.combat.simulation;
+    const { player } = sim;
+    const missile = {
+      id: 100,
+      kind: 'missile' as const,
+      owner: 'hostile',
+      team: 'hostile' as const,
+      targetId: 'other' as string | null,
+      heading: new Vector3(),
+      inheritedVelocity: new Vector3(),
+      position: player.position.clone().add(new Vector3(100, 0, 0)),
+      previous: new Vector3(),
+      velocity: new Vector3(-100, 0, 0),
+      speed: 100,
+      damage: 5,
+      turnRate: 1,
+      life: 3,
+      radius: 1,
+      range: 300,
+    };
+    sim.projectiles.push(missile);
+    session.advance(0);
+    expect(session.comms.notice()).toBeNull();
+    missile.targetId = player.id;
+    session.advance(0);
+    expect(session.comms.notice()?.text).toBe('Missile inbound.');
+    missile.targetId = null;
+    missile.owner = 'guest';
+    expect(missileInbound(sim, 'guest')).toBe(false);
+    missile.owner = 'other';
+    expect(missileInbound(sim, 'guest')).toBe(true);
+    missile.velocity.y = 70;
+    expect(missileInbound(sim, 'guest')).toBe(false);
+  });
+
   it.each([false, true])(
     'starts flight after input and renderer are ready (renderer first: %s)',
     (rendererFirst) => {

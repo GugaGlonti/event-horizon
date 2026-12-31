@@ -16,7 +16,7 @@ import { useFlightFocus } from '@/features/flight/useFlightFocus';
 import { MultiplayerHud } from '@/features/multiplayer/MultiplayerPanel';
 import { LaboratoryPanel } from '@/features/realms/LaboratoryPanel';
 import { exposeLaboratoryStatus } from '@/features/realms/laboratoryStatus';
-import { pauseWhenUnfocused, rememberSystem } from '@/features/realms/realmStorage';
+import { computerVoice, pauseWhenUnfocused, rememberSystem } from '@/features/realms/realmStorage';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
@@ -51,6 +51,7 @@ function resetRealmReadModels(id: RealmId) {
   useFlightStore.setState(useFlightStore.getInitialState(), true);
   useFlightStore.setState({
     pauseWhenUnfocused: saved?.flight.pauseWhenUnfocused ?? pauseWhenUnfocused(id),
+    computerVoice: saved?.flight.computerVoice ?? computerVoice(id),
   });
   useExplorationStore.setState(useExplorationStore.getInitialState(), true);
   useCombatStore.setState(useCombatStore.getInitialState(), true);
