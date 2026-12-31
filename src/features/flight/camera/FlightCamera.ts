@@ -118,6 +118,16 @@ export class FlightCamera {
     if (reset || cut) this.reverseShot = false;
     if (cinematic) this.targetPosition.copy(this.cinematic.offset);
     else this.targetPosition.fromArray(offset);
+    const baseFov =
+      session.labFlightFov ??
+      (cinematic ? this.cinematic.fov : mode === 'cockpit' ? config.cockpitFov : config.chaseFov);
+    // Keep the hull at its authored screen height below the sight when zooming in.
+    // Pull back along local Z before the orbit and obstruction checks. Leave wide lenses alone.
+    if (mode === 'chase' && baseFov < config.chaseFov) {
+      this.targetPosition.z *=
+        Math.tan(MathUtils.degToRad(config.chaseFov / 2)) /
+        Math.tan(MathUtils.degToRad(baseFov / 2));
+    }
     if (mode === 'rear') {
       this.targetPosition.y = model
         ? Math.max(config.rearHeight, model.chase[1])
@@ -180,9 +190,6 @@ export class FlightCamera {
       else camera.position.lerp(this.targetPosition, 1 - Math.exp(-config.positionDamping * dt));
       camera.quaternion.slerp(this.targetOrientation, 1 - Math.exp(-config.rotationDamping * dt));
     }
-    const baseFov =
-      session.labFlightFov ??
-      (cinematic ? this.cinematic.fov : mode === 'cockpit' ? config.cockpitFov : config.chaseFov);
     // Narrow slightly under load. Retain the cruise widening after the kick so the
     // world mask can close without producing a second acceleration cue.
     const accelerating = jump.phase === 'ACCELERATING';

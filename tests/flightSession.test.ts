@@ -433,6 +433,21 @@ describe('flight presentation boundaries', () => {
     expect(session.orientation.equals(new Quaternion())).toBe(true);
   });
 
+  it.each([30, 45, 62, 92])('keeps the hull in frame at a %s degree chase FOV', (fov) => {
+    const session = new FlightSession();
+    const camera = new PerspectiveCamera();
+    const rig = new FlightCamera();
+    const projectedHeight = () => new Vector3().copy(session.renderPosition).project(camera).y;
+    rig.update(camera, session, 'chase', 1 / 60, true);
+    const baseline = projectedHeight();
+    session.labFlightFov = fov;
+    new FlightCamera().update(camera, session, 'chase', 1 / 60, true);
+    expect(camera.fov).toBe(fov);
+    expect(projectedHeight()).toBeLessThan(0);
+    if (fov <= GAME_CONFIG.camera.chaseFov) expect(projectedHeight()).toBeCloseTo(baseline, 5);
+    else expect(projectedHeight()).toBeGreaterThan(baseline);
+  });
+
   it('orbits a moving ship at constant radius and eases back only after release', () => {
     const session = new FlightSession();
     const camera = new PerspectiveCamera();
