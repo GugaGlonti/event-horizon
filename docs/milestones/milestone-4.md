@@ -11,6 +11,8 @@ historical Milestone 4 run. Cannon heat and its HUD gauge have since been remove
 Main and Flight Range start without a patrol. [Combat Arena](../playtesting/README.md#combat-arena)
 offers three patrol zones, finite drills and manual staging in Custom and Asteroid field.
 The timed arrival patrol remains in Hyperspace & Multiplayer.
+[Milestone 13.16](milestone-13.16.md) now covers fitted fighter pursuit, weapon
+lead and disengagement, including one-on-one and three-fighter checks.
 
 Current Main renders fitted gun bursts, flak, guided exhaust and rail traces from shared combat
 state. The same transient lights reach exterior and cockpit surfaces. Impact events carry

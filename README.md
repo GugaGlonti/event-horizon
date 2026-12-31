@@ -365,6 +365,17 @@ Plans for species without a model are provisional. A present clip still needs vi
 - **In Main** — [13.15 · Cockpit Craft & Flight Instruments](docs/milestones/milestone-13.15.md).
   Press **C** to fly from any of twelve retro cockpits. Each ship has a working stick,
   throttle, annunciators and [instruments matched to its role](docs/flight-manual.md#instruments-and-collision-warnings).
+- **In progress** — [13.16 · Dogfighting & Combat Maneuvering](docs/milestones/milestone-13.16.md).
+  Lock a fighter with **N** to see how quickly the range changes. Compare your speed
+  with the **Tight turn** band in chase or cockpit view. Hull agility, thrusters
+  and cargo mass affect the suggested speeds. AI pilots use their own fitted
+  handling for pursuit and breakaways. Compare one opponent in **Duel** with
+  three in **Dogfight** in the [Combat Arena](docs/playtesting/README.md#combat-arena).
+  Choose **Maximum cargo** to compare loads. Open **Duel review** in Test controls
+  to check aim recovery and damage. Hull and armor determine how much punishment
+  you can take. Compare shield capacity and recharge after breaking away.
+  Run `npm run benchmark:dogfight` to compare fitted ships with and without
+  simulated network delay. Pilot review remains open.
 - **Integration pending** — [14 · Mission Framework & Real-Time Cinematics](docs/milestones/milestone-14.md).
   Phases 14.0 through [14.7 · Open-world activities](docs/milestones/milestone-14.md#147--open-world-activities)
   passed in the lab. [Shared simulation integration](docs/milestones/milestone-14.md#shared-simulation-integration)

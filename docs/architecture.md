@@ -621,6 +621,20 @@ allowance before the existing approach margin. The live stop instrument uses the
 actual drive load. Near-surface lift and station capture retain their shared
 owners. A transfer hold preserves the fitted arrival speed and selected throttle until release.
 
+[Milestone 13.16](milestones/milestone-13.16.md) blends the fitted maneuvering jets
+into that same controller. At low speed, lateral corrections use the hull axes so a
+pilot can strafe from rest. As speed rises the controller blends toward the velocity
+axis. The transition scales with fitted strafe speed. `turnAcceleration` returns the
+available lateral acceleration in m/s², including the fitted scaling. Autopilot inverts
+both portions of this curve to plan a turn. A negative forward velocity during a turn
+can only become a negative throttle setting if the pilot has selected reverse.
+
+At the 10 Hz combat readout, `combatGuidance` projects relative velocity onto
+the line from the player to the locked ship. It combines `lateralSpeedLimit` with
+`steeringRateAt` at each reference radius in `COMBAT_TURN`. The fitted controller
+provides both limits independently of current throttle. Both cameras consume the
+same scalar target readout. Selection, prediction and authority require no extra inputs.
+
 During manual flight, `FlightSession` publishes `planetBraking` with
 the 10 Hz instruments. The longitudinal vacuum estimate uses the drive curve, current
 brake load and fixed-step response. The velocity ray first tests the selected planet’s
