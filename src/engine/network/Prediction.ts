@@ -30,7 +30,7 @@ export function predict(
   guidance?: Readonly<FlightInput>,
   replay?: TrafficReplay,
 ) {
-  controller.setFlightMode(input.flightMode);
+  controller.setFlightMode('travel');
   const flight = input.paused ? RELEASED_FLIGHT_CONTROLS : (guidance ?? input.flight);
   const substeps = flightSubsteps(tickRate);
   const dt = 1 / tickRate / substeps;

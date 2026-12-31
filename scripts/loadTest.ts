@@ -16,8 +16,7 @@ const scenario = verificationScenarios.find((s) => s === process.env.LOAD_SCENAR
 const battle = process.env.LOAD_DAYBREAK === 'true';
 const fleets = battle || process.env.LOAD_FLEETS === 'true';
 const autopilot = process.env.LOAD_AUTOPILOT === 'true';
-const flightMode =
-  walking || autopilot || process.env.LOAD_FLIGHT_MODE === 'travel' ? 'travel' : 'combat';
+const flightMode = 'travel';
 const seconds = Math.max(3, Math.min(120, Number(process.env.LOAD_SECONDS) || 10));
 const latency = Math.max(0, Math.min(1000, Number(process.env.LOAD_LATENCY_MS) || 0));
 const populations = process.argv
@@ -146,14 +145,15 @@ try {
               ? neutralInput().flight
               : {
                   ...neutralInput().flight,
-                  throttle:
-                    scenario === 'low' ||
-                    scenario === 'land' ||
-                    scenario === 'descent' ||
-                    scenario === 'city' ||
-                    scenario === 'city-pad'
+                  throttleAdjust: autopilot
+                    ? 0
+                    : scenario === 'low' ||
+                        scenario === 'land' ||
+                        scenario === 'descent' ||
+                        scenario === 'city' ||
+                        scenario === 'city-pad'
                       ? 0
-                      : 0.5,
+                      : 1,
                   lift: scenario === 'descent' ? -1 : 0,
                   strafe: scenario === 'low' ? 0.08 : 0,
                   yaw: autopilot || scenario === 'descent' ? 0 : Math.sin(seq / 80 + i) * 0.25,

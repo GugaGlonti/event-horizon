@@ -273,7 +273,7 @@ const flightStateSchema = z.strictObject({
   boosting: z.boolean(),
   assistance: z.boolean(),
   flightMode: z.enum(['travel', 'combat']),
-  selectedThrottle: scalar.min(0).max(MAX_SUBLIGHT_THROTTLE),
+  selectedThrottle: scalar.min(-MAX_SUBLIGHT_THROTTLE).max(MAX_SUBLIGHT_THROTTLE),
   distance: scalar,
   surface: z.strictObject({
     phase: z.enum(['flying', 'landing', 'landed', 'taking-off']),

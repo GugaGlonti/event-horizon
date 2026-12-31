@@ -25,7 +25,7 @@ const moving = (seq: number) => ({
   ...neutralInput(seq),
   paused: false,
   flightMode: 'combat' as const,
-  flight: { ...neutralInput().flight, throttle: 1 },
+  flight: { ...neutralInput().flight, throttleAdjust: 1 },
 });
 describe('shared multiplayer rules', () => {
   it('matches renderer quaternion/vector conventions without loading renderer math in simulation', () => {
@@ -264,7 +264,7 @@ describe('authority and delayed prediction regressions', () => {
     const replacement = world.pilots.get(pilot.id);
     if (!replacement) throw new Error('pilot');
     expect(replacement.inputs.ack).toBe(250);
-    expect(replacement.ship.controller.flightMode).toBe('combat');
+    expect(replacement.ship.controller.flightMode).toBe('travel');
     expect(
       replacement.inputs.accept({ ...neutralInput(251), flightMode: 'combat', fire: true }),
     ).toBe(true);
@@ -369,8 +369,7 @@ describe('authoritative arrival handoff', () => {
   it('preserves fuel and rechecks occupancy before releasing a Sublight arrival', () => {
     const source = new MultiplayerWorld('solara'),
       pilot = source.addPlayer('p', 'Pilot');
-    pilot.ship.controller.setFlightMode('combat');
-    pilot.ship.controller.step({ ...createFlightInput(), throttle: 1 }, 0.1);
+    pilot.ship.controller.step({ ...createFlightInput(), throttleAdjust: 1 }, 0.1);
     const flight = pilot.ship.controller.snapshot();
     const destination = new MultiplayerWorld('vesper');
     const arrived = destination.addPlayer(
@@ -382,7 +381,7 @@ describe('authoritative arrival handoff', () => {
     expect(arrived.ship.controller.snapshot()).toMatchObject({
       flightMode: 'travel',
       selectedThrottle: MAX_SUBLIGHT_THROTTLE,
-      boosting: true,
+      boosting: false,
       fuel: flight.fuel,
     });
     expect(arrived.ship.controller.snapshot().distance).toBe(flight.distance);
@@ -416,7 +415,9 @@ it('retains the Sublight ceiling with a station and another ship directly ahead'
   other.ship.sync();
   pilot.inputs.clear('travel', false);
   world.step();
-  expect(pilot.ship.controller.getTelemetry().sublightLimit).toBe(SUBLIGHT_CONFIG.maxSpeed);
+  expect(pilot.ship.controller.getTelemetry().sublightLimit).toBe(
+    pilot.ship.controller.travelMaxSpeed,
+  );
   expect(pilot.ship.controller.speed).toBeCloseTo(SUBLIGHT_CONFIG.maxSpeed, 0);
 });
 

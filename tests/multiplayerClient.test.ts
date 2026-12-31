@@ -223,12 +223,11 @@ describe('multiplayer browser adapter without WebGL', () => {
   });
 
   it('keeps a newly requested weapon when an older authoritative snapshot arrives', () => {
-    const { session, world, combat, input, receive } = setup();
-    world.pilots.get('own')?.ship.controller.setFlightMode('combat');
+    const { session, combat, input, receive } = setup();
     receive();
     combat.selectWeapon(3);
     receive();
-    session.advance(1 / 30, () => input, true, false, 'combat');
+    session.advance(1 / 30, () => input, true, false);
     expect(transport.sent.at(-1)?.weapon).toBe(3);
     expect(combat.simulation.player.weapon).toBe(3);
   });
@@ -236,9 +235,9 @@ describe('multiplayer browser adapter without WebGL', () => {
     const { session, input } = setup();
     const sampleFlight = vi.fn(() => input);
     sampleFlight.mockReturnValueOnce({ ...input, throttleAdjust: 0, throttlePreset: 'max' });
-    session.advance(1 / 60, sampleFlight, false, false, 'travel');
+    session.advance(1 / 60, sampleFlight, false, false);
     expect(sampleFlight).not.toHaveBeenCalled();
-    session.advance(1 / 10, sampleFlight, false, false, 'travel');
+    session.advance(1 / 10, sampleFlight, false, false);
     expect(transport.sent.map((input) => input.flight.throttlePreset)).toEqual(['max', null, null]);
   });
   it('keeps confirmed shots across consecutive snapshots after their flashes expire', () => {
@@ -291,13 +290,13 @@ describe('multiplayer browser adapter without WebGL', () => {
     const step = vi.spyOn(combat.simulation, 'step'),
       publish = vi.spyOn(combat, 'publish');
     for (let frame = 0; frame < 60; frame++) {
-      session.advance(1 / 60, () => input, true, false, 'combat');
+      session.advance(1 / 60, () => input, true, false);
       if (frame % 3 === 0) receive();
     }
     expect(step).not.toHaveBeenCalled();
     expect(publish.mock.calls.length).toBeGreaterThanOrEqual(9);
     expect(publish.mock.calls.length).toBeLessThanOrEqual(10);
-    session.pause('travel');
+    session.pause();
     expect(transport.sent.at(-1)).toMatchObject({
       fire: false,
       paused: true,

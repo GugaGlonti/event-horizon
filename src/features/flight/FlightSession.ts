@@ -2410,7 +2410,7 @@ export class FlightSession {
     // so only flush queued manual commands when the pilot was in control.
     if (!this.autopilotActive) {
       this.cancelPadApproach();
-      this.multiplayer.pause(useFlightStore.getState().flightMode);
+      this.multiplayer.pause();
     }
     this.combat.cancelWeaponCharge();
   }
@@ -3236,7 +3236,6 @@ export class FlightSession {
         this.sampleFlight,
         this.manager?.firing ?? false,
         !flying,
-        state.flightMode,
         this.autopilotRequest,
         this.guideAutopilot,
         this.visit?.shared &&

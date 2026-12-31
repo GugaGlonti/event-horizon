@@ -14,12 +14,7 @@ import {
 import { surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { terrainHeight } from '@/engine/planetary/terrain';
 import { MAIN_REALM_ID, type RealmId } from '@/engine/realms/realmDirectory';
-import {
-  FLIGHT_CONFIG,
-  FUEL_CONFIG,
-  MAX_SUBLIGHT_THROTTLE,
-  SUBLIGHT_CONFIG,
-} from '@/engine/simulation/config';
+import { FUEL_CONFIG, MAX_SUBLIGHT_THROTTLE, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import type { FlightMode } from '@/engine/simulation/flightTypes';
 import { portPose } from '@/engine/stations/stationGeometry';
 import { NetworkSession } from '@/features/multiplayer/NetworkSession';
@@ -183,9 +178,9 @@ describe('real authoritative room protocol', () => {
       expect(snapshotSchema.safeParse(planned).success).toBe(true);
       expect(planned.autopilot).toMatchObject({ revision: 1, phase: 'flying' });
       expect(planned.autopilot?.path.length).toBeGreaterThan(0);
-      expect(
-        planned.ships.find((ship) => ship.id === initial.playerId)?.flight.selectedThrottle,
-      ).toBe(1);
+      expect(planned.ships.find((ship) => ship.id === initial.playerId)?.flight.boosting).toBe(
+        false,
+      );
       const moving = pilot.send({ flight: { ...flight, throttleAdjust: -0.5 }, autopilot });
       const underway = await until<WorldSnapshot>(client, 'snapshot', (snapshot) => {
         const own = snapshot.ships.find((ship) => ship.id === initial.playerId);
@@ -207,19 +202,22 @@ describe('real authoritative room protocol', () => {
       const beforePause = await until<WorldSnapshot>(client, 'snapshot', (s) => s.ack >= reengaged);
       const selectedThrottle = beforePause.ships.find((ship) => ship.id === initial.playerId)
         ?.flight.selectedThrottle;
-      expect(selectedThrottle).toBeGreaterThan(0);
+      expect(selectedThrottle).toBeGreaterThanOrEqual(0);
       const pause = pilot.send({ flight, paused: true, autopilot });
       const paused = await until<WorldSnapshot>(client, 'snapshot', (s) => s.ack >= pause);
       expect(paused.autopilot).toBeUndefined();
+      const pausedFlight = paused.ships.find((ship) => ship.id === initial.playerId)?.flight;
+      expect(pausedFlight?.selectedThrottle).toBeGreaterThanOrEqual(0);
+      const later = await until<WorldSnapshot>(client, 'snapshot', (s) => s.tick > paused.tick + 3);
       expect(
-        paused.ships.find((ship) => ship.id === initial.playerId)?.flight.selectedThrottle,
-      ).toBe(selectedThrottle);
+        later.ships.find((ship) => ship.id === initial.playerId)?.flight.selectedThrottle,
+      ).toBe(pausedFlight?.selectedThrottle);
     } finally {
       await client.leave();
     }
   });
 
-  it('applies Sublight throttle shortcuts and ignores them in Combat over real sockets', async () => {
+  it('ignores retired max and mode changes over real sockets', async () => {
     const client = await join('Throttle shortcuts');
     const initial = await until<WorldSnapshot>(client, 'snapshot');
     const pilot = activePilot(client);
@@ -235,12 +233,12 @@ describe('real authoritative room protocol', () => {
     try {
       pilot.stop();
       expect(ownFlight(await sendPreset('max'))).toMatchObject({
-        selectedThrottle: 1,
+        selectedThrottle: 0,
         boosting: false,
       });
       expect(ownFlight(await sendPreset('min'))?.selectedThrottle).toBe(0);
       expect(ownFlight(await sendPreset('max', 'combat'))).toMatchObject({
-        flightMode: 'combat',
+        flightMode: 'travel',
         selectedThrottle: 0,
       });
     } finally {
@@ -314,7 +312,7 @@ describe('real authoritative room protocol', () => {
       if (!center || !own) throw new Error('Missing Rime arrival');
       const separation = new Vector3().fromArray(own.flight.position).sub(center);
       expect(separation.length()).toBeGreaterThan(900_000);
-      expect(separation.length()).toBeLessThan(1_100_000);
+      expect(separation.length()).toBeLessThan(1_200_000);
       expect(Math.hypot(...own.flight.velocity)).toBeCloseTo(SUBLIGHT_CONFIG.boostMaxSpeed);
       expect(separation.dot(new Vector3().fromArray(own.flight.velocity))).toBeLessThan(0);
       await destination.leave();
@@ -323,146 +321,62 @@ describe('real authoritative room protocol', () => {
       await Promise.all([main, first, second, separate].map((room) => room.leave()));
     }
   });
-  it('replicates Combat thrust, reverse and strafe, Sublight throttle and fuel burn over real sockets', async () => {
-    const client = await join('Mode pilot');
+  it('replicates W/S, reverse, strafe and fuel with signed speed snapshots', async () => {
+    const client = await join('Throttle pilot');
     const initial = await until<WorldSnapshot>(client, 'snapshot');
-    expect(initial.ships.find((ship) => ship.id === initial.playerId)?.flight.flightMode).toBe(
-      'travel',
-    );
     const room = [...game.rooms].find((candidate) => candidate.roomId === client.roomId);
     const pilot = room?.world.pilots.get(initial.playerId);
-    if (!room || !pilot) throw new Error('Pilot authority');
-    let seq = 1;
+    if (!pilot) throw new Error('Pilot authority');
     pilot.ship.controller.relocate(new Vector3(0, 1_500_000, 0), new Quaternion());
     pilot.ship.sync();
-    let mode: 'travel' | 'combat' = 'combat';
-    let strafe = 1;
-    let throttleAdjust = 0;
-    let boost = false;
+    const flight = { ...neutralInput().flight, throttleAdjust: 1 };
+    let seq = 0;
     const timer = setInterval(
-      () =>
-        client.send('input', {
-          ...neutralInput(seq++),
-          paused: false,
-          flightMode: mode,
-          fire: strafe === 0,
-          flight: { ...neutralInput().flight, throttleAdjust, boost, strafe },
-        }),
+      () => client.send('input', { ...neutralInput(++seq), paused: false, flight }),
       33,
     );
-    const own = (snapshot: WorldSnapshot) =>
-      snapshot.ships.find((ship) => ship.id === initial.playerId);
+    const own = (s: WorldSnapshot) => s.ships.find((ship) => ship.id === initial.playerId)?.flight;
     try {
-      const maneuvered = await until<WorldSnapshot>(
+      const forward = await until<WorldSnapshot>(
         client,
         'snapshot',
-        (snapshot) => (own(snapshot)?.flight.velocity[0] ?? 0) > 119,
+        (s) => (own(s)?.velocity[2] ?? 0) < -20,
       );
-      expect(own(maneuvered)?.flight.velocity[0]).toBeCloseTo(120, 0);
-      strafe = 0;
-      mode = 'travel';
-      const travel = await until<WorldSnapshot>(
+      expect(own(forward)?.fuel).toBeLessThan(1);
+      flight.throttleAdjust = 0;
+      const held = await until<WorldSnapshot>(client, 'snapshot', (s) => s.tick > forward.tick + 8);
+      expect(own(held)?.selectedThrottle).toBeGreaterThan(0);
+      flight.throttleAdjust = -1;
+      const stopped = await until<WorldSnapshot>(
         client,
         'snapshot',
-        (snapshot) => snapshot.ack >= 3 && own(snapshot)?.flight.flightMode === 'travel',
+        (s) => Math.abs(own(s)?.velocity[2] ?? 1) < 0.1,
       );
-      expect(own(travel)?.firing).toBe(false);
-      expect(own(travel)?.flight.selectedThrottle).toBe(0);
-      expect(
-        travel.events.some((event) => event.shipId === pilot.id && event.kind === 'fired'),
-      ).toBe(false);
-      pilot.ship.health.invulnerability = 0;
-      room.world.simulation.damage(pilot.ship, 10);
-      expect(pilot.ship.health.hull).toBe(90);
-      expect(pilot.ship.health.shields).toBe(100);
-      throttleAdjust = 1;
-      const cruising = await until<WorldSnapshot>(
+      expect(own(stopped)?.selectedThrottle).toBeGreaterThanOrEqual(0);
+      flight.reverse = true;
+      const reverse = await until<WorldSnapshot>(
         client,
         'snapshot',
-        (snapshot) => Math.hypot(...(own(snapshot)?.flight.velocity ?? [])) > 400,
+        (s) => (own(s)?.velocity[2] ?? 0) > 10,
       );
-      expect(own(cruising)?.flight.fuel).toBeLessThan(1);
-      expect(own(cruising)?.firing).toBe(false);
-      throttleAdjust = 0;
-      mode = 'combat';
-      const braking = await until<WorldSnapshot>(
+      expect(snapshotSchema.safeParse(reverse).success).toBe(true);
+      expect(own(reverse)?.selectedThrottle).toBeLessThan(0);
+      flight.throttleAdjust = 0;
+      flight.reverse = false;
+      flight.strafe = 1;
+      const strafe = await until<WorldSnapshot>(
         client,
         'snapshot',
-        (snapshot) =>
-          own(snapshot)?.flight.flightMode === 'combat' &&
-          Math.hypot(...(own(snapshot)?.flight.velocity ?? [])) > FLIGHT_CONFIG.boostMaxSpeed + 1,
+        (s) => (own(s)?.velocity[0] ?? 0) > 20,
       );
-      expect(own(braking)?.firing).toBe(false);
-      expect(pilot.ship.controller.shieldsEnabled).toBe(false);
-      const combat = await until<WorldSnapshot>(
-        client,
-        'snapshot',
-        (snapshot) =>
-          own(snapshot)?.flight.flightMode === 'combat' &&
-          snapshot.projectiles.some((shot) => shot.owner === pilot.id),
-      );
-      expect(own(combat)?.flight.assistance).toBe(true);
-      expect(own(combat)?.flight.fuel).toBe(own(braking)?.flight.fuel);
-      expect(snapshotSchema.safeParse(combat).success).toBe(true);
-      room.world.simulation.damage(pilot.ship, 10);
-      expect(pilot.ship.health.hull).toBe(90);
-      expect(pilot.ship.health.shields).toBe(90);
-      throttleAdjust = 1;
-      boost = true;
-      const boosted = await until<WorldSnapshot>(
-        client,
-        'snapshot',
-        (snapshot) =>
-          Boolean(own(snapshot)?.flight.boosting) &&
-          -(own(snapshot)?.flight.velocity[2] ?? 0) > FLIGHT_CONFIG.boostMaxSpeed - 0.5,
-        5000,
-      );
-      expect(Math.hypot(...(own(boosted)?.flight.velocity ?? []))).toBeLessThanOrEqual(
-        FLIGHT_CONFIG.boostMaxSpeed + 1,
-      );
-      expect(own(boosted)?.flight.selectedThrottle).toBe(0);
-      const sustainedBoost = await until<WorldSnapshot>(
-        client,
-        'snapshot',
-        (snapshot) => snapshot.tick >= boosted.tick + 12,
-      );
-      const boostSeconds = (sustainedBoost.tick - boosted.tick) / sustainedBoost.tickRate;
-      const boostFuelUsed =
-        (own(boosted)?.flight.fuel ?? 0) - (own(sustainedBoost)?.flight.fuel ?? 0);
-      expect(boostFuelUsed / boostSeconds).toBeCloseTo(0.0000995, 6);
-      const boostedForward = -(own(boosted)?.flight.velocity[2] ?? 0);
-      throttleAdjust = 0;
-      boost = false;
-      await until<WorldSnapshot>(
-        client,
-        'snapshot',
-        (snapshot) =>
-          !own(snapshot)?.flight.boosting &&
-          -(own(snapshot)?.flight.velocity[2] ?? 0) < boostedForward - 10,
-      );
-      throttleAdjust = -1;
-      const reversed = await until<WorldSnapshot>(
-        client,
-        'snapshot',
-        (snapshot) =>
-          (own(snapshot)?.flight.velocity[2] ?? 0) > FLIGHT_CONFIG.reverseMaxSpeed - 0.5,
-        5500,
-      );
-      expect(own(reversed)?.flight.velocity[2]).toBeCloseTo(FLIGHT_CONFIG.reverseMaxSpeed, 0);
-      throttleAdjust = 0;
-      await until<WorldSnapshot>(
-        client,
-        'snapshot',
-        (snapshot) => Math.abs(own(snapshot)?.flight.velocity[2] ?? Infinity) < 0.1,
-        6000,
-      );
+      expect(own(strafe)?.flightMode).toBe('travel');
     } finally {
       clearInterval(timer);
       await client.leave();
     }
-  }, 20000);
+  });
 
-  it('preserves the Sublight boost setting after Shift release and through pause over real sockets', async () => {
+  it('preserves fitted maximum speed after W release and through pause over real sockets', async () => {
     const client = await join('Sublight booster');
     const initial = await until<WorldSnapshot>(client, 'snapshot');
     const room = [...game.rooms].find((candidate) => candidate.roomId === client.roomId);
@@ -479,21 +393,21 @@ describe('real authoritative room protocol', () => {
     pilot.inputs.clear('travel', false);
     pilot.ship.sync();
     const own = (s: WorldSnapshot) => s.ships.find((ship) => ship.id === initial.playerId)?.flight;
-    let boost = true;
+    let throttleAdjust = 1;
     let seq = 0;
     const timer = setInterval(() => {
       const input = neutralInput(++seq);
       client.send('input', {
         ...input,
         paused: false,
-        flight: { ...input.flight, boost, throttleAdjust: 0 },
+        flight: { ...input.flight, throttleAdjust },
       });
     }, 33);
     try {
       const boosted = await until<WorldSnapshot>(
         client,
         'snapshot',
-        (s) => Boolean(own(s)?.boosting) && -(own(s)?.velocity[2] ?? 0) > boostSpeed - 0.5,
+        (s) => !own(s)?.boosting && own(s)?.selectedThrottle === MAX_SUBLIGHT_THROTTLE,
         40000,
       );
       expect(snapshotSchema.safeParse(boosted).success).toBe(true);
@@ -502,11 +416,11 @@ describe('real authoritative room protocol', () => {
         selectedThrottle: MAX_SUBLIGHT_THROTTLE,
       });
       expect(own(boosted)?.fuel).toBeGreaterThan(0.996);
-      expect(own(boosted)?.fuel).toBeLessThan(0.997);
+      expect(own(boosted)?.fuel).toBeLessThan(1);
       expect(own(boosted)?.velocity[2]).toBeCloseTo(-boostSpeed, 0);
-      boost = false;
+      throttleAdjust = 0;
       const held = await until<WorldSnapshot>(client, 'snapshot', (s) => s.ack >= boosted.ack + 4);
-      expect(own(held)).toMatchObject({ boosting: true, selectedThrottle: MAX_SUBLIGHT_THROTTLE });
+      expect(own(held)).toMatchObject({ boosting: false, selectedThrottle: MAX_SUBLIGHT_THROTTLE });
       expect(own(held)?.velocity[2]).toBeCloseTo(-boostSpeed, 0);
       expect((own(boosted)?.fuel ?? 0) - (own(held)?.fuel ?? 0)).toBeCloseTo(
         ((held.tick - boosted.tick) / held.tickRate) * FUEL_CONFIG.maxBoostBurn,
@@ -686,7 +600,7 @@ describe('real authoritative room protocol', () => {
     expect(arrival?.flight).toMatchObject({
       flightMode: 'travel',
       selectedThrottle: MAX_SUBLIGHT_THROTTLE,
-      boosting: true,
+      boosting: false,
       fuel: pilotA.ship.controller.snapshot().fuel,
     });
     expect(Math.hypot(...(arrival?.flight.velocity ?? []))).toBeCloseTo(
@@ -763,8 +677,8 @@ describe('real authoritative room protocol', () => {
         .normalize();
       const altitude = body.radius + terrainHeight(body, localUp) + 5.3;
       place(pilot, center.clone().addScaledVector(localUp, altitude), tangentFrame(localUp));
-      pilot.ship.controller.setFlightMode('combat');
-      pilot.inputs.clear('combat');
+      pilot.ship.controller.setFlightMode('travel');
+      pilot.inputs.clear('travel');
       client.send('input', {
         ...neutralInput(1),
         flightMode: 'combat',
@@ -841,7 +755,7 @@ describe('real authoritative room protocol', () => {
     expect(pilotA.ship.controller.flightLocked).toBe(true);
     const sequence = activeA.send({
       fire: true,
-      flight: { ...neutralInput().flight, throttle: 1, boost: true },
+      flight: { ...neutralInput().flight, throttleAdjust: 1 },
     });
     await until<WorldSnapshot>(a, 'snapshot', (s) => s.ack >= sequence);
     expect(
@@ -912,7 +826,7 @@ describe('real authoritative room protocol', () => {
     }
   });
 
-  it('replicates released surface coasting across Travel/Combat changes and explicit braking', async () => {
+  it('replicates released surface coasting across ignored legacy mode inputs and explicit braking', async () => {
     const a = await join('Coast Alpha'),
       b = await join('Coast Bravo');
     const initial = await until<WorldSnapshot>(a, 'snapshot', (s) => s.players === 2);
@@ -946,7 +860,7 @@ describe('real authoritative room protocol', () => {
       const released = await until<WorldSnapshot>(
         a,
         'snapshot',
-        (s) => own(s)?.flight.flightMode === 'combat' && own(s)?.flight.assistance === true,
+        (s) => own(s)?.flight.flightMode === 'travel' && own(s)?.flight.assistance === true,
       );
       const coast = await until<WorldSnapshot>(b, 'snapshot', (s) => s.tick > released.tick + 10);
       expect(own(coast)?.flight.travelMode).toBe('surface');

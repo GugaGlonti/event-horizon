@@ -193,7 +193,7 @@ export class MultiplayerWorld {
       this.simulation.fleet.releaseWing(this.simulation);
     if (this.simulation.ships.size >= COMBAT_ENTITY_LIMITS.ships) throw new Error('Airspace full.');
     if (health?.flight) ship.controller.restore(health.flight);
-    else ship.controller.setFlightMode(DEFAULT_PLAYER_FLIGHT_MODE);
+    ship.controller.setFlightMode(DEFAULT_PLAYER_FLIGHT_MODE);
     if (sourceId) {
       ship.controller.relocate(
         pose.position,
@@ -407,11 +407,13 @@ export class MultiplayerWorld {
       const command = active
         ? input
         : { ...neutralInput(), flightMode: ship.controller.flightMode };
-      const modeChanged = command.flightMode !== ship.controller.flightMode;
-      ship.controller.setFlightMode(command.flightMode);
-      if (command.paused || !active || modeChanged) this.simulation.stations?.cancel(ship.id);
+      // A stale or disconnected pilot stops driving. An explicit menu release
+      // holds speed, and a lost packet must not cancel a surface coast.
+      if (!ship.transferring && command.paused && command.flight.throttleAdjust === null)
+        ship.controller.clearThrottle();
+      if (command.paused || !active) this.simulation.stations?.cancel(ship.id);
       if (!input.paused && pilot.connected && !ship.health.destroyed) hasActive = true;
-      ship.targetId = command.flightMode === 'combat' ? command.targetId : null;
+      ship.targetId = command.targetId;
       const target = ship.targetId && this.simulation.ships.get(ship.targetId);
       if (!target || !validTarget(target, ship, ship.config.sensorRange ?? TARGETING_CONFIG.range))
         ship.targetId = null;
@@ -420,7 +422,6 @@ export class MultiplayerWorld {
       if (
         active &&
         !command.paused &&
-        command.flightMode === 'travel' &&
         autopilot &&
         autopilot.revision > pilot.revokedAutopilotRevision &&
         !manualSteering(command.flight) &&

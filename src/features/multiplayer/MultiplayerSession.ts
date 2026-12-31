@@ -19,7 +19,7 @@ import { readPadLease } from '@/engine/network/protocol';
 import { SnapshotBuffer } from '@/engine/network/SnapshotBuffer';
 import { MAIN_REALM_ID, type RealmId } from '@/engine/realms/realmDirectory';
 import type { FlightController } from '@/engine/simulation/FlightController';
-import type { FlightInput, FlightMode } from '@/engine/simulation/flightTypes';
+import type { FlightInput } from '@/engine/simulation/flightTypes';
 import type { CombatSession } from '@/features/combat/CombatSession';
 import { GAME_CONFIG } from '@/features/flight/config';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
@@ -273,7 +273,6 @@ export class MultiplayerSession {
     sampleFlight: () => Readonly<FlightInput>,
     fire: boolean,
     paused: boolean,
-    flightMode: FlightMode,
     autopilot?: AutopilotRequest,
     guide?: (input: Readonly<FlightInput>) => Readonly<FlightInput> | null,
     sampleWalk?: () => WalkingInput,
@@ -296,7 +295,6 @@ export class MultiplayerSession {
         flight: released ? RELEASED_FLIGHT_CONTROLS : { ...sampleFlight() },
         fire: !released && fire,
         paused,
-        flightMode,
         weapon: this.combat.requestedWeapon,
         targetId: paused ? null : simulation.targetId,
         ...(!released && autopilot ? { autopilot } : {}),
@@ -348,13 +346,12 @@ export class MultiplayerSession {
       this.combat.publish();
     }
   }
-  pause(flightMode: FlightMode) {
+  pause() {
     if (!this.enabled || !this.network.active || !this.network.latest) return;
     const input = {
       ...neutralInput(++this.sequence),
       flight: RELEASED_FLIGHT_CONTROLS,
       weapon: this.combat.simulation.player.weapon,
-      flightMode,
     };
     this.network.send(input);
   }
