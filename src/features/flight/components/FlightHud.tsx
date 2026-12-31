@@ -703,7 +703,7 @@ function FlightInstruments({
           </div>
           <div
             ref={instruments}
-            className={`absolute inset-x-8 bottom-4 grid gap-x-6 ${radio ? 'grid-cols-[minmax(0,1fr)_26%] items-end' : 'grid-cols-[1fr_1.1fr_1.3fr_0.8fr] items-start'}`}
+            className={`absolute inset-x-8 bottom-4 grid items-end gap-x-6 ${radio ? 'grid-cols-[minmax(0,1fr)_26%]' : 'grid-cols-[1fr_1.1fr_1.3fr_0.8fr]'}`}
           >
             {!away && radio && (
               <div className="min-w-0">
