@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { CollisionWarning } from '@/engine/simulation/collisionForecast';
 import type { FlightTelemetry } from '@/engine/simulation/flightTypes';
 import type { PlanetBraking } from '@/engine/simulation/planetBraking';
-import type { ComputerVoice } from '@/features/characters/computerVoice';
+import { type ComputerVoice, defaultComputerVoice } from '@/features/characters/computerVoice';
 import type { Deck } from '@/features/flight/cockpit/deck';
 import type { ContextAction } from '@/features/flight/contextAction';
 import { getSpeedTrend, type SpeedTrend } from '@/features/flight/flightInstruments';
@@ -79,7 +79,7 @@ export const useFlightStore = create<FlightState>()((set) => ({
   collisionSound: true,
   speechEnabled: true,
   speechVolume: 0.9,
-  computerVoice: 'ATHENA',
+  computerVoice: defaultComputerVoice,
   rendererReady: false,
   notice: null,
   destinationFuel: null,

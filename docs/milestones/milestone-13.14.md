@@ -7,14 +7,16 @@ hyperspace crossing and quiet stretches of cruise carry the experience between c
 
 ## Already in Main
 
-**Esc → Audio → Flight computer voice** offers ATHENA by default, plus ATLAS and ECHO.
+**Esc → Audio → Flight computer voice** offers SERENA by default, plus ATHENA, ATLAS and ECHO.
 Each realm remembers the selection. The preview uses the current camera. Cockpit speech
 is close and clear. Exterior views use a quieter radio sound. Switching views during
 a line changes the sound without restarting it.
 
 Each voice has nine calls covering incoming missiles, shield collapse, restart and full
 charge, half and critical hull, target destruction, collision danger and insufficient
-route fuel. These 27 recordings, captions and the existing interruption rules are the
+route fuel. All four share the same warning captions, including “Collision!”, “Hull
+critical.”, “Shields down.” and “Insufficient fuel.”
+These 36 recordings, captions and the existing interruption rules are the
 starting point. The four phases below track new work.
 
 ## First listening review
@@ -29,8 +31,8 @@ Redshift hyperdrive. Keep the timing of the actual flight transitions in the aud
 4. Approach Rime, enter the atmosphere, secure a pad and finish with touchdown and engine wind-down.
 
 Review the timing in cockpit and chase. Record which calls help, which duplicate the
-instruments and where silence works better. Then compare ATLAS and ECHO against ATHENA
-with the same words, flight audio, cue times and loudness. Use the listening notes to
+instruments and where silence works better. Then compare SERENA, ATLAS and ECHO against ATHENA
+with the same flight audio, cue times and loudness. Use the listening notes to
 settle the script before producing the full set. An audition alone completes no phase.
 
 ## 13.14.1 · Computer settings and announcement priorities
@@ -56,8 +58,8 @@ missing recordings and late decodes must leave no stale speech.
 
 ## 13.14.2 · The complete journey
 
-The draft budget is **49 additional calls per computer**, or **147 recordings** across
-the three voices before alternate takes. Refine the count after the listening review.
+The draft budget is **49 additional calls per computer**, or **196 recordings** across
+the four voices before alternate takes. Refine the count after the listening review.
 
 | Area | Calls | Examples and timing |
 | --- | ---: | --- |

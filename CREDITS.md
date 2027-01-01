@@ -50,6 +50,10 @@ for the regeneration and publishing workflow.
 
 ## Flight computer, suit and station announcements
 
+The SERENA flight computer uses nine mono PCM16 recordings at 24 kHz. The local
+Voice Lab rendered Serena with Qwen3-TTS 1.7B CustomVoice BF16 via MLX, seed 139401.
+The selected takes use a calm, authoritative delivery with a 3.6 dB gain adjustment.
+
 The ATHENA, ATLAS and ECHO flight computer packs in `public/assets/comms` use
 OpenAI AudioGen speech edited for Event Horizon. Each includes nine stereo PCM16
 recordings at 32 kHz. ECHO includes layered harmonics and short delays.

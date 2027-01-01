@@ -1,7 +1,7 @@
 import type { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
 import { exposureRate, suits } from '@/engine/characters/surfacePilot';
 import type { PortSite } from '@/engine/characters/walkingPorts';
-import { type ComputerVoice, ComputerVoicePath } from './computerVoice';
+import { type ComputerVoice, ComputerVoicePath, defaultComputerVoice } from './computerVoice';
 import type { DialogueAudio } from './DialogueAudio';
 import type { HangarVisit } from './hangarVisit';
 import { VoicePath } from './voiceAcoustics';
@@ -91,7 +91,7 @@ export class CommsAudio {
   recovery: 'online' | 'restored' | null = null;
   neutralized = false;
   cockpit = false;
-  voice: ComputerVoice = 'ATHENA';
+  voice: ComputerVoice = defaultComputerVoice;
   shieldsDown = false;
   shieldsFull = false;
   chime = false;

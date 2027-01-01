@@ -348,7 +348,7 @@ describe('emergency interruptions', () => {
     const comms = new CommsAudio(mix, speech);
     comms.volume = 0.8;
     comms.update(undefined, 0);
-    expect(request.mock.calls.filter(([url]) => url.includes('/athena/'))).toHaveLength(9);
+    expect(request.mock.calls.filter(([url]) => url.includes('/serena/'))).toHaveLength(9);
     const first = comms.preview('ATLAS', false, 0.7);
     const last = comms.preview('ECHO', true, 0.7);
     await Promise.all([first, last]);

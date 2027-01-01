@@ -169,7 +169,7 @@ it('keeps Main progress separate from disposable test activity and bounds recent
   }
   expect(lastMainSystem()).toBe('vesper');
   expect(contents.size).toBe(2);
-  expect(computerVoice(MAIN_REALM_ID)).toBe('ATHENA');
+  expect(computerVoice(MAIN_REALM_ID)).toBe('SERENA');
   rememberComputerVoice(MAIN_REALM_ID, 'ATLAS');
   rememberComputerVoice('flight-range', 'ECHO');
   expect(computerVoice(MAIN_REALM_ID)).toBe('ATLAS');

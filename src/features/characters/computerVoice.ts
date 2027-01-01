@@ -1,5 +1,6 @@
-export const computerVoices = ['ATHENA', 'ATLAS', 'ECHO'] as const;
+export const computerVoices = ['SERENA', 'ATHENA', 'ATLAS', 'ECHO'] as const;
 export type ComputerVoice = (typeof computerVoices)[number];
+export const defaultComputerVoice = computerVoices[0];
 
 /** Close, full-band speech in the cabin. Exterior cameras hear a narrower radio feed. */
 export class ComputerVoicePath {

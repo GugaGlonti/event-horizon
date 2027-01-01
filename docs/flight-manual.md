@@ -1061,8 +1061,9 @@ Solid objects occlude the effects, and the small running-light glow stays readab
 
 ## Spacecraft audio
 
-Open **Esc → Audio → Flight computer voice** to select and preview **ATHENA** (default),
-**ATLAS** or **ECHO**. Each realm remembers its own selection. The cockpit gives you a close,
+Open **Esc → Audio → Flight computer voice** to select and preview **SERENA** (default),
+**ATHENA**, **ATLAS** or **ECHO**. Each realm remembers its own selection. All four use
+short warnings such as “Collision!” and “Hull critical.” The cockpit gives you a close,
 clear voice. Chase, rear and cinematic views use a slightly quieter radio feed. **NPC voices**
 and **Voice volume** also control the computer. Muting speech keeps the captions.
 

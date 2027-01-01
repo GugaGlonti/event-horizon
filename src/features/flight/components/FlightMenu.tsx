@@ -267,7 +267,7 @@ function OpenFlightMenu({
           </InstrumentButton>
           <fieldset>
             <legend className="mb-2 text-sm text-copy">Flight computer voice</legend>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {computerVoices.map((voice) => (
                 <InstrumentButton
                   key={voice}

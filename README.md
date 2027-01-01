@@ -307,8 +307,8 @@ Plans for species without a model are provisional. A present clip still needs vi
   word timing. The sample recordings include animated portraits and
   [timed subtitles](docs/flight-manual.md#crew-radio). Press **Y** then **5** for Pip
   or approach Pip in Helios Arrivals and press **E**. **Esc → Audio** controls speech and
-  lets you preview and select the flight computer voice for each realm. ATHENA is the default,
-  with ATLAS and ECHO also available.
+  lets you preview and select the flight computer voice for each realm. SERENA gives short,
+  calm warnings by default. You can also choose ATHENA, ATLAS or ECHO.
   [Compare the same line on the radio and in the hangar](docs/verification/milestone-13/voice-acoustics.mp4).
   Local voices follow the speaker with room reflections. Radio calls stay centered
   and use a narrow frequency range with mild distortion. Emergency warnings pause
@@ -360,7 +360,7 @@ Plans for species without a model are provisional. A present clip still needs vi
   route in [Flight Range](docs/playtesting/README.md#flight-range).
 - **Planned** — [13.14 · Flight Computer & Voice Integration](docs/milestones/milestone-13.14.md).
   Start with an [ATHENA journey audition](docs/milestones/milestone-13.14.md#first-listening-review)
-  from Port Helios to Rime Survey. Expand the three existing voices with separate volume
+  from Port Helios to Rime Survey. Expand the flight computer voices with separate volume
   and verbosity controls, travel guidance, combat warnings and individual personalities.
 - **In Main** — [13.15 · Cockpit Craft & Flight Instruments](docs/milestones/milestone-13.15.md).
   Press **C** to fly from any of twelve retro cockpits. Each ship has a working stick,
