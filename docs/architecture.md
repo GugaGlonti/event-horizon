@@ -1615,6 +1615,18 @@ The material shader transforms individual GLB parts into the ship's socket frame
 local light falloff around each nozzle. Only the recessed baffles change emission on the shared
 Ion material. The effect adds no scene lights, shadow maps or render passes.
 
+For weapon damage, `CombatSimulation` records the relative sweep at the existing sphere
+contact as an optional ship-local ray. `ImpactState` intersects that ray with the mounted
+exterior. If a grazing shot misses the mesh or an older event lacks a ray, it projects
+inward from the contact side. Only the simulation decides whether a hit deals damage.
+
+`DamageEffects` owns the armour materials and one refinement worker. The worker starts
+from the shared, undamaged mesh and interpolates its attributes near recent strikes. Up to
+four close hulls can use extra geometry, each with a limit of 18,000 added vertices. Other
+detailed hulls retain surface shading. Repairs, slot changes and teardown release private
+buffers and restore the original materials. These visual marks are temporary and do not
+alter boarding, collision, saves or network authority.
+
 `ManeuverEffects` reads body angular rates and world drive acceleration from the controller.
 Differencing rates produces counter-thrust during stabilization. Station locks and takeoff use
 pose and velocity changes, and jump alignment uses the analytical orientation on the journey

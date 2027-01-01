@@ -1,4 +1,12 @@
-import { type Group, Quaternion, Raycaster, Vector3 } from 'three';
+import {
+  type Group,
+  type Intersection,
+  Matrix3,
+  type Object3D,
+  Quaternion,
+  Raycaster,
+  Vector3,
+} from 'three';
 import { carrier, destroyer, isCapital } from '@/engine/combat/capital';
 import type { CombatEvent, CombatShip, ImpactWeapon } from '@/engine/combat/combatTypes';
 import { fittedGun } from '@/engine/combat/weapons';
@@ -18,6 +26,10 @@ export class Contact {
   readonly radii = new Vector3();
   readonly wave = new Vector3();
   readonly outward = new Vector3();
+  readonly strike = new Vector3();
+  readonly incoming = new Vector3();
+  surface = -1;
+  penetrating = false;
   shield = false;
   waveGain = 1;
   collapse = false;
@@ -47,27 +59,43 @@ export class ImpactState {
   private version = -1;
   private time = -1;
   private readonly p = new Vector3();
-  private readonly q = new Vector3();
   private readonly inverse = new Quaternion();
   private readonly ray = new Raycaster();
 
-  // Use the surface in the previous mounted frame, even when its slot is about
-  // to be recycled. Only the local point and normal survive the raycast.
-  private locate(c: Contact, root: Group | undefined) {
-    if (!root) return;
-    const model = root.getObjectByName('LOD0') ?? root.children[0];
-    if (!model) return;
+  private readonly normals = new Matrix3();
+
+  // Project once per hit or model replacement. Fitted ships can finish
+  // loading after their slot has already taken damage.
+  locate(c: Contact, root: Group, model: Object3D) {
+    if (c.surface === model.id) return;
+    c.scar = false;
+    c.surface = model.id;
     root.updateWorldMatrix(true, true);
-    const toward = this.q.copy(c.outward).applyQuaternion(root.quaternion);
-    this.ray.ray.origin.copy(root.position).addScaledVector(toward, 2 * c.radii.length());
-    this.ray.ray.direction.copy(toward).negate();
-    const hit = this.ray.intersectObject(model, true)[0];
+    const ray = this.ray.ray;
+    const reach = 2 * c.radii.length();
+    let hit: Intersection | undefined;
+    if (c.incoming.lengthSq() > 0.00001) {
+      ray.direction.copy(c.incoming).applyQuaternion(root.quaternion).normalize();
+      ray.origin
+        .copy(c.strike)
+        .applyMatrix4(root.matrixWorld)
+        .addScaledVector(ray.direction, -reach);
+      hit = this.ray.intersectObject(model, true)[0];
+    }
+    // The authoritative sphere extends past some wings. A grazing hit
+    // without triangle contact still needs a real surface on that side.
+    if (!hit) {
+      ray.direction.copy(c.outward).applyQuaternion(root.quaternion).negate();
+      ray.origin.setFromMatrixPosition(root.matrixWorld).addScaledVector(ray.direction, -reach);
+      hit = this.ray.intersectObject(model, true)[0];
+    }
     if (!hit?.face) return;
     c.normal
       .copy(hit.face.normal)
-      .transformDirection(hit.object.matrixWorld)
-      .applyQuaternion(this.inverse.copy(root.quaternion).invert());
-    c.point.copy(root.worldToLocal(hit.point)).addScaledVector(c.normal, 0.022);
+      .applyNormalMatrix(this.normals.getNormalMatrix(hit.object.matrixWorld));
+    if (c.normal.dot(ray.direction) > 0) c.normal.negate();
+    c.normal.applyQuaternion(this.inverse.copy(root.quaternion).invert());
+    c.point.copy(root.worldToLocal(hit.point));
     c.scar = true;
   }
 
@@ -78,6 +106,7 @@ export class ImpactState {
     c.time = e.time;
     c.ship = null;
     c.world = false;
+    c.surface = -1;
     c.scar = c.shield = c.collapse = false;
     c.weapon = impact ? weaponAtImpact(impact, source) : 'pulse';
     c.color = !impact
@@ -117,6 +146,7 @@ export class ImpactState {
     }
     this.time = sim.time;
     if (latest !== this.last) {
+      let fatal: Contact | undefined;
       let index = events.length;
       while (index > 0 && (events[index - 1]?.id ?? 0) > this.last) index--;
       this.last = latest;
@@ -139,7 +169,9 @@ export class ImpactState {
           const hit = events[index - 2];
           const strike =
             hit?.kind === 'impact' && hit.targetId === e.shipId && hit.time === e.time
-              ? hit.position
+              ? fatal?.id === events[index - 1]?.id && fatal?.scar
+                ? fatal.point.toArray()
+                : hit.position
               : undefined;
           wreck.capture(root, e.position, isCapital(id) ? 18 : 1, e.time, own, strike);
           if (old && !own) wreck.velocity.copy(old.velocity);
@@ -178,6 +210,19 @@ export class ImpactState {
             c.point.fromArray(impact.position);
             c.normal.copy(c.point).sub(this.p.fromArray(e.position)).normalize();
             if (c.normal.lengthSq() < 0.001) c.normal.set(0, 1, 0);
+            const model = root?.getObjectByName('LOD0') ?? root?.children[0];
+            if (root && model && impact.hullRay && !reduced) {
+              c.strike.fromArray(impact.hullRay);
+              c.incoming.fromArray(impact.hullRay, 3);
+              c.outward.copy(c.strike).normalize();
+              c.radii.setScalar(isCapital(id) ? 120 : 10);
+              this.locate(c, root, model);
+              if (c.scar) {
+                c.point.applyQuaternion(root.quaternion).add(this.p.fromArray(e.position));
+                c.normal.applyQuaternion(root.quaternion);
+                fatal = c;
+              }
+            }
             if (!reduced) particles.replace(impact, sim.time, sim.effects);
           }
           continue;
@@ -202,9 +247,15 @@ export class ImpactState {
           const [w, h, l] = ship.config.footprint;
           c.radii.set(0.7 * w, 1.12 * h, 0.72 * l);
         } else c.radii.setScalar(ship.radius * 1.14);
+        c.incoming.set(0, 0, 0);
         if (impact) {
           c.outward.fromArray(impact.position).sub(this.p.fromArray(e.position));
           c.outward.applyQuaternion(this.inverse.copy(ship.orientation).invert());
+          if (impact.hullRay) {
+            c.strike.fromArray(impact.hullRay);
+            c.incoming.fromArray(impact.hullRay, 3);
+            c.outward.copy(c.strike);
+          }
           particles.replace(impact, sim.time, sim.effects);
         } else c.outward.set(0, 0, -1);
         if (c.outward.lengthSq() < 0.00001) c.outward.set(0, 0, -1);
@@ -212,7 +263,7 @@ export class ImpactState {
         c.normal.copy(c.outward);
         c.wave.copy(c.outward).divide(c.radii).normalize();
         c.point.copy(c.wave).multiply(c.radii);
-        if (e.hull > 0) this.locate(c, root);
+        c.penetrating = e.hull > 0;
         particles.replace(e, sim.time, sim.effects);
       }
     }

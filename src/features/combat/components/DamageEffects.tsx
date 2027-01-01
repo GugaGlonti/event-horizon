@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useContext, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import {
   AdditiveBlending,
   Color,
@@ -17,25 +17,25 @@ import { isCapital } from '@/engine/combat/capital';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useFlightStore } from '@/stores/flightStore';
-import { scorchFragment, scorchVertex, shieldFragment, shieldVertex } from '../contactShaders';
+import { ArmourPreparation } from '../armourPreparation';
+import { shieldFragment, shieldVertex } from '../contactShaders';
+import { HullArmour } from '../hullArmour';
 import { type HullBreakup, wreckFragment, wreckVertex } from '../hullBreakup';
 import { chipLimit, type ImpactParticles, impactProfiles } from '../impactParticles';
 import { contactCapacity as capacity, ImpactState } from '../impactState';
 
-const front = new Vector3(0, 0, 1);
 const hot = new Color('#ff6e29');
 function buffers() {
   return {
     state: new ImpactState(),
     waves: new Float32Array(4 * capacity),
     styles: new Float32Array(4 * capacity),
-    heat: new Float32Array(4 * capacity),
+    armour: new HullArmour(),
+    preparation: new ArmourPreparation(),
     p: new Vector3(),
     normal: new Vector3(),
     base: new Vector3(),
-    size: new Vector3(),
     rotation: new Quaternion(),
-    rot: new Quaternion(),
     matrix: new Matrix4(),
   };
 }
@@ -77,21 +77,27 @@ export function DamageEffects({
 }) {
   const field = useContext(FlightLightingContext);
   const [s] = useState(buffers);
-  const shields = useRef<InstancedMesh>(null),
-    marks = useRef<InstancedMesh>(null);
+  const shields = useRef<InstancedMesh>(null);
+  useEffect(
+    () => () => {
+      s.armour.dispose();
+      s.preparation.dispose();
+    },
+    [s],
+  );
   const wrecks = useRef<(Mesh | null)[]>([]);
   const fragments = useRef<InstancedMesh>(null);
   // Capture before the slot pool reassigns lost hulls. Write paths after the
   // light list resets and before WeaponEffects uploads the shared ribbons.
   useFrame(() => s.state.sample(session, hulls, impacts, reducedMotion), -1.5);
-  useFrame(({ camera }) => {
+  useFrame(({ camera, gl, scene }) => {
     const shield = shields.current,
-      burn = marks.current,
       chips = fragments.current;
-    if (!shield || !burn || !chips) return;
-    shield.count = burn.count = chips.count = 0;
+    if (!shield || !chips) return;
+    shield.count = chips.count = 0;
+    s.armour.begin();
     const sim = session.combat.simulation;
-    const { p, rotation, rot, matrix, size, base, normal } = s;
+    const { p, rotation, matrix, base, normal } = s;
     const cockpit =
       useFlightStore.getState().cameraMode === 'cockpit' &&
       !session.inspection &&
@@ -116,7 +122,7 @@ export function DamageEffects({
       if (!ship) continue;
       if (
         age < 0 ||
-        (!c.scar && age > 1.1) ||
+        (!c.penetrating && age > 1.1) ||
         sim.ships.get(ship.id) !== ship ||
         ship.health.destroyed ||
         ship.health.hull > c.hull + 0.001
@@ -137,6 +143,14 @@ export function DamageEffects({
       if (distance > 12000 ** 2) continue;
       const detail = !reducedMotion && distance < (capital ? 4000 : 820) ** 2;
       const profile = impactProfiles[c.weapon];
+      if (c.penetrating && distance < (capital ? 2300 : 560) ** 2) {
+        const root = hulls.get(ship.id);
+        const model = root?.getObjectByName('LOD0') ?? root?.children[0];
+        if (root && model) {
+          s.state.locate(c, root, model);
+          if (c.scar) s.armour.offer(root, model, c, distance, scale);
+        }
+      }
       const flash = power * Math.exp(-age * 7);
       if (c.shield && c.waveGain > 0.045 && age < 1.04) {
         const row = shield.count++;
@@ -179,14 +193,6 @@ export function DamageEffects({
       if (c.shield && !c.scar) continue;
       p.copy(c.point).applyQuaternion(rotation).add(base);
       normal.copy(c.normal).applyQuaternion(rotation);
-      if (c.scar && distance < (capital ? 2300 : 560) ** 2) {
-        const row = burn.count++;
-        size.setScalar(0.81 * scale * profile.radius);
-        rot.setFromUnitVectors(front, c.normal).premultiply(rotation);
-        burn.setMatrixAt(row, matrix.compose(p, rot, size));
-        c.color.toArray(s.heat, row * 4);
-        s.heat[row * 4 + 3] = age;
-      }
       if (detail && age < 1.45)
         impacts.spray(chips, p, normal, age, c.id, c.weapon, c.color, scale, false);
       field?.flashes.offer(p, age < 0.12 ? c.color : hot, scale * 6, flash * 4.6 * profile.force);
@@ -254,10 +260,8 @@ export function DamageEffects({
       shield.geometry.getAttribute('aWave').needsUpdate = true;
       shield.geometry.getAttribute('aStyle').needsUpdate = true;
     }
-    if (burn.count) {
-      burn.instanceMatrix.needsUpdate = true;
-      burn.geometry.getAttribute('aHeat').needsUpdate = true;
-    }
+    s.armour.finish(sim.time, reducedMotion);
+    if (field) s.preparation.prepare(gl, scene, camera, field.pacing, hulls);
   }, -0.05);
   return (
     <group name="Hull responses" userData-profileGroup={import.meta.env.DEV && 'effects'}>
@@ -286,31 +290,6 @@ export function DamageEffects({
           vertexShader={shieldVertex}
           fragmentShader={shieldFragment}
           blending={AdditiveBlending}
-          depthWrite={false}
-          transparent
-          toneMapped={false}
-        />
-      </instancedMesh>
-      <instancedMesh
-        name="Hull scars"
-        ref={marks}
-        args={[undefined, undefined, capacity]}
-        frustumCulled={false}
-        renderOrder={10}
-      >
-        <planeGeometry args={[2, 2]}>
-          <instancedBufferAttribute
-            attach="attributes-aHeat"
-            args={[s.heat, 4]}
-            usage={DynamicDrawUsage}
-          />
-        </planeGeometry>
-        <shaderMaterial
-          polygonOffset
-          polygonOffsetFactor={-3}
-          polygonOffsetUnits={-3}
-          vertexShader={scorchVertex}
-          fragmentShader={scorchFragment}
           depthWrite={false}
           transparent
           toneMapped={false}

@@ -16,14 +16,15 @@ lead and disengagement, including one-on-one and three-fighter checks.
 
 Current Main renders fitted gun bursts, flak, guided exhaust and rail traces from shared combat
 state. The same transient lights reach exterior and cockpit surfaces. Impact events carry
-the weapon used at launch so delayed hits keep their visual identity. Shield collapse can
-briefly dim the cockpit. Scorch marks follow the hull, with vents and fires as damage mounts.
-Repairs clear matching marks. The renderer keeps up to 64 recent contacts.
+the weapon used at launch and the incoming path relative to the struck ship. Shield collapse can
+briefly dim the cockpit. The armour shader uses the actual hull triangles for burns and exposed
+metal. Repeated hits can deepen a dent. Fires and vents follow the damaged surface. Repairs
+clear matching marks. The renderer keeps up to 64 recent contacts and six sites per ship.
 
 On destruction, the nearest section to the fatal hit separates first. Secondary blasts
 spread across the ship's own geometry. The renderer budgets one local wreck and three
 nearby wrecks. Sections drift for up to 5.25 seconds and have no collision or damage
-authority. See `weaponVisuals.test.ts` and `impactEffects.test.ts` for weapon attribution,
+authority. See `weaponVisuals.test.ts`, `hullArmour.test.ts` and `impactEffects.test.ts` for weapon attribution,
 cockpit response, effect budgets and reuse across hulls.
 
 ## Audit and implementation outcome
