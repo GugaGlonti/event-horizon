@@ -8,6 +8,7 @@ import {
 } from '@/engine/navigation/HyperspaceController';
 import { MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
+import { computerVoices } from '@/features/characters/computerVoice';
 import { missileInbound } from '@/features/combat/audio/missileThreat';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { useCombatStore } from '@/stores/combatStore';
@@ -250,6 +251,17 @@ describe('engine audio session boundaries', () => {
     expect(update.mock.lastCall?.[2]).toBe(false);
     cleanups.pop()?.();
     expect(dispose).toHaveBeenCalledOnce();
+  });
+
+  it.each(computerVoices)('keeps the short collision caption for %s with speech muted', (voice) => {
+    const { session } = setup();
+    useFlightStore.setState({
+      speechEnabled: false,
+      computerVoice: voice,
+      collisionWarning: { name: 'Solara Orbital', seconds: 2 },
+    });
+    session.advance(1 / 120);
+    expect(session.comms.notice()?.text).toBe('Collision!');
   });
 
   it('plays collision alerts with other audio muted and stops them immediately on pause', () => {

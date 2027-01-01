@@ -405,13 +405,13 @@ describe('emergency interruptions', () => {
     context.currentTime = 1.15;
     comms.lowFuel = true;
     comms.update(undefined, 1.15);
-    expect(comms.notice()?.text).toMatch(/fuel/);
+    expect(comms.notice()?.text).toBe('Insufficient fuel.');
     expect(voice?.stop).toHaveBeenCalledOnce();
     expect(context.convolvers[0]?.disconnect).toHaveBeenCalledOnce();
     expect(cue?.interrupted).toBe(true);
     comms.chime = comms.danger = true;
     comms.update(undefined, 1.25);
-    expect(comms.notice()?.text).toMatch(/Collision/);
+    expect(comms.notice()?.text).toBe('Collision!');
     expect(context.sources[1]?.stop).toHaveBeenCalledOnce();
     context.currentTime = 6;
     comms.update(undefined, 6);
@@ -456,7 +456,7 @@ describe('emergency interruptions', () => {
     comms.enabled = true;
     comms.shieldsDown = comms.criticalHull = comms.lowFuel = true;
     comms.update(undefined, 0);
-    expect(comms.notice()?.text).toMatch(/Hull/);
+    expect(comms.notice()?.text).toBe('Hull critical.');
     comms.update(undefined, 4);
     expect(comms.notice()).toBeNull();
     comms.lowFuel = false;
@@ -514,7 +514,7 @@ describe('emergency interruptions', () => {
     comms.volume = 0.7;
     comms.shieldsDown = true;
     comms.update(undefined, 1);
-    expect(comms.notice()?.text).toMatch(/Shields/);
+    expect(comms.notice()?.text).toBe('Shields down.');
     await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(12));
     comms.update(undefined, 2);
     expect(context.sources).toHaveLength(0);
