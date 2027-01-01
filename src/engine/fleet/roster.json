@@ -143,6 +143,15 @@
     "bio": "Morrow buys up stranded ships' repair debts and sends the invoice while their pilots are still asking for help. He always reads the fine print aloud.",
     "sampleLine": "Take your time. The berthing fees keep excellent time."
   },
+  "kulula": {
+    "folder": "dogs/kulula",
+    "name": "Kulula",
+    "species": "Standard poodle",
+    "role": "Survey pilot",
+    "disposition": "friendly",
+    "bio": "Kulula flies the dawn survey over Pelagos. She banks on the way home so the crew on both sides gets a look at the sunrise.",
+    "sampleLine": "Left windows first. Give me ten seconds and I’ll bring it round."
+  },
   "miso": {
     "folder": "felines/miso",
     "name": "Miso",

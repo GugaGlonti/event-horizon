@@ -49,6 +49,7 @@ import { cockpitMask, dressPilot, standard } from '@/features/characters/pilotAp
 import { pilotControls } from '@/features/characters/pilotControls';
 import { portraitFrame } from '@/features/characters/portraitFrame';
 import { crewRig } from '@/features/characters/StationCrew';
+import { clipFor } from '@/features/characters/studyClip';
 import { surfaceSuit } from '@/features/characters/surfaceSuit';
 import { walkingRig } from '@/features/characters/walkingRig';
 import { stickLimits } from '@/features/flight/cockpit/deck';
@@ -1205,6 +1206,58 @@ describe('animal reference lineups', () => {
         Math.max(...sample(t).map((p, i) => p.distanceTo(rest[i] ?? p)));
       expect(Math.max(...[0.2, 0.4, 0.6, 0.8].map(travel))).toBeGreaterThan(0.005);
       expect(travel(0)).toBeLessThan(0.0001);
+    } finally {
+      player.dispose();
+    }
+  });
+
+  it('lets Kulula’s ringlets trail the ears through both looping gaits', async () => {
+    const asset = await load('crew-kulula');
+    const { scene } = asset.gltf;
+    const skin = scene.getObjectByName('Crew');
+    if (!(skin instanceof SkinnedMesh)) throw new Error('Missing poodle skin');
+    const player = characterPlayback(scene);
+    try {
+      for (const side of ['L', 'R']) {
+        const ear = skin.skeleton.getBoneByName(`Ear${side}`);
+        const tip = skin.skeleton.getBoneByName(`CurlTip${side}`);
+        if (!ear || !tip) throw new Error('Missing curl chain');
+        // Track the lowest tip vertex in ear space. An unweighted bone or
+        // a rigid ear swinging with the skull should produce no excursion.
+        const indices = skin.geometry.getAttribute('skinIndex');
+        const joint = skin.skeleton.bones.indexOf(tip);
+        const point = new Vector3();
+        const vertex = (i: number) =>
+          ear.worldToLocal(skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld));
+        scene.updateMatrixWorld(true);
+        let lowest = Infinity;
+        let index = -1;
+        for (let i = 0; i < indices.count; i++) {
+          if (indices.getX(i) !== joint || vertex(i).z >= lowest) continue;
+          lowest = point.z;
+          index = i;
+        }
+        expect(index).toBeGreaterThanOrEqual(0);
+        function excursion(name: string) {
+          const clip = clipFor(asset, name);
+          if (!clip) throw new Error(`Missing ${name}`);
+          const bounds = new Box3();
+          const start = new Vector3();
+          for (let i = 0; i <= 48; i++) {
+            player.sample(clip, 0, false, undefined, () => i / 48);
+            scene.updateMatrixWorld(true);
+            bounds.expandByPoint(vertex(index));
+            if (i === 0) start.copy(point);
+          }
+          expect(point.distanceTo(start)).toBeLessThan(0.001);
+          return bounds.getSize(point).length();
+        }
+        const walk = excursion('Walk');
+        const run = excursion('Run');
+        expect(walk).toBeGreaterThan(0.015);
+        expect(run).toBeGreaterThan(walk * 1.4);
+        expect(run).toBeLessThan(0.22);
+      }
     } finally {
       player.dispose();
     }

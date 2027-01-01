@@ -506,6 +506,16 @@
     "lods": 1
   },
   {
+    "id": "crew-kulula",
+    "name": "Kulula",
+    "category": "character",
+    "role": "Survey pilot · Standard poodle",
+    "source": "assets-source/kulula.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "kulula",
+    "lods": 1
+  },
+  {
     "id": "crew-fetch",
     "name": "Fetch",
     "category": "character",

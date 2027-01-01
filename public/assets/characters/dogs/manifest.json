@@ -64,6 +64,10 @@
     {
       "id": "morrow",
       "profile": "morrow/profile.json"
+    },
+    {
+      "id": "kulula",
+      "profile": "kulula/profile.json"
     }
   ]
 }

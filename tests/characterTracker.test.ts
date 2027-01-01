@@ -4,13 +4,13 @@ import { productionAssets } from '@/features/assets/assetCatalogue';
 import { movementPlan } from '../scripts/characterCoverage';
 
 describe('Character catalogue', () => {
-  it('offers 16 distinct named portraits per faction, separate from the flight pilot', () => {
+  it('offers distinct named portraits per faction, separate from the flight pilot', () => {
     const factions = ['dogs', 'felines', 'primates', 'bears', 'birds', 'reptiles'];
-    expect(faces).toHaveLength(16 * factions.length);
+    expect(faces).toHaveLength(97);
     expect(new Set(faces.map((id) => roster[id].name)).size).toBe(faces.length);
     for (const faction of factions) {
       const members = faces.filter((id) => roster[id].folder === `${faction}/${id}`);
-      expect(members, faction).toHaveLength(16);
+      expect(members, faction).toHaveLength(faction === 'dogs' ? 17 : 16);
       expect(new Set(members.map((id) => roster[id].disposition))).toEqual(
         new Set(['friendly', 'serious', 'ruffian', 'villainous']),
       );

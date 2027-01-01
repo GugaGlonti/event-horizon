@@ -4,7 +4,7 @@ import manifest from './manifest.json';
 
 export const dogLineupIds = [
   ['crew-pip', 'crew-pilot', 'crew-socket'],
-  ['crew-voss', 'crew-latch', 'crew-morrow'],
+  ['crew-voss', 'crew-latch', 'crew-morrow', 'crew-kulula'],
   ['crew-shortstack', 'crew-snooze', 'crew-bulkhead'],
   ['crew-fetch', 'crew-patch', 'crew-ballast', 'crew-corkscrew'],
   ['crew-needle', 'crew-whiteout', 'crew-kite', 'crew-vector'],

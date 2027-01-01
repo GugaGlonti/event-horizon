@@ -129,6 +129,7 @@ const hips: Partial<Record<StudyActor, number>> = {
   'crew-pilot': 0.409,
   'crew-voss': 0.542,
   'crew-corkscrew': 0.447,
+  'crew-kulula': 0.447,
   'crew-fetch': 0.409,
   'crew-latch': 0.448,
   'crew-shortstack': 0.197,

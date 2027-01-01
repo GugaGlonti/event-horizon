@@ -71,6 +71,7 @@ export const gear: Partial<Record<Face, string>> = {
   shortstack: 'Uniform collar',
   snooze: 'Uniform collar',
   corkscrew: 'Rounded jacket, cuffs',
+  kulula: 'Pink-trimmed flight jacket, heart pendant, gold spiral earrings',
   ballast: 'Uniform collar',
   bulkhead: 'Uniform collar',
   miso: 'Ivory headset and ochre flight scarf',

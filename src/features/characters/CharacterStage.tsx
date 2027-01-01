@@ -63,6 +63,7 @@ const portraitDistance: Readonly<Record<string, number>> = {
   'crew-morrow': 0.65,
   'crew-ballast': 0.94,
   'crew-corkscrew': 0.8,
+  'crew-kulula': 0.99,
   'crew-whiteout': 0.78,
 };
 
@@ -173,13 +174,14 @@ function Camera({
         const id = roster[actor]?.id;
         // A portrait is framed by ear span and muzzle, independent of leg length.
         const framing = id ? (portraitDistance[id] ?? 0.72) : 0.72;
-        radius = Math.max(framing, 1 / aspect);
-        angle = id === 'crew-needle' ? 0.98 : 0.81;
+        radius = Math.max(framing, (id === 'crew-kulula' ? 1.15 : 1) / aspect);
+        angle = id === 'crew-needle' ? 0.98 : id === 'crew-kulula' ? 0.41 : 0.81;
       } else if (view === 'Profile') {
         target[1] = size * 0.48;
         radius = Math.max(size * 2.01, (length * 1.87) / aspect);
       }
-      const lift = view === 'Portrait' ? -0.02 : 0.21;
+      const lift =
+        view === 'Portrait' ? (roster[actor]?.id === 'crew-kulula' ? 0.115 : -0.02) : 0.21;
       return { target, angle, radius, lift, wide: radius + 0.8, rise: 0.22 };
     }
     if (view === 'Portrait') {

@@ -1,0 +1,45 @@
+{
+  "id": "kulula",
+  "factionId": "dogs",
+  "name": "Kulula",
+  "species": "Domestic dog",
+  "breed": "Standard poodle",
+  "role": "Survey pilot",
+  "disposition": "friendly",
+  "bio": "Kulula flies the dawn survey over Pelagos. She banks on the way home so the crew on both sides gets a look at the sunrise.",
+  "sampleLine": "Left windows first. Give me ten seconds and I’ll bring it round.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

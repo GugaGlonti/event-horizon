@@ -5858,6 +5858,117 @@
       "rawBytes": 1752936
     },
     {
+      "id": "crew-kulula",
+      "name": "Kulula",
+      "role": "Survey pilot · Standard poodle",
+      "category": "character",
+      "source": "assets-source/kulula.py",
+      "sourceHash": "20ac653b3456129d4f7a4af66d474efc16f5a97c6bcb258e640c7a41a6e3ffc9",
+      "file": "crew-kulula.1119485ce277.glb",
+      "hash": "1119485ce27752296a2d30ca0d6b66fc3b1310042287dadf5a3843e73d69157d",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.71641, 1.04158, 1.11155],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 41786,
+          "vertices": 21228,
+          "draws": 1,
+          "minimum": [-0.35512, 0, -0.54609],
+          "maximum": [0.36129, 1.04158, 0.56546]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.0030839741230010986, 0.5207924842834473, 0.00968506932258606],
+          "halfExtents": [0.35820144414901733, 0.5207924842834473, 0.5557717382907867]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1274704,
+      "rawBytes": 2453776
+    },
+    {
       "id": "crew-larkspur",
       "name": "Larkspur",
       "role": "Shift mechanic · Ring-tailed lemur",
