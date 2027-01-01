@@ -298,6 +298,7 @@ const eventSchema = z.discriminatedUnion('kind', [
     targetId: id.nullable(),
     missile: z.literal(true).optional(),
     armament: z.enum(IMPACT_WEAPONS).optional(),
+    hullRay: z.tuple([scalar, scalar, scalar, scalar, scalar, scalar]).optional(),
   }),
   z.object({
     ...eventBase,

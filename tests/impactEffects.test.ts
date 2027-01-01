@@ -62,6 +62,14 @@ describe('impact attribution', () => {
       if (event?.kind !== 'impact') throw new Error('Missing impact');
       expect(event.targetId).toBe(victim.id);
       expect(event.armament).toBe(type);
+      if (!event.hullRay) throw new Error('Missing local ray');
+      const [x, y, z, dx, dy, dz] = event.hullRay;
+      expect(Math.hypot(dx, dy, dz)).toBeCloseTo(1);
+      expect(x * dx + y * dy + z * dz).toBeLessThan(0);
+      const copy = sim.snapshot().events.find((e) => e.id === event.id);
+      if (copy?.kind !== 'impact') throw new Error('Missing snapshot');
+      expect(copy.hullRay).toEqual(event.hullRay);
+      expect(copy.hullRay).not.toBe(event.hullRay);
       expect(weaponAtImpact(event)).toBe(type);
     });
   }
@@ -89,8 +97,17 @@ describe('impact attribution', () => {
     };
     snapshot.events.push(impact);
     for (const armament of IMPACT_WEAPONS)
-      snapshot.events.push({ ...impact, id: snapshot.events.length + 1, armament });
+      snapshot.events.push({
+        ...impact,
+        id: snapshot.events.length + 1,
+        armament,
+        hullRay: [1, 0, 2, 0, 0, -1],
+      });
     const parsed = snapshotSchema.parse(snapshot);
+    expect(parsed.events.at(-1)).toMatchObject({ hullRay: [1, 0, 2, 0, 0, -1] });
+    expect(
+      snapshotSchema.safeParse({ ...snapshot, events: [{ ...impact, hullRay: [1, 2] }] }).success,
+    ).toBe(false);
     expect(parsed.events.slice(-7).map((e) => e.kind === 'impact' && e.armament)).toEqual([
       ...IMPACT_WEAPONS,
     ]);

@@ -342,7 +342,7 @@ export class CombatSimulation {
       ship.railgunCharge = 0;
       this.event(ship.id, this.point, { kind: 'fired', weapon: ship.weapon });
       this.end.copy(this.point).addScaledVector(this.direction, railgun.range);
-      this.trace(this.point, this.end, ship.id, ship.team, railgun.radius, 0);
+      const hullRay = this.trace(this.point, this.end, ship.id, ship.team, railgun.radius, 0);
       this.end.lerpVectors(this.point, this.end, this.hitFraction);
       if (this.tracers.length >= COMBAT_ENTITY_LIMITS.tracers) this.tracers.shift();
       this.tracers.push({
@@ -358,6 +358,7 @@ export class CombatSimulation {
         this.event(ship.id, this.end, {
           kind: 'impact',
           armament: 'rail',
+          ...(hullRay && { hullRay }),
           sourceId: ship.id,
           targetId: this.hitShip?.id ?? null,
         });
@@ -543,6 +544,21 @@ export class CombatSimulation {
       this.hitShip = null;
       this.hitDetected = true;
     }
+    // Keep the relative sweep that won the collision test. A homing missile or
+    // an off-axis hardpoint cannot be reconstructed from the shooter's later pose.
+    const target = this.hitShip;
+    if (!target) return;
+    const from = motionFraction === 0 ? target.position : target.previous;
+    const path = this.relativeVelocity
+      .subVectors(end, start)
+      .addScaledVector(this.aim.subVectors(target.position, from), -motionFraction);
+    const inverse = this.rotation.copy(target.orientation).invert();
+    const hit = this.aim
+      .subVectors(start, from)
+      .addScaledVector(path, this.hitFraction)
+      .applyQuaternion(inverse);
+    path.applyQuaternion(inverse).normalize();
+    return [hit.x, hit.y, hit.z, path.x, path.y, path.z] as const;
   }
 
   private advanceProjectiles(dt: number) {
@@ -577,7 +593,15 @@ export class CombatSimulation {
       }
       shot.previous.copy(shot.position);
       this.end.copy(shot.position).addScaledVector(shot.velocity, travel);
-      this.trace(shot.position, this.end, shot.owner, shot.team, shot.radius, travel / dt, travel);
+      const hullRay = this.trace(
+        shot.position,
+        this.end,
+        shot.owner,
+        shot.team,
+        shot.radius,
+        travel / dt,
+        travel,
+      );
       shot.position.lerp(this.end, this.hitFraction);
       shot.life -= dt;
       shot.range = Math.max(0, shot.range - shot.speed * travel);
@@ -585,6 +609,7 @@ export class CombatSimulation {
         this.event(shot.owner, shot.position, {
           kind: 'impact',
           armament: shot.kind === 'gun' ? (shot.gun ?? 'pulse') : shot.kind,
+          ...(hullRay && { hullRay }),
           sourceId: shot.owner,
           targetId: this.hitShip?.id ?? null,
           ...(shot.kind === 'missile' && { missile: true }),
@@ -844,7 +869,11 @@ export class CombatSimulation {
         start: trace.start.toArray(),
         end: trace.end.toArray(),
       })),
-      events: this.events.map((event) => ({ ...event, position: [...event.position] })),
+      events: this.events.map((event) => ({
+        ...event,
+        position: [...event.position],
+        ...(event.kind === 'impact' && event.hullRay && { hullRay: [...event.hullRay] }),
+      })),
     };
   }
 }

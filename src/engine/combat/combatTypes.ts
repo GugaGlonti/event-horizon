@@ -275,6 +275,8 @@ export type CombatEventDetail =
       readonly targetId: string | null;
       readonly missile?: true | undefined;
       readonly armament?: ImpactWeapon | undefined;
+      /** Contact and incoming direction in the struck ship's frame, in metres and unit length. */
+      readonly hullRay?: readonly [number, number, number, number, number, number] | undefined;
     }
   | {
       readonly kind: 'damage';
