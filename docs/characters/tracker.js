@@ -386,12 +386,19 @@
       </details>`;
   }
   function modelSection(c) {
-    const artwork = c === pilot ? 'canine-lineup.webp' : `roster-${c.faction}.jpg`;
+    const artwork =
+      c === pilot
+        ? 'canine-lineup.webp'
+        : c.id === 'kulula'
+          ? 'kulula.jpg'
+          : `roster-${c.faction}.jpg`;
     const reel =
       c.faction === 'dogs'
         ? c === pilot || sites(c).length
           ? 'canine-motion'
-          : 'crew-lineups'
+          : c.id === 'kulula'
+            ? 'kulula'
+            : 'crew-lineups'
         : c.model?.source === 'assets-source/bears.py'
           ? 'bears'
           : null;

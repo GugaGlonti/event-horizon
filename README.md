@@ -89,7 +89,7 @@ In the [Asset Library](docs/playtesting/README.md#asset-library),
 **Usage & Statistics** shows unused models, variant coverage and reuse across destinations.
 Choose **Characters & Interiors** for actor lineups, animations, wardrobe, equipment and walking
 scenarios. [Compare motion](docs/playtesting/README.md#comparing-character-motion) shows
-the original and in-game animations side by side for all 96 named characters and the flight pilot.
+the original and in-game animations side by side for all 97 named characters and the flight pilot.
 Open **3D Models** for the production showroom, LODs, materials and stress tests.
 **Architecture** includes interiors, furniture and props, 26 kits and 11 assemblies including the
 [habitation wheel](docs/destination-construction.md#integrated-examples). Cities
@@ -239,8 +239,11 @@ Open the [interactive milestone tracker](docs/roadmap.html) in a browser from yo
 or [view it on the dev server](http://127.0.0.1:43170/docs/roadmap.html) with `npm run dev`.
 Phase checklists and progress bars save locally in your browser.
 
-Open the [character tracker](docs/character-tracker.html) to browse 96 named characters,
-16 per faction. Filter by faction or search by name, species, role or disposition.
+Open the [character tracker](docs/character-tracker.html) to browse 97 named characters
+across six factions. Filter by faction or search by name, species, role or disposition.
+In Main, open **Esc → Operations → Pilot**, select a portrait and choose **View in 3D**.
+Try [Kulula](docs/character-tracker.html#kulula), the red-haired survey pilot, in
+**Walk** and **Run**. Previewing a crew member leaves the flight pilot’s fittings intact.
 Each profile includes a rigged 3D model, a portrait, five expressions and seven loops.
 Choose **Compare artwork** to see the [portrait and model sheets](docs/milestones/milestone-13.md#full-crew-lineups)
 offline. Select **Flight pilot** for the separate

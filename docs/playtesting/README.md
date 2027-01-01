@@ -481,6 +481,20 @@ separates browser coverage from fixed-clock tests.
 
 ### Comparing character motion
 
+Open [Kulula in Portrait](http://127.0.0.1:43170/?realm=assets&tab=characters&actor=crew-kulula&mode=Portrait&clip=Walk)
+and switch between **Walk** and **Run**. The centre part follows the skull while the
+ringlets follow the ears with a delay. Orbit from the
+[front to the side](../verification/milestone-13/kulula-angles.jpg). The curls spread
+widest below the ears and curve out behind the head in profile. The muzzle and neck
+stay smooth down to the collar. Switch to **Profile** to inspect her
+[full coat](../verification/milestone-13/kulula-coat.jpg). Look up from below the
+[jacket hem](../verification/milestone-13/kulula-jacket.jpg) as the forelegs swing.
+The pink piping should stay on the leather and the lapels should meet at the zip.
+Check that the fur behind the paws stays above the deck through **Sit** and **Stand**. The
+[motion reel](../verification/milestone-13/kulula.mp4) shows both gaits in close-up
+and full body. In Main, select Kulula in
+**Operations → Pilot** and open **View Kulula in 3D**.
+
 Open **Asset Library → Characters & Interiors → Compare motion**. Use **All characters** to choose any
 rig, including the flight pilot. The nine buttons are shortcuts to the original review
 cast. Each rig offers its full set of actions. Dogs also have Trot, Canter and Sprint
