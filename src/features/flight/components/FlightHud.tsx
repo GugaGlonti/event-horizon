@@ -781,7 +781,11 @@ function FlightInstruments({
           <div
             className={`absolute inset-x-0 ${onGlass ? 'top-[16%]' : 'top-[max(115px,20%)]'} z-10 mx-auto flex max-w-[40%] flex-col items-center gap-2`}
           >
-            <CollisionReadout active={showGuidance && !departure} expanded={details}>
+            <CollisionReadout
+              active={showGuidance && !departure}
+              expanded={details}
+              keepControlsVisible={action?.kind === 'land-here' || action?.kind === 'ship'}
+            >
               {showGuidance && (
                 <ContextActionControl
                   session={session}

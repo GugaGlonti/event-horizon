@@ -7,7 +7,9 @@ import { createFleet } from '@/engine/fleet/fleetOperations';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { actionSchema, snapshotSchema } from '@/engine/network/protocol';
-import { bodyRotation } from '@/engine/planetary/coordinates';
+import { bodyRotation, tangentFrame } from '@/engine/planetary/coordinates';
+import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
+import { performGameplayAction } from '@/engine/simulation/shipActions';
 import { RemoteFrame } from '@/features/multiplayer/remoteFrame';
 
 function advance(world: MultiplayerWorld, seconds = 8) {
@@ -49,6 +51,41 @@ it.each(Object.values(walkingPorts))(
     expect(world.pilotAction(p.id, exit)).toBe(false);
   },
 );
+it('brakes a local terrain approach on the server and lets the pilot walk, reboard and launch', () => {
+  const world = new MultiplayerWorld('solara');
+  const pilot = world.addPlayer('pilot', 'Pilot');
+  const { ship } = pilot;
+  const point = world.system.positions.get('pelagos-survey')?.clone();
+  const field = world.simulation.environment;
+  if (!point || !field) throw Error('Missing survey site');
+  const sample = field.sample(point, new SurfaceSample());
+  point.addScaledVector(sample.up, 35 - sample.altitude);
+  ship.controller.relocate(point, tangentFrame(sample.up), 0, 'travel');
+  ship.controller.resolveMotion(point, sample.velocity.clone().addScaledVector(sample.up, -10));
+  ship.sync();
+  for (let seq = 1; seq <= world.tickRate * 25; seq++) {
+    pilot.inputs.accept({
+      ...neutralInput(seq),
+      paused: false,
+      autopilot: { kind: 'contact', id: 'pelagos', revision: 1 },
+    });
+    world.step();
+    if (seq === 1) expect(pilot.autopilot.readout?.stage).toBe('Landing');
+    if (ship.controller.surface.phase === 'landed') break;
+  }
+  expect(ship.controller.surface).toMatchObject({ phase: 'landed', bodyId: 'pelagos' });
+  expect(world.simulation.stations?.leases.has(pilot.id)).toBe(false);
+  expect(world.pilotAction(pilot.id, exit)).toBe(true);
+  advance(world);
+  expect(pilot.walk?.access.mode).toBe('walking');
+  expect(world.pilotAction(pilot.id, board)).toBe(true);
+  advance(world);
+  expect(pilot.walk?.access.mode).toBe('seated');
+  expect(performGameplayAction(world.simulation, pilot.id, { kind: 'takeoff' })).toBeNull();
+  advance(world, 4);
+  expect(ship.controller.surface.phase).toBe('flying');
+});
+
 function land(world: MultiplayerWorld, p: ReturnType<MultiplayerWorld['addPlayer']>) {
   const body = world.system.definition.bodies.find((b) => b.id === 'pelagos');
   if (!body) throw Error('Missing Pelagos');

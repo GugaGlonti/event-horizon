@@ -21,12 +21,11 @@ export function skyAt(world: SystemRuntime, body: CelestialDefinition, local: Re
   };
 }
 
-export function planetaryTelemetry(controller: FlightController) {
+export function planetaryTelemetry(controller: FlightController, sample = new SurfaceSample()) {
   const surface = SURFACE_FLIGHT_CONFIG;
   const position = new Vector3(),
     orientation = new Quaternion();
   controller.copyTransform(position, orientation);
-  const sample = new SurfaceSample();
   controller.environment?.sample(position, sample);
   const velocity = controller.copyVelocity(new Vector3()).sub(sample.velocity);
   const vertical = velocity.dot(sample.up);

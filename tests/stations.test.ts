@@ -97,6 +97,11 @@ describe('authoritative station operations', () => {
       const operations = world.simulation.stations;
       if (!station || !port || !operations) throw new Error('Missing berth fixture.');
       const pose = portPose(world.system, station, port);
+      a.ship.controller.relocate(pose.overhead, pose.orientation);
+      a.ship.controller.resolveMotion(pose.overhead, pose.velocity);
+      a.ship.sync();
+      expect(operations.nearbySpot(a.id, stationId)?.id).toBe(portId);
+      expect(operations.leases.size).toBe(0);
       // Start above a surface entry point to avoid spawning inside surrounding mountains.
       const offset = station.surfaceAnchor ? new Vector3(0, 50, 0) : new Vector3(0, 0, 180);
       const approach = pose.approach.clone().add(offset.applyQuaternion(pose.orientation));

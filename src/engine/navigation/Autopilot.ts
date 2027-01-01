@@ -20,7 +20,7 @@ import {
 import { stationForTarget } from '@/engine/stations/stationTypes';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
-import { LandingApproach, PositionHold } from './autopilotArrival';
+import { canStartLocalDescent, LandingApproach, PositionHold } from './autopilotArrival';
 import { PLAN_INTERVAL, planRoute, type TrafficContact } from './autopilotRoute';
 import {
   APPROACH_MARGIN,
@@ -372,7 +372,9 @@ export class Autopilot {
         this.horizon.body?.landable &&
         this.horizon.body.id === request.id &&
         this.horizon.altitude <= LANDING_APPROACH_HEIGHT &&
-        this.velocity.distanceTo(this.horizon.velocity) <= ship.planetaryConfig.landingGroundSpeed
+        (this.velocity.distanceTo(this.horizon.velocity) <=
+          ship.planetaryConfig.landingGroundSpeed ||
+          canStartLocalDescent(this.horizon, ship, this.velocity))
       )
         this.descent = new LandingApproach();
     }

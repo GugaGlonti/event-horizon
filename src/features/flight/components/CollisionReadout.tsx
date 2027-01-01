@@ -25,11 +25,13 @@ export function CollisionReadout({
   active,
   inMap = false,
   expanded = true,
+  keepControlsVisible = false,
   children,
 }: {
   active: boolean;
   inMap?: boolean;
   expanded?: boolean;
+  keepControlsVisible?: boolean;
   children?: ReactNode;
 }) {
   const warning = useFlightStore((state) => (active ? state.collisionWarning : null));
@@ -184,7 +186,7 @@ export function CollisionReadout({
         </section>
       )}
       {children && (
-        <div hidden={Boolean(hazard) || showBrake} className="contents">
+        <div hidden={!keepControlsVisible && (Boolean(hazard) || showBrake)} className="contents">
           {children}
         </div>
       )}

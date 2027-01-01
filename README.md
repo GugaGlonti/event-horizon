@@ -176,6 +176,9 @@ through the glass gallery to the terminal.
 - **Land on autopilot.** Select **Pelagos** itself and press <kbd>Enter</kbd>. Autopilot aims
   for the ground directly below your ship when the approach starts. It holds if touchdown is
   unsafe. Landing gear lowers automatically at 40 m of clearance and retracts at 60 m on climb.
+- **Land nearby.** With no destination locked, slow down near a free landing spot or fly
+  within 40 m of suitable dry ground. Press <kbd>Tab</kbd> when the HUD names a pad or
+  shows **Land here**. Press it again to cancel the approach or take off once landed.
 - **Land by hand.** Find level, dry ground away from buildings. Slow down, level the ship and
   hold <kbd>V</kbd> to descend. [Check the touchdown limits](docs/flight-manual.md#landing-and-takeoff).
 - **Walk after landing.** In solo Main, settle any of the 12 ships on terrain with dry, level

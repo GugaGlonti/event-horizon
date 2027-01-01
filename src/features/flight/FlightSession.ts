@@ -57,6 +57,7 @@ import {
 } from '@/engine/network/protocol';
 import { sameSite, walkSite } from '@/engine/network/SharedWalk';
 import { bodyRotation } from '@/engine/planetary/coordinates';
+import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { planetaryTelemetry, skyAt } from '@/engine/planetary/telemetry';
 import {
   CHARACTER_LAB_ID,
@@ -109,6 +110,8 @@ import type { TerminalPage } from '@/features/flight/cockpit/terminal';
 import { GAME_CONFIG } from '@/features/flight/config';
 import {
   type ContextAction,
+  landingOfferChanged,
+  nearbyLanding,
   suggestContextAction,
   suggestLandingAction,
 } from '@/features/flight/contextAction';
@@ -247,7 +250,8 @@ export class FlightSession {
       this.exploration.navigation.targetId,
     );
     useStationStore.setState({ readout });
-    const planet = planetaryTelemetry(this.controller);
+    const sample = new SurfaceSample();
+    const planet = planetaryTelemetry(this.controller, sample);
     // Keep flight telemetry at the ship even when the walker crosses into night.
     const field = this.visit?.outdoors;
     const walker = this.visit?.access.walker;
@@ -277,7 +281,7 @@ export class FlightSession {
           )
         : null;
     useFlightStore.setState({
-      contextAction: this.contextSuggestion(pad),
+      contextAction: this.contextSuggestion(pad, sample),
       destinationFuel: this.destinationFuel(),
       planetBraking: guidance && { ...guidance, braking: this.controller.brakingEffort > 0.01 },
     });
@@ -2780,7 +2784,7 @@ export class FlightSession {
       pad,
     };
   }
-  private contextSuggestion(context = this.landingContext()) {
+  private contextSuggestion(context = this.landingContext(), sample?: SurfaceSample) {
     if (context.surfacePhase === 'landing') return suggestLandingAction(context);
     const departure = useExplorationStore.getState().departure;
     if (this.autopilotRequest?.hold)
@@ -2813,6 +2817,18 @@ export class FlightSession {
     const combat = this.combat.simulation;
     const selected = this.exploration.navigationLock;
     const lockedShip = this.shipLock;
+    if (
+      !departure &&
+      !selected &&
+      !lockedShip &&
+      context.surfacePhase === 'flying' &&
+      context.pad.phase === 'none' &&
+      candidate?.mode !== 'combat' &&
+      (!this.multiplayer.enabled || this.multiplayer.network.active)
+    ) {
+      const landing = nearbyLanding(combat, context.pad, sample);
+      if (landing) return landing;
+    }
     const reticleContact =
       !departure &&
       candidate &&
@@ -2894,6 +2910,17 @@ export class FlightSession {
     )
       return;
     const suggestion = this.contextSuggestion();
+    if (landingOfferChanged(useFlightStore.getState().contextAction, suggestion)) {
+      useFlightStore.setState({ contextAction: suggestion });
+      this.showContextFeedback('Landing conditions changed', 'blocked');
+      return;
+    }
+    if (suggestion?.kind === 'land-here') {
+      this.manager?.clearFire();
+      this.combat.cancelWeaponCharge();
+      this.engageAutopilot({ kind: 'contact', id: suggestion.bodyId });
+      return;
+    }
     if (suggestion?.kind === 'select-waypoint') {
       if (this.exploration.lockDepartureWaypoint()) {
         this.showContextFeedback('Launch waypoint locked', 'confirmed', true);

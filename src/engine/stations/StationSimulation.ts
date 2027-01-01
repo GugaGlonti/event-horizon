@@ -73,7 +73,13 @@ export class StationSimulation {
       offset: lease?.offset ?? null,
     };
   }
-  request(id: string, stationId: string, portId?: string): string | null {
+  /** Preview the same fit and corridor checks as a request, without reserving a pad. */
+  nearbySpot(id: string, stationId: string) {
+    const option = this.checkRequest(id, stationId, undefined, true);
+    return typeof option === 'string' ? null : option.port;
+  }
+
+  private checkRequest(id: string, stationId: string, portId?: string, local = false) {
     const ship = this.ships.get(id),
       station = this.facility(stationId);
     if (
@@ -96,7 +102,11 @@ export class StationSimulation {
     if (!compatible.length) return 'This spacecraft does not fit the free berths.';
     const nearby = compatible
       .map((port) => ({ port, pose: portPose(this.world, station, port) }))
-      .filter(({ pose }) => ship.position.distanceTo(pose.approach) <= DOCKING_CONFIG.requestRange);
+      .filter(
+        ({ pose }) =>
+          ship.position.distanceTo(pose.approach) <= DOCKING_CONFIG.requestRange &&
+          (!local || withinDockingApproach(pose, ship.position)),
+      );
     if (!nearby.length)
       return `Approach within ${DOCKING_CONFIG.requestRange / 1000} km to request landing.`;
     const withinSpeed = nearby.filter(
@@ -108,7 +118,14 @@ export class StationSimulation {
       .map(({ port, pose }) => ({
         port,
         pose,
-        distance: berthSelectionDistance(station, pose, ship.position),
+        // On a manual approach, prefer the spot under the ship or its entrance.
+        // Overlapping lanes can otherwise point to a different pad in the same hangar.
+        distance: local
+          ? Math.min(
+              ship.position.distanceTo(pose.overhead),
+              ship.position.distanceTo(pose.approach),
+            )
+          : berthSelectionDistance(station, pose, ship.position),
       }))
       .sort((a, b) => a.distance - b.distance)
       .find(({ pose }) => {
@@ -135,7 +152,13 @@ export class StationSimulation {
         );
       });
     if (!berth) return 'Landing approach obstructed. Retry when the corridor is clear.';
-    const { port } = berth;
+    return { ship, station, port: berth.port };
+  }
+
+  request(id: string, stationId: string, portId?: string): string | null {
+    const option = this.checkRequest(id, stationId, portId);
+    if (typeof option === 'string') return option;
+    const { ship, station, port } = option;
     this.occupancy.set(`${station.id}/${port.id}`, id);
     this.leases.set(id, {
       approach: 'requested',

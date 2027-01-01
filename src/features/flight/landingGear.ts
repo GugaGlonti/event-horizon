@@ -1,12 +1,13 @@
 import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import type { CombatShip } from '@/engine/combat/combatTypes';
+import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import type { PlanetaryReadout } from '@/engine/planetary/telemetry';
 import { portPose } from '@/engine/stations/stationGeometry';
 
 // Leave time for the 1.1 s leg animation on a manual descent. The gap prevents
 // repeated cycling while skimming uneven ground or hovering near the threshold.
-const LOWER_AT = 40;
+const LOWER_AT = SURFACE_FLIGHT_CONFIG.landingAssistClearance;
 const RAISE_AT = 60;
 
 /** Presentation only. The same logical positions drive local and observed ships. */

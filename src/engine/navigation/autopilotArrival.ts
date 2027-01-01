@@ -1,4 +1,5 @@
 import { Quaternion, Vector3 } from '@/engine/math/linear';
+import { descentSpeedLimit } from '@/engine/planetary/approach';
 import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { landingVelocity } from '@/engine/planetary/landing';
@@ -67,11 +68,55 @@ export class PositionHold {
   }
 }
 
+/** Allow the jets to brake a slow pass. Tighten the entry speed as the gear nears the ground. */
+export function canStartLocalDescent(
+  sample: SurfaceSample,
+  ship: FlightController,
+  velocity: Readonly<Vector3>,
+) {
+  const height = sample.altitude - ship.terrainClearance(sample.normal);
+  if (height > SURFACE_FLIGHT_CONFIG.landingAssistClearance) return false;
+  const speed = Math.min(
+    SURFACE_FLIGHT_CONFIG.landingAssistSpeed,
+    Math.max(
+      ship.planetaryConfig.landingGroundSpeed,
+      descentSpeedLimit(height, ship.planetaryConfig),
+    ),
+  );
+  return velocity.distanceTo(sample.velocity) <= speed;
+}
+
 /** The controller alone resolves terrain contact and accepts or rejects touchdown. */
 export class LandingApproach {
   private readonly tangent = new Vector3();
   private readonly up = new Vector3();
   private readonly foot = new Vector3();
+
+  /** Check the intended footprint before offering or flying a local descent. */
+  clearance(
+    world: SystemRuntime,
+    sample: SurfaceSample,
+    ship: FlightController,
+    position: Vector3,
+    traffic: readonly TrafficContact[],
+    radius: number,
+  ) {
+    if (
+      !sample.body?.landable ||
+      sample.liquid ||
+      sample.up.dot(sample.normal) < SURFACE_FLIGHT_CONFIG.minLandingSlopeAlignment
+    )
+      return 'Unsafe landing surface';
+    const height = Math.max(0, sample.altitude - ship.terrainClearance(sample.normal));
+    this.foot.copy(position).addScaledVector(sample.up, -height);
+    if (
+      traceStation(world, position, this.foot, radius) ||
+      !ship.landingClearance ||
+      traffic.some((other) => other.position.distanceTo(this.foot) < radius + other.radius + 12)
+    )
+      return 'Landing area obstructed';
+    return height;
+  }
 
   descend(
     world: SystemRuntime,
@@ -85,21 +130,9 @@ export class LandingApproach {
     traffic: readonly TrafficContact[],
     radius: number,
   ) {
-    if (
-      !sample.body?.landable ||
-      sample.liquid ||
-      (sample.body.id !== targetId && sample.zoneId !== targetId) ||
-      sample.up.dot(sample.normal) < SURFACE_FLIGHT_CONFIG.minLandingSlopeAlignment
-    )
-      return 'Unsafe landing surface';
-    const height = Math.max(0, sample.altitude - ship.terrainClearance(sample.normal));
-    this.foot.copy(position).addScaledVector(sample.up, -height);
-    if (
-      traceStation(world, position, this.foot, radius) ||
-      !ship.landingClearance ||
-      traffic.some((other) => other.position.distanceTo(this.foot) < radius + other.radius + 12)
-    )
-      return 'Landing area obstructed';
+    if (sample.body?.id !== targetId && sample.zoneId !== targetId) return 'Unsafe landing surface';
+    const height = this.clearance(world, sample, ship, position, traffic, radius);
+    if (typeof height === 'string') return height;
     this.tangent.subVectors(goal, position);
     this.tangent.addScaledVector(sample.up, -this.tangent.dot(sample.up));
     this.up.set(0, 1, 0).applyQuaternion(orientation);

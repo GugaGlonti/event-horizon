@@ -10,6 +10,8 @@ import { type DepartureGuidance, useExplorationStore } from '@/stores/exploratio
 import { type ContextFeedback, useFlightStore } from '@/stores/flightStore';
 
 const glyphs = {
+  'land-here':
+    'size-3 border-b-2 border-current before:block before:mx-auto before:size-2 before:rotate-45 before:border-r-2 before:border-b-2',
   ship: 'relative h-3 w-3.5 border-x-2 border-current before:absolute before:inset-x-0.5 before:bottom-0 before:h-0.5 before:bg-current',
   target: 'size-2.5 rotate-45 border border-current bg-current/20',
   'combat-target':

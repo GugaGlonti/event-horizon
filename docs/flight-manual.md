@@ -29,7 +29,7 @@
 | R / V         | Raise / lower the ship                                   |
 | Tab or W      | Resume a held autopilot route                            |
 | N             | Cycle nearby hostile targets                             |
-| Tab           | Confirm HUD action, engage autopilot or take off         |
+| Tab           | Confirm HUD action, land, take off or engage autopilot   |
 | L             | Cycle the lane display during a jump                     |
 | C             | Cycle Chase → Cockpit → Rear → Cinematic → Chase         |
 | Left drag     | Orbit the ship in Chase view                             |
@@ -475,6 +475,14 @@ countryside or at a marked survey zone gives you no port services.
 Start in Solara and select **Pelagos Survey Base** or **Solara Orbital** with a map or the reticle.
 Reduce throttle with S when approaching the surface or a facility. Terrain, facility and ship
 contacts still use continuous collision checks and can damage the ship.
+
+For a nearby landing, clear any route lock with **X**. Slow down and release the steering
+keys. Near a station, **Tab** requests the named spot after checking hull fit, occupancy
+and the approach corridor. Over dry, gentle ground, look for **Land here** once the gear
+lowers at 40 m. Approach at 15 m/s or less relative to the rotating surface. The limit
+tightens closer to the ground. Press **Tab** to let the ship level, brake and descend.
+Press **Tab** again or steer to cancel before touchdown. Once settled, **Tab** launches
+the ship. A selected destination keeps priority for autopilot.
 
 When you target a landable world, autopilot follows the spot beneath your ship as the world
 rotates. At about 100 m it checks the surface and begins the final descent. Over water,

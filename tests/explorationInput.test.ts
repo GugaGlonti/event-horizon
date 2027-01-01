@@ -6,6 +6,8 @@ import {
   HYPERSPACE_TIMING,
 } from '@/engine/navigation/HyperspaceController';
 import { jumpBodyRadius, travelDirection } from '@/engine/navigation/hyperspaceRoute';
+import { tangentFrame } from '@/engine/planetary/coordinates';
+import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { MAX_SUBLIGHT_THROTTLE, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
@@ -833,6 +835,105 @@ describe('exploration input integration', () => {
     advance(0.25);
     expect(session.controller.throttleSetting).toBeGreaterThan(0);
     expect(session.autopilotRoute).toBeNull();
+  });
+
+  it('uses Tab at the approach to reserve a clear spot, cancel, land and take off', () => {
+    const { player, stations } = session.combat.simulation;
+    const station = stations?.facility('solara-orbital');
+    const spot = station?.ports[0];
+    if (!station || !spot || !stations) throw Error('Missing station');
+    const pose = portPose(stations.world, station, spot);
+    session.controller.relocate(pose.approach, pose.orientation, 0, 'travel');
+    session.controller.resolveMotion(pose.approach, pose.velocity);
+    player.sync();
+    session.offerReticleTarget({ id: station.id, name: station.name, mode: 'travel' });
+    advance(0.15);
+    const offer = useFlightStore.getState().contextAction;
+    expect(offer).toMatchObject({
+      kind: 'ship',
+      label: `Land at ${spot.name}`,
+      action: { kind: 'request-pad', stationId: station.id, portId: spot.id },
+    });
+    expect(stations.leases.size).toBe(0);
+    const berth = `${station.id}/${spot.id}`;
+    stations.occupancy.set(berth, 'other');
+    key('Tab');
+    expect(stations.leases.size).toBe(0);
+    expect(stations.occupancy.get(berth)).toBe('other');
+    expect(useFlightStore.getState().contextFeedback?.status).toBe('blocked');
+    stations.occupancy.delete(berth);
+    advance(0.15);
+    key('Tab');
+    expect(stations.state(player.id).portId).toBe(spot.id);
+    expect(useFlightStore.getState().contextAction?.label).toBe('Cancel landing');
+    key('Tab');
+    expect(stations.leases.size).toBe(0);
+    key('Tab');
+    for (let i = 0; i < 350 && session.controller.surface.phase !== 'landed'; i++) advance(0.1);
+    expect(session.controller.surface.phase).toBe('landed');
+    advance(0.2);
+    expect(useFlightStore.getState().contextAction?.label).toBe('Take off');
+    key('Tab');
+    expect(stations.state(player.id).phase).toBe('taking-off');
+  });
+
+  it('offers Tab over a slow low hover, keeps route priority and yields to manual lift', () => {
+    const { player, environment } = session.combat.simulation;
+    const site = session.exploration.world.positions.get('pelagos-survey');
+    if (!site || !environment) throw Error('Missing survey site');
+    const hover = (height: number, drift = 0) => {
+      const sample = environment.sample(site, new SurfaceSample());
+      const point = site.clone().addScaledVector(sample.up, height - sample.altitude);
+      session.controller.relocate(point, tangentFrame(sample.up), 0, 'travel');
+      const driftAxis = sample.up
+        .clone()
+        .crossVectors(sample.up, new Vector3(1, 0, 0))
+        .normalize();
+      session.controller.resolveMotion(
+        point,
+        sample.velocity.clone().addScaledVector(driftAxis, drift),
+      );
+      player.sync();
+      advance(0.15);
+    };
+    hover(55);
+    expect(useFlightStore.getState().contextAction?.label).not.toBe('Land here');
+    hover(30, 25);
+    expect(useFlightStore.getState().contextAction?.label).not.toBe('Land here');
+    hover(30);
+    session.exploration.selectTarget('solara-orbital');
+    advance(0.15);
+    expect(useFlightStore.getState().contextAction?.kind).toBe('engage-autopilot');
+    key('KeyX');
+    advance(0.15);
+    expect(useFlightStore.getState().contextAction).toMatchObject({
+      label: 'Land here',
+      bodyId: 'pelagos',
+    });
+    session.controller.landingClearance = false;
+    key('Tab');
+    expect(session.autopilotActive).toBe(false);
+    expect(useFlightStore.getState().contextFeedback?.status).toBe('blocked');
+    advance(0.15);
+    key('Tab');
+    advance(0.2);
+    expect(session.autopilotRoute?.stage).toBe('Landing');
+    key('KeyR');
+    advance(0.1);
+    release('KeyR');
+    expect(session.autopilotActive).toBe(false);
+    hover(25);
+    key('Tab');
+    advance(0.2);
+    key('Tab');
+    expect(session.autopilotActive).toBe(false);
+    key('Tab');
+    for (let i = 0; i < 200 && session.controller.surface.phase !== 'landed'; i++) advance(0.1);
+    expect(session.controller.surface).toMatchObject({ phase: 'landed', bodyId: 'pelagos' });
+    expect(session.autopilotActive).toBe(false);
+    expect(session.combat.simulation.stations?.leases.size).toBe(0);
+    key('Tab');
+    expect(session.controller.surface.phase).toBe('taking-off');
   });
 
   it('only takes off on Tab when no route is selected', () => {

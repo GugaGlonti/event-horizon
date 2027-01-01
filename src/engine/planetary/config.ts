@@ -28,6 +28,8 @@ export const PLANETARY_FLIGHT_CONFIG: Readonly<PlanetaryFlightConfig> = Object.f
 
 export const SURFACE_FLIGHT_CONFIG = Object.freeze({
   liftMaxAltitude: 60_000,
+  landingAssistClearance: 40,
+  landingAssistSpeed: 15,
   cruiseSteeringScale: 0.62,
   touchdownSpeedAltitude: 4,
   contactSpeed: 0.32,
