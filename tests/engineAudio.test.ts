@@ -20,6 +20,38 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('player engine audio lifetime', () => {
+  it('shares one valve sample, bounds simultaneous strikes and silences them on pause', async () => {
+    const audio = new EngineAudio(async () => bytes());
+    audio.unlock();
+    const context = ContextStub.instances[0];
+    if (!context) throw new Error('Missing context');
+    audio.updateValves(1, 2, 0, 1, 0.75);
+    expect(context.sources).toHaveLength(0);
+    audio.update(createEngineSoundInput(), 0.05, true);
+    await vi.waitFor(() => expect(context.sources).toHaveLength(7));
+    audio.updateValves(1, 2, 0, 1, 0.75);
+    audio.updateValves(1, 2, 0, 1, 0.75);
+    expect(context.sources).toHaveLength(8);
+    const click = context.sources[7];
+    expect(click?.playbackRate.value).toBe(0.75);
+    const pan = click?.connect.mock.lastCall?.[0].connect.mock.lastCall?.[0];
+    expect(pan?.pan.value).toBe(0.8);
+    context.currentTime = 0.1;
+    audio.updateValves(0, 0, 2, -1, 0.75);
+    expect(context.sources[8]?.buffer).toBe(click?.buffer);
+    expect(context.sources[8]?.playbackRate.value).toBeGreaterThan(0.75);
+    for (let i = 0; i < 40; i++) {
+      context.currentTime += 0.1;
+      audio.updateValves(1, 1, 0, 0, 1);
+    }
+    expect(context.sources).toHaveLength(18);
+    audio.stop();
+    context.finishStopped();
+    audio.updateValves(1, 1, 0, 0, 1);
+    expect(context.sources).toHaveLength(18);
+    expect(pan?.disconnect).toHaveBeenCalledOnce();
+    audio.dispose();
+  });
   it('owns one bounded airflow loop, fades it with the engines and reuses its buffer', async () => {
     const audio = new EngineAudio(async () => bytes()),
       input = { ...createEngineSoundInput(), density: 1, atmosphericSpeed: 700 };

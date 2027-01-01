@@ -541,6 +541,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       session.resetVersion,
       player.health.destroyed || player.controller.surface.phase === 'landed',
       jump,
+      session.maneuverInput,
     );
     if (player.config.fit !== fitPublished.current) {
       fitPublished.current = player.config.fit;
@@ -668,6 +669,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         distanceLod={inspecting}
         modelRef={ship}
         maneuver={maneuver}
+        valveAudio={session.engineAudio}
         engineAppearance={engineAppearance}
         jumpExhaust={jumpExhaust}
         effectTimeRef={effectTime}

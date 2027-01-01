@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { type RefObject, useMemo, useRef } from 'react';
 import { type Group, type Material, type Mesh, PerspectiveCamera } from 'three';
+import { STARTER_MODEL } from '@/engine/fleet/definitions';
 import type { ShipFit } from '@/engine/fleet/fleetTypes';
 import { focalPixels, projectedRadius, smoothLod } from '@/engine/rendering/renderLod';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
@@ -9,15 +10,19 @@ import { useSceneStore } from '@/stores/sceneStore';
 import { EngineLighting } from '../engineLighting';
 import { hullPorts, type ManeuverDemand } from '../rcs';
 import type { EngineAppearance, JumpExhaustAppearance } from '../shipEffects';
+import { fittedThrusters } from '../thrusterProfiles';
+import type { ValveSound } from '../thrusterValves';
 import type { SpacecraftModel } from '../useSpacecraftModels';
 import { ApproachBeams } from './ApproachBeams';
 import { MountedEquipment } from './MountedEquipment';
 import { ShipEffects } from './ShipEffects';
 import { ShipRegistration } from './ShipRegistration';
+import { Thrusters } from './Thrusters';
 
 interface StarfighterProps {
   modelRef: RefObject<Group | null>;
   maneuver: ManeuverDemand;
+  valveAudio?: ValveSound;
   engineAppearance: RefObject<EngineAppearance>;
   jumpExhaust?: RefObject<JumpExhaustAppearance>;
   effectTimeRef: RefObject<number>;
@@ -38,6 +43,7 @@ interface StarfighterProps {
 export function Starfighter({
   modelRef,
   maneuver,
+  valveAudio,
   engineAppearance,
   jumpExhaust,
   effectTimeRef,
@@ -54,14 +60,17 @@ export function Starfighter({
   gear,
 }: StarfighterProps) {
   const levels = useRef<(Mesh | null)[]>([]);
+  const hull = fit?.model ?? STARTER_MODEL;
+  const upgraded = fit?.equipment.includes('oversteer-jets') ?? false;
   const engineLighting = useMemo(
     () =>
       new EngineLighting(
         model.engines,
         production ? hullPorts(production) : [],
         model.lighting.markers,
+        fittedThrusters(hull, upgraded),
       ),
-    [model.engines, model.lighting, production],
+    [model.engines, model.lighting, production, hull, upgraded],
   );
   const effects = useRef(1);
   useFrame(({ camera, size }) => {
@@ -123,12 +132,22 @@ export function Starfighter({
       {production && fit?.registration && (
         <ShipRegistration text={fit.registration} hull={production.entry} />
       )}
+      {engineLighting.ports.length > 0 && (
+        <Thrusters
+          lighting={engineLighting}
+          modelRef={modelRef}
+          demand={maneuver}
+          audio={valveAudio}
+          reduced={reducedMotion}
+          clock={effectTimeRef}
+          jump={jumpExhaust}
+        />
+      )}
       <ShipEffects
         engineLighting={engineLighting}
         model={model}
         lodOpacity={effects}
         modelRef={modelRef}
-        maneuver={maneuver}
         engineAppearance={engineAppearance}
         jumpExhaust={jumpExhaust}
         effectTimeRef={effectTimeRef}

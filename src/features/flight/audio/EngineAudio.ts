@@ -7,6 +7,7 @@ import {
 
 type Buffers = Record<EngineStem, AudioBuffer>;
 interface Voice {
+  panner?: StereoPannerNode;
   source: AudioScheduledSourceNode;
   gain: GainNode;
 }
@@ -33,6 +34,27 @@ function tune(loop: Loop, gain: number, rate: number, time: number) {
   loop.source.playbackRate.setTargetAtTime(rate, time, 0.1);
 }
 
+// One reusable valve strike. The bright seat click dies before the lower hull resonance.
+function valveStrike(context: AudioContext) {
+  const rate = context.sampleRate;
+  const buffer = context.createBuffer(1, Math.ceil(rate * 0.14), rate);
+  const channel = buffer.getChannelData(0);
+  let seed = 127;
+  for (let i = 0; i < channel.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const t = i / rate,
+      a = t * Math.PI * 2;
+    const tick =
+      0.27 * Math.sin(1160 * a) + 0.13 * Math.sin(2750 * a) + 0.32 * (seed / 2147483648 - 1);
+    const thud = 0.32 * Math.sin((94 - 32 * t) * a) + 0.19 * Math.sin(167 * a);
+    channel[i] =
+      tick * Math.exp(-t * 213) +
+      0.22 * Math.sin(436 * a) * Math.exp(-t * 74) +
+      thud * Math.exp(-t * 31);
+  }
+  return buffer;
+}
+
 /** Player engine adapter. Gesture unlock, cached local samples, bounded voices and explicit fade-out. */
 export class EngineAudio {
   private readonly mix: FlightAudioMix;
@@ -52,6 +74,10 @@ export class EngineAudio {
   private reactor: Voice | null = null;
   private winding: Voice | null = null;
   private wind: Loop | null = null;
+  private valveBuffer: AudioBuffer | null = null;
+  private valveTime = -1;
+  private pressure = 0;
+  private valvePitch = 1;
   private active = false;
   private generation = 0;
 
@@ -112,7 +138,7 @@ export class EngineAudio {
     }
   }
 
-  private own(source: AudioScheduledSourceNode, gain: GainNode) {
+  private own(source: AudioScheduledSourceNode, gain: GainNode): Voice {
     // Bound fading voices too, even if a suspended context delays its ended callbacks.
     if (this.voices.size >= 24) {
       const oldest = this.voices.values().next().value;
@@ -135,7 +161,39 @@ export class EngineAudio {
     voice.source.onended = null;
     voice.source.disconnect();
     voice.gain.disconnect();
+    voice.panner?.disconnect();
     this.voices.delete(voice.source);
+  }
+
+  /** One stereo hit per bank transition, with headroom reserved for the continuous loops. */
+  updateValves(pressure: number, opening: number, closing: number, pan: number, pitch: number) {
+    const { context, master } = this;
+    if (!this.active || !context || !master || context.state !== 'running') return;
+    this.pressure = pressure;
+    this.valvePitch = pitch;
+    if (
+      !(opening || closing) ||
+      context.currentTime - this.valveTime < 0.025 ||
+      this.voices.size >= 18
+    )
+      return;
+    try {
+      this.valveBuffer ??= valveStrike(context);
+      const source = context.createBufferSource();
+      source.buffer = this.valveBuffer;
+      source.playbackRate.value = pitch * (opening ? 1 : 1.32);
+      const gain = context.createGain();
+      const panner = context.createStereoPanner();
+      panner.pan.value = Math.max(-0.8, Math.min(0.8, pan));
+      gain.gain.value =
+        Math.min(1, Math.sqrt(opening + 0.24 * closing) * 0.7) * (0.21 + 0.1 * this.model.cabin);
+      source.connect(gain).connect(panner).connect(master);
+      this.own(source, gain).panner = panner;
+      source.start();
+      this.valveTime = context.currentTime;
+    } catch {
+      this.stop();
+    }
   }
 
   private oscillator(frequency: number, type: OscillatorType) {
@@ -166,6 +224,9 @@ export class EngineAudio {
   }
 
   private start() {
+    this.pressure = 0;
+    this.valveTime = -1;
+    this.valvePitch = 1;
     this.active = true;
     this.model.reset();
     const generation = ++this.generation;
@@ -238,7 +299,12 @@ export class EngineAudio {
         tune(machinery.eclipse, resonance, 0.45 + pitch * 0.57, time);
         tune(machinery.caldera, exhaust, 0.54 + pitch * 0.5, time);
         tune(machinery.simmer, 0.045 + 0.07 * power, 0.94 + pitch * 0.42, time);
-        tune(machinery.jets, jets * 0.34 * (1 - cabin * 0.4), 0.7 + rpm * 0.55, time);
+        tune(
+          machinery.jets,
+          Math.max(jets * 0.34, this.pressure * 0.24) * (1 - cabin * 0.4),
+          this.valvePitch * (0.7 + rpm * 0.55),
+          time,
+        );
       }
     } catch {
       this.stop(); // Browser audio failure must never interrupt the flight/render loop.
@@ -289,6 +355,7 @@ export class EngineAudio {
     this.reactor = this.winding = null;
     this.model.reset();
     if (this.ownsMix) this.mix.dispose();
+    this.valveBuffer = null;
     this.context = null;
   }
 }

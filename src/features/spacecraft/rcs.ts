@@ -3,6 +3,9 @@ import type { VectorLike } from '@/engine/math/linear';
 import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
 
 export interface ManeuverDemand {
+  readonly revision?: number;
+  readonly inactive?: boolean;
+  readonly commanded?: boolean;
   readonly torque: VectorLike;
   readonly force: VectorLike;
 }
@@ -83,10 +86,10 @@ export function hullPorts(asset: LoadedProductionAsset) {
   return ports;
 }
 
-export function portPower(port: RcsPort, demand: ManeuverDemand, pulse: number) {
+export function portPower(port: RcsPort, demand: ManeuverDemand) {
   const turn = port.rotation.dot(demand.torque);
   // Reserve authority for the turning pair during strong lateral speed corrections.
   const linear = -port.exhaust.dot(demand.force);
   const power = Math.max(0, turn + linear * (1 - Math.abs(turn)));
-  return port.share * power * (1 - (0.46 - 0.39 * power) * pulse);
+  return port.share * Math.min(1, power);
 }

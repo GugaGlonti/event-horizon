@@ -129,6 +129,8 @@ function EnemySlot({
         effectTimeRef.current,
         session.resetVersion,
         ship.transferring || ship.controller.surface.phase === 'landed',
+        undefined,
+        ship.command.flight,
       );
       trailEmitter.sample(
         trail,

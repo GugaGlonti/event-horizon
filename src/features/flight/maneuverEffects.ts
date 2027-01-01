@@ -1,6 +1,8 @@
 import { Quaternion, type QuaternionLike, Vector3 } from '@/engine/math/linear';
+import { manualSteering } from '@/engine/navigation/Autopilot';
 import type { HyperspaceController } from '@/engine/navigation/HyperspaceController';
 import type { FlightController } from '@/engine/simulation/FlightController';
+import type { FlightInput } from '@/engine/simulation/flightTypes';
 
 function effort(value: number, threshold: number, full: number) {
   return (
@@ -10,6 +12,9 @@ function effort(value: number, threshold: number, full: number) {
 
 /** Presentation only. Angular acceleration reverses when stabilization arrests a turn. */
 export class ManeuverEffects {
+  revision = 0;
+  inactive = true;
+  commanded = false;
   readonly torque = new Vector3();
   readonly force = new Vector3();
   private readonly rate = new Vector3();
@@ -30,6 +35,7 @@ export class ManeuverEffects {
     version: number,
     inactive: boolean,
     jump?: HyperspaceController,
+    input?: Readonly<FlightInput>,
   ) {
     const { phase } = controller.surface;
     const aligning = jump?.busy && jump.alignmentProgress < 1;
@@ -45,6 +51,19 @@ export class ManeuverEffects {
       dt < 0 ||
       dt > 0.2;
     if (!reset && dt === 0) return;
+    if (reset) this.revision++;
+    this.inactive = Boolean(off);
+    this.commanded = Boolean(
+      !off &&
+        !scripted &&
+        !aligning &&
+        input &&
+        (manualSteering(input) ||
+          input.reverse ||
+          input.brake ||
+          (input.throttleAdjust ?? 0) < 0 ||
+          input.throttlePreset === 'min'),
+    );
     this.controller = controller;
     this.version = version;
     this.mode = mode;

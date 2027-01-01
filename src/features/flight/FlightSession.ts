@@ -639,6 +639,11 @@ export class FlightSession {
     return this.manager?.automaticThrottle ?? null;
   }
 
+  /** Last sampled pilot controls, before stabilization and route guidance. */
+  get maneuverInput(): Readonly<FlightInput> {
+    return this.input;
+  }
+
   get fastThrottle() {
     return this.input.boost;
   }

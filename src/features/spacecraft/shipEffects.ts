@@ -1,6 +1,5 @@
 import { MathUtils } from 'three';
 import { lampColors, lampNames, signalGLSL } from './navigationLights';
-import { MAX_RCS_PORTS, type RcsPort } from './rcs';
 import type { EngineMount, HullLighting } from './spacecraftLighting';
 
 export const SPARKS_PER_ENGINE = 144;
@@ -107,13 +106,11 @@ export function createShipEffectAttributes(
   engines: readonly EngineMount[],
   lighting: Pick<HullLighting, 'markers'>,
   withJumpWake = false,
-  ports: readonly RcsPort[] = [],
   lampScale = 1,
 ) {
   const count =
     engines.length * (3 + SPARKS_PER_ENGINE + (withJumpWake ? wakeSegments : 0)) +
-    lighting.markers.length +
-    ports.length;
+    lighting.markers.length;
   const origins = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const parameters = new Float32Array(count * 3);
@@ -158,17 +155,13 @@ export function createShipEffectAttributes(
     add(position.x, position.y, position.z, radius * lampScale, 1, channel);
     lampColors[name].toArray(colors, (index - 1) * 3);
   }
-  for (const [slot, { position, exhaust }] of ports.entries()) {
-    add(position.x, position.y, position.z, 0.39, -1, slot);
-    exhaust.toArray(colors, (index - 1) * 3);
-  }
   return { count, origins, colors, parameters };
 }
 
 export const shipEffectVertex = /* glsl */ `
   #include <common>
   #include <logdepthbuf_pars_vertex>
-  uniform vec4 uRcs[${MAX_RCS_PORTS}];
+
   uniform vec4 uThermal;
   uniform float uPower, uPhase, uViewportHeight;
   ${signalGLSL}
@@ -200,7 +193,7 @@ export const shipEffectVertex = /* glsl */ `
     vec3 origin = aOrigin;
     float radius = aParameters.x;
     float kind = aParameters.y;
-    bool jet = kind < -0.5;
+
     bool plume = kind > 1.5 && kind < 2.5;
     bool wake = kind > 4.5;
     bool spark = kind > 3.5 && !wake;
@@ -213,17 +206,7 @@ export const shipEffectVertex = /* glsl */ `
     float boost = smoothstep(1.0, 2.4, uPower);
     float streakLength = 0.0;
     float sparkSize = 1.0;
-    if (jet) {
-      vGain = uRcs[int(aParameters.z)].w;
-      if (vGain < .015) {
-        gl_Position = vec4(2.,2.,2.,1.);
-        #include <logdepthbuf_vertex>
-        return;
-      }
-      exhaustAxis = aColor;
-      streakLength = .42 + 1.16 * vGain;
-      radius *= .58 + .42 * vGain;
-    } else if (wake) {
+    if (wake) {
       vGain = uJumpWake * uMotion * 0.60;
       streakLength = uWakeLength;
       // Match the soft contrail width at both crossings, tightening at ignition.
@@ -364,17 +347,12 @@ export const shipEffectVertex = /* glsl */ `
       vPlumeRay = toLocal * center.xyz / extent;
       vPlumeDepth = depth;
       vGain *= smoothstep(0.65, 1.6, depth) * (1.0 - smoothstep(95.0, 240.0, depth));
-    } else if (spark || wake || jet) {
+    } else if (spark || wake) {
       vec3 aft = normalize((modelViewMatrix * vec4(exhaustAxis, 0.0)).xyz);
       vec3 side = cross(aft, normalize(-center.xyz));
       side = dot(side, side) > 0.0001 ? normalize(side) : vec3(1.0, 0.0, 0.0);
       float along = vUv.y * 0.5 + 0.5;
-      if (jet) {
-        vGain *= 1. - smoothstep(48., 100., depth);
-        // Keep a small visible throat when looking along the nozzle axis.
-        vec3 view = normalize(-center.xyz);
-        center.xyz += cross(view, side) * along * .22 * pow(abs(dot(view, aft)), 6.);
-      } else if (spark) {
+      if (spark) {
         radius = max(radius, min(0.14, unitsPerPixel * mix(0.61, 1.35, vSeed) * sparkSize));
         vGain *= 1.0 - smoothstep(90.0, 240.0, depth);
       } else {
@@ -423,19 +401,7 @@ export const shipEffectFragment = /* glsl */ `
     #include <logdepthbuf_fragment>
     if (vGain < 0.002) discard;
     float time = uTime * uMotion;
-    if (vKind < -.5) {
-      float t = vUv.y * .5 + .5;
-      float flow = t * 19. - time * 37. + vSeed * 5.;
-      float noise = sin(flow) * .6 + sin(flow * 1.81 + vUv.x * 8.) * .4;
-      float x = abs(vUv.x + .14 * noise * t);
-      float width = .19 + sqrt(t) * (.66 + noise * .15);
-      float mist = exp(-2. * x * x / (width * width)) * (1. - smoothstep(.1, 1., t));
-      float core = exp(-68. * x * x) * (1. - smoothstep(.04, .52, t));
-      float halo = exp(-5. * x * x - 11. * t);
-      float alpha = mist * (.65 + noise * .18) + core + .53 * halo;
-      vec3 color = mix(vec3(.15,.55,1.), vec3(.92,.99,1.), min(1., core + .42 * mist));
-      gl_FragColor = vec4(color, alpha * sqrt(vGain) * uLodOpacity);
-    } else if (vKind > 4.5) {
+    if (vKind > 4.5) {
       float along = vUv.y * 0.5 + 0.5;
       float eddy = sin(along * 16.0 - time * 12.0 + vSeed * 4.0);
       float radial = abs(vUv.x + eddy * along * 0.23);

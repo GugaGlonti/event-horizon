@@ -1,8 +1,11 @@
-import { Vector4 } from 'three';
+import { type Quaternion, Vector4 } from 'three';
 import { type HullMarker, LampLighting, type LampShader } from './navigationLights';
-import { MAX_RCS_PORTS, type ManeuverDemand, portPower, type RcsPort } from './rcs';
+import { MAX_RCS_PORTS, type ManeuverDemand, type RcsPort } from './rcs';
 import { exhaustColorGLSL } from './shipEffects';
 import type { EngineMount } from './spacecraftLighting';
+
+import { fittedThrusters } from './thrusterProfiles';
+import { ThrusterValves, type ValveSound } from './thrusterValves';
 
 /** One set per ship, shared by its hull LODs, baffles and exhaust. */
 export class EngineLighting extends LampLighting {
@@ -16,6 +19,7 @@ export class EngineLighting extends LampLighting {
   private running = false;
   private boosting = false;
 
+  readonly jets: ThrusterValves;
   readonly ports: readonly RcsPort[];
   readonly rcs = { value: new Float32Array(MAX_RCS_PORTS * 4) };
 
@@ -23,21 +27,24 @@ export class EngineLighting extends LampLighting {
     engines: readonly EngineMount[],
     ports: readonly RcsPort[] = [],
     markers: readonly HullMarker[] = [],
+    profile = fittedThrusters('peregrine', false),
   ) {
     super(markers);
     this.ports = ports;
+    this.jets = new ThrusterValves(ports, profile);
     for (const [index, port] of ports.entries()) port.position.toArray(this.rcs.value, index * 4);
     this.mounts = { value: engines.map(({ x, y, z, radius }) => new Vector4(x, y, z, radius)) };
     this.key = `engine-light-${engines.length}-${ports.length}-${markers.length}`;
   }
 
-  updatePorts(demand: ManeuverDemand, time: number, reduced: boolean) {
-    // Paired valves share a rhythm. Small corrections pulse, full burns stay open.
-    const pulse = reduced ? 0 : 1 - Math.sin(time * 32 + 0.7 * Math.sin(time * 13));
-    for (let i = 0; i < this.ports.length; i++) {
-      const port = this.ports[i];
-      if (port) this.rcs.value[i * 4 + 3] = portPower(port, demand, pulse);
-    }
+  updatePorts(
+    demand: ManeuverDemand,
+    time: number,
+    reduced: boolean,
+    orientation?: Quaternion,
+    audio?: ValveSound,
+  ) {
+    this.jets.update(demand, time, reduced, this.rcs.value, orientation, audio);
   }
 
   update(
@@ -138,8 +145,8 @@ export class EngineLighting extends LampLighting {
             float socket = 1. - smoothstep(.078 - portAA, .078 + portAA, d);
             vec3 steel = outgoingLight * (.04 + .41 * rim) + vec3(.08,.11,.14) * rim;
             outgoingLight = mix(outgoingLight, steel, socket * smoothstep(0., .6, facing) * jetDetail);
-            float spill = exp(-d2 * 5.) * (.24 + .8 * diffuseColor.g);
-            outgoingLight += jetDetail * port.w * (vec3(.17,.57,1.) * spill * smoothstep(-.6,.5,facing)
+            float spill = exp(-d2 * 3.8) * (.24 + .8 * diffuseColor.g);
+            outgoingLight += jetDetail * port.w * (vec3(.28,.64,1.) * spill * smoothstep(-.6,.5,facing)
               + vec3(1.,1.5,2.) * (1. - rim) * max(0., facing));
           }
         }

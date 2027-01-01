@@ -12,7 +12,6 @@ import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import type { EngineLighting } from '../engineLighting';
 import { aircraftMarkers, LampLighting, sampleSignals } from '../navigationLights';
-import { MAX_RCS_PORTS, type ManeuverDemand } from '../rcs';
 import {
   createShipEffectAttributes,
   type EngineAppearance,
@@ -32,7 +31,6 @@ interface FlightEffects {
   model: SpacecraftModel;
   modelRef: RefObject<Group | null>;
   engineLighting: EngineLighting;
-  maneuver: ManeuverDemand;
   engineAppearance: RefObject<EngineAppearance>;
   jumpExhaust: RefObject<JumpExhaustAppearance> | undefined;
   effectTimeRef: RefObject<number>;
@@ -46,14 +44,8 @@ interface FlightEffects {
 export function ShipEffects(props: FlightEffects) {
   const { model, jumpExhaust, engineLighting } = props;
   const attributes = useMemo(
-    () =>
-      createShipEffectAttributes(
-        model.engines,
-        model.lighting,
-        Boolean(jumpExhaust),
-        engineLighting.ports,
-      ),
-    [model, jumpExhaust, engineLighting],
+    () => createShipEffectAttributes(model.engines, model.lighting, Boolean(jumpExhaust)),
+    [model, jumpExhaust],
   );
   return (
     <EffectBatch
@@ -86,7 +78,7 @@ export function LitShipAsset({
     const scale = entry.category === 'capital' ? 14 : 1;
     return {
       lighting: new LampLighting(markers, scale),
-      attributes: createShipEffectAttributes([], { markers }, false, [], scale),
+      attributes: createShipEffectAttributes([], { markers }, false, scale),
     };
   }, [entry]);
   useFrame(() => {
@@ -129,7 +121,6 @@ function EffectBatch({
   const engineLighting = flight?.engineLighting;
   const uniforms = useMemo(
     () => ({
-      uRcs: engineLighting?.rcs ?? { value: new Float32Array(MAX_RCS_PORTS * 4) },
       uTime: { value: 0 },
       uLodOpacity: { value: 1 },
       uPower: { value: 0 },
@@ -152,7 +143,7 @@ function EffectBatch({
       uViewportHeight: { value: 900 },
       uSignals: { value: new Vector4() },
     }),
-    [phase, engineLighting],
+    [phase],
   );
   useFrame(({ size, clock, invalidate }) => {
     if (!material.current) return;
@@ -175,7 +166,7 @@ function EffectBatch({
       if (!effectTimeRef && !reducedMotion) invalidate();
       return;
     }
-    const { modelRef, jumpExhaust, lodOpacity, engineAppearance, maneuver } = flight;
+    const { modelRef, jumpExhaust, lodOpacity, engineAppearance } = flight;
     if (!modelRef.current) return;
     if (emitter.current) emitter.current.visible = lodOpacity.current > 0;
     if (target.uLodOpacity) target.uLodOpacity.value = lodOpacity.current;
@@ -195,8 +186,6 @@ function EffectBatch({
       continuous,
     );
     if (!modelRef.current.visible) return;
-    engineLighting.updatePorts(maneuver, time, reducedMotion);
-    if (target.uRcs) target.uRcs.value = engineLighting.rcs.value;
     if (target.uThermal) target.uThermal.value.copy(engineLighting.thermal);
     if (target.uTime) target.uTime.value = time % 1024;
     if (target.uPower) target.uPower.value = renderedPower;

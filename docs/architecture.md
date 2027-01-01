@@ -1631,8 +1631,17 @@ alter boarding, collision, saves or network authority.
 Differencing rates produces counter-thrust during stabilization. Station locks and takeoff use
 pose and velocity changes, and jump alignment uses the analytical orientation on the journey
 clock. Resetting the sample history prevents bursts across relocations. Each authored hull
-uses a cached set of up to 16 ray intersections on LOD0. The instanced exhaust pass and the
-hull shader share the same port positions and pulse strengths. No forces feed back into flight.
+uses a cached set of up to 16 ray intersections on LOD0.
+
+`EngineLighting` owns one `ThrusterValves` bank per hull. Its pressure drives panel lighting,
+nozzle glow and plume emission. The last sampled controls distinguish deliberate maneuvers
+from corrections. On release the plume length and brightness decay toward their trim levels
+with a 105 ms time constant. Simultaneous jets share the brightness of a pair.
+Hull profiles and the fitted J2 or J5 set the pulse interval,
+plume shape and valve pitch. `Thrusters` owns and disposes the instanced collars and gas
+volumes. The collars drop out at 48 m and the plumes fade out by 100 m. After cutoff the
+gas retains its release direction as the ship rotates. Only the player's bank feeds
+`EngineAudio`, including in cockpit view. All of these effects leave flight forces unchanged.
 
 Speed scales the plume, ember streaks and the spread of the wider bursts. For pilots, the fitted
 speed fraction shifts blue flames and glow through amber to crimson. Engine power
