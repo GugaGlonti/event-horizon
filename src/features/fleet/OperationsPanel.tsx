@@ -23,6 +23,9 @@ import { Insignia } from './Insignia';
 import { type Mood, moods, Portrait, PortraitName } from './Portrait';
 import { RadioPanel } from './RadioPanel';
 
+const CrewPreview = lazy(async () => ({
+  default: (await import('@/features/characters/CrewPreview')).CrewPreview,
+}));
 const OfflineFitting = lazy(async () => ({
   default: (await import('@/features/characters/OfflineFitting')).OfflineFitting,
 }));
@@ -44,6 +47,8 @@ function Pilot({ session, profile }: Props) {
   const [mood, setMood] = useState<Mood>('neutral');
   const preview = session.developerTools;
   const [editing, edit] = useState(false);
+  const [showModel, setShowModel] = useState(false);
+  if (showModel) return <CrewPreview face={face} close={() => setShowModel(false)} />;
   const look = session.fleet.offlineLook;
   if (editing && look)
     return (
@@ -150,7 +155,10 @@ function Pilot({ session, profile }: Props) {
         ))}
       </div>
       <div>
-        <h3 className={heading}>Portrait library / {faces.length} pilots</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className={heading}>Portrait library / {faces.length} pilots</h3>
+          <Button onClick={() => setShowModel(true)}>View {person.name} in 3D</Button>
+        </div>
         <div className="my-3 grid grid-cols-8 gap-1 lg:grid-cols-16">
           {faces.map((id) => (
             <button

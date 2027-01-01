@@ -108,10 +108,13 @@ one message per second. The last 40 lines are local to the live session.
 
 ## Models and character workflow
 
-The six factions in `public/assets/characters` each have 16 named characters, for a total of
-96 profiles and 1,248 WebPs. Run `npm run characters:sync` to validate the folder links,
+The six factions in `public/assets/characters` have 97 profiles and 1,261 WebPs.
+Run `npm run characters:sync` to validate the folder links,
 format and animation flags and rebuild `src/engine/fleet/roster.json` and the
 [character tracker](character-tracker.html). Keep profile IDs unique across factions.
+Select a portrait in **Pilot** and choose **View in 3D** to load that crew member on
+the shared character stage. Use **Full body** for gaits, drag to orbit and scroll to zoom.
+Returning to portraits releases the model. The preview does not save the pilot or alter fittings.
 The flight UI uses stills in lists, a selected idle portrait and situational talking clips,
 with still fallbacks for reduced motion. In Shipyard & Fleet, the Pilot controls also
 preview expression, speech, idle and laughter. Species and economic allegiance are independent.
