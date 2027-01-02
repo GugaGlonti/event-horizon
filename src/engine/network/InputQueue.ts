@@ -43,6 +43,17 @@ function handsOff(input: NetworkInput) {
 function sameWalk(a: NetworkInput['walk'], b: NetworkInput['walk']) {
   if (!a || !b) return a === b;
   return (
+    !a.weapon &&
+    !b.weapon &&
+    a.triggerHeld === b.triggerHeld &&
+    a.autoReload === b.autoReload &&
+    a.steady === b.steady &&
+    a.leftShoulder === b.leftShoulder &&
+    !a.lookYaw &&
+    !b.lookYaw &&
+    !a.lookPitch &&
+    !b.lookPitch &&
+    a.aim === b.aim &&
     !a.jump &&
     !b.jump &&
     !a.recenter &&
@@ -149,6 +160,12 @@ export class InputQueue {
                 throttlePreset: null,
               },
             };
+      if (next.walk && (next.walk.lookYaw || next.walk.lookPitch || next.walk.weapon)) {
+        this.current = {
+          ...this.current,
+          walk: { ...next.walk, weapon: undefined, lookYaw: 0, lookPitch: 0 },
+        };
+      }
       this.ack = next.seq;
       this.idle = 0;
       return next;

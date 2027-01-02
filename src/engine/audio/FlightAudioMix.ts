@@ -17,6 +17,34 @@ export class FlightAudioMix {
     this.ducked = speaking;
     this.alerts.gain.setTargetAtTime(speaking ? 0.27 : 0.9, this.context.currentTime, 0.035);
   }
+  private hearing: BiquadFilterNode | null = null;
+  private filterInput: BiquadFilterNode | null = null;
+  private filterOutput: DynamicsCompressorNode | null = null;
+  private muffling = 0;
+  setImpairment(amount: number) {
+    const { context, filterInput, filterOutput } = this;
+    if (!context || !filterInput || !filterOutput || this.muffling === amount) return;
+    this.muffling = amount;
+    if (!amount) {
+      this.hearing?.disconnect();
+      this.hearing = null;
+      filterInput.disconnect();
+      filterInput.connect(filterOutput);
+      return;
+    }
+    if (!this.hearing) {
+      this.hearing = context.createBiquadFilter();
+      this.hearing.type = 'lowpass';
+      this.hearing.Q.value = 0;
+      filterInput.disconnect();
+      filterInput.connect(this.hearing).connect(filterOutput);
+    }
+    this.hearing.frequency.setTargetAtTime(
+      22000 * Math.exp(-4.2 * amount),
+      context.currentTime,
+      0.045,
+    );
+  }
 
   unlock() {
     if (typeof AudioContext === 'undefined') return;
@@ -37,6 +65,8 @@ export class FlightAudioMix {
         compressor.attack.value = 0.003;
         compressor.release.value = 0.18;
         master.connect(highpass).connect(compressor).connect(context.destination);
+        this.filterInput = highpass;
+        this.filterOutput = compressor;
         this.engine = context.createGain();
         this.weapons = context.createGain();
         this.traffic = context.createGain();
@@ -80,6 +110,11 @@ export class FlightAudioMix {
     for (const node of this.nodes) node.disconnect();
     this.nodes.length = 0;
     void this.context?.close().catch(() => {});
+    this.filterInput = null;
+    this.filterOutput = null;
+    this.hearing?.disconnect();
+    this.hearing = null;
+    this.muffling = 0;
     this.ducked = false;
     this.context = null;
     this.engine = this.weapons = this.traffic = this.alerts = this.speech = this.music = null;

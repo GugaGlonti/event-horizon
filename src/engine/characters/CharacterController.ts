@@ -1,9 +1,15 @@
 import { MathUtils, type Quaternion, Vector3 } from '@/engine/math/linear';
 import { type Box, Contact, sweepCapsule } from '@/engine/physics/capsule';
 import { type Deck, supportAt, treadHeight } from './deck';
+import type { WeaponAction } from './groundArsenal';
 import { suits } from './surfacePilot';
 
 export interface WalkingInput {
+  autoReload?: boolean | undefined;
+  triggerHeld?: boolean | undefined;
+  steady?: boolean | undefined;
+  weapon?: WeaponAction | undefined;
+  leftShoulder?: boolean | undefined;
   forward: number;
   right: number;
   run: boolean;
