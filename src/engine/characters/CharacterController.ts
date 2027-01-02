@@ -25,11 +25,14 @@ export const neutralWalk: WalkingInput = {
   orbit: 0,
   pitch: 0,
   recenter: false,
+  aim: false,
+  lookYaw: 0,
+  lookPitch: 0,
 };
 
 // Dimensions are collision tuning, independent of animated skin bounds.
 // Overlapping capsules cover the haunches, barrel, shoulders, skull and muzzle.
-function canine(scale: number, head: number, height: number) {
+export function canine(scale: number, head: number, height: number) {
   function volume(forward: number, radius: number, bottom: number, top: number) {
     return {
       forward,
@@ -59,7 +62,10 @@ export const dogs = {
   'crew-pip': canine(0.62, 0.146, 0.6),
   'crew-socket': canine(0.82, 0.166, 0.71),
 };
-type Body = (typeof dogs)[keyof typeof dogs];
+type Body = (typeof dogs)[keyof typeof dogs] & {
+  /** Half length and half width of the support prints, in metres. */
+  prints?: { fore: number; side: number };
+};
 // Metres per complete cycle of the unit-scale Blender rig. The walk touches
 // down on four beats and the gallop has separate hind and fore support phases.
 export const walkSpeed = 0.96;
@@ -80,12 +86,18 @@ export class WalkingPose {
   readonly position = new Vector3();
   yaw = 0;
   orbit = 0;
+  aiming = false;
+  strideRight = 0;
+  strideForward = 1;
   pitch = defaultPitch;
   incline = 0;
   bank = 0;
   speed = 0;
   turn = 0;
   travel = 0;
+  crouch = 0;
+  // Minimum world elevation for the carried barrel over the next tread.
+  barrelFloor = -Math.PI / 2;
   // Height above local support and vertical motion relative to the deck.
   airborneHeight = 0;
   jumpSpeed = 0;
@@ -97,6 +109,11 @@ export class WalkingPose {
     this.position.lerpVectors(a.position, b.position, t);
     // Headings stay unwrapped across the PI seam.
     this.yaw = a.yaw + (b.yaw - a.yaw) * t;
+    this.aiming = b.aiming;
+    this.barrelFloor = a.barrelFloor + (b.barrelFloor - a.barrelFloor) * t;
+    this.crouch = a.crouch + (b.crouch - a.crouch) * t;
+    this.strideRight = a.strideRight + (b.strideRight - a.strideRight) * t;
+    this.strideForward = a.strideForward + (b.strideForward - a.strideForward) * t;
     this.orbit = a.orbit + (b.orbit - a.orbit) * t;
     this.pitch = a.pitch + (b.pitch - a.pitch) * t;
     this.incline = a.incline + (b.incline - a.incline) * t;
@@ -119,6 +136,11 @@ export class WalkingPose {
     return this;
   }
 }
+
+const pawSide = (i: number) => (i % 2 ? 1 : -1);
+const pawFore = (i: number) => (i < 2 ? 1 : -1);
+const pawWidth = 0.09;
+const pawReach = 0.22;
 
 class Footing {
   readonly heights = new Float64Array(4);
@@ -144,11 +166,13 @@ class Footing {
     this.grade = 0;
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
+    const width = body.prints?.side ?? pawWidth * body.scale;
+    const reach = body.prints?.fore ?? pawReach * body.scale;
     for (let i = 0; i < 4; i++) {
-      const fore = i < 2 ? 1 : -1;
-      const side = i % 2 ? 1 : -1;
-      const dx = side * 0.09 * body.scale;
-      const dz = fore * 0.22 * body.scale;
+      const fore = pawFore(i);
+      const side = pawSide(i);
+      const dx = side * width;
+      const dz = fore * reach;
       const px = x + dx * cos - dz * sin;
       const pz = z - dx * sin - dz * cos;
       const patch = supportAt(deck, px, pz, previous?.heights[i] ?? supportY);
@@ -165,8 +189,8 @@ class Footing {
       roll += y * side;
     }
     this.y = sum / 4;
-    this.incline = Math.atan(rise / (0.88 * body.scale));
-    this.bank = Math.atan(roll / (0.36 * body.scale));
+    this.incline = Math.atan(rise / (4 * reach));
+    this.bank = Math.atan(roll / (4 * width));
     return true;
   }
 }
@@ -246,6 +270,13 @@ export class CharacterController {
     this.previous.interpolate(this.pose, this.pose, 0);
   }
 
+  /** Latest grounded contact in the unpitched, yaw-relative pilot frame. */
+  readSupport(i: number, out: { x: number; y: number; z: number }) {
+    out.x = pawSide(i) * (this.body.prints?.side ?? pawWidth * this.body.scale);
+    out.y = (this.ground.heights[i] ?? this.pose.position.y) - this.pose.position.y;
+    out.z = -pawFore(i) * (this.body.prints?.fore ?? pawReach * this.body.scale);
+  }
+
   /** Change coordinates without restarting a stride, jump or camera orbit. */
   reframe(rotation: Quaternion, offset: Vector3) {
     const target = this.origin.copy(this.pose.position).applyQuaternion(rotation).add(offset);
@@ -301,6 +332,24 @@ export class CharacterController {
     this.grounded = false;
     this.drive = this.downhill = 0;
     this.jumpHeld = false;
+  }
+
+  /** Check a future landing without moving the live walker or its support. */
+  canLand(x: number, z: number, yaw: number, supportY: number) {
+    if (!this.candidate.sample(this.deck, this.body, x, z, yaw, supportY)) return false;
+    const { y, incline } = this.candidate;
+    this.touchdown.position.set(x, y, z);
+    this.touchdown.yaw = yaw;
+    this.touchdown.incline = incline;
+    return !this.hit.sweep(this.body, this.deck.obstacles, this.touchdown, x, y, z, yaw, incline);
+  }
+
+  land() {
+    const { position: p, yaw } = this.pose;
+    this.grounded = this.canLand(p.x, p.z, yaw, p.y);
+    if (this.grounded) this.accept(p.x, p.z, yaw);
+    this.velocity.set(0, 0, 0);
+    this.pose.speed = this.pose.jumpSpeed = this.pose.airborneHeight = 0;
   }
 
   canStand() {
@@ -463,6 +512,7 @@ export class CharacterController {
   face(x: number, z: number, dt: number) {
     const pose = this.pose;
     this.previous.interpolate(pose, pose, 0);
+    pose.aiming = false;
     this.drive = pose.speed = pose.turn = pose.landing = 0;
     this.velocity.set(0, 0, 0);
     pose.time += dt;
@@ -479,7 +529,7 @@ export class CharacterController {
     pose.turn = turn / dt;
   }
 
-  step(input: WalkingInput, dt: number) {
+  step(input: WalkingInput, dt: number, sprintFactor = 1, mobility = 1, push?: Vector3) {
     const pose = this.pose;
     this.previous.interpolate(pose, pose, 0);
     pose.time += dt;
@@ -490,20 +540,27 @@ export class CharacterController {
       pose.orbit += Math.atan2(Math.sin(pose.yaw - pose.orbit), Math.cos(pose.yaw - pose.orbit));
       pose.pitch = defaultPitch;
     }
-    pose.orbit += input.orbit * dt * 2.35;
-    pose.pitch = MathUtils.clamp(pose.pitch + input.pitch * dt * 1.35, -0.12, 1.05);
+    pose.orbit += input.orbit * dt * 2.35 + (input.lookYaw ?? 0);
+    pose.pitch = MathUtils.clamp(
+      pose.pitch + input.pitch * dt * 1.35 + (input.lookPitch ?? 0),
+      -0.95,
+      1.05,
+    );
     const launch =
       input.jump && !this.jumpHeld && this.grounded && Math.abs(this.ground.grade) <= maxGrade;
     this.jumpHeld = input.jump;
     pose.landing = Math.max(0, pose.landing - dt / 0.2);
     const moving = input.forward !== 0 || input.right !== 0;
     const desired = pose.orbit - Math.atan2(input.right, input.forward);
-    const angle = moving
-      ? Math.atan2(Math.sin(desired - pose.yaw), Math.cos(desired - pose.yaw))
-      : 0;
+    const aim = !!input.aim && !launch && this.grounded;
+    const facing = aim ? pose.orbit : desired;
+    const angle =
+      moving || aim ? Math.atan2(Math.sin(facing - pose.yaw), Math.cos(facing - pose.yaw)) : 0;
     const yaw = pose.yaw + MathUtils.clamp(angle, -5.5 * dt, 5.5 * dt);
-    const run = runSpeed * suits[this.deck.pilot?.suit ?? 'flight'].runFactor;
-    const speed = moving ? (input.run ? run : walkSpeed) * this.body.scale : 0;
+    const run = runSpeed * sprintFactor * suits[this.deck.pilot?.suit ?? 'flight'].runFactor;
+    const speed = moving
+      ? (input.run && !input.aim ? run : walkSpeed) * this.body.scale * mobility
+      : 0;
     if (pose.airborneHeight > 0) {
       // Coast on release. Bound the total change of horizontal velocity so
       // reversing the controls cannot stop or turn a leap in a single tick.
@@ -521,10 +578,16 @@ export class CharacterController {
         Math.max(speed, this.drive) <= walkSpeed * this.body.scale ? 8 : moving ? 14 : 24;
       const change = dt * acceleration * this.body.scale;
       this.drive += MathUtils.clamp(speed - this.drive, -change, change);
-      const direction = moving ? desired : yaw;
-      const distance = this.drive * dt * Math.max(0, Math.cos(angle));
+      // Decelerate along the previous stride when a strafe key is released.
+      const direction = moving
+        ? desired
+        : aim
+          ? Math.atan2(-this.velocity.x, -this.velocity.z)
+          : yaw;
+      const distance = this.drive * dt * (aim ? 1 : Math.max(0, Math.cos(angle)));
       this.motion.set(-Math.sin(direction) * distance, 0, -Math.cos(direction) * distance);
     }
+    if (push && this.grounded) this.motion.addScaledVector(push, dt);
     const grade = this.ground.grade;
     if (Math.abs(grade) > maxGrade) {
       this.downhill = MathUtils.clamp(
@@ -547,14 +610,33 @@ export class CharacterController {
     if (pose.airborneHeight > 0 || pose.jumpSpeed > 0) {
       this.jump(dt, yaw);
     } else if (this.grounded && (yaw !== pose.yaw || this.motion.lengthSq() > 0)) {
-      this.move(yaw, Math.max(0, -Math.cos(angle)) * dt * this.body.scale);
+      this.move(yaw, aim ? 0 : Math.max(0, -Math.cos(angle)) * dt * this.body.scale);
     }
     this.velocity.subVectors(pose.position, this.origin).divideScalar(dt);
     if (!this.grounded || pose.landing === 1) this.velocity.y = pose.jumpSpeed;
     pose.turn = (pose.yaw - this.previous.yaw) / dt;
     pose.speed = Math.hypot(this.velocity.x, this.velocity.z);
     if (pose.landing === 1) this.drive = pose.speed;
-    if (pose.speed < 0.0001 || Math.cos(angle) < 0) this.drive = 0;
+    if (pose.speed < 0.0001 || (!aim && Math.cos(angle) < 0)) this.drive = 0;
+    pose.aiming = aim && this.grounded;
+    if (pose.aiming && pose.speed > 0.001) {
+      // Project actual travel after sweeps and sliding into the animal's frame.
+      const sin = Math.sin(pose.yaw),
+        cos = Math.cos(pose.yaw);
+      pose.strideRight = MathUtils.clamp(
+        (this.velocity.x * cos - this.velocity.z * sin) / pose.speed,
+        -1,
+        1,
+      );
+      pose.strideForward = MathUtils.clamp(
+        (-this.velocity.x * sin - this.velocity.z * cos) / pose.speed,
+        -1,
+        1,
+      );
+    } else if (!pose.aiming) {
+      pose.strideRight = 0;
+      pose.strideForward = 1;
+    }
 
     const blend = runWeight(pose.speed / this.body.scale);
     pose.travel +=

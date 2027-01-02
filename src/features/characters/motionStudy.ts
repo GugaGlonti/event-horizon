@@ -1,3 +1,4 @@
+import { ravenTiming } from '@/engine/characters/birdFlight';
 import {
   dogs,
   runSpeed,
@@ -332,8 +333,8 @@ export function studyTiming(actor: StudyActor, motion: StudyMotion, seconds: num
     Pounce: family === 'felines' ? 1.45 * Math.sqrt(size / 0.589) : seconds,
     Crouch: 2.26,
     Fly: wingbeat[actor] ?? 0.45,
-    Takeoff: 1.04,
-    Land: 1.18,
+    Takeoff: ravenTiming.Takeoff,
+    Land: ravenTiming.Land,
     Perch: 3.45,
     Grasp: 2.15,
     Climb: family === 'primates' ? seconds * 1.11 : seconds,
@@ -371,7 +372,7 @@ const wingbeat: Partial<Record<StudyActor, number>> = {
   'crew-cinder': 0.19,
   'crew-plummet': 0.18,
   'crew-crosswind': 0.28,
-  'crew-crowbar': 0.37,
+  'crew-crowbar': ravenTiming.Fly,
   'crew-keening': 0.47,
   'crew-sundial': 0.65,
   'crew-finial': 0.49,

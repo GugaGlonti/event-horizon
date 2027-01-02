@@ -44,6 +44,7 @@ export interface StationWalkways {
     | 'haven'
     | 'rime'
     | 'city'
+    | 'training'
     | 'exchange';
   readonly entrances: readonly Pick<LandingSpot, 'id' | 'position' | 'orientation'>[];
 }

@@ -1,5 +1,6 @@
 import { Vector3, type VectorLike } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
+import { inSection, sections } from '@/engine/stations/combatSections';
 import { arrivals, eclipseDeck, listeningDome, structuralPod } from '@/engine/stations/eclipse';
 import { heliosCrew } from '@/engine/stations/helios';
 import { mantaPads } from '@/engine/stations/mantaHangar';
@@ -7,13 +8,14 @@ import { gateFreight, mantaOrigin } from '@/engine/stations/mantaLounge';
 import { apronGate, mantaLifts, wingGate } from '@/engine/stations/mantaPromenade';
 import { terminalAt } from '@/engine/stations/pelagosTerminals';
 import { rime, rimeDeck } from '@/engine/stations/rime';
-
+import { firingLine, trainingSite } from '@/engine/stations/trainingFacility';
 import { ArrivalsCast, type CastLayout } from './arrivalsCast';
 import { berthAccess } from './berthAccess';
 import { type BoardingLayout, peregrine } from './boardingLayout';
 import type { Deck, Tread } from './deck';
 import { eclipseApron, toHub } from './eclipseApron';
 import { foundryApron } from './foundryApron';
+import { practiceTargets, RangePlate, type ShootingRange } from './groundTargets';
 import { mantaApron } from './mantaApron';
 import { MantaLifts } from './mantaLifts';
 import { mantaWalk } from './mantaWalk';
@@ -174,6 +176,13 @@ function walkway(
   port: BoardingPort,
 ): NativeApron {
   switch (design) {
+    case 'training':
+      return {
+        floor: trainingSite.surfaces.map((t) => ({ ...t, height: t.height + y })),
+        walls: trainingSite.solids.map((part) =>
+          box(part.x, y + part.y, part.z, part.w, part.h, part.d),
+        ),
+      };
     case 'bare': {
       // Only the declared landing footprint is known to be clear. The host supplies the visible floor.
       if (!port.clearance) throw Error('Missing landing clearance');
@@ -206,6 +215,7 @@ export class Concourse implements Deck {
   readonly staff: ResidentContact[] = [];
   readonly floor;
   readonly walls;
+  readonly range?: ShootingRange;
   readonly obstacles;
   readonly id: string;
   readonly surface: boolean;
@@ -280,6 +290,42 @@ export class Concourse implements Deck {
     this.plan = plan;
     this.floor = [...plan.floor, ...(this.street ? apron : [])];
     this.walls = [...plan.walls];
+    if (design === 'training') {
+      const plates: RangePlate[] = [];
+      const dispensers: VectorLike[] = [];
+      const racks: NonNullable<ShootingRange['racks']>[number][] = [];
+      const materials = new Map<Box, 'concrete' | 'ground' | 'metal'>();
+      trainingSite.solids.forEach((part, i) => {
+        const solid = this.walls[i];
+        if (!solid) return;
+        materials.set(
+          solid,
+          part.kind === 'wall'
+            ? 'concrete'
+            : part.kind === 'rock' || part.kind === 'log'
+              ? 'ground'
+              : 'metal',
+        );
+        if (part.kind === 'rack')
+          racks.push({ x: part.x, y, z: part.z, weapon: part.x < 0 ? 'pistol' : 'rifle' });
+        if (part.kind === 'target')
+          plates.push(new RangePlate(String(plates.length + 1).padStart(2, '0'), solid));
+        if (part.kind === 'counter' && part.d > 3)
+          dispensers.push({ x: part.x, y, z: part.z - 1.6 });
+      });
+      const update = practiceTargets(this.walls, plates, y);
+      this.range = {
+        sections,
+        line: firingLine,
+        plates,
+        dispensers,
+        materials,
+        racks,
+        update,
+        armory: { x: 0, z: -24, halfWidth: 8, halfDepth: 7, y },
+        medical: { x: -4, y, z: -22 },
+      };
+    }
     // Only the insulated Rime shelter has a sliding weather seal.
     this.door = new PressureDoor(site === 'rime');
     if (this.door.installed) {
@@ -413,6 +459,7 @@ export class Concourse implements Deck {
   }
 
   sheltered(p: VectorLike) {
+    if (this.design === 'training') return Math.abs(p.x) < 8 && Math.abs(p.z + 24) < 7;
     return (
       !!this.mantaLifts ||
       (!!(this.terminal || this.connection) && !this.onApron(p)) ||
@@ -438,6 +485,15 @@ export class Concourse implements Deck {
   }
 
   room(p: VectorLike | undefined) {
+    if (this.design === 'training' && p) {
+      const area = sections.find((s) => inSection(s, p.x, p.z));
+      if (area) return `${area.letter} · ${area.name}`;
+      if (p.x < -21 && p.z >= -36) return 'Combat promenade';
+      if (p.x > 21) return 'Movement course';
+      if (p.z <= firingLine + 5) return 'Firing range';
+      if (this.sheltered(p)) return 'Armory';
+      if (p.z < -15) return 'Central yard';
+    }
     if (this.mantaLifts && p) {
       const { originX, originZ } = this.mantaLifts;
       if (

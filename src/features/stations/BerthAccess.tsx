@@ -1,10 +1,10 @@
-import { useMemo } from 'react';
-import { Matrix4 } from 'three';
+import { useMemo, useRef } from 'react';
+import { type Group, Matrix4 } from 'three';
 import { apron, Concourse } from '@/engine/characters/concourse';
 import { surveyDeckY } from '@/engine/characters/deck';
 import { cityFloor, pierFloor } from '@/engine/characters/nativeApron';
 import { streetLink } from '@/engine/characters/settlementWalk';
-
+import { useFixtureBank } from '@/engine/rendering/useFixtureBank';
 import { berthLink, junctionZ, passageHalf } from '@/engine/stations/berthLinks';
 import { gateFreight, mantaOrigin } from '@/engine/stations/mantaLounge';
 import { installation } from '@/engine/stations/portModules';
@@ -14,6 +14,7 @@ import { concoursePanels } from '@/features/characters/ConcourseScene';
 import { createPanels, HangarPanels } from '@/features/characters/HangarPanels';
 import { install, type Panels } from '@/features/characters/portParts';
 import { type SignPanel, Signs } from '@/features/characters/StationSigns';
+import { trainingLights, trainingPanels } from './trainingPanels';
 
 const dark = '#20303e',
   steel = '#486277',
@@ -166,6 +167,11 @@ export function boardingPanels(station: StationDefinition, owners?: string[]) {
     );
     return { pieces, signs };
   }
+  if (design === 'training') {
+    const plan = trainingPanels();
+    if (owners) for (const _part of plan.pieces) owners.push('BerthAccess/Training facility');
+    return plan;
+  }
   const standard = design === 'exchange';
   if (design === 'helios' || design === 'haven' || design === 'rime') return { pieces, signs }; // TerminalGates
   for (const [index, port] of entrances.entries()) {
@@ -226,6 +232,13 @@ export function boardingArea(id: string) {
   return id === 'solara-orbital' ? 'hangar' : id === 'kharon-orbital' ? 'dock' : 'berths';
 }
 
+function TrainingLights() {
+  const root = useRef<Group>(null);
+  const bank = useMemo(trainingLights, []);
+  useFixtureBank(bank, root);
+  return <group ref={root} />;
+}
+
 export function BerthAccess({ station }: { station: StationDefinition }) {
   const { pieces, signs, owners } = useMemo(() => {
     const owners = import.meta.env.DEV ? ([] as string[]) : undefined;
@@ -233,6 +246,7 @@ export function BerthAccess({ station }: { station: StationDefinition }) {
   }, [station]);
   return pieces.length ? (
     <group name={station.type === 'surface' ? 'lab:port' : `lab:${boardingArea(station.id)}`}>
+      {station.walkways?.design === 'training' && <TrainingLights />}
       <HangarPanels items={pieces} deck owners={owners ?? null} />
       <group userData={import.meta.env.DEV ? { owner: 'BerthAccess/Transfer galleries' } : {}}>
         {signs.length > 0 && <Signs panels={signs} />}
