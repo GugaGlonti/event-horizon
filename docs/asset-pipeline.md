@@ -167,7 +167,10 @@ Generate by asset ID, category or `all`. `--seed=N` controls deterministic finis
 text block if the scene dimensions change. Use `ASSET_OUTPUT` to compare builds outside the
 normal production directory. `--png` keeps compatible PNG or JPEG maps and `--raw` bypasses
 geometry quantization and compression during optimization. The raw comparison in the benchmark
-uses Blender's pre-optimization GLB directly. Use an existing Playwright installation and Chrome
+uses Blender's pre-optimization GLB directly. The quick run compares the instanced
+Peregrine against `.asset-work/meridian-peregrine/raw.glb` when available. It skips
+the raw sample when the export is absent. Full and fleet runs require that file and
+record 60-second frame samples. Use an existing Playwright installation and Chrome
 as documented in the playtesting guide.
 
 Environment recipes also have three mesh levels and explicit ground pivots. The scenery
@@ -183,7 +186,7 @@ The original MIT recipe in `assets-source/crew.py` uses the common reset and exp
 binds vertex-painted mesh islands to one armature before export, bypassing static batching.
 Meshopt compresses the buffers with positions kept in metres so the bind matrices and static
 extents agree. The current rigs have one close representation. The asset benchmark checks the
-walking skin instead of a distant tier. The [current models and motion study](milestones/milestone-13.md#stage-10-review)
+skin during Walk or, for Cowl and Torque, Slither. The [current models and motion study](milestones/milestone-13.md#stage-10-review)
 use a continuous remeshed body and a separately posed head and jaw. Smooth the coat and
 blend its weights before export. The collar piping shares the band geometry. Bake local
 occlusion in the vertex colors. The untextured skin reserves the first UV channel for
@@ -270,6 +273,12 @@ for its Main assignments, placements and lab examples. **Usage & Statistics**
 ranks the full production catalogue or one category at a time. The character stage shares
 the same character and animation records. For [counting rules](playtesting/README.md#asset-library),
 see the playtesting guide.
+
+The [asset benchmark](../scripts/benchmarkAssets.mjs) checks that All Assets opens
+without loading a GLB, then compares the inspector's **Asset** choices with every
+manifest ID. The inspector groups the Tern under **Multi-seat** while retaining its
+`spacecraft` rendering category. Character models share their stage keys and keep
+Stress disabled. Only the flight pilot has a saved wardrobe.
 
 The showroom uses the same SceneCanvas and PBR asset path as flight. Orbit and
 zoom, pick a lighting palette and background, compare material channels, tint the paint, inspect

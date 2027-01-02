@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -13,12 +14,11 @@ if (!modulePath)
 const { chromium } = await import(modulePath);
 const manifest = JSON.parse(await readFile('src/features/assets/manifest.json', 'utf8'));
 await mkdir(output, { recursive: true });
-if (full) {
+const rawFile = '.asset-work/meridian-peregrine/raw.glb';
+const compareRaw = full || (profile === 'quick' && existsSync(rawFile));
+if (compareRaw) {
   await mkdir('test-results/asset-pipeline/raw', { recursive: true });
-  await copyFile(
-    '.asset-work/meridian-peregrine/raw.glb',
-    'test-results/asset-pipeline/raw/meridian-peregrine.glb',
-  );
+  await copyFile(rawFile, 'test-results/asset-pipeline/raw/meridian-peregrine.glb');
 }
 const browser = await chromium.launch({
   ...(process.env.CHROME_EXECUTABLE ? { executablePath: process.env.CHROME_EXECUTABLE } : {}),
@@ -67,15 +67,19 @@ const capture = async () => {
   return JSON.parse(await result.textContent());
 };
 const report = { viewport, dpr, assets: [], cases: {}, requests, consoleMessages };
-const select = (label, value) => page.getByLabel(label, { exact: true }).selectOption(value);
+const select = (label, value) =>
+  page.getByLabel('Model controls').getByLabel(label, { exact: true }).selectOption(value);
 const button = (label) => page.getByRole('button', { name: label, exact: true });
 
 try {
   const url = new URL(base);
   if (full) url.searchParams.set('verifyDpr', '1.5');
   await page.goto(url.href);
-  await page.locator('[data-realm-id="structure-lab"]').click();
-  await page.getByRole('tab', { name: '3D Models' }).click();
+  await page.locator('[data-launch-id="structure-lab"]').click();
+  await page.getByRole('tabpanel', { name: 'All Assets' }).waitFor();
+  assert.equal(await page.locator('canvas').count(), 0);
+  assert.equal(requests.length, 0, 'Search must not preload a GLB');
+  await page.getByRole('tab', { name: '3D Models', exact: true }).click();
   await waitAsset('Meridian P-8 Peregrine');
   assert.equal(requests.length, 1, 'Only the initial model may load on entry');
   report.renderer = await page.evaluate(() => {
@@ -88,21 +92,39 @@ try {
     ? manifest.assets.filter((a) => a.category === 'capital')
     : manifest.assets;
   if (capitals) assert(subjects.length >= 2, 'Expected carrier and destroyer');
+  // The manifest groups single and multi-seat spacecraft together.
+  await button('Test controls').click();
+  const categories = await page
+    .getByRole('complementary', { name: 'Test realm controls' })
+    .getByRole('combobox', { name: 'Asset', exact: true })
+    .evaluate((select) =>
+      Object.fromEntries(
+        [...select.options].map((option) => [option.value, option.parentElement.label]),
+      ),
+    );
+  assert.deepEqual(Object.keys(categories).sort(), manifest.assets.map((asset) => asset.id).sort());
+  await button('Test controls').click();
   for (const asset of subjects) {
-    await select('Category', asset.category);
+    const category = categories[asset.id];
+    assert(category, `Missing catalogue entry ${asset.id}`);
+    await select('Category', { label: category });
     await select('Asset', asset.id);
-    await waitAsset(asset.name);
     await select('Level of detail', '0');
-    await delay(620);
+    await waitAsset(asset.name);
     const high = await stats();
     assert(high.triangles >= asset.lods[0].triangles, `${asset.id} close geometry incomplete`);
     await page.screenshot({ path: join(output, `${asset.id}.jpg`), quality: 90 });
     if (asset.category === 'character') {
-      await select('Animation', 'Walk');
+      const motion = asset.animations.some((c) => c.name === 'Walk') ? 'Walk' : 'Slither';
+      assert(
+        asset.animations.some((c) => c.name === motion),
+        `Missing locomotion for ${asset.id}`,
+      );
+      await select('Animation', motion);
       await delay(700);
       const walking = await stats();
       assert.equal(walking.triangles, high.triangles, `${asset.id} lost its skin during playback`);
-      report.assets.push({ id: asset.id, high, walking });
+      report.assets.push({ id: asset.id, high, motion, walking });
       continue;
     }
     await select('Level of detail', '2');
@@ -154,18 +176,19 @@ try {
   await delay(750);
   report.cases.individual = { scene: await stats() };
   assert(report.cases.individual.scene.calls > report.cases.instancing.scene.calls);
-  if (full) {
+  if (compareRaw) {
     await page.getByRole('checkbox', { name: 'GPU instancing' }).check();
     await page.getByRole('checkbox', { name: 'Raw export from benchmark workspace' }).check();
-    await page.waitForFunction(
-      () =>
-        Number(
-          JSON.parse(document.querySelector('[data-readout]')?.getAttribute('data-readout') || '{}')
-            .bytes,
-        ) > 1000000,
-    );
+    await page.waitForFunction((optimized) => {
+      const { bytes, calls } = JSON.parse(
+        document.querySelector('[data-readout]')?.getAttribute('data-readout') || '{}',
+      );
+      return calls > 0 && bytes > 0 && bytes !== optimized;
+    }, report.cases.instancing.scene.bytes);
     await waitAsset('Meridian P-8 Peregrine');
-    report.cases.raw = { scene: await stats(), frames: await capture() };
+    report.cases.raw = { scene: await stats() };
+    assert(requests.some((r) => r.url.endsWith('/raw/meridian-peregrine.glb') && r.status === 200));
+    if (full) report.cases.raw.frames = await capture();
     await page.screenshot({ path: join(output, 'raw-stress.jpg'), quality: 90 });
   }
   if (fleet) {
@@ -182,7 +205,7 @@ try {
     await page.screenshot({ path: join(output, 'mixed-fleet-stress.jpg'), quality: 93 });
   }
   await button('Exit library').click();
-  await page.getByRole('heading', { name: 'Select realm' }).waitFor();
+  await page.getByRole('main', { name: 'Realm selection' }).waitFor();
   assert.equal(await page.locator('canvas').count(), 0, 'Canvas survived realm exit');
   await page.locator('[data-realm-id="event-horizon"]').click();
   await page.locator('[data-active-realm="event-horizon"]').waitFor();
