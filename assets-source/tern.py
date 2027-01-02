@@ -3,6 +3,7 @@ import math
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import airframe
 import flight_decks
 from spacecraft import drives, gear, registration_plate, registration_socket
 from model import animated_pivot, box, empty, loft, slab, socket, strut, tube
@@ -11,6 +12,12 @@ eye = (-.85, 2.04, .32)
 plate = (0, .66, 1.875)
 amber, dark, steel, alloy = 'SafetyAmber', 'Composite', 'Steel', 'Aluminum'
 light, signal = 'Ion', 'Indicator'
+
+# Shared airframe fixtures and their sockets use the same five mount locations.
+airframe.lights['foundry-tern'] = (
+    (0, -.38, 1.91), (0, -1.26, -1.07), (0, -2.63, 1.71),
+    (4.12, .17, .86), (1.08, 4.09, -.185),
+)
 
 
 def cabin(root):
@@ -109,7 +116,6 @@ def tern(root, lod):
         tube('Cannon',(s*2.86,1.36,-.21),(s*2.86,2.87,-.21),.134,.063,steel,root,16 if close else 8)
         tube('Muzzle',(s*2.86,2.6,-.21),(s*2.86,2.86,-.21),.169,.101,alloy,root,12)
         part('Wing tip',(s*4.02,-.53,.81),(.11,1.67,.42),steel)
-        part('Beacon',(s*4.02,.315,.84),(.08,.095,.135),light)
         if close:
             for j in range(6):
                 part('Heat sink',(s*2.86,-1.72+j*.137,1.224-j*.006),(.72,.083,.045),dark,.009)
@@ -119,8 +125,7 @@ def tern(root, lod):
                 part('Bumper',(s*1.51,-2.625,-.3+j*.22),(.54,.075,.113),dark,.014)
             for j in range(4):
                 part('Spine panel',(s*.83,-1.67+j*.88,1.836), (1.18,.83,.052),alloy,.017)
-            for j in range(3):
-                part('Landing light',(s*(.94+j*.14),4.055,-.155),(.102,.1,.049),light,.008)
+    airframe.fixtures(root, 'foundry-tern', lod)
     strut('Centre post',(0,3.81,-.14),(0,3.12,1.31),.105,steel,root)
     if close:
         registration_plate(root,plate)
@@ -151,7 +156,7 @@ def spacecraft_rig(asset_id, root, mechanism):
         socket(root,'weapon',name,(s*2.86,2.6,-.21))
         socket(root,'projectile',name,(s*2.86,2.87,-.21))
         socket(root,'effect','muzzle-'+name,(s*2.86,2.87,-.21))
-        socket(root,'light',name,(s*4.02,.31,.84))
+    airframe.lamp_sockets(asset_id, root)
     feet=[('nose',(0,2.39,-.78),1),('port',(-2.65,-1.1,-.58),-1),('starboard',(2.65,-1.1,-.58),-1)]
     for name,at,_ in feet:
         socket(root,'gear',name,at)

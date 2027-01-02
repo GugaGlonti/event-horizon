@@ -2,7 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { BufferAttribute, BufferGeometry, ShaderLib, Vector3, Vector4 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { capitalTypes } from '@/engine/combat/capital';
 import { PLAYER_SHIP } from '@/engine/combat/config';
+import { SHIP_MODELS } from '@/engine/fleet/definitions';
 import { Vector3 as FlightVector, Quaternion } from '@/engine/math/linear';
 import {
   FLIGHT_STEP_CONFIG,
@@ -145,7 +147,8 @@ describe('spacecraft visibility effects', () => {
     const ships = productionAssets.filter(
       (a) => a.category === 'spacecraft' || a.category === 'capital',
     );
-    expect(ships).toHaveLength(14);
+    const fleet = [...Object.values(SHIP_MODELS), ...Object.values(capitalTypes)];
+    expect(ships.map((entry) => entry.id).sort()).toEqual(fleet.map((ship) => ship.asset).sort());
     for (const entry of ships) {
       const lamps = aircraftMarkers(entry);
       expect(
@@ -170,6 +173,7 @@ describe('spacecraft visibility effects', () => {
     for (const id of [
       'meridian-peregrine',
       'foundry-nomad',
+      'foundry-tern',
       'meridian-daybreak',
       'cinder-halberd',
     ]) {

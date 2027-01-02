@@ -13262,36 +13262,36 @@
       "role": "Crew shuttle with paired flight stations, stern ramp and dorsal tail gun",
       "category": "spacecraft",
       "source": "assets-source/tern.py",
-      "sourceHash": "c1ba58af3cd341e5bff4873edaf2e35717c31c69433695e8ede53825d63e2537",
-      "file": "foundry-tern.3eb88c5ef989.glb",
-      "hash": "3eb88c5ef9891b631afe0102c5c69d7cf5e696d6e49f89acbc1ce461433f9776",
+      "sourceHash": "115d5b55dd325428a890e6ebdb83758ee81b6c102b8bb43f68439aa659ff161d",
+      "file": "foundry-tern.5987bcc74f5e.glb",
+      "hash": "5987bcc74f5e7d8425b1bab64631133567191962dc0b224416b3b87df9fa5bc0",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [8.40786, 2.99007, 7.33509],
+      "dimensions": [8.40786, 3.0829, 7.38745],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 21344,
-          "vertices": 50605,
-          "draws": 8,
-          "minimum": [-4.20393, -1.02007, -4.11014],
-          "maximum": [4.20393, 1.97, 3.22495]
+          "triangles": 22128,
+          "vertices": 52094,
+          "draws": 11,
+          "minimum": [-4.20393, -1.11286, -4.1625],
+          "maximum": [4.20393, 1.97004, 3.22495]
         },
         {
           "node": "LOD1",
-          "triangles": 9632,
-          "vertices": 22414,
-          "draws": 8,
-          "minimum": [-4.20807, -1.01992, -4.11014],
-          "maximum": [4.20807, 2.31493, 3.15994]
+          "triangles": 10872,
+          "vertices": 24819,
+          "draws": 11,
+          "minimum": [-4.20807, -1.09706, -4.15695],
+          "maximum": [4.20807, 2.31493, 3.16003]
         },
         {
           "node": "LOD2",
-          "triangles": 2212,
-          "vertices": 4584,
-          "draws": 7,
-          "minimum": [-4.21, -1.01992, -4.1099],
-          "maximum": [4.21, 2.315, 3.05806]
+          "triangles": 3068,
+          "vertices": 6001,
+          "draws": 10,
+          "minimum": [-4.21, -1.09706, -4.15695],
+          "maximum": [4.21, 2.315, 3.058]
         }
       ],
       "collision": [
@@ -13389,15 +13389,57 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_light_approach-port",
+          "kind": "light",
+          "translation": [-1.08, -0.185, -4.172],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_approach-starboard",
+          "kind": "light",
+          "translation": [1.08, -0.185, -4.172],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_dorsal",
+          "kind": "light",
+          "translation": [0, 1.91, 0.38],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_light_port",
           "kind": "light",
-          "translation": [-4.02, 0.84, -0.31],
+          "translation": [-4.202, 0.942, -0.275],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-port",
+          "kind": "light",
+          "translation": [-4.197, 0.946, 0.008],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_pulse-starboard",
+          "kind": "light",
+          "translation": [4.197, 0.946, 0.008],
           "rotation": [0, 0, 0, 1]
         },
         {
           "name": "AP_light_starboard",
           "kind": "light",
-          "translation": [4.02, 0.84, -0.31],
+          "translation": [4.202, 0.942, -0.275],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_tail",
+          "kind": "light",
+          "translation": [0, 1.71, 2.69],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_ventral",
+          "kind": "light",
+          "translation": [0, -1.07, 1.26],
           "rotation": [0, 0, 0, 1]
         },
         {
@@ -13489,11 +13531,14 @@
         "Burnished",
         "Canopy",
         "Composite",
+        "Emerald",
         "Indicator",
         "Ion",
+        "Optic",
         "OxideRed",
         "Porcelain",
         "Rubber",
+        "Ruby",
         "SafetyAmber",
         "Steel"
       ],
@@ -13503,8 +13548,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 2854184,
-      "rawBytes": 10525744
+      "bytes": 2913060,
+      "rawBytes": 10802240
     },
     {
       "id": "foundry-transfer",

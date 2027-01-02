@@ -371,7 +371,7 @@ export const SHIP_MODELS = {
       'Twin flight stations flank a clear aisle to the stern ramp. A third crew member operates the dorsal gun from the aft console.',
     asset: 'foundry-tern',
     paintRegions: ['SafetyAmber', 'Composite', 'Aluminum'],
-    dimensions: [8.40786, 2.99007, 7.33509],
+    dimensions: [8.40786, 3.0829, 7.38745],
     camera: [-0.85, 0.32, -2.04],
     chase: [0, 4.7, 17.5],
     hull: 142,
