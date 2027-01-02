@@ -385,6 +385,12 @@
         .join('')}
       </details>`;
   }
+  function libraryUrl(c, clip) {
+    const root = location.protocol === 'file:' ? 'http://127.0.0.1:43170/' : '../';
+    const query = new URLSearchParams({ realm: 'assets', tab: 'models', asset: `crew-${c.id}` });
+    if (clip) query.set('clip', clip);
+    return `${root}?${query}`;
+  }
   function modelSection(c) {
     const solo = c.id === 'kulula' || c.id === 'guga';
     const artwork =
@@ -404,6 +410,7 @@
         c.model
           ? `<p class="meta">${c.model.joints} joints · ${c.model.clips.length} clips · ${c.model.triangles.toLocaleString('en-US')} triangles</p>
         <div class="tools row">
+          <a id="library" href="${esc(libraryUrl(c))}">Asset Library ↗</a>
           <a href="${files}${c.model.file}" download>GLB ↓</a>
           <a href="../${c.model.source}">Blender recipe ↗</a>
           <a href="${media}${artwork}">Compare artwork ↗</a>
@@ -523,6 +530,7 @@
       for (const url of urls) URL.revokeObjectURL(url);
     };
     async function motion(name) {
+      $('library').href = libraryUrl(c, name);
       for (const b of $('clips').querySelectorAll('button'))
         b.setAttribute('aria-pressed', b.dataset.motion === name);
       if (location.protocol === 'file:') {

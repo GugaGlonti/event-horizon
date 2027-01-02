@@ -263,8 +263,10 @@ in Alder Bend. Test the fallback with the atlas request blocked before adopting 
 
 ## Runtime and laboratories
 
-Choose **Asset Library → 3D Models** in the desktop development launcher. Click a model or clip
-counter for its Main assignments, placements and lab examples. **Usage & Statistics**
+Open **Development Tools → Asset Library → 3D Models** or search the launcher for
+**Asset Lab**. **All Assets** also accepts manifest IDs. The [character tracker](character-tracker.html)
+links directly to the chosen model and embedded clip. Click a model or clip counter
+for its Main assignments, placements and lab examples. **Usage & Statistics**
 ranks the full production catalogue or one category at a time. The character stage shares
 the same character and animation records. For [counting rules](playtesting/README.md#asset-library),
 see the playtesting guide.
