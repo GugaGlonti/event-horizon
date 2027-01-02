@@ -75,6 +75,48 @@ beforeEach(() => {
   transport.sent.length = 0;
 });
 describe('multiplayer browser adapter without WebGL', () => {
+  it('follows authoritative pad motion through approach and departure without a flight offset', () => {
+    const { session, world, input, receive } = setup();
+    const pilot = world.pilots.get('own');
+    const stations = world.simulation.stations;
+    const station = world.system.definition.stations?.[0];
+    const port = station?.ports[0];
+    if (!pilot || !stations || !station || !port) throw Error('Missing approach');
+    const pose = portPose(world.system, station, port);
+    pilot.ship.controller.relocate(pose.approach, pose.orientation);
+    pilot.ship.sync();
+    receive(true);
+    expect(stations.request(pilot.id, station.id, port.id)).toBeNull();
+    const { prediction } = session;
+    let peakOffset = 0;
+    const advance = () => {
+      session.advance(1 / world.tickRate, () => input, false, false);
+      for (const command of transport.sent.splice(0))
+        expect(pilot.inputs.accept(command)).toBe(true);
+      world.step();
+      if (world.tick % 3 === 1) return;
+      receive();
+      peakOffset = Math.max(peakOffset, prediction.visualOffset.length());
+    };
+    for (let i = 0; i < 900 && pilot.ship.controller.surface.phase !== 'landed'; i++) advance();
+    expect(pilot.ship.controller.surface.phase).toBe('landed');
+    const landing = prediction.corrections;
+    expect(stations.takeoff(pilot.id)).toBeNull();
+    expect(prediction.controller.flightLocked).toBe(true);
+    for (let i = 0; i < 180 && prediction.controller.flightLocked; i++) advance();
+    expect(pilot.ship.controller.flightLocked).toBe(false);
+    expect(prediction.controller.flightLocked).toBe(false);
+    // At zero interpolation time the previous pose must also be on the free-flight timeline.
+    const shown = new ViewPoint();
+    session.present(shown, new ViewRotation());
+    expect(shown.toArray()).toEqual(prediction.controller.snapshot().position);
+    expect({ landing, departure: prediction.corrections - landing, peakOffset }).toEqual({
+      landing: 0,
+      departure: 0,
+      peakOffset: 0,
+    });
+  });
+
   it('renders local and remote berths together between snapshots without moving authority', () => {
     const session = new FlightSession();
     const server = new MultiplayerWorld('solara');

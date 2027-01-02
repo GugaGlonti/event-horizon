@@ -190,8 +190,13 @@ consumes each once, and resets its cursor on a new room. Prediction replays only
 never weapon simulation or one-shot effects.
 
 Local prediction assigns one sequence per authority tick, retains at most 120 commands, restores
-complete authoritative flight state at an acknowledgement and replays newer inputs. Corrections
-modify predicted physics immediately; bounded position error decays separately in presentation.
+complete authoritative flight state at an acknowledgement and replays newer inputs in free flight.
+While a station locks flight, its snapshots drive the approach, berth and departure. The client
+keeps sending and acknowledging inputs so a pilot can cancel an approach. It clears the old
+visual offset and suspends prediction until the first unlocked snapshot. That snapshot restores
+the flight pose and replays pending inputs before interpolation resumes. Subsequent free-flight
+corrections over 0.1 m increment the counter. Corrections update physics immediately and the
+bounded position error decays separately in presentation.
 Local poses interpolate between predicted ticks. Remote ships use a 32-snapshot buffer, quaternion
 interpolation, at most 150 ms of free-flight extrapolation and a 250 m teleport threshold.
 The planet and server-controlled surface motion can bridge up to 500 ms between updates.
@@ -258,6 +263,21 @@ WebSocket/TCP framing), input acknowledgement delay, tick time/overruns, process
 include both bots and the server in one process. Short local measurements do not establish production
 capacity or thousand-player support.
 
+### Station tick timing
+
+Run `LOAD_SCENARIO=station LOAD_SECONDS=6 npm run test:load -- 2 8 16` for the
+[station comparison](milestones/milestone-17.md#station-tick-timing). The server and
+bots share a process. Keep builds and test runners separate during measurement.
+
+- `overruns` counts elapsed ticks over budget, including time off CPU. At 30 Hz
+  the budget is 33.33 ms. Snapshots carry the cumulative elapsed overrun count.
+- `threadOverruns` counts ticks whose server thread used more than that budget in
+  user and system CPU time. A large gap between elapsed and thread time can include
+  scheduling delays, garbage collection pauses and blocking work.
+- `maxTickMs` and `maxTickThreadMs` are room lifetime maxima including joins.
+  The two overrun counts and mean elapsed time cover the measurement window.
+  Thread metrics are null on Node versions without `process.threadCpuUsage`.
+
 ### Local walking load check
 
 `LOAD_SCENARIO=walking npm run test:load -- 2 8 16` places ships on a dry bank
@@ -310,21 +330,6 @@ validate them in the room and test authoritative behavior with real clients. Add
 the client adapter. Never implement a browser-only authoritative weapon, AI spawn, travel pose or
 health mutation. Extend archetypes through shared configuration and compact IDs/flags, not per-tick
 configuration objects. Retain prediction state whenever adding flight-affecting properties.
-### Station tick timing
-
-Run `LOAD_SCENARIO=station LOAD_SECONDS=6 npm run test:load -- 2 8 16` for the
-[station comparison](milestones/milestone-17.md#station-tick-timing). The server and
-bots share a process. Keep builds and test runners separate during measurement.
-
-- `overruns` counts elapsed ticks over budget, including time off CPU. At 30 Hz
-  the budget is 33.33 ms. Snapshots carry the cumulative elapsed overrun count.
-- `threadOverruns` counts ticks whose server thread used more than that budget in
-  user and system CPU time. A large gap between elapsed and thread time can include
-  scheduling delays, garbage collection pauses and blocking work.
-- `maxTickMs` and `maxTickThreadMs` are room lifetime maxima including joins.
-  The two overrun counts and mean elapsed time cover the measurement window.
-  Thread metrics are null on Node versions without `process.threadCpuUsage`.
-
 
 This milestone targets small guest sessions. Public deployment needs TLS/origin policy, operational
 monitoring, connection/admission limits and application identity appropriate to its use. Guests are

@@ -209,6 +209,39 @@ describe('shared multiplayer rules', () => {
     for (let i = 3; i < 200; i++) prediction.apply(moving(i));
     expect(prediction.pending).toBe(120);
   });
+  it('replays pending steering at pad release and resumes detecting real flight errors', () => {
+    const local = new FlightController(FLIGHT_CONFIG);
+    const server = new FlightController(FLIGHT_CONFIG);
+    const prediction = new Prediction(local);
+    server.relocate(new Vector3(1, 0, 0), new Quaternion(), 0, 'travel');
+    prediction.reconcile(server.snapshot(), 0);
+    expect(prediction.corrections).toBe(1);
+    expect(prediction.visualOffset.length()).toBeCloseTo(1);
+
+    server.lockPose(new Vector3(10, 0, 0), new Quaternion());
+    prediction.reconcile(server.snapshot(), 0);
+    expect(prediction.visualOffset.length()).toBe(0);
+    const steer = { ...moving(2), flightMode: 'travel' as const };
+    prediction.apply(moving(1));
+    prediction.apply(steer);
+    server.lockPose(new Vector3(15, 0, 0), new Quaternion());
+    prediction.reconcile(server.snapshot(), 1);
+    expect(local.snapshot()).toEqual(server.snapshot());
+    expect(prediction.pending).toBe(1);
+
+    server.releaseSurface();
+    prediction.reconcile(server.snapshot(), 1);
+    predict(server, steer, prediction.tickRate);
+    expect(local.snapshot()).toEqual(server.snapshot());
+    expect(prediction.visualOffset.length()).toBe(0);
+    expect(prediction.corrections).toBe(1);
+    const corrected = server.snapshot();
+    corrected.position[0] += 0.11;
+    prediction.reconcile(corrected, 2);
+    expect(prediction.corrections).toBe(2);
+    expect(prediction.visualOffset.x).toBeCloseTo(-0.11);
+    expect(prediction.pending).toBe(0);
+  });
   it('interpolates orientation, bounds extrapolation and snaps teleports', () => {
     const world = new MultiplayerWorld('solara');
     world.addPlayer('one', 'One');

@@ -133,6 +133,7 @@ export class MultiplayerSession {
         ? Math.max(0, (previousFuel.fuel - fuel.fuel) / (fuel.time - previousFuel.time))
         : null;
     if (local && !this.busy()) {
+      const released = this.prediction.controller.flightLocked && !local.flight.flightLocked;
       if (respawned || local.walk) this.prediction.reset();
       this.prediction.setTraffic(
         simulation.stations?.traffic,
@@ -142,7 +143,7 @@ export class MultiplayerSession {
       if (first || local.walk || fitChanged || local.hull <= 0 || local.transferring)
         this.prediction.controller.restore(local.flight);
       else this.prediction.reconcile(local.flight, snapshot.ack);
-      if (respawned || fitChanged || local.walk)
+      if (respawned || fitChanged || local.walk || released)
         this.prediction.controller.copyTransform(this.previousPosition, this.previousOrientation);
     }
     const ids = new Set(snapshot.roster);

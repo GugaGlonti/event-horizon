@@ -15,7 +15,7 @@ const SNAP_DISTANCE = 250;
 
 class TrafficReplay {
   traffic: OrbitalTrafficControl | undefined;
-  time = 0;
+  time: number | undefined;
   radius = 0;
   readonly start = new Vector3();
   readonly end = new Vector3();
@@ -36,9 +36,11 @@ export function predict(
   const dt = 1 / tickRate / substeps;
   for (let i = 0; i < substeps; i++) {
     if (replay?.traffic) controller.copyTransform(replay.start, replay.rotation);
-    controller.step(flight, dt);
-    if (!replay?.traffic) continue;
-    replay.time += dt;
+    // Sample the same substep as authority, including during reconciliation.
+    // Never rewind the live world while replaying unacknowledged inputs.
+    if (replay?.time !== undefined) replay.time += dt;
+    controller.step(flight, dt, replay?.time);
+    if (!replay?.traffic || replay.time === undefined) continue;
     if (controller.flightLocked) continue;
     controller.copyTransform(replay.end, replay.rotation);
     const hit = replay.traffic.trace(replay.start, replay.end, replay.radius, dt, replay.time);
@@ -73,14 +75,24 @@ export class Prediction {
       },
     });
     if (this.history.length > MAX_PREDICTION_INPUTS) this.history.shift();
-    predict(this.controller, input, this.tickRate, guidance, this.replay);
+    // Keep inputs in sequence even on a pad. Steering can cancel an approach
+    // and the server may already have released the ship when the input arrives.
+    if (!this.controller.flightLocked)
+      predict(this.controller, input, this.tickRate, guidance, this.replay);
   }
   reconcile(state: FlightState, ack: number) {
-    const before = this.controller.snapshot();
+    // The station owns both capture and launch. Its snapshots advance along
+    // the corridor while the client has no predicted pose to compare against.
+    const before =
+      state.flightLocked || this.controller.flightLocked ? null : this.controller.snapshot();
     this.history = this.history.filter(({ input }) => input.seq > ack);
     this.controller.restore(state);
+    if (!before) this.visualOffset.set(0, 0, 0);
+    if (state.flightLocked) return;
     for (const { input, guidance } of this.history)
       predict(this.controller, input, this.tickRate, guidance, this.replay);
+    // First free snapshot establishes the baseline after takeoff or cancellation.
+    if (!before) return;
     const after = this.controller.snapshot();
     const error = new Vector3()
       .fromArray(before.position)
@@ -93,6 +105,7 @@ export class Prediction {
   }
   reset() {
     this.replay.traffic = undefined;
+    this.replay.time = undefined;
     this.history.length = 0;
     this.visualOffset.set(0, 0, 0);
   }
