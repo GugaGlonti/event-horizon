@@ -331,7 +331,8 @@ export function ShipyardPanel({ session }: { session: FlightSession }) {
             </select>
           </label>
           <p className="text-sm normal-case text-phosphor-dim">
-            {selectedModel.name} · {selectedModel.class} · {selectedModel.role}
+            {MANUFACTURERS[selectedModel.manufacturer].name} · {selectedModel.name} ·{' '}
+            {selectedModel.class} · {selectedModel.role}
           </p>
           <AppearanceEditor
             key={`${selected.id}:${selected.name}:${selected.registration ?? ''}:${selected.appearance.join(',')}`}
