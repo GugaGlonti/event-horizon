@@ -54,8 +54,7 @@ describe('regional cloud volumes', () => {
         draws++;
       },
     };
-    const draw = () =>
-      pass.render(renderer, view, rotation, eye, draws / 60, 1 / 60, 2, material, true);
+    const draw = () => pass.render(renderer, view, rotation, eye, draws / 60, 1 / 60, 2, material);
     let release: (() => void) | null = null;
     try {
       draw();

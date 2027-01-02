@@ -59,7 +59,6 @@ export function createCloudPass(body: CelestialDefinition, base: Record<string, 
     uHistoryProjection: { value: new Matrix3() },
     uLastEye: { value: new Vector3() },
     uJitter: { value: 0 },
-    uFlash: { value: 0 },
     uSteps: { value: 0 },
     uHistory: { value: 0 },
     uClimate: {
@@ -75,6 +74,7 @@ export function createCloudPass(body: CelestialDefinition, base: Record<string, 
     uLastColor: { value: null as Texture | null },
     uLastDepth: { value: null as Texture | null },
   };
+  let previousFlash = false;
   const scene = new Scene();
   if (import.meta.env.DEV) scene.userData.profilePass = 'cloud';
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -143,7 +143,6 @@ export function createCloudPass(body: CelestialDefinition, base: Record<string, 
       dt: number,
       level: QualityLevel,
       material: ShaderMaterial,
-      animate: boolean,
     ) {
       const out = material.uniforms;
       if (!out.uSkyWeight || !out.uSkyScreen || !out.uSkyColor || !out.uSkyDepth) return;
@@ -184,15 +183,15 @@ export function createCloudPass(body: CelestialDefinition, base: Record<string, 
         );
       u.uRay.value.setFromMatrix4(matrix.makeRotationFromQuaternion(orientation));
       u.uRay.value.multiply(scale.set(1 / projection[0], 0, 0, 0, 1 / projection[5], 0, 0, 0, -1));
-      u.uHistory.value = valid ? 0.9 : 0;
+      // Reject the last lit frame too, even on a sudden cut to shelter or reduced flash.
+      const flash = Boolean(base.uLightning?.value.w);
+      u.uHistory.value = valid && !flash && !previousFlash ? 0.9 : 0;
+      previousFlash = flash;
       u.uJitter.value = (frame * 0.61803398875) % 1;
       u.uSteps.value = pacing.samples(level, dt);
       visualMetrics.cloudSteps = u.uSteps.value;
       u.uLastColor.value = frame ? front.texture : null;
       u.uLastDepth.value = frame ? (front.textures[1] ?? null) : null;
-      // Sparse, single diffuse pulses in the storm core. Suppress when motion is reduced.
-      const flashTime = (time + (body.surface.seed % 11)) % 13.4;
-      u.uFlash.value = animate ? Math.exp(-((flashTime - 0.8) ** 2) / 0.058) * 1.24 : 0;
       const prior = gl.getRenderTarget();
       try {
         gl.setRenderTarget(back);

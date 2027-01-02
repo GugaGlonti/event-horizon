@@ -10,11 +10,16 @@ export const cloudField = /* glsl */ `
     vec3 warp = vec3(cloudNoiseAt(p * 7. + seed), weather, cloudNoiseAt(p * 7. + seed + 17.)) - .5;
     return .69 * cloudNoiseAt(p * 15. + warp * 1.8 + seed) + .31 * weather;
   }
+  // Keep the low deck and its shadow over the same moving storm core, even
+  // when the drifting cloud noise would otherwise open a gap in a whiteout.
+  float stormDeck(float storm, float detail) {
+    return smoothstep(.47,.96,storm) * (.54 + .32*detail);
+  }
   float cloudShadowAt(vec3 p, float seed, vec2 clock, float cover) {
-    float storm = cloudFront(p,clock.y);
+    float storm = stormAt(p,clock.y);
     float field = cloudMacro(p, seed+5.2, clock.x*.00066);
     float edge = .68-cover*.23-storm*.15;
-    return smoothstep(edge,edge+.18,field) * (.79+.21*storm);
+    return max(stormDeck(storm,field),smoothstep(edge,edge+.18,field) * (.79+.21*storm));
   }
 `;
 
@@ -102,11 +107,12 @@ export const cloudFragment = /* glsl */ `
           float height01 = (middle - lower) / (upper - lower);
           float billow = clamp(height01 + (wisps-.5)*(highLayer?.24:.43),0.,1.);
           float profile = smoothstep(.01,.17,billow) * (1.-smoothstep(.46,.975,billow));
-          float storm = cloudFront(p,uAnimation.y);
+          float storm = stormAt(p,uAnimation.y);
           float cover = min(1.,uClouds + storm*.27);
           float basis = field*(highLayer?.73:.66) + wisps*(highLayer?.27:.34);
           float threshold = (highLayer ? .81 : .74) - cover*.27 - storm*.087;
           float condensate = smoothstep(threshold-.026,threshold+.16,basis);
+          if (!highLayer) condensate = max(condensate,stormDeck(storm,basis));
           float alpha = 1. - exp(-condensate * profile * ds / uCloudTop * (highLayer ? 2.7 : 6.7));
           if (alpha < .001) continue;
           depth = min(depth, t);
@@ -121,6 +127,7 @@ export const cloudFragment = /* glsl */ `
           diffuse = mix(diffuse,uColor,uDust*.60);
           vec3 sunlight = mix(vec3(1.10,.48,.28),vec3(1.04,1.05,1.06),smoothstep(-.02,.37,sunAngle));
           vec3 lit = diffuse*(.09 + daylight*.93*sunlight)*uStarlight + daylight*silver*.39;
+          lit+=lightningLight(point*uRadius);
           lit+=vec3(.39,.61,.92)*max(0.,dot(p,uLocalBounce.xyz))*uLocalBounce.w*(1.-daylight)*light;
           float farHaze = 1. - exp(-t * 5.2);
           lit = mix(lit, mix(vec3(.52,.72,.84),uColor,uDust*.75)*daylight, farHaze*.64);

@@ -8,6 +8,7 @@ import {
   RedFormat,
   RepeatWrapping,
   ShaderMaterial,
+  type Vector3,
 } from 'three';
 import { rime } from '@/engine/stations/rime';
 import { apronEnd, pavingLevel } from './rimeShelter';
@@ -98,6 +99,7 @@ const fragmentShader = `
   varying vec3 local,eye;
   uniform sampler2D grain;
   uniform float power,daylight;
+  uniform vec3 uPowder;
   const vec3 amber=vec3(1.,.393,.085);
   const vec3 neon=vec3(.039,.918,1.31);
   const vec3 gold=vec3(.94,.478,.104);
@@ -203,13 +205,26 @@ const fragmentShader = `
     shadow=max(shadow,paint(rect(pad-vec2(19.8,-39.),vec2(3.25,29.3))));
     c*=1.-shadow*.47;
 
-    // Scattered powder catches in the panel seams and along the windward banks.
-    vec2 wind=vec2(p.x,p.y-.188*p.x+.88*sin(.163*p.x-.21*p.y)+.93*noiseAt(.168*p));
+    // The swept pad, inset lights, covered ramps and centre street stay clear.
+    // Outside their edges the same transported powder collects behind the gallery.
+    float open=smoothstep(36.,41.,r)*smoothstep(1.3,2.4,runway);
+    open*=smoothstep(7.5,9.,abs(p.x)+max(0.,50.-p.y));
+    open*=smoothstep(.2,1.8,rect(pad-vec2(0.,40.),vec2(12.,5.)));
+    open*=smoothstep(1.1,2.2,abs(pad.x)+max(0.,45.-p.y));
+    open*=smoothstep(2.4,4.,abs(pad.x-30.)+max(0.,24.-p.y));
+    open*=smoothstep(0.,1.4,rect(workshop,vec2(6.7,6.2)));
+    vec2 side=pad-vec2(19.8,-39.);
+    open*=smoothstep(0.,1.8,rect(side,vec2(3.5,29.3)));
+    vec2 flow=uPowder.xy;
+    vec2 along=normalize(flow+vec2(.0001,0.));
+    vec2 wind=vec2(dot(p,along),dot(p,vec2(-along.y,along.x)));
+    wind.y+=.88*sin(.163*p.x-.21*p.y)+.93*noiseAt(.168*p);
     float powder=noiseAt(wind*vec2(.088,.286))+.57*noiseAt(wind*vec2(.183,.719))+.24*g;
-    float edge=max((abs(p.x)-83.)*.034,(-p.y-51.)*.057);
-    float snow=smoothstep(1.19,1.84,powder+clamp(edge,0.,1.1));
-    float spindrift=smoothstep(.68,1.21,noiseAt(wind*vec2(.09,.477))+.13*ripples+.11*g);
-    c=mix(c,vec3(.52,.63,.914),clamp(.95*snow+.38*spindrift,0.,1.)*smoothstep(33.,59.,r));
+    float lee=1.-smoothstep(0.,7.,rect(side-flow*7.,vec2(3.5,29.3)));
+    float bank=max((abs(p.x)-83.)*.034,(-p.y-51.)*.057);
+    float depth=uPowder.z*(.7+lee*length(flow)+clamp(bank,0.,.9));
+    float cover=smoothstep(.72,1.68,powder+depth*.095)*smoothstep(0.,2.,depth);
+    c=mix(c,vec3(.52,.63,.914)*(.48+.52*daylight),open*cover);
     return c;
   }
 
@@ -289,9 +304,11 @@ const fragmentShader = `
 type Feed = { value: number };
 const online = { value: 1 };
 export function RimeFloor({
+  powder,
   power = online,
   daylight = online,
 }: {
+  powder: { value: Vector3 };
   power?: Feed;
   daylight?: Feed;
 }) {
@@ -302,12 +319,12 @@ export function RimeFloor({
   const material = useMemo(
     () =>
       new ShaderMaterial({
-        uniforms: { grain: { value: grain }, daylight, power },
+        uniforms: { grain: { value: grain }, daylight, power, uPowder: powder },
         vertexShader,
         fragmentShader,
         toneMapped: false,
       }),
-    [grain, daylight, power],
+    [grain, daylight, power, powder],
   );
   useEffect(() => () => material.dispose(), [material]);
   useEffect(

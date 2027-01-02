@@ -34,6 +34,7 @@ import { CityScene } from '@/features/planets/rendering/CityScene';
 import { CityGlow, citySources, citySpill } from '@/features/planets/rendering/cityGlow';
 import { CloudNoise, useSystemCloudNoise } from '@/features/planets/rendering/cloudNoise';
 import { sampleHemisphere } from '@/features/planets/rendering/indirectLighting';
+import { Lightning } from '@/features/planets/rendering/Lightning';
 import { LocalAtmosphere, localExtinction } from '@/features/planets/rendering/localAtmosphere';
 import { PlanetGeneration } from '@/features/planets/rendering/PlanetGeneration';
 import { PlanetTerrain } from '@/features/planets/rendering/PlanetTerrain';
@@ -507,6 +508,8 @@ export function SystemScene({ session }: { session: FlightSession }) {
                 onReady={setReadyBodyId}
               />
             ))}
+            <Lightning session={session} />
+            <WeatherEffects session={session} particles={effects} />
           </CloudNoise.Provider>
           {world.definition.bodies
             .filter((body) => body.landingZones?.length)
@@ -528,7 +531,6 @@ export function SystemScene({ session }: { session: FlightSession }) {
           {!loadingSite && <CityScene session={session} generation={generation} />}
         </CityGlow.Provider>
         <StationScene session={session} />
-        {effects && <WeatherEffects session={session} />}
         {effects && <SurfaceWash session={session} />}
         <FlightEnvironment world={world} origin={session.origin} />
       </group>

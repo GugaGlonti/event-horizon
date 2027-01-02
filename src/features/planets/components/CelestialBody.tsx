@@ -59,7 +59,12 @@ import { CityGlow, cityUniforms } from '@/features/planets/rendering/cityGlow';
 import { cloudFragment } from '@/features/planets/rendering/cloudMaterial';
 import { CloudNoise } from '@/features/planets/rendering/cloudNoise';
 import { cloudInputs, createCloudPass } from '@/features/planets/rendering/cloudPass';
-import { weatherBands } from '@/features/planets/rendering/cloudPolicy';
+import {
+  frontThreshold,
+  publishStorms,
+  stormUniforms,
+  weatherBands,
+} from '@/features/planets/rendering/cloudPolicy';
 import { gasGiantFragment } from '@/features/planets/rendering/gasGiantMaterial';
 import type { PlanetGeneration } from '@/features/planets/rendering/PlanetGeneration';
 import { RingDust } from '@/features/planets/rendering/RingDust';
@@ -79,7 +84,6 @@ import {
   waterfallRibbon,
   waterfallVertex,
 } from '@/features/planets/rendering/waterfallMaterial';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
 import { oceanOcclusion } from '../rendering/terrainHorizon';
@@ -114,7 +118,6 @@ export function CelestialBody({
   const group = useRef<Group>(null),
     rotatingFrame = useRef<Group>(null);
   const animate = useRotationEnabled();
-  const reducedMotion = useReducedMotion();
   const surface = useRef<Mesh>(null);
   const surfaceMaterial = useRef<ShaderMaterial>(null);
   const ocean = useRef<Mesh>(null);
@@ -188,6 +191,8 @@ export function CelestialBody({
       ...(viewer?.planetCover.uniforms ?? planetCoverInputs()),
       ...cloudInputs(),
       uWeatherBands: { value: new Vector4() },
+      uFrontThreshold: { value: new Vector2() },
+      ...stormUniforms(),
       ...mist.uniforms,
       ...lighting,
       ...coast.uniforms,
@@ -336,6 +341,8 @@ export function CelestialBody({
     const time = animate ? world.time : 0;
     uniforms.uAnimation.value.set(time, (weatherPhase(body, world.time) % 1) * Math.PI * 2);
     weatherBands(body, world.time, uniforms.uWeatherBands.value);
+    frontThreshold(body, world.time, uniforms.uFrontThreshold.value);
+    publishStorms(body, world.time, uniforms, viewer?.lightning);
     air.uAirEye.value.copy(camera.position).sub(group.current.position).divideScalar(body.radius);
     if (clouds > 0 || body.kind === 'gas-giant' || body.ocean || lakes.length || air.uAurora.value)
       inverse.rotation.copy(rotatingFrame.current.quaternion).invert();
@@ -420,7 +427,6 @@ export function CelestialBody({
           dt,
           quality.cloudLevel,
           cloudMaterial.current,
-          animate && !reducedMotion,
         );
     }
   });

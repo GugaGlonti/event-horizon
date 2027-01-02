@@ -59,9 +59,10 @@ import { apronCoverage } from './apronCoverage';
 import { atmosphereUniforms } from './atmosphereMaterial';
 import { BankSurface } from './BankSurface';
 import { CityGlow, cityUniforms } from './cityGlow';
-import { weatherBands } from './cloudPolicy';
+import { frontThreshold, publishStorms, stormUniforms, weatherBands } from './cloudPolicy';
 import type { PlanetGeneration } from './PlanetGeneration';
 import { surfacePatterns } from './regionalSurface';
+import { snowCover } from './snowCover';
 import { sampleStarlight, stellarUniforms } from './stellarLighting';
 import { type TerrainLeaf, terrainBatch, terrainCells } from './terrainBatch';
 import { beyondSeaHorizon, patchTangent } from './terrainHorizon';
@@ -192,6 +193,8 @@ export function PlanetTerrain({
   const elapsed = useRef(1);
   const detail = useMemo(createTerrainDetail, []);
   const brush = useTerrainBrush();
+  const snow = useMemo(() => snowCover(body), [body]);
+  useEffect(() => () => snow?.dispose(), [snow]);
   const region = useRegionalMap(body, true, generation, 'relief');
   const palette = useMemo(() => surfacePalette(body), [body]);
   const art = ENVIRONMENT_ART[environmentArt(body)];
@@ -214,6 +217,7 @@ export function PlanetTerrain({
         // One active terrain program. Remove other archetypes' material work at compile time.
         defines: {
           ...(field ? { WALKING_BANK: 1 } : {}),
+          ...(snow ? { FRESH_SNOW: 1 } : {}),
           PATCH_VERTICES: width * (width + 4), // grid and four edge skirts
           TERRAIN_TYPE: surfacePatterns[body.surface.pattern].toFixed(1),
         },
@@ -223,6 +227,7 @@ export function PlanetTerrain({
           ...shadowInputs(viewerLight ?? undefined),
           ...(viewerLight?.planetCover.uniforms ?? planetCoverInputs()),
           ...region.uniforms,
+          ...snow?.uniforms,
           ...(field
             ? {
                 uBank: { value: 0 },
@@ -252,6 +257,8 @@ export function PlanetTerrain({
           ...cityUniforms(body, lights),
           uAnimation: { value: new Vector2() },
           uWeatherBands: { value: new Vector4() },
+          uFrontThreshold: { value: new Vector2() },
+          ...stormUniforms(),
           uCloudNoise: { value: cloudNoise },
           uClouds: { value: body.climate?.cloudCover ?? 0 },
           uSeed: { value: (body.surface.seed % 1024) * 0.63 },
@@ -287,6 +294,7 @@ export function PlanetTerrain({
       field,
       viewerLight,
       region.uniforms,
+      snow,
       cloudNoise,
       detail,
       palette,
@@ -625,6 +633,7 @@ export function PlanetTerrain({
       }
     }
     if (material.uniforms.uAerial) material.uniforms.uAerial.value = aerial.current;
+    snow?.update(scratch.localEye, world.time);
     region.update.current(scratch.localEye, dt, material);
     if (!ready.current && coveredFaces === 6) {
       const desiredDepth = terrainDepthAt(target.current, scratch.localEye);
@@ -771,6 +780,13 @@ export function PlanetTerrain({
     uniforms.uShipForward?.value.set(0, 0, -1).applyQuaternion(session.orientation);
     const time = animate ? world.time : 0;
     if (uniforms.uWeatherBands) weatherBands(body, world.time, uniforms.uWeatherBands.value);
+    if (uniforms.uFrontThreshold) frontThreshold(body, world.time, uniforms.uFrontThreshold.value);
+    publishStorms(
+      body,
+      world.time,
+      uniforms as ReturnType<typeof stormUniforms>,
+      viewerLight?.lightning,
+    );
     uniforms.uAnimation?.value.set(time, (weatherPhase(body, world.time) % 1) * Math.PI * 2);
   });
   return (

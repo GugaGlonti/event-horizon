@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
 import { weatherAt } from '@/engine/planetary/environment';
+import { snowDeposit } from '@/engine/planetary/snow';
 import { surfaceConditions } from '@/engine/planetary/surfaceConditions';
 import { rime } from '@/engine/stations/rime';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -45,8 +46,16 @@ export function RimeWeather({ session }: { session: FlightSession }) {
       c.strokeRect(22, 229, 212, 1);
       c.fillStyle = '#fbeece';
       c.font = 'bold 24px monospace';
-      c.fillText(`WIND ${Math.round(Math.hypot(w.windEast, w.windNorth) * 3.6)} KM/H`, 128, 289);
-      c.fillText(`VIS ${Math.round(w.visibility / 1000)} KM`, 128, 351);
+      c.fillText(`WIND ${Math.round(Math.hypot(w.windEast, w.windNorth) * 3.6)} KM/H`, 128, 273);
+      c.fillText(
+        w.visibility < 1000
+          ? `VIS ${Math.round(w.visibility)} M`
+          : `VIS ${Math.round(w.visibility / 1000)} KM`,
+        128,
+        320,
+      );
+      const deposit = snowDeposit(body, world.time, up);
+      c.fillText(`FRESH ${deposit.cm.toFixed(1)} CM`, 128, 367);
       map.needsUpdate = true;
     };
     refresh();

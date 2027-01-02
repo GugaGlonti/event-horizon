@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import { type MeshStandardMaterial, Vector2, Vector3, Vector4 } from 'three';
+import { type Matrix4, type MeshStandardMaterial, Vector2, Vector3, Vector4 } from 'three';
 import { FixtureField } from './fixtureLighting';
 import { FramePacing } from './framePacing';
 import { PlanetCover } from './planetCover';
@@ -14,10 +14,13 @@ export function createFlightLighting() {
   return {
     ...sample,
     flashes,
+    lightning: { bodyId: '', pulse: new Vector4(0, 0, 0, 0) },
     uFlashCount: flashes.uFlashCount,
     uFlashPower: flashes.uFlashPower,
     uFlashPoint: flashes.uFlashPoint,
     fixtures: new FixtureField(sample),
+    // Camera enclosure in station coordinates. Weather starts beyond the exit on each ray.
+    snowShelter: null as { inverse: Matrix4; offset: Vector3; half: Vector3 } | null,
     visibility: new ViewCulling(),
     pacing: new FramePacing(),
     planetCover: new PlanetCover(sample),

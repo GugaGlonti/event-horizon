@@ -58,3 +58,7 @@ export function descentTape(verticalSpeed: number, descentLimit: number) {
     limit: 50 + (descentLimit / range) * 50,
   };
 }
+
+export function weatherLabel(weather: NonNullable<PlanetaryReadout['weather']>) {
+  return weather.electrical ? 'Thunderstorm' : weather.intensity > 0.15 ? weather.kind : 'Clear';
+}

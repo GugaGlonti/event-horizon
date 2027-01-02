@@ -1877,6 +1877,34 @@ continues to supply the pilot's local visibility, precipitation and wind. Render
 softens the edges of climate bands. Rain drives the existing wet-ground material response.
 The sun, drifting bank and radial height use a common rotating coordinate frame.
 
+`windAt` adds gusts and three-dimensional turbulence to the regional flow.
+`PlanetaryEnvironment` rotates that vector with the body and scales it by local density.
+During a guided surface landing, `StationSimulation` owns the locked pose and calls
+the flight controller's surface drag calculation once before each approach or final
+descent move. Docked poses stay anchored. Client prediction samples air, body positions
+and terrain at the replay substep time without changing the displayed world clock.
+The 10 Hz instruments compare horizontal flow across the approach layer for the
+[wind shear warning](milestones/milestone-17.md#174--gusts-turbulence-and-wind-shear).
+
+[Lightning](../src/engine/planetary/lightning.ts) samples the active rain cells
+at seeded strike times. Each observer converts its position to rotating body-local
+metres. One reusable bolt and a shared light sample drive the cloud, terrain and
+hull shaders. Reject cloud history during the pulse and on the first unlit frame.
+`LightningPlayback` compares pending thunder arrivals to the presentation clock.
+`ThunderAudio` owns the decoded sample and two voices on the shared traffic channel.
+No strike history is persisted or sent over the network.
+
+[Fresh snow](../src/engine/planetary/snow.ts) reconstructs the last 900 simulation
+seconds from anchored 25-second intervals. Each climate node stores the surviving
+deposit and its weighted wind at both ends of the interval. Up to 256 nodes per
+body are cached for the current interval. The flight instruments sample eight
+nodes and the shared surface normal. Detailed terrain uses the same fixed lattice
+through a moving 4 × 4 × 4 half-float texture (512 bytes, refreshed at 2 Hz).
+Only the sampling window follows the eye. Rime Survey uses the regional deposit,
+rotates the wind into the apron frame and masks maintained surfaces separately.
+Fresh snow changes shading only. It never enters permanent cover, terrain height,
+walking support, saves or network snapshots.
+
 `cloudPass` draws a quad before the world pass, saves and restores the current target,
 and owns two pairs of colour and logarithmic distance textures. Reprojection uses the
 previous body-relative eye, inverse ray transform and opacity-weighted distance. The

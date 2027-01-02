@@ -1,5 +1,8 @@
-import type { Vector4 } from 'three';
-import { weatherPhase, weatherRegime } from '@/engine/planetary/environment';
+import { Matrix4, type Vector2, Vector4 } from 'three';
+import { WEATHER_CELL, weatherPhase, weatherRegime } from '@/engine/planetary/environment';
+import { seasonalStrength, stormThresholdSlope } from '@/engine/planetary/seasons';
+import { stormCellsAt } from '@/engine/planetary/stormCells';
+import type { FlightLighting } from '@/engine/rendering/flightLighting';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { QualityLevel } from './celestialQuality';
 
@@ -68,6 +71,46 @@ export function acceptsCloudHistory(
     rotationDot > 0.997 &&
     projectionChange < 0.04
   );
+}
+
+// The same latitude-dependent front threshold feeds the cloud volume and both shadow paths.
+export function frontThreshold(body: CelestialDefinition, time: number, out: Vector2) {
+  return out.set(WEATHER_CELL.threshold, stormThresholdSlope(body, seasonalStrength(body, time)));
+}
+
+export function stormUniforms() {
+  return {
+    uLightning: { value: new Vector4(0, 0, 0, 0) },
+    uStormFootprints: { value: new Matrix4() },
+    uStormPower: { value: new Vector4(0, 0, 0, 0) },
+    uStormHeight: { value: new Vector4(1, 1, 1, 1) },
+  };
+}
+
+// Each matrix row maps vec4(bodyLocalDirection, 1) to one cell's radial weight.
+export function publishStorms(
+  body: CelestialDefinition,
+  time: number,
+  uniforms: ReturnType<typeof stormUniforms>,
+  lightning?: FlightLighting['lightning'],
+) {
+  const pulse = uniforms.uLightning.value;
+  if (lightning?.bodyId === body.id) pulse.copy(lightning.pulse);
+  else pulse.w = 0;
+  const cells = stormCellsAt(body, time);
+  const matrix = uniforms.uStormFootprints.value.elements;
+  uniforms.uStormPower.value.set(0, 0, 0, 0);
+  let i = 0;
+  for (const cell of cells) {
+    const { center, inverseWidth: scale } = cell;
+    matrix[i] = center.x * scale;
+    matrix[i + 4] = center.y * scale;
+    matrix[i + 8] = center.z * scale;
+    matrix[i + 12] = 1 - scale;
+    uniforms.uStormPower.value.setComponent(i, cell.power);
+    uniforms.uStormHeight.value.setComponent(i, cell.height);
+    i++;
+  }
 }
 
 // A latitude in [-1,1] can touch at most three consecutive climate regimes.

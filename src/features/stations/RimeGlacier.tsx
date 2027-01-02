@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useContext, useEffect, useMemo, useRef } from 'react';
 import {
   BackSide,
   BufferAttribute,
@@ -9,6 +9,8 @@ import {
   type ShaderMaterial,
   Vector3,
 } from 'three';
+import { isSnow } from '@/engine/planetary/environment';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { smoothLod } from '@/engine/rendering/renderLod';
 import { rimeSite } from '@/engine/stations/rime';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -38,6 +40,7 @@ const radii = { sky: 11000, mist: 595, fog: 323 };
  */
 export function RimeGlacier({ session }: { session: FlightSession }) {
   const root = useRef<Group>(null);
+  const lighting = useContext(FlightLightingContext);
   const materials = useRef<(ShaderMaterial | null)[]>([]);
   const reduced = useReducedMotion();
   const geometry = useMemo(glacierGeometry, []);
@@ -82,6 +85,21 @@ export function RimeGlacier({ session }: { session: FlightSession }) {
     [],
   );
 
+  const shelter = useMemo(
+    () => ({
+      inverse: scratch.inverse,
+      offset: new Vector3(),
+      half: new Vector3(),
+    }),
+    [scratch],
+  );
+  useEffect(
+    () => () => {
+      if (lighting?.snowShelter === shelter) lighting.snowShelter = null;
+    },
+    [lighting, shelter],
+  );
+
   useEffect(() => {
     const bytes = Object.values(geometry.attributes).reduce(
       (sum, a) => sum + a.array.byteLength,
@@ -102,6 +120,21 @@ export function RimeGlacier({ session }: { session: FlightSession }) {
     inverse.copy(root.current.matrixWorld).invert();
     eye.copy(camera.position).applyMatrix4(inverse);
     const distance = eye.length();
+    // Reuse the spindrift volumes so a window still looks out into the storm.
+    if (lighting?.snowShelter === shelter) lighting.snowShelter = null;
+    if (lighting && distance < 240 && session.visit?.access.walker) {
+      for (let i = 0; i < shelters.length; i += 2) {
+        const center = shelters[i],
+          half = shelters[i + 1];
+        if (!center || !half) continue;
+        const p = shelter.offset.subVectors(eye, center);
+        if (Math.abs(p.x) < half.x && Math.abs(p.y) < half.y && Math.abs(p.z) < half.z) {
+          shelter.half.copy(half);
+          lighting.snowShelter = shelter;
+          break;
+        }
+      }
+    }
     const fade = (1 - smoothLod(335, 1250, distance)) * (1 - smoothLod(121, 495, Math.abs(eye.y)));
     root.current.visible = allocated.current && fade > 0.001;
     if (!root.current.visible) return;
@@ -115,7 +148,7 @@ export function RimeGlacier({ session }: { session: FlightSession }) {
     const twilight = smoothLod(-22, 0, elevation);
     const day = smoothLod(2, 31, elevation);
     if (snow.current) {
-      const density = weather?.kind === 'snow' ? weather.intensity * fade : 0;
+      const density = weather && isSnow(weather.kind) ? weather.intensity * fade : 0;
       snow.current.visible = density > 0.001;
       if (snow.current.visible && weather) {
         const { uDensity, uEye, uDrift, uWind } = snow.current.uniforms as typeof flurry;

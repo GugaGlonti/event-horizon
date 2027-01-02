@@ -15,6 +15,7 @@ import { aerialMaterial } from './aerialMaterial';
 import { atmosphereScattering } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
 import { urbanIrradiance } from './cityGlow';
+import { snowShader } from './snowCover';
 import { stellarShadow } from './stellarLighting';
 import { stormField } from './stormField';
 
@@ -180,6 +181,7 @@ void main(){
   // These fields vary on kilometre scales. Interpolate across the same
   // morphing vertices as the ground, including mixed-resolution edges.
   airTransfer((vPosition-cameraPosition)/uRadius,uLight,vTransmission,vSky.rgb);
+  vSky.rgb+=lightningLight(vBody)*.18;
   // Offset cloud shadows toward the sun at the lower deck's representative height.
   float storm=stormAt(aDirection,uAnimation.y);
   float drift=max(0.,(2100.+storm*980.-aElevation)/uRadius)/max(.26,dot(aDirection,uLocalLight));
@@ -222,6 +224,7 @@ varying vec4 vSky;
 uniform vec3 uRayleigh;
 ${stellarShadow}
 ${aerialMaterial}
+${snowShader}
 
 vec4 surfaceBrush(vec2 uv, vec2 dx, vec2 dy) {
   if(uBrushWeight>=1.) return textureGrad(uPackedBrush,uv,dx,dy);
@@ -444,6 +447,19 @@ void main(){
     float grain = 1.-smoothstep(70.,215.,distance);
     microHeight = (brush.r*.75+brush.a*.25)*grain*dot(cover,vec4(.10,.18,.07,.05));
   }
+  #ifdef FRESH_SNOW
+  // Only the dry ground material receives powder. Stone, vegetation and permanent
+  // ice reappear as it thaws, without moving the surface or the collision mesh.
+  float depth=snowDepth(localUp,normalize(vBodyNormal),distance);
+  if(depth>.01 && vElevation>uSeaLevel){
+    float fluting=marks.g*.6+regional.r*.4;
+    float layer=smoothstep(.0,1.,depth*.16+fluting*.88-.54)*smoothstep(0.,1.,depth);
+    vec3 powder=vec3(.76,.86,.98)*(.75+.46*fluting);
+    color=mix(color,powder,layer*(.92-.32*cliff));
+    roughness=mix(roughness,.89,layer);
+    microHeight*=1.-.67*layer;
+  }
+  #endif
   if(distance<215. && uDetailQuality>.45) normal=microNormal(normal,microHeight,dFdx(vPosition),dFdy(vPosition));
   if(uAerial>0.) {
     normal=normalize(mix(normal,microNormal(normal,aerialHeight,dFdx(vPosition),dFdy(vPosition)),uAerial));

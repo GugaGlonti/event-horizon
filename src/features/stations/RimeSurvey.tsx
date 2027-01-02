@@ -2,6 +2,8 @@ import { useFrame } from '@react-three/fiber';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { type Group, Mesh, Vector3, Vector4 } from 'three';
 import { rimeGateHeight, rimeLiftHeight, rimeStroke } from '@/engine/characters/rimeLift';
+import { surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
+import { snowDeposit } from '@/engine/planetary/snow';
 import { focalPixels, projectedRadius } from '@/engine/rendering/renderLod';
 import { rime } from '@/engine/stations/rime';
 import { TerminalGates } from '@/features/characters/TerminalGates';
@@ -118,8 +120,29 @@ export function RimeSurvey({ session, grid, z }: Props & { z: number }) {
     queue = useRef(0);
   const feed = useMemo(() => ({ ...grid, supply: { value: grid.supply.value } }), [grid]);
   const point = useMemo(() => new Vector3(), []);
+  const world = session.renderWorld;
+  const powder = useMemo(() => {
+    const body = world.definition.bodies.find((b) => b.id === 'rime');
+    const site = world.definition.stations?.find((s) => s.id === rime.id)?.surfaceAnchor;
+    const value = new Vector3();
+    const up = site && surfaceDirection(site.latitude, site.longitude);
+    const inverse = up && tangentFrame(up).invert();
+    let last = -Infinity;
+    return {
+      value,
+      update() {
+        const time = Math.floor(world.time * 2) * 0.5;
+        if (!body || !up || !inverse || time === last) return;
+        last = time;
+        const { cm, wind } = snowDeposit(body, time, up);
+        wind.applyQuaternion(inverse);
+        value.set(wind.x, wind.z, cm);
+      },
+    };
+  }, [world]);
   useFrame(({ camera, size }) => {
     if (!root.current) return;
+    powder.update();
     day.value = 1 - grid.night.value;
     feed.supply.value = session.visit?.station?.wing?.emergency() ? 0 : grid.supply.value;
     const local = root.current.worldToLocal(point.copy(camera.position));
@@ -154,7 +177,7 @@ export function RimeSurvey({ session, grid, z }: Props & { z: number }) {
       <ModelGroup model={rimeExterior} far={!near} {...props} />
       <ModelGroup model={rimeApron} far={!near} {...props} />
       <ModelGroup model={rimeVertical} far={detail < 2 && !interior} indoor {...props} />
-      <RimeFloor daylight={day} power={props.grid.supply} />
+      <RimeFloor powder={powder} daylight={day} power={props.grid.supply} />
       <group position={[rime.towerX, rime.upper, rime.towerZ]} rotation-y={rime.turn}>
         <ModelGroup model={rimeRelay} far={detail !== 3 && inspect !== 'relay'} indoor {...props} />
       </group>

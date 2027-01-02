@@ -20,7 +20,7 @@ export const skyFragment = /* glsl */ `
   uniform vec4 uLocalBounce;
   ${urbanIrradiance}
   uniform mat3 uRay,uHistoryProjection;
-  uniform float uRadius,uCloudTop,uGroundRadius,uSeed,uClouds,uJitter,uHistory,uFlash;
+  uniform float uRadius,uCloudTop,uGroundRadius,uSeed,uClouds,uJitter,uHistory;
   uniform int uSteps,uClimate;
   uniform sampler2D uLastColor,uLastDepth;
   ${raySphere}
@@ -131,7 +131,7 @@ export const skyFragment = /* glsl */ `
         float radius=length(point);
         float h=radius-uGroundRadius*uRadius;
         vec3 p=point/radius;
-        float storm=stormAt(p,phase);
+        float storm=stormAtHeight(p,phase,h);
         vec3 column=bankPoint(p,uRadius,uSeed,uAnimation.x);
         float bank=cloudBank(column);
         // Thin illuminated haze where the sun reaches below the cloud base.
@@ -185,7 +185,7 @@ export const skyFragment = /* glsl */ `
         vec3 blue=vec3(.018,.04,.092)*(.48+light*1.6+layer*.56)+vec3(.39,.61,.92)*moon*(.31+layer);
         lit=mix(blue,lit,day);
         if(uClimate==3)lit+=vec3(.65,.064,.009)*storm*max(0.,1.-layer*2.)*bank;
-        if(uClimate==0)lit+=vec3(.47,.67,1.)*uFlash*storm*smoothstep(.57,.78,bank)*(.12+d)*layer;
+        lit+=lightningLight(point)*(.45+d);
         float air=1.-exp(-max(0.,t-a)*.000034);
         vec3 aerial=mix(vec3(.265,.50,.71),vec3(.74,.32,.19),warm);
         lit=mix(lit,aerial*day+vec3(.009,.015,.029),air*.49);

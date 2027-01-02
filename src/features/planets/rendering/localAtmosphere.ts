@@ -1,11 +1,12 @@
-import { Quaternion, Vector3, Vector4 } from 'three';
+import { Quaternion, Vector2, Vector3, Vector4 } from 'three';
 import { Quaternion as Rotation } from '@/engine/math/linear';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { WEATHER_CELL, weatherPhase } from '@/engine/planetary/environment';
+import { type StormCell, stormCellsAt, stormWeight } from '@/engine/planetary/stormCells';
 import { smoothLod } from '@/engine/rendering/renderLod';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { sampleCloudNoise } from './cloudNoise';
-import { weatherBands } from './cloudPolicy';
+import { frontThreshold, weatherBands } from './cloudPolicy';
 import { aerialWeight } from './regionalSurface';
 
 // FogExp2 uses inverse metres. The existing aerial pass still owns the
@@ -18,8 +19,16 @@ export function localExtinction(density: number, storm: number, cloud: number, s
   );
 }
 
-function stormAt(p: Vector3, phase: number, bands: Vector4) {
-  const { prevailing, fronts, threshold, frontWeight } = WEATHER_CELL;
+function stormAt(
+  p: Vector3,
+  phase: number,
+  bands: Vector4,
+  limit: Vector2,
+  storms: readonly StormCell[],
+  altitude: number,
+) {
+  const { prevailing, fronts, frontWeight } = WEATHER_CELL;
+  const threshold = limit.x + p.y * limit.y;
   const broad = Math.sin(phase + p.x * prevailing[0] + p.z * prevailing[2]);
   const front = Math.sin(2 * phase + p.x * fronts[0] + p.y * fronts[1] + p.z * fronts[2]);
   const cell = Math.max(
@@ -28,7 +37,9 @@ function stormAt(p: Vector3, phase: number, bands: Vector4) {
   );
   const y = bands.x + p.y;
   const regime = bands.y + (bands.z - bands.y) * smoothLod(-0.045, 0.045, y);
-  return cell * (regime + (bands.w - regime) * smoothLod(0.955, 1.045, y));
+  let strength = cell * (regime + (bands.w - regime) * smoothLod(0.955, 1.045, y));
+  for (const storm of storms) strength += (1 - strength) * stormWeight(storm, p, altitude);
+  return strength;
 }
 
 // One sample per viewer or facility, matching stormField.bankShadow and the
@@ -37,6 +48,7 @@ export class LocalAtmosphere {
   private readonly spin = new Rotation();
   private readonly inverse = new Quaternion();
   private readonly bands = new Vector4();
+  private readonly threshold = new Vector2();
   private readonly radial = new Vector3();
   private readonly sun = new Vector3();
   storm = 0;
@@ -58,7 +70,9 @@ export class LocalAtmosphere {
     const sun = this.sun.copy(light).applyQuaternion(this.inverse);
     const phase = (weatherPhase(body, time) % 1) * 2 * Math.PI;
     weatherBands(body, time, this.bands);
-    this.storm = stormAt(p, phase, this.bands);
+    frontThreshold(body, time, this.threshold);
+    const storms = stormCellsAt(body, time);
+    this.storm = stormAt(p, phase, this.bands, this.threshold, storms, elevation);
     const cover = body.climate.cloudCover;
     if (cover <= 0.05 || elevation >= 6500) return;
     const radius = body.radius;
@@ -74,7 +88,8 @@ export class LocalAtmosphere {
       0.57 * sampleCloudNoise(x / 8200, y / 8200, z / 8200) +
       0.43 * sampleCloudNoise(z / 3190, x / 3190, y / 3190);
     const field = bank + 0.39 * (sampleCloudNoise(x * 0.0032, y * 0.0032, z * 0.0032, 1) - 0.45);
-    const edge = 0.695 - cover * 0.29 - stormAt(p, phase, this.bands) * 0.15;
+    const edge =
+      0.695 - cover * 0.29 - stormAt(p, phase, this.bands, this.threshold, storms, 0) * 0.15;
     this.shade =
       smoothLod(edge - 0.1, edge + 0.14, field) *
       (0.44 + 0.13 * aerialWeight(elevation, radius)) *

@@ -1,3 +1,4 @@
+import { Quaternion as ViewQuaternion, Vector3 as ViewVector } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ENEMY_SHIP } from '@/engine/combat/config';
 import { WeaponSight } from '@/engine/combat/targeting';
@@ -14,7 +15,12 @@ import {
   transition,
 } from '@/engine/fleet/story/progress';
 import { compileSchedule } from '@/engine/fleet/story/schedule';
+import { Quaternion, Vector3 } from '@/engine/math/linear';
+import { planetaryTelemetry } from '@/engine/planetary/telemetry';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
+import { rimeSurveyStarts } from '@/engine/realms/rimeSurvey';
+import { scenarioPose } from '@/engine/realms/scenarioPose';
+import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { useCombatStore } from '@/stores/combatStore';
@@ -174,7 +180,87 @@ function lab() {
   });
   return s;
 }
+function acceptSignal(s: FlightSession) {
+  for (let i = 0; i < 720; i++) s.activities.step();
+  expect(
+    s.storyAction({
+      beat: job.beat,
+      revision: need(s.fleet.getSnapshot().profile).revision,
+      attempt: 0,
+      step: null,
+      action: take,
+    }),
+  ).toBe(true);
+  expect(s.fleet.story?.active?.beat).toBe(job.beat);
+}
+
 describe('nonblocking radio activity', () => {
+  it('matches a Rime whiteout in Main, a radio mission and the survey replay', () => {
+    const keys = new EventTarget();
+    vi.stubGlobal('window', keys);
+    vi.stubGlobal(
+      'document',
+      Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true }),
+    );
+    const scene = need(rimeSurveyStarts.find((s) => s.id === 'rime-survey-approach-snow'));
+    const time = need(scene.time);
+    const flight = (s: FlightSession, accept = false) => {
+      useFlightStore.setState({ phase: 'ready', pauseMenuOpen: false });
+      const detach = s.attach({ focus: vi.fn() } as unknown as HTMLElement);
+      try {
+        s.markReady();
+        if (accept) acceptSignal(s);
+        // Match the authored start after the radio offer, before the first flight input.
+        const system = need(s.realm.systems.find((entry) => entry.id === scene.systemId));
+        const world = new SystemRuntime(system, time);
+        s.exploration.adoptWorld(world, time);
+        s.combat.setWorld(world);
+        const pose = scenarioPose(world, scene.location);
+        const position = new Vector3().fromArray(pose.position);
+        const rotation = new Quaternion().fromArray(pose.orientation);
+        s.controller.relocate(position, rotation, 0, 'travel');
+        s.controller.resolveMotion(position, new Vector3().fromArray(pose.velocity));
+        s.combat.simulation.player.sync();
+        s.exploration.syncPose(
+          new ViewVector().fromArray(pose.position),
+          new ViewQuaternion().fromArray(pose.orientation),
+        );
+        const samples = [];
+        for (const [type, code, ticks] of [
+          ['keydown', 'KeyV', 48],
+          ['keyup', 'KeyV', 24],
+          ['keydown', 'KeyR', 96],
+          ['keyup', 'KeyR', 36],
+        ] as const) {
+          keys.dispatchEvent(Object.assign(new Event(type), { code }));
+          for (let i = 0; i < ticks; i++) s.advance(1 / 120);
+          const surface = planetaryTelemetry(s.controller);
+          expect(surface.weather?.kind).toBe('blizzard');
+          if (accept) expect(s.fleet.story?.active?.beat).toBe(job.beat);
+          samples.push({
+            flight: s.controller.snapshot(),
+            weather: surface.weather,
+            shear: surface.windShear,
+            vertical: surface.verticalSpeed,
+          });
+        }
+        expect(samples[0]?.vertical).toBeLessThan(0);
+        expect(samples.at(-1)?.vertical).toBeGreaterThan(0);
+        return samples;
+      } finally {
+        detach();
+        useFlightStore.setState(useFlightStore.getInitialState(), true);
+        useExplorationStore.setState(useExplorationStore.getInitialState(), true);
+      }
+    };
+    const mission = flight(lab(), true);
+    expect(flight(new FlightSession(undefined, undefined, scene.systemId, time, true))).toEqual(
+      mission,
+    );
+    const realm = need(resolveRealm('character-lab', true));
+    expect(flight(new FlightSession(realm, scene, scene.systemId, time, true))).toEqual(mission);
+  });
+
   it('matches Main throttle, braking, maneuvering and fuel with a radio mission active', () => {
     const keys = new EventTarget();
     vi.stubGlobal('window', keys);
@@ -188,19 +274,7 @@ describe('nonblocking radio activity', () => {
       const detach = s.attach({ focus: vi.fn() } as unknown as HTMLElement);
       try {
         s.markReady();
-        if (accept) {
-          for (let i = 0; i < 720; i++) s.activities.step();
-          expect(
-            s.storyAction({
-              beat: job.beat,
-              revision: need(s.fleet.getSnapshot().profile).revision,
-              attempt: 0,
-              step: null,
-              action: take,
-            }),
-          ).toBe(true);
-          expect(s.fleet.story?.active).toBeTruthy();
-        }
+        if (accept) acceptSignal(s);
         const samples = [];
         let timeStamp = 0;
         for (const [type, code, ticks] of [
