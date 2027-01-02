@@ -1,0 +1,30 @@
+{
+  "browser": "159.0.8154.113",
+  "errors": [],
+  "results": [
+    {
+      "name": "two-ridge-manual",
+      "seconds": 38.43333332435577,
+      "port": "pad-1",
+      "frames": 471
+    },
+    {
+      "name": "two-ridge-auto",
+      "seconds": 42.599999990081415,
+      "port": "pad-1",
+      "frames": 526
+    },
+    {
+      "name": "two-offset-manual",
+      "seconds": 20.466666666665496,
+      "port": "hangar-9",
+      "frames": 256
+    },
+    {
+      "name": "two-offset-auto",
+      "seconds": 22.833333333332035,
+      "port": "hangar-9",
+      "frames": 285
+    }
+  ]
+}

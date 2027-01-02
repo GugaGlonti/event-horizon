@@ -1740,18 +1740,47 @@ url=http://127.0.0.1:43385
 out=test-results/instrument-flight
 RECORD=1 node --import tsx scripts/verifyInstruments.mjs "$url" "$out" solo
 SERVER_PORT=43386 RECORD=1 node --import tsx scripts/verifyInstruments.mjs "$url" "$out" two
+RECORD=1 node --import tsx scripts/verifyInstruments.mjs "$url" "$out" comparison
+node --import tsx scripts/verifyInstruments.mjs "$url" "$out" sight
+node --import tsx scripts/verifyInstruments.mjs "$url" "$out" daylight
 node --import tsx scripts/verifyInstruments.mjs "$url" "$out" decks
+node --import tsx scripts/verifyInstruments.mjs "$url" "$out" pages
+node --import tsx scripts/verifyInstruments.mjs "$url" "$out" warnings
+node --import tsx scripts/verifyInstruments.mjs "$url" "$out" fitted-travel
 node --import tsx scripts/verifyInstruments.mjs "$url" "$out" weather
 node --import tsx scripts/verifyInstruments.mjs "$url" "$out" bench
+node --import tsx scripts/verifyInstruments.mjs "$url" "$out/cockpit" bench cockpit
 npm test -- tests/blindFlight.test.ts tests/approachNetwork.test.ts tests/instrumentApproach.test.ts
 ```
 
-Append `ridge`, `behind` or `offset` to either Main command to select one start.
+Append `ridge`, `clear`, `behind` or `offset` to `solo` or `two` to select one start.
+The 19.7 matrix used `solo ridge,offset,clear` and `two ridge,offset`. The clear
+control keeps the Rime ridge start and advances the clock from 76,280 to 76,680 s.
 Set `CONTROL=manual` or `CONTROL=auto` to isolate one control mode. The script opens
 a fresh browser context per flight. Only the initial clock and pose come from the
 fixture. The replay uses keyboard inputs and records HUD cues through settling.
 Use `RECORD=1` for silent WebM videos. Keep recording off and close other replays
 during the benchmark. The deck suite accepts a hull ID such as `tern` after `decks`.
+It checks profile placement, overlap, projected bounds and the second Drive sheet on each hull.
+The two contrast values describe the speed and altitude digits in each captured JPEG.
+They include the outline and background. Inspect the images at full size too.
+
+For the [19.7 comparison](../verification/milestone-19/review/index.html), run `comparison`
+against both builds in separate directories. Serve the same QA file
+`scripts/planetaryFixtures.ts` with each Vite build. The reference used a temporary
+archive of 8e9d5e4d. Keep the current replay driver. Use `cruise,combat,ridge,helios`
+or a subset after `comparison`. Check the 512 × 320 crops, full frames and recordings
+across the camera changes. The ridge and Helios runs start separately. Use `sight`
+to measure projection and suppression and `daylight` to check the clearance prompt,
+low-level guidance and release of held input over sunlit Rime snow.
+
+Use `pages` for cockpit radio, window resizing and a ridge warning during page inspection.
+Use `warnings` for the muted Rime ridge with reduced motion. Check the same impact
+range above the sight and on the profile. Open map search during the climb warning,
+close it with Escape twice and follow the pull-up cue to clear the ridge.
+Append `SERENA`, `ATHENA`, `ATLAS` or `ECHO` after `warnings` to check playback
+through the same camera and map changes. Use a separate output directory per run.
+Use `fitted-travel` for the Main cockpit handoff from Drive through transit to Route.
 
 ## Clouds and weather
 

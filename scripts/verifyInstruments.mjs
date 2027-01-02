@@ -641,6 +641,135 @@ async function sight() {
   }
 }
 
+// Run against both revisions with the same planetaryFixtures.ts. The only setup is the
+// initial pose or practice contact. Capture full frames and native-resolution sight crops.
+async function comparison() {
+  const muted = async () => {
+    await press('Escape');
+    await page.getByRole('tab', { name: 'Audio', exact: true }).click();
+    await button('Collision & fuel audio on').click();
+    await press('Escape');
+  };
+  for (const scene of only ? only.split(',') : ['cruise', 'combat', 'ridge', 'helios']) {
+    await mainFlight('solara');
+    await wait(1400);
+    if (scene === 'cruise') {
+      await page.keyboard.down('w');
+      await wait(120);
+      await page.keyboard.up('w');
+    }
+    if (scene === 'ridge' || scene === 'helios') {
+      await muted();
+      const place = () =>
+        page.evaluate(async (scene) => {
+          const { placeScaleFlight, placeBlindArrival } = await import(
+            '/scripts/planetaryFixtures.ts'
+          );
+          const { combat, exploration } = window.session;
+          exploration.synchronizeTime(30);
+          const sim = combat.simulation;
+          if (scene === 'ridge') placeScaleFlight(sim, 'ridge');
+          else exploration.selectTarget(placeBlindArrival(sim, sim.player.id, 'helios'));
+        }, scene);
+      await place();
+      await wait(2400);
+      await place();
+      await wait(300);
+      if (scene === 'helios') {
+        await press('Shift+Tab');
+        await page.waitForFunction(() => window.session.stationReadout.approach?.manual, null, {
+          timeout: 3500,
+        });
+      } else {
+        const sv = button('Synthetic vision');
+        if ((await sv.getAttribute('aria-pressed')) === 'true') await press('t');
+        await page.waitForFunction(
+          () => window.session.collisionForecast?.hazard?.kind === 'terrain',
+          null,
+          { timeout: 3000 },
+        );
+      }
+    }
+    if (scene === 'combat') {
+      await page.evaluate(async () => {
+        const { placeSightContact } = await import('/scripts/planetaryFixtures.ts');
+        placeSightContact(window.session.combat.simulation);
+      });
+      await wait(300);
+      await press('n');
+      await page.waitForFunction(() => !!window.session.combat.simulation.targetId);
+      await page.keyboard.down('Space');
+      try {
+        await page.waitForFunction(
+          () => {
+            const sim = window.session.combat.simulation;
+            const health = sim.ships.get(sim.targetId)?.health;
+            return health && health.shields < health.config.shields;
+          },
+          null,
+          { timeout: 3500 },
+        );
+      } finally {
+        await page.keyboard.up('Space');
+      }
+    }
+    for (const view of ['chase', 'cockpit']) {
+      if (view === 'cockpit') await press('c');
+      await wait(650);
+      const sample = await page.evaluate(async () => {
+        const { useFlightStore } = await import('/src/stores/flightStore.ts');
+        const s = window.session;
+        const f = useFlightStore.getState();
+        const target = s.combat.simulation.ships.get(s.combat.simulation.targetId);
+        return {
+          camera: f.cameraMode,
+          speed: s.controller.speed,
+          warning: f.collisionWarning?.name,
+          seconds: f.collisionWarning?.seconds,
+          action: f.collisionAdvisory?.maneuver?.action,
+          height: s.planetaryReadout?.altitude,
+          target: target?.config.name,
+          shields: target?.health.shields,
+          max: target?.health.config.shields,
+          leg: s.stationReadout.approach?.leg,
+          station: s.stationReadout.stationId,
+          owner: document.querySelector('[data-profile]')?.dataset.profile,
+        };
+      });
+      const name = `${scene}-${view}`;
+      console.log(name, sample);
+      results.push({ scene, ...sample });
+      assert.equal(sample.camera, view);
+      if (scene === 'cruise') assert(sample.speed > 0 && !sample.warning);
+      if (scene === 'ridge') assert.match(sample.warning, /Pelagos/);
+      if (scene === 'helios')
+        assert(sample.leg && sample.station === 'pelagos-capital-0-spaceport');
+      if (scene === 'combat') assert(sample.target && sample.shields < sample.max);
+      await shot(name);
+      await page.screenshot({
+        path: join(out, `${name}-center.jpg`),
+        quality: 92,
+        clip: { x: 427, y: 224, width: 512, height: 320 },
+      });
+    }
+    if (scene === 'ridge') {
+      await page.keyboard.down('r');
+      await page.waitForFunction(() => !window.session.collisionForecast?.hazard, null, {
+        timeout: 4200,
+      });
+      await page.keyboard.up('r');
+      await wait(350);
+      await shot('clear');
+    }
+    if (page.video()) {
+      const video = page.video();
+      await page.close();
+      await video.saveAs(join(out, `${scene}.webm`));
+      await video.delete();
+    }
+  }
+}
+
 async function warnings() {
   await mainFlight('vesper');
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -1112,10 +1241,12 @@ async function scales() {
   }
 }
 
-async function arrival(route, auto, world) {
+async function arrival(startName, auto, world) {
+  const clear = startName === 'clear';
+  const route = clear ? 'ridge' : startName;
   const systemId = route === 'ridge' ? 'vesper' : 'solara',
-    time = route === 'ridge' ? 76280 : 30;
-  const name = [world ? 'two' : 'solo', route, auto ? 'auto' : 'manual'].join('-');
+    time = clear ? 76680 : route === 'ridge' ? 76280 : 30;
+  const name = [world ? 'two' : 'solo', startName, auto ? 'auto' : 'manual'].join('-');
   await mainFlight(systemId);
   let authority;
   if (world) {
@@ -1191,8 +1322,9 @@ async function arrival(route, auto, world) {
           .split('\n')
           .map((l) => l.trim())
           .find((l) => /^[ADRVWS]( [ADRVWS])*$/.test(l)),
-        warning: text.includes('COLLISION'),
+        warning: !!document.querySelector('[aria-label="Collision guidance"]'),
         visibility: s.planetaryReadout?.weather?.visibility,
+        sun: s.planetaryReadout?.solarElevation,
       };
     });
     rows.push({ ...row, camera });
@@ -1224,7 +1356,9 @@ async function arrival(route, auto, world) {
   assert(rows.every((row) => row.port === end.port && (!row.leg || row.manual === !auto)));
   assert(rows.some((row) => row.ready));
   if (route === 'ridge') {
-    assert(rows.every((row) => row.visibility < 21));
+    assert(rows.every((row) => (clear ? row.visibility > 10000 : row.visibility < 21)));
+    assert(rows.every((row) => row.sun < 0));
+    assert(rows.every((row) => !row.warning));
     const calls = rows
       .filter((row, i) => row.call !== rows[i - 1]?.call)
       .map((row) => row.call?.match(/PAD\s*(\d+)\s*m/i)?.[1])
@@ -1258,6 +1392,7 @@ async function arrival(route, auto, world) {
 try {
   if (suite === 'decks') await decks();
   else if (suite === 'fitted-travel') await fittedTravel();
+  else if (suite === 'comparison') await comparison();
   else if (suite === 'warnings') await warnings();
   else if (suite === 'pages') await pages();
   else if (suite === 'scales') await scales();

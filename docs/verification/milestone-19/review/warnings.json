@@ -1,0 +1,69 @@
+{
+  "browser": "159.0.8154.113",
+  "errors": [],
+  "results": [
+    {
+      "name": "ridge-chase",
+      "range": "1.7 km",
+      "seconds": 9.195362645579383,
+      "view": "chase",
+      "title": "Impact ahead",
+      "call": "terrain",
+      "voice": "SERENA",
+      "muted": true,
+      "playing": false,
+      "aligned": true,
+      "owner": "chase",
+      "warnings": 1,
+      "map": false
+    },
+    {
+      "name": "ridge-cockpit",
+      "range": "1.6 km",
+      "seconds": 9.324862702027309,
+      "view": "cockpit",
+      "title": "Impact ahead",
+      "call": "terrain",
+      "voice": "SERENA",
+      "muted": true,
+      "playing": false,
+      "aligned": true,
+      "owner": "panel",
+      "warnings": 1,
+      "map": false
+    },
+    {
+      "name": "map",
+      "range": "1.4 km",
+      "seconds": 7.933913083804643,
+      "view": "cockpit",
+      "action": "climb",
+      "title": "Climb",
+      "key": "R",
+      "call": "terrain",
+      "voice": "SERENA",
+      "muted": true,
+      "playing": false,
+      "aligned": true,
+      "warnings": 1,
+      "map": true
+    },
+    {
+      "name": "pull-up",
+      "range": "519 m",
+      "seconds": 2.982525829434187,
+      "view": "cockpit",
+      "action": "climb",
+      "title": "Pull up",
+      "key": "R",
+      "call": "pullUp",
+      "voice": "SERENA",
+      "muted": true,
+      "playing": false,
+      "aligned": true,
+      "owner": "panel",
+      "warnings": 1,
+      "map": false
+    }
+  ]
+}

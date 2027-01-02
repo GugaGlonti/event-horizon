@@ -1,0 +1,70 @@
+{
+  "browser": "159.0.8154.113",
+  "errors": [],
+  "results": [
+    {
+      "scene": "cruise",
+      "camera": "chase",
+      "speed": 2.1758061044570995,
+      "height": 21578.87584065477,
+      "station": "solara-orbital"
+    },
+    {
+      "scene": "cruise",
+      "camera": "cockpit",
+      "speed": 2.1758061480038484,
+      "height": 21577.307585730945,
+      "station": "solara-orbital"
+    },
+    {
+      "scene": "combat",
+      "camera": "chase",
+      "height": 21579.983843766677,
+      "target": "Practice drone",
+      "shields": 0,
+      "max": 30,
+      "station": "solara-orbital"
+    },
+    {
+      "scene": "combat",
+      "camera": "cockpit",
+      "height": 21579.97968559392,
+      "target": "Practice drone",
+      "shields": 0,
+      "max": 30,
+      "station": "solara-orbital"
+    },
+    {
+      "scene": "ridge",
+      "camera": "chase",
+      "warning": "Pelagos terrain",
+      "seconds": 4.206085386190501,
+      "action": "climb",
+      "height": 100.34618357513716,
+      "station": "pelagos-capital-0-spaceport"
+    },
+    {
+      "scene": "ridge",
+      "camera": "cockpit",
+      "warning": "Pelagos terrain",
+      "seconds": 3.311582595719276,
+      "action": "climb",
+      "height": 89.39146170445156,
+      "station": "pelagos-capital-0-spaceport"
+    },
+    {
+      "scene": "helios",
+      "camera": "chase",
+      "height": 190.1116467025073,
+      "leg": "Intercept",
+      "station": "pelagos-capital-0-spaceport"
+    },
+    {
+      "scene": "helios",
+      "camera": "cockpit",
+      "height": 190.00057960287785,
+      "leg": "Intercept",
+      "station": "pelagos-capital-0-spaceport"
+    }
+  ]
+}

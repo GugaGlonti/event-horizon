@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight review · Event Horizon</title>
+<style>
+  :root { color-scheme: dark; background: #080f13; color: #e2efee; font: 16px/1.5 system-ui }
+  body { max-width: 1100px; margin: auto; padding: 40px 24px }
+  nav, header, section { padding-bottom: 24px; border-bottom: 1px solid #335451 }
+  nav { display:flex; gap:24px; flex-wrap:wrap; margin-top:20px }
+  h1, h2 { margin: 24px 0 8px; line-height: 1.15 }
+  h3, small, figcaption { color: #f9c67f; font: 15px/1.6 monospace }
+  p { color: #bfd0d1; max-width: 82ch }
+  a { color: #73e5c4; text-underline-offset: 4px }
+  a:focus-visible { outline: 2px solid #ffbd61 }
+  figure { margin: 0 }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 512px)); gap: 20px; justify-content:space-between }
+  img, video { display: block; width: 100%; background:#01080b; margin: 8px 0 }
+  video { aspect-ratio: 1100/618 }
+  summary { cursor:pointer; padding:12px 0; color:#73e5c4 }
+</style>
+<header id="top">
+  <small>EVENT HORIZON &nbsp; / &nbsp; MAIN &nbsp; / &nbsp; 19.7</small>
+  <h1>Can you fly by the instruments?</h1>
+  <p>Compare the center of the sight across both cameras. Open a crop for the whole screen.
+  In the recordings, look for a lost target, a sudden jump in the scales, a flashing cue or a repeated warning.
+  If anything gets in the way, note the view and the time.</p>
+  <p>Each pair uses the same start. Frames are sampled separately in live flight.
+  The left side uses build 8e9d5e4d. The right side includes the 19.7 display fixes.
+  Full views are 1366 × 768. Silent recordings are 1100 × 618 at 25 fps.</p>
+</header>
+<nav aria-label="Scenes"></nav>
+<main></main>
+<section id="snow">
+  <h2>Sunlit snow</h2>
+  <p>Check where the Shift+Tab prompt sits against the right canopy strut.
+  The gear indication now stays beside the speed tape. These frames compare
+  the first daylight check with the correction in 19.7.</p>
+  <div class="pair">
+    <figure>
+      <figcaption>Before · Clearance over the strut</figcaption>
+      <a href="before/sunlit-cockpit.jpg"><img src="before/sunlit-cockpit.jpg" alt="Initial Rime clearance prompt"></a>
+    </figure>
+    <figure>
+      <figcaption>After · Clearance beside heading</figcaption>
+      <a href="after/sunlit-cockpit.jpg"><img src="after/sunlit-cockpit.jpg" alt="Repositioned clearance prompt"></a>
+    </figure>
+  </div>
+  <p><a href="after/sunlit-small.jpg">Inspect the 1024 × 720 cockpit</a> · <a href="#top">Back to the comparisons</a></p>
+</section>
+<script>
+  const scenes = [
+    ['ridge', 'Pelagos ridge', 'With speech muted, can you tell what to do and how long you have before impact? Watch the warning clear as the pilot climbs.'],
+    ['helios', 'Port Helios', 'Find the assigned pad, the direction of correction and the manual intercept cues against the skyline.'],
+    ['cruise', 'Quiet cruise', 'Check the sight and scales while coasting near Solara Orbital.'],
+    ['combat', 'Engagement', 'Can you follow the practice drone against the station after the first hit?'],
+  ]
+  const clip = (file, title) =>
+    `<video controls preload="metadata" aria-label="${title}" src="${file}.mp4"></video>`
+  const arrivals = [
+    ['ridge','Rime Survey · night whiteout'],
+    ['clear','Rime Survey · clear night'],
+    ['offset','Solara Orbital · lateral intercept'],
+  ]
+  document.querySelector('nav').innerHTML = [...scenes,['arrivals','Blind flight'],['snow','Sunlit snow']].map(
+    ([id,title]) => `<a href="#${id}">${title}</a>`).join('')
+  document.querySelector('main').innerHTML = scenes.map(([id,title,question]) =>
+    `<section id="${id}"><h2>${title}</h2><p>${question}</p>` +
+    ['Chase','Cockpit'].map(view =>
+      `<h3>${view}</h3><div class="pair">` +
+      ['Before','After'].map(label => {
+        const path = (`${label}/${id}-${view}`).toLowerCase()
+        return `<figure><figcaption>${label} · <a href="${path}.jpg">Full view</a></figcaption>
+        <a href="${path}.jpg"><img width="512" style="height:auto" height="320"
+          alt="${title} · ${view} · ${label} center" src="${path}-center.jpg"></a></figure>`
+      }).join('') + '</div>').join('') +
+    `<details><summary>Watch the camera change after redesign</summary>${clip(id,title)}</details></section>`
+  ).join('') + `<section id="arrivals"><h2>Blind flight</h2>
+    <p>Follow the turn from intercept to alignment as the view switches to the cockpit.
+    Can you read drift, height and descent rate through touchdown without opening a page?
+    Use full screen for detail.</p>
+    <p>These are automatic browser replays in solo Main. A fixture sets the initial pose and clock.
+    The manual run uses keyboard inputs from the displayed prompts. The automatic run hands clearance to autopilot.
+    Both Rime flights start at the same ridge, with 20 m visibility in the storm. The recorded arrivals predate the final change to the pre-clearance prompt.</p>` +
+    arrivals.map(([id,title]) => `<h3>${title}</h3><div class="pair">` +
+      [['manual','Manual controls'],['auto','Autopilot']].map(([mode,label]) =>
+        `<figure><figcaption>${label}</figcaption>${clip(`solo-${id}-${mode}`,`${title} ${label}`)}</figure>`
+      ).join('') + '</div>').join('') + '</section>'
+</script>
+</html>

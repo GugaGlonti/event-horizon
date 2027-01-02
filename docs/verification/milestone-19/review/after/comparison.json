@@ -1,0 +1,84 @@
+{
+  "browser": "159.0.8154.113",
+  "errors": [],
+  "results": [
+    {
+      "scene": "cruise",
+      "camera": "chase",
+      "speed": 2.17580610544228,
+      "height": 21578.77397773246,
+      "station": "solara-orbital",
+      "owner": "chase"
+    },
+    {
+      "scene": "cruise",
+      "camera": "cockpit",
+      "speed": 2.1758061506639126,
+      "height": 21577.205723232968,
+      "station": "solara-orbital",
+      "owner": "panel"
+    },
+    {
+      "scene": "combat",
+      "camera": "chase",
+      "speed": 0.005197717160105139,
+      "height": 21579.983843766677,
+      "target": "Practice drone",
+      "shields": 0,
+      "max": 30,
+      "station": "solara-orbital",
+      "owner": "chase"
+    },
+    {
+      "scene": "combat",
+      "camera": "cockpit",
+      "speed": 0.005197717402558758,
+      "height": 21579.979165822297,
+      "target": "Practice drone",
+      "shields": 0,
+      "max": 30,
+      "station": "solara-orbital",
+      "owner": "glass"
+    },
+    {
+      "scene": "ridge",
+      "camera": "chase",
+      "speed": 149.3414348654152,
+      "warning": "Pelagos terrain",
+      "seconds": 4.2256530947677176,
+      "action": "climb",
+      "height": 100.59714861070688,
+      "station": "pelagos-capital-0-spaceport",
+      "owner": "chase"
+    },
+    {
+      "scene": "ridge",
+      "camera": "cockpit",
+      "speed": 149.38525625657687,
+      "warning": "Pelagos terrain",
+      "seconds": 3.2786231425438603,
+      "action": "climb",
+      "height": 88.33946001470463,
+      "station": "pelagos-capital-0-spaceport",
+      "owner": "panel"
+    },
+    {
+      "scene": "helios",
+      "camera": "chase",
+      "speed": 11.19054804597884,
+      "height": 190.11360306788055,
+      "leg": "Intercept",
+      "station": "pelagos-capital-0-spaceport",
+      "owner": "chase"
+    },
+    {
+      "scene": "helios",
+      "camera": "cockpit",
+      "speed": 11.189669007369524,
+      "height": 190.00264394327996,
+      "leg": "Intercept",
+      "station": "pelagos-capital-0-spaceport",
+      "owner": "panel"
+    }
+  ]
+}

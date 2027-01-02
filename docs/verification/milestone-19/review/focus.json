@@ -1,0 +1,30 @@
+{
+  "suite": "focus",
+  "viewport": {
+    "width": 1024,
+    "height": 640
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "transition-range",
+      "readyMs": 3912
+    },
+    {
+      "fullscreen": true,
+      "flightFocus": true,
+      "mapAndMenu": true
+    },
+    {
+      "fullscreen": false,
+      "flightFocus": true,
+      "mapAndMenu": true
+    },
+    {
+      "shortcut": true,
+      "browserExit": true
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

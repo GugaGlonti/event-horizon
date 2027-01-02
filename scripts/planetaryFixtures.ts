@@ -528,11 +528,17 @@ export function placeSightContact(
 export function placeBlindArrival(
   simulation: import('../src/engine/combat/CombatSimulation').CombatSimulation,
   id: string,
-  route: 'ridge' | 'behind' | 'offset',
+  route: 'ridge' | 'behind' | 'offset' | 'helios',
 ) {
   const ops = simulation.stations;
   const ship = simulation.ships.get(id);
-  const station = ops?.facility(route === 'ridge' ? 'rime-regional-0-spaceport' : 'solara-orbital');
+  const station = ops?.facility(
+    route === 'helios'
+      ? heliosStation
+      : route === 'ridge'
+        ? 'rime-regional-0-spaceport'
+        : 'solara-orbital',
+  );
   const port = station?.ports[0];
   if (!ops || !ship || !station || !port) throw Error('Wrong system for approach');
   const pose = portPose(ops.world, station, port);
@@ -544,7 +550,7 @@ export function placeBlindArrival(
         : new Vector3(-250, 0, -70);
   const position = offset
     .applyQuaternion(pose.orientation)
-    .add(route === 'offset' ? pose.approach : pose.position);
+    .add(route === 'offset' || route === 'helios' ? pose.approach : pose.position);
   const velocity = new Vector3()
     .crossVectors(pose.angularVelocity, position.clone().sub(pose.position))
     .add(pose.velocity);
