@@ -4157,7 +4157,7 @@ try {
     const states = await Promise.all([from(alpha), from(wing)]);
     assert(states[0].network.room);
     assert.equal(states[0].network.room, states[1].network.room);
-    await wing.getByText(/2 pilots/).waitFor();
+    await wing.getByText('Shared sector / 2 pilots / PvP enabled', { exact: true }).waitFor();
     if (lighting) {
       assert.notEqual((await from(page)).network.room, states[0].network.room);
       await delay(2500);
@@ -4167,7 +4167,7 @@ try {
     }
     await leave(wing);
     await alpha.bringToFront();
-    await alpha.getByText(/1 pilots/).waitFor();
+    await alpha.getByText('Shared sector / 1 pilots / PvP enabled', { exact: true }).waitFor();
     await alpha.keyboard.press('m');
     await button(alpha, 'Galaxy').click();
     await button(alpha, 'Select Vesper').click();
@@ -4190,18 +4190,35 @@ try {
     );
     const destination = await from(alpha);
     assert(destination.network.room && destination.network.room !== states[0].network.room);
-    await alpha.waitForFunction(
-      () => window.eventHorizonLab?.status().padStatus === 'landed',
-      null,
-      { timeout: 240000 },
-    );
+    report.checks.push({ transferredTo: destination.systemId, changedRoom: true });
+    try {
+      await alpha.waitForFunction(
+        () => window.eventHorizonLab?.status().padStatus === 'landed',
+        null,
+        { timeout: 240000 },
+      );
+    } catch (error) {
+      // The default failure screenshot belongs to the wing, not the transferring client.
+      const state = await from(alpha);
+      report.checks.push({
+        system: state.systemId,
+        sameRoom: state.network.room === destination.network.room,
+        status: state.network.status,
+        speed: state.speed,
+        altitude: state.surface.altitude,
+        padStatus: state.padStatus,
+        notice: state.notice,
+      });
+      await alpha.screenshot({ path: join(output, 'arrival-timeout.png') });
+      throw error;
+    }
     await alpha.getByText('Rime Survey Spaceport', { exact: true }).waitFor();
     const docked = await from(alpha);
     assert.equal(docked.network.room, destination.network.room);
     assert.equal(docked.network.status, 'online');
     await alpha.screenshot({ path: join(output, 'rime-survey-docked.png') });
     await page.bringToFront();
-    await page.getByText(/1 pilots/).waitFor();
+    await page.getByText('Shared sector / 1 pilots / PvP enabled', { exact: true }).waitFor();
     report.checks.push({
       sharedTestRoom: states[0].network.room,
       transferredTo: destination.systemId,
