@@ -2500,6 +2500,12 @@ try {
       await button(page, 'Lineup').click();
       return pages;
     };
+    const roster = JSON.parse(
+      await readFile(new URL('../src/engine/fleet/roster.json', import.meta.url), 'utf8'),
+    );
+    const manifest = JSON.parse(
+      await readFile(new URL('../src/features/assets/manifest.json', import.meta.url), 'utf8'),
+    );
     for (const [family, name, clip] of [
       ['Bear', 'Kettle', 'Study'],
       ['Feline', 'Miso', 'Pounce'],
@@ -2510,7 +2516,14 @@ try {
       await button(page, `${family}s`).click();
       const groups = page.getByRole('combobox', { name: `${family} lineup` });
       const choices = await checkWholeLineup(groups, family);
-      assert.equal(choices.length, 4);
+      // A family can have a partially filled final page. Count only shipped rigs.
+      const ready = Object.entries(roster).filter(
+        ([id, actor]) =>
+          actor.folder.startsWith(`${family.toLowerCase()}s/`) &&
+          manifest.assets.some((asset) => asset.id === `crew-${id}`),
+      );
+      assert.equal(choices.length, Math.ceil(ready.length / 4));
+      assert.equal(choices.flatMap((group) => group.split(' · ')).length, ready.length);
       for (const [index, names] of choices.entries()) {
         await groups.selectOption(String(index));
         await page.getByText('Ready', { exact: true }).waitFor();
