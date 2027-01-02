@@ -51,6 +51,7 @@ export function MapDialog({
   const { exploration } = session;
   const error = useExplorationStore((state) => state.error);
   const panel = useRef<HTMLElement>(null);
+  const [query, setQuery] = useState('');
   useLayoutEffect(() => {
     const previous = document.activeElement;
     const element = panel.current;
@@ -74,6 +75,9 @@ export function MapDialog({
         aria-labelledby="map-title"
         className="deck-backdrop mx-auto flex h-full w-full max-w-[1920px] flex-col overflow-hidden outline-none"
       >
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-3 bg-space has-[section]:border-b has-[section]:border-instrument/50 has-[section]:py-1">
+          <CollisionReadout active mapEscapes={query ? 2 : 1} />
+        </div>
         <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-x-[2vw] gap-y-2 border-b border-line/75 bg-space/60 px-[2vw] py-[clamp(8px,1.4vh,16px)]">
           <h2
             id="map-title"
@@ -84,6 +88,8 @@ export function MapDialog({
           </h2>
           <div className="min-w-52 flex-1">
             <MapSearch
+              query={query}
+              setQuery={setQuery}
               exploration={exploration}
               onSelect={onSelect}
               returnFocus={() => panel.current?.focus({ preventScroll: true })}
@@ -102,9 +108,6 @@ export function MapDialog({
             </kbd>
           </InstrumentButton>
         </header>
-        <div className="flex shrink-0 flex-wrap items-center justify-center gap-3 bg-space has-[section]:border-b has-[section]:border-instrument/50 has-[section]:py-1">
-          <CollisionReadout active inMap />
-        </div>
         {error && (
           <p role="alert" className="px-[2vw] py-1 text-xs text-instrument">
             {error}

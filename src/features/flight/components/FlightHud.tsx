@@ -271,7 +271,6 @@ function FlightInstruments({
   const station = useStationStore((state) => state.readout);
   const cues = displayPriorities(display, station, engaged, impactWarning);
   const danger = cues.priority === 'danger';
-  const impactCall = danger && !departure ? session.comms.impactCall : null;
   const action = useFlightStore((state) => state.contextAction);
   const busy = jumpPhase !== 'IDLE' && jumpPhase !== 'COOLDOWN';
   const fleet = useSyncExternalStore(
@@ -296,21 +295,26 @@ function FlightInstruments({
       !session.visit?.access.away,
   );
   const inlineComms = !session.visit?.access.away && cameraMode !== 'cinematic';
-  const announcement = message && ready && !pauseMenuOpen && !mapOpen && !busy && (
-    <div
-      role={message.kind === 'warning' ? 'alert' : 'status'}
-      data-comms={message.kind}
-      className={`pointer-events-none z-30 mx-auto w-fit border-l-2 border-instrument bg-space/95 text-center font-mono normal-case text-[#fff1ce] ${inlineComms ? 'flex items-baseline gap-2 px-2 py-1 text-sm' : 'absolute inset-x-0 top-[16%] max-w-[36%] px-4 py-2 text-base'} ${session.visit?.access.away && session.visit.outdoors ? 'max-[1220px]:left-96 max-[1220px]:max-w-[46%]' : ''}`}
-    >
-      <p className="shrink-0 text-xs uppercase tracking-[0.12em] text-instrument">
-        {message.channel}
-      </p>
-      <p className="leading-tight">
-        {message.kind === 'altitude' && (landingPad(station) ? 'PAD ' : 'AGL ')}
-        {message.text}
-      </p>
-    </div>
-  );
+  const announcement = message &&
+    !session.comms.impactCall &&
+    ready &&
+    !pauseMenuOpen &&
+    !mapOpen &&
+    !busy && (
+      <div
+        role={message.kind === 'warning' ? 'alert' : 'status'}
+        data-comms={message.kind}
+        className={`pointer-events-none z-30 mx-auto w-fit border-l-2 border-instrument bg-space/95 text-center font-mono normal-case text-[#fff1ce] ${inlineComms ? 'flex items-baseline gap-2 px-2 py-1 text-sm' : 'absolute inset-x-0 top-[16%] max-w-[36%] px-4 py-2 text-base'} ${session.visit?.access.away && session.visit.outdoors ? 'max-[1220px]:left-96 max-[1220px]:max-w-[46%]' : ''}`}
+      >
+        <p className="shrink-0 text-xs uppercase tracking-[0.12em] text-instrument">
+          {message.channel}
+        </p>
+        <p className="leading-tight">
+          {message.kind === 'altitude' && (landingPad(station) ? 'PAD ' : 'AGL ')}
+          {message.text}
+        </p>
+      </div>
+    );
   const deck = cameraMode === 'cockpit' && !details && !dead ? fittedDeck : null;
   const onGlass = !!deck;
   const pageOpen = onGlass && page !== null;
@@ -961,9 +965,7 @@ function FlightInstruments({
             className={`absolute inset-x-0 ${onGlass ? 'top-[16%]' : 'top-[max(115px,20%)]'} z-10 mx-auto flex max-w-[40%] flex-col items-center gap-2`}
           >
             <CollisionReadout
-              active={showGuidance && !departure}
-              pullUp={impactCall === 'pullUp'}
-              expanded={details}
+              active={showGuidance && (!departure || impactWarning)}
               keepControlsVisible={action?.kind === 'land-here' || action?.kind === 'ship'}
             >
               {showGuidance && (
@@ -975,7 +977,6 @@ function FlightInstruments({
             </CollisionReadout>
             {!away &&
               !(physical && message?.kind === 'confirmation') &&
-              !impactCall &&
               (!danger || message?.kind === 'warning') &&
               announcement}
             {!away && !dockedConsole && access}

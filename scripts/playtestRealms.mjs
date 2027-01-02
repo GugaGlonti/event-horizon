@@ -859,7 +859,8 @@ try {
     await guidance.getByText('Stop ≈ 601.6 km').waitFor();
     await alert.getByText('Prepare to brake').waitFor({ timeout: 110000 });
     await page.screenshot({ path: join(output, 'cairn-approach.jpg') });
-    await alert.getByText('S · Brake now').waitFor({ timeout: 10000 });
+    await alert.getByText('Brake now').waitFor({ timeout: 10000 });
+    assert.equal(await alert.locator('kbd').textContent(), 'S');
     const onset = await from(page);
     assert(onset.speed > 99999 && onset.surface.bodyId === 'cairn');
     assert(onset.surface.altitude > 700000 && onset.surface.altitude < 830000);

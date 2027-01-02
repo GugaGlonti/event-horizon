@@ -9,16 +9,19 @@ const initialRows = 12;
 
 export function MapSearch({
   exploration,
+  query,
+  setQuery,
   onSelect,
   returnFocus,
 }: {
   exploration: ExplorationSession;
+  query: string;
+  setQuery: (query: string) => void;
   onSelect: (destination: MapDestination) => void;
   returnFocus: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const option = useRef<HTMLButtonElement>(null);
-  const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const { systems, world } = exploration;
