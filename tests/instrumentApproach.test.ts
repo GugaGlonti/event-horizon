@@ -18,6 +18,7 @@ import { scanTerrain } from '@/engine/simulation/terrainRadar';
 import { corridor, padOffset } from '@/engine/stations/approach';
 import { portPose, traceStation } from '@/engine/stations/stationGeometry';
 import { stationTelemetry } from '@/engine/stations/telemetry';
+import { verticalGuidance } from '@/features/flight/flightScales';
 
 function start(orbital: boolean, offset: readonly [number, number, number], behind = false) {
   const room = new MultiplayerWorld(orbital ? 'solara' : 'vesper');
@@ -227,6 +228,16 @@ describe('Instrument approaches in Main', () => {
       }
       expect(read().phase).toBe('final');
       expect(read().approach?.height).toBeGreaterThan(39);
+      const current = read();
+      const planet = planetaryTelemetry(ship.controller);
+      const vertical = verticalGuidance(planet, current);
+      if (orbital) expect(vertical.pad).toBeNull();
+      else {
+        expect(vertical.pad).toBe(current.approach);
+        expect(vertical.target).toBeCloseTo(-11.2, 0);
+        expect(vertical.rate).toBeCloseTo(0, 0);
+        expect(vertical.target).not.toBe(-planet.descentLimit);
+      }
       for (; seq < 200 && read().approach?.cleared; seq++) {
         pilot.inputs.accept({
           ...neutralInput(seq + 1),

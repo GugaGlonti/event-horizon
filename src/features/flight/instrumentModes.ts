@@ -58,6 +58,10 @@ export function surfaceTurn(heading: number, bearing: number) {
   return Math.round(((heading - bearing + 540) % 360) - 180);
 }
 
+export function landingScale(display: InstrumentDisplay, planet: PlanetaryReadout) {
+  return display.landing || planet.approachStage === 'FINAL APPROACH';
+}
+
 export function instrumentMode(display: InstrumentDisplay) {
   if (!display.bodyId) return 'Space';
   if (display.landing) return 'Landing';

@@ -98,6 +98,7 @@ export function stationTelemetry(
       height: lane.height,
       drift: command.drift,
       sink: command.sink,
+      targetVertical: command.desired.dot(pose.up),
       speed: command.relative.length(),
       recommended: command.desired.length(),
       closing: command.closing,

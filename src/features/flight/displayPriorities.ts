@@ -33,6 +33,8 @@ export function displayPriorities(
 
   return {
     priority,
+    destination:
+      !director && (priority === 'approach' || priority === 'cruise') ? display.course : null,
     course:
       priority === 'approach' && display.approach && director?.cleared !== false
         ? display.course

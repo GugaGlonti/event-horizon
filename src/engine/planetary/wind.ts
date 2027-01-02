@@ -3,7 +3,7 @@ import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { WIND_CONFIG } from './config';
 import { range } from './surfaceNoise';
 
-export const STILL_AIR = { windEast: 0, windNorth: 0, windUp: 0 } as const;
+export const STILL_AIR = { windEast: 0, windNorth: 0, windUp: 0, gustExcess: 0 } as const;
 
 /** Advected waves in body-local metres. The weather envelope follows fronts and cells.
  * Sampling a forecast or replay never advances a noise generator. */
@@ -40,11 +40,13 @@ export function windAt(
   const lateral = speed * energy * 0.18;
   const u = (east * c - north * s) * gust + lateral * curl;
   const v = (east * s + north * c) * gust + lateral * eddy;
-  const scale =
-    WIND_CONFIG.horizontalLimit / Math.max(WIND_CONFIG.horizontalLimit, Math.hypot(u, v));
+  const horizontal = Math.hypot(u, v);
+  const scale = WIND_CONFIG.horizontalLimit / Math.max(WIND_CONFIG.horizontalLimit, horizontal);
   // Suppress normal flow at the ground, including during the flare.
   const vertical = Math.min(WIND_CONFIG.verticalLimit, speed * 0.65) * energy * range(0, 60, h);
   return {
+    // Instantaneous gain over the local prevailing wind, after the physical cap.
+    gustExcess: Math.max(0, horizontal * scale - Math.hypot(east, north)),
     windEast: u * scale,
     windNorth: v * scale,
     windUp: vertical * (0.5 * Math.sin(band + h / 110) + 0.3 * eddy - 0.2 * curl),
