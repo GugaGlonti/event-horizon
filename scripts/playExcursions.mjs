@@ -30,7 +30,7 @@ export async function playExcursions({
     await delay(400);
   };
   const lab = async () => {
-    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.locator('[data-launch-id="structure-lab"]').click();
     await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
   };

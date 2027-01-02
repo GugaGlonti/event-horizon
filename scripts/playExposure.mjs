@@ -108,7 +108,7 @@ export async function playExposure(
   await leave(page);
   for (const camera of ['chase', 'cockpit']) {
     await page.emulateMedia({ reducedMotion: camera === 'cockpit' ? 'reduce' : 'no-preference' });
-    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.locator('[data-launch-id="structure-lab"]').click();
     await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Hangar approach').click();

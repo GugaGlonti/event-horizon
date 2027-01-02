@@ -18,6 +18,7 @@ import { playGroundAim } from './playGroundAim.mjs';
 import { playGroundCombat } from './playGroundCombat.mjs';
 import { playGroundPve } from './playGroundPve.mjs';
 import { playIndirectLighting } from './playIndirectLighting.mjs';
+import { playLauncher } from './playLauncher.mjs';
 import { playThrowables } from './playThrowables.mjs';
 import { driveBoostRoute, playPlanetaryRoutes } from './playtestPlanetaryRoutes.mjs';
 import { beginCpuSamples, collectProfile } from './renderReport.mjs';
@@ -40,6 +41,8 @@ const suites = [
   'autopilot',
   'panels',
   'links',
+  'destinations',
+  'launcher',
   'smoke',
   'characters',
   'residents',
@@ -186,7 +189,7 @@ async function ready(page, id, scenario) {
 
 async function enter(page, id) {
   const start = performance.now();
-  await page.locator(`[data-realm-id="${id}"]`).click();
+  await page.locator(`[data-launch-id="${id}"]`).click();
   await ready(page, id);
   report.checks.push({ id, readyMs: Math.round(performance.now() - start) });
 }
@@ -225,7 +228,10 @@ async function verifyRealmExit(page) {
   assert.equal(await from(page), undefined);
   assert.equal(await page.locator('canvas').count(), 0);
   for (let attempt = 0; page.workers().length && attempt < 20; attempt++) await delay(50);
-  assert.equal(page.workers().length, 0);
+  assert.deepEqual(
+    page.workers().map((worker) => worker.url()),
+    [],
+  );
 }
 
 async function hold(page, key, condition, argument, timeout) {
@@ -323,11 +329,178 @@ try {
     await playGroundAim(page, { enter, from, hold, menu, leave, report, output });
   } else if (suite === 'ground-combat') {
     await playGroundCombat(page, { enter, from, hold, menu, restart, leave, report, output });
+  } else if (suite === 'launcher') {
+    await playLauncher(page, { base, button, leave, menu, ready, report, output });
+  } else if (suite === 'destinations') {
+    const picker = page.getByRole('main', { name: 'Realm selection' });
+    const archive = page.getByRole('main', { name: 'Performance' });
+    const library = page.getByRole('tablist', { name: 'Asset Library' });
+    const flight = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/src/app/App.tsx') flight.push(request.url());
+    });
+    const sockets = [];
+    page.on('websocket', (socket) => {
+      const url = new URL(socket.url());
+      // Vite reconnects its own development socket on every full navigation.
+      if (url.host === new URL(base).host && url.pathname === '/' && url.searchParams.has('token'))
+        return;
+      sockets.push(url.pathname);
+    });
+    // Hold the real module until a newer selection is mounted, then wait for its
+    // evaluation in the same document. No assumption about download speed.
+    const modulePath = '**/src/features/assets/AssetsRealm.tsx*';
+    const release = Promise.withResolvers();
+    await page.route(
+      modulePath,
+      async (route) => {
+        await release.promise;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    const [pending] = await Promise.all([
+      page.waitForRequest(modulePath),
+      button(page, 'Enter Asset Library').click(),
+    ]);
+    await loading(page).waitFor();
+    await button(page, 'Cancel realm loading').click();
+    await button(page, 'Enter Performance').click();
+    await archive.waitFor();
+    release.resolve();
+    await page.evaluate(async (url) => {
+      await import(url);
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }, pending.url());
+    assert(await archive.isVisible());
+    assert.equal(await library.count(), 0);
+    await archive.getByText('Read only', { exact: true }).waitFor();
+    const storage = () =>
+      page.evaluate(() => [Object.entries(localStorage), Object.entries(sessionStorage)]);
+    const before = await storage();
+    for (const name of ['Frame analysis', 'History', 'Screenshots', 'Overview'])
+      await button(page, name).click();
+    await archive
+      .getByRole('combobox', { name: 'Report', exact: true })
+      .selectOption('13.11.2-review');
+    await button(page, '3D trajectories').click();
+    const sample = archive.getByLabel('Trajectory sample', { exact: true });
+    const unavailable = archive.locator('[data-trajectory-state="unavailable"]');
+    await sample.or(unavailable).waitFor();
+    const recorded = await sample.isVisible();
+    if (recorded) {
+      await sample.press('Home');
+      await page.waitForURL((url) => url.searchParams.get('perfSample') === '1');
+      await page.reload();
+      await sample.waitFor();
+      assert.equal(await sample.inputValue(), '1');
+      assert.equal(
+        await page.evaluate(() => {
+          const archive = window.eventHorizonPerformance;
+          const copy = archive.trajectory();
+          copy.samples.length = 0;
+          return Object.isFrozen(archive) && archive.trajectory().samples.length > 0;
+        }),
+        true,
+      );
+    }
+    await button(page, 'Overview').click();
+    assert.equal(new URL(page.url()).searchParams.has('trajectory'), false);
+    assert.equal(await page.evaluate(() => !!window.eventHorizonPerformance), false);
+    assert.deepEqual(await storage(), before);
+    report.checks.push({ archive: 'read only', recorded, storage: 'unchanged' });
+    await page.keyboard.press('Escape');
+    await picker.waitFor();
+    await button(page, 'Enter Asset Library').click();
+    await library.waitFor();
+    await page.getByRole('tabpanel', { name: 'All Assets' }).waitFor();
+    assert.equal(await page.locator('canvas').count(), 0);
+    await button(page, 'Exit library').click();
+    await picker.waitFor();
+    await page.goBack();
+    await library.waitFor();
+    await page.goForward();
+    await picker.waitFor();
+    report.checks.push({ lateImportIgnored: true, retry: true, history: true });
+
+    for (const [realm, tool] of [
+      ['assets', library],
+      ['performance', archive],
+    ]) {
+      await page.goto(new URL(`?realm=${realm}&scenario=studio&online=1`, base).href);
+      await tool.waitFor();
+      assert.equal(await from(page), undefined);
+    }
+    await page.goto(new URL('?realm=character-lab', base).href);
+    await page.getByText('Ready', { exact: true }).waitFor();
+    assert.deepEqual(flight, []);
+    assert.deepEqual(sockets, []);
+    report.checks.push({ toolFlightImports: flight.length, toolSockets: sockets.length });
+
+    await button(page, 'Test controls').click();
+    await page.getByRole('combobox', { name: 'Scenario', exact: true }).selectOption('landed-p8');
+    await ready(page, 'character-lab', 'landed-p8');
+    assert.equal(await page.evaluate(() => history.state?.parkedScenario), 'landed-p8');
+    await page.reload();
+    await ready(page, 'character-lab', 'landed-p8');
+    await button(page, 'Test controls').click();
+    await button(page, 'Back to stage').click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('tab'), 'characters');
+    assert.equal(await from(page), undefined);
+    await leave(page);
+    report.checks.push({ visit: 'landed-p8', refresh: true, stage: true });
+
+    await page.goto(new URL('?realm=character-lab&scenario=bad-start&renderDebug', base).href);
+    await page
+      .getByRole('alert')
+      .filter({ hasText: 'The selected scenario is unavailable.' })
+      .waitFor();
+    await page.waitForURL((url) => !url.searchParams.has('realm'));
+    assert(new URL(page.url()).searchParams.has('renderDebug'));
+    assert.equal(await from(page), undefined);
+    await button(page, 'Chapter I').click();
+    await page.locator('[data-chapter="credits"]').waitFor();
+    const chapterSaves = () =>
+      page.evaluate(() => {
+        const main = 'event-horizon:offline:mission-01:v1';
+        const trial = 'event-horizon:story-lab:mission-01:v1';
+        return {
+          main: JSON.parse(localStorage.getItem(main)),
+          trial: JSON.parse(sessionStorage.getItem(trial)),
+          misplaced: sessionStorage.getItem(main) ?? localStorage.getItem(trial),
+        };
+      });
+    await button(page, 'Start chapter').click();
+    await page.keyboard.press('Enter');
+    await page.locator('[data-chapter="clearing"]').waitFor();
+    await page.keyboard.press('Enter');
+    await page.locator('[data-chapter="pin"]').waitFor();
+    const saved = await chapterSaves();
+    assert.equal(saved.main?.checkpoint, 'pin');
+    assert.equal(saved.trial, null);
+    await page.goto(new URL('?realm=story-lab&scenario=mission-01-climb', base).href);
+    await button(page, 'Play · Rear cannons').click();
+    await page.keyboard.press('Enter');
+    await page.locator('[data-chapter="aft"]').waitFor();
+    await page.goto(new URL('?realm=story-lab&scenario=mission-01-aft', base).href);
+    await page.locator('[data-chapter="aft"]').waitFor();
+    const after = await chapterSaves();
+    assert.deepEqual(after.main, saved.main);
+    assert.equal(after.trial?.checkpoint, 'aft');
+    assert.equal(after.misplaced, null);
+    report.checks.push({
+      malformedScenario: true,
+      chapter: ['credits', 'aft'],
+      mainCheckpoint: saved.main.checkpoint,
+      trialCheckpoint: after.trial.checkpoint,
+    });
   } else if (suite === 'links') {
     const params = () => new URL(page.url()).searchParams;
     const tab = (name) => page.getByRole('tab', { name, exact: true }).click();
     const kit = page.locator('[aria-label="Construction kit"] button[value="04"]');
-    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.locator('[data-launch-id="structure-lab"]').click();
+    await tab('Architecture');
     await kit.click();
     await page.locator('[aria-label="Parts catalogue"] img').first().waitFor();
     assert.equal(params().get('asset'), '04');
@@ -491,8 +664,10 @@ try {
       ['production', 'Materials'],
       ['structure-lab', 'Noclip'],
     ]) {
-      await page.locator('[data-realm-id="structure-lab"]').click();
-      if (id === 'production') await page.getByRole('tab', { name: '3D Models' }).click();
+      await page.locator('[data-launch-id="structure-lab"]').click();
+      await page
+        .getByRole('tab', { name: id === 'production' ? '3D Models' : 'Architecture' })
+        .click();
       await open();
       await picker.selectOption(mode);
       await panel.getByLabel('Lighting').selectOption({ index: 1 });
@@ -507,7 +682,7 @@ try {
       await verifyRealmExit(page);
       report.checks.push({ id, mode });
     }
-    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.locator('[data-launch-id="structure-lab"]').click();
     await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await open();
@@ -846,7 +1021,7 @@ try {
     report.checks.push({ patrol: await from(page) });
     await leave(page);
 
-    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.locator('[data-launch-id="structure-lab"]').click();
     await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Landed P-8').click();
@@ -865,7 +1040,7 @@ try {
     report.checks.push({ walking: await from(page) });
     await leave(page);
 
-    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.locator('[data-launch-id="structure-lab"]').click();
     await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Sealed chamber').click();
@@ -888,7 +1063,7 @@ try {
     };
     assert(Object.hasOwn(cases, sample), 'Unknown CREW_SAMPLE');
     const [label, id] = cases[sample];
-    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.locator('[data-launch-id="structure-lab"]').click();
     await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, label).click();
@@ -949,7 +1124,7 @@ try {
     await exportVisit(page, `${sample}-profile.json`);
     await leave(page);
   } else if (suite === 'radio') {
-    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.locator('[data-launch-id="structure-lab"]').click();
     await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Landed P-8').click();
@@ -1063,7 +1238,7 @@ try {
     await page.route('**/birds/juniper/animations/talk-neutral.webp', (route) =>
       route.fulfill({ contentType: 'image/webp', body: 'invalid clip' }),
     );
-    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.locator('[data-launch-id="structure-lab"]').click();
     await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Hangar approach').click();
@@ -1091,7 +1266,7 @@ try {
     await leave(page);
     report.checks.push({ inFlight: true, stillFallback: true });
   } else if (suite === 'residents') {
-    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.locator('[data-launch-id="structure-lab"]').click();
     await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Landed P-8').click();
@@ -1117,21 +1292,34 @@ try {
     const lighting = suite === 'lighting-lifetime';
     const cycles = lighting ? 10 : 5;
     const inspect = lighting || process.env.CREW_HEAP === '1';
+    await page.evaluate(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      const seen = new WeakSet();
+      const counts = { opened: 0, lost: 0, audio: 0, closed: 0 };
+      window.lifetime = counts;
+      window.AudioContext = class extends AudioContext {
+        constructor(...args) {
+          super(...args);
+          counts.audio++;
+          const closed = () => {
+            if (this.state !== 'closed') return;
+            counts.closed++;
+            this.removeEventListener('statechange', closed);
+          };
+          this.addEventListener('statechange', closed);
+        }
+      };
+      HTMLCanvasElement.prototype.getContext = function (...args) {
+        const context = original.apply(this, args);
+        if (context && args[0] === 'webgl2' && !seen.has(context)) {
+          seen.add(context);
+          window.lifetime.opened++;
+          this.addEventListener('webglcontextlost', () => window.lifetime.lost++, { once: true });
+        }
+        return context;
+      };
+    });
     if (lighting) {
-      await page.evaluate(() => {
-        const original = HTMLCanvasElement.prototype.getContext;
-        const seen = new WeakSet();
-        window.lifetime = { opened: 0, lost: 0 };
-        HTMLCanvasElement.prototype.getContext = function (...args) {
-          const context = original.apply(this, args);
-          if (context && args[0] === 'webgl2' && !seen.has(context)) {
-            seen.add(context);
-            window.lifetime.opened++;
-            this.addEventListener('webglcontextlost', () => window.lifetime.lost++, { once: true });
-          }
-          return context;
-        };
-      });
       await page.route(
         '**/src/app/App.tsx*',
         async (route) => {
@@ -1148,7 +1336,7 @@ try {
     }
     const id = 'character-lab';
     const stage = async (label) => {
-      await page.locator('[data-realm-id="structure-lab"]').click();
+      await page.locator('[data-launch-id="structure-lab"]').click();
       await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
       await page.getByText('Ready', { exact: true }).waitFor();
       await button(page, label).click();
@@ -1227,11 +1415,10 @@ try {
       const retained =
         inspect && (i === 0 || i === cycles - 1) ? await retainedCrew(client) : undefined;
       await verifyRealmExit(page);
-      const contexts = lighting ? await page.evaluate(() => window.lifetime) : undefined;
-      if (lighting) {
-        assert.ok(contexts.opened >= (i + 1) * 3 + 1);
-        assert.equal(contexts.opened, contexts.lost, JSON.stringify(contexts));
-      }
+      const contexts = await page.evaluate(() => window.lifetime);
+      assert.ok(contexts.opened >= (i + 1) * 3 + Number(lighting));
+      assert.equal(contexts.opened, contexts.lost, JSON.stringify(contexts));
+      assert.equal(contexts.audio, contexts.closed, JSON.stringify(contexts));
       report.checks.push({
         contexts,
         live,
@@ -1265,11 +1452,25 @@ try {
       }),
     );
     await page.getByText(/graphics context was lost/i).waitFor();
-    await verifyRealmExit(page);
-    await stage('Resume parked visit');
+    // A launch from the library returns to its caller, even on renderer failure.
+    await page.getByRole('tabpanel', { name: 'Characters & Interiors' }).waitFor();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    assert.equal(await from(page), undefined);
+    assert.equal(await page.locator('canvas').count(), 1);
+    await button(page, 'Resume parked visit').click();
+    await ready(page, id, 'landed-p8');
     assert.equal((await from(page)).pilot, 'walking');
     await leave(page);
-    report.checks.push({ contextLoss: true, resumed: true });
+    await page.waitForFunction(() => {
+      const { opened, lost, audio, closed } = window.lifetime;
+      return opened === lost && audio === closed;
+    });
+    report.checks.push({
+      contextLoss: true,
+      caller: 'characters',
+      resumed: true,
+      contexts: await page.evaluate(() => window.lifetime),
+    });
   } else if (suite === 'solo-walk') {
     const key = 'event-horizon:main:offline-fleet:v1';
     const read = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
@@ -1796,7 +1997,7 @@ try {
     });
     await leave(page);
   } else if (suite === 'chamber') {
-    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.locator('[data-launch-id="structure-lab"]').click();
     await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Sealed chamber').click();
@@ -2008,7 +2209,7 @@ try {
   } else if (suite === 'hangar') {
     const id = 'character-lab';
     const start = async (label, scenarioId) => {
-      await page.locator('[data-realm-id="structure-lab"]').click();
+      await page.locator('[data-launch-id="structure-lab"]').click();
       await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
       await page.getByText('Ready', { exact: true }).waitFor();
       await button(page, label).click();
@@ -2231,7 +2432,7 @@ try {
   } else if (suite === 'characters') {
     const id = 'character-lab';
     const enterStage = async () => {
-      await page.locator('[data-realm-id="structure-lab"]').click();
+      await page.locator('[data-launch-id="structure-lab"]').click();
       await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
       await page.getByText('Ready', { exact: true }).waitFor();
     };
@@ -2905,12 +3106,13 @@ try {
       return true;
     }, mainProfile);
     const search = page.getByRole('searchbox', { name: 'Search realms' });
-    const cards = page.locator('[data-realm-id]');
+    const cards = page.locator('[data-launch-id]');
     await search.fill('Performance');
     await button(page, 'Enter Performance').waitFor();
     await search.fill('Characters & Interiors');
-    await button(page, 'Enter Asset Library').waitFor();
-    assert.equal(await cards.count(), 1);
+    await button(page, 'Inspect characters · Character stage').waitFor();
+    await button(page, 'Enter Characters & Walking').waitFor();
+    assert.equal(await cards.count(), 2);
     await search.fill('Cities & Weather');
     assert.equal(await cards.count(), 1);
     assert.equal(await cards.first().getAttribute('data-realm-id'), 'capital-lab');
@@ -2924,40 +3126,44 @@ try {
       await document.fonts.ready;
       await Promise.all(Array.from(document.images, (image) => image.decode()));
     });
-    const positions = await cards.evaluateAll((nodes) =>
-      nodes.map((node) => node.getBoundingClientRect().top),
-    );
-    const columns = Math.ceil(positions.length / 2);
-    assert.equal(new Set(positions).size, 2);
-    assert(positions.slice(0, columns).every((top) => top === positions[0]));
-    assert(positions[columns] > positions[0]);
-    assert(await cards.last().evaluate((card) => card.getBoundingClientRect().right <= innerWidth));
+    const labsGrid = page.getByRole('region', { name: 'Test Realms' }).locator('[data-launch-id]');
+    assert.equal(await labsGrid.count(), 11);
     await search.blur();
     await page.screenshot({ path: join(output, 'launcher.png'), fullPage: true });
-    await cards.nth(1).press('ArrowDown');
-    assert(await cards.nth(columns + 1).evaluate((node) => node === document.activeElement));
+    await cards.first().press('ArrowRight');
+    assert(await labsGrid.first().evaluate((node) => node === document.activeElement));
+    await page.keyboard.press('ArrowDown');
+    assert(await labsGrid.nth(4).evaluate((node) => node === document.activeElement));
     await page.keyboard.press('ArrowUp');
-    assert(await cards.nth(1).evaluate((node) => node === document.activeElement));
-    // Narrow windows scroll both rows together.
-    await page.setViewportSize({ width: 960, height: 768 });
-    await page.getByRole('button', { name: 'Previous realm', disabled: true }).waitFor();
-    await cards.first().hover();
+    assert(await labsGrid.first().evaluate((node) => node === document.activeElement));
+    await page.setViewportSize({ width: 980, height: 600 });
+    const edge = (name, disabled) => page.getByRole('button', { name, disabled }).waitFor();
+    await edge('Previous realm', true);
+    await labsGrid.first().hover();
     await page.mouse.wheel(120, 0);
-    await page.getByRole('button', { name: 'Previous realm', disabled: false }).waitFor();
+    await edge('Previous realm', false);
     await page.mouse.wheel(0, -240);
-    await page.getByRole('button', { name: 'Previous realm', disabled: true }).waitFor();
+    await edge('Previous realm', true);
     await button(page, 'Next realm').click();
     await page.waitForFunction(() => {
-      const second = document.querySelectorAll('[data-realm-id]')[1];
+      const second = document.querySelector('[data-launch-id="combat-arena"]');
       return Math.abs(second.offsetLeft - second.parentElement.scrollLeft) < 1;
     });
-    assert(await button(page, 'Previous realm').isEnabled());
-    await cards.nth(1).press('End');
+    await labsGrid.nth(1).press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await edge('Next realm', true);
+    await page.keyboard.press('ArrowRight');
+    assert(
+      await page
+        .locator('[data-launch-id="structure-lab"]')
+        .evaluate((node) => node === document.activeElement),
+    );
+    await page.keyboard.press('End');
     assert(await cards.last().evaluate((node) => node === document.activeElement));
-    await page.getByRole('button', { name: 'Next realm', disabled: true }).waitFor();
     await page.keyboard.press('Home');
     assert(await cards.first().evaluate((node) => node === document.activeElement));
-    await page.getByRole('button', { name: 'Previous realm', disabled: true }).waitFor();
+    await page.keyboard.press('ArrowRight');
+    await edge('Previous realm', true);
     await page.setViewportSize(options.viewport);
     await page.route(
       '**/src/app/App.tsx*',
@@ -3489,7 +3695,7 @@ try {
       });
       assert(triggered, 'Chromium must support test-induced context loss.');
       await page
-        .getByText('The graphics context was lost. Select a realm to start a new flight.', {
+        .getByText('The graphics context was lost. Choose a start to fly again.', {
           exact: true,
         })
         .waitFor();
@@ -3983,7 +4189,27 @@ try {
       ...(lighting ? { controlPilots: 1 } : { mainPilots: 1 }),
     });
   } else {
+    for (const query of [
+      'realm=assets',
+      'realm=performance',
+      'realm=story-lab&scenario=mission-01-aft',
+      'realm=character-lab&scenario=landed-p8',
+      'realm=assets&tab=characters&course=sealed-chamber',
+    ]) {
+      await page.goto(new URL(`?${query}`, base).href);
+      await button(page, 'Chapter I').waitFor();
+      assert.equal(await page.locator('[data-realm-id]').count(), 1);
+      assert.equal(await page.locator('[data-active-realm], [data-chapter], canvas').count(), 0);
+    }
+    await page.goBack();
+    await button(page, 'Chapter I').waitFor();
     assert.equal(await page.locator('[data-realm-id]').count(), 1);
+    await page.goForward();
+    await button(page, 'Chapter I').waitFor();
+    assert.equal(await page.locator('[data-realm-id]').count(), 1);
+    await page.goto(base);
+    await button(page, 'Chapter I').waitFor();
+    report.checks.push({ blockedDevelopmentLinks: true, history: true });
     await page.setViewportSize({ width: 1024, height: 680 });
     report.viewport = page.viewportSize();
     await enter(page, mainId);
@@ -4028,7 +4254,9 @@ try {
         performance
           .getEntriesByType('resource')
           .map(({ name }) => new URL(name).pathname)
-          .filter((name) => /\/(App|SpaceScene|terrainWorker)-[^/]+\.js$|\.glb$/i.test(name)),
+          .filter((name) =>
+            /\/(RealmLauncher|App|SpaceScene|terrainWorker)-[^/]+\.js$|\.glb$/i.test(name),
+          ),
       );
       assert.deepEqual(flightResources, []);
       report.checks.push({ device, desktopNotice: true, flightResources });

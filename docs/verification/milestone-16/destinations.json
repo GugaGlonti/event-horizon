@@ -1,0 +1,231 @@
+{
+  "destinations": {
+    "suite": "destinations",
+    "viewport": {
+      "width": 1366,
+      "height": 768
+    },
+    "dpr": 1,
+    "checks": [
+      {
+        "lateImportIgnored": true,
+        "retry": true,
+        "history": true
+      },
+      {
+        "toolFlightImports": 0,
+        "toolSockets": 0
+      },
+      {
+        "visit": "landed-p8",
+        "refresh": true,
+        "stage": true
+      },
+      {
+        "malformedScenario": true,
+        "chapter": ["credits", "aft"]
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  },
+  "links": {
+    "suite": "links",
+    "viewport": {
+      "width": 1366,
+      "height": 768
+    },
+    "dpr": 1,
+    "checks": [
+      {
+        "assets": true,
+        "camera": true,
+        "history": true
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 1327
+      },
+      {
+        "id": "fleet-lab",
+        "readyMs": 3263
+      },
+      {
+        "id": "planetary-lab",
+        "readyMs": 1850
+      },
+      {
+        "id": "capital-lab",
+        "readyMs": 2786
+      },
+      {
+        "id": "docking-lab",
+        "readyMs": 3126
+      },
+      {
+        "id": "combat-arena",
+        "readyMs": 922
+      },
+      {
+        "id": "ground-combat",
+        "readyMs": 2531
+      },
+      {
+        "id": "transition-range",
+        "readyMs": 3239
+      },
+      {
+        "id": "sandbox",
+        "readyMs": 919
+      },
+      {
+        "id": "event-horizon",
+        "readyMs": 2895
+      },
+      {
+        "setup": true,
+        "fallback": true,
+        "main": true
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  },
+  "smoke": {
+    "suite": "smoke",
+    "viewport": {
+      "width": 1366,
+      "height": 768
+    },
+    "dpr": 1,
+    "checks": [
+      {
+        "id": "event-horizon",
+        "readyMs": 2450
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 1121
+      },
+      {
+        "cycle": 0,
+        "realmId": "flight-range",
+        "scenarioId": "continuous"
+      },
+      {
+        "id": "fleet-lab",
+        "readyMs": 3433
+      },
+      {
+        "cycle": 0,
+        "realmId": "fleet-lab",
+        "scenarioId": "shipyard"
+      },
+      {
+        "id": "planetary-lab",
+        "readyMs": 1932
+      },
+      {
+        "cycle": 0,
+        "realmId": "planetary-lab",
+        "scenarioId": "deep"
+      },
+      {
+        "id": "capital-lab",
+        "readyMs": 3469
+      },
+      {
+        "cycle": 0,
+        "realmId": "capital-lab",
+        "scenarioId": "capital-approach"
+      },
+      {
+        "id": "docking-lab",
+        "readyMs": 3230
+      },
+      {
+        "cycle": 0,
+        "realmId": "docking-lab",
+        "scenarioId": "hangar"
+      },
+      {
+        "id": "combat-arena",
+        "readyMs": 895
+      },
+      {
+        "cycle": 0,
+        "realmId": "combat-arena",
+        "scenarioId": "patrol"
+      },
+      {
+        "id": "ground-combat",
+        "readyMs": 4033
+      },
+      {
+        "cycle": 0,
+        "realmId": "ground-combat",
+        "scenarioId": "free"
+      },
+      {
+        "id": "transition-range",
+        "readyMs": 3411
+      },
+      {
+        "cycle": 0,
+        "realmId": "transition-range",
+        "scenarioId": "network"
+      },
+      {
+        "id": "sandbox",
+        "readyMs": 910
+      },
+      {
+        "cycle": 0,
+        "realmId": "sandbox",
+        "scenarioId": "field"
+      },
+      {
+        "cycle": 0,
+        "mainThreadHeapBytes": 76618724,
+        "nodesAfterExit": 1717,
+        "listenersAfterExit": 285,
+        "workersAfterExit": 0
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  },
+  "production": {
+    "suite": "production",
+    "viewport": {
+      "width": 1024,
+      "height": 680
+    },
+    "dpr": 1,
+    "checks": [
+      {
+        "blockedDevelopmentLinks": true,
+        "history": true
+      },
+      {
+        "id": "event-horizon",
+        "readyMs": 4010
+      },
+      {
+        "fullscreenDisabled": true
+      },
+      {
+        "device": "phone",
+        "desktopNotice": true,
+        "flightResources": []
+      },
+      {
+        "device": "tablet",
+        "desktopNotice": true,
+        "flightResources": []
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  }
+}

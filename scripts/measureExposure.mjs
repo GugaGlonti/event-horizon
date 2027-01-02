@@ -166,7 +166,7 @@ export async function measureExposure(page, base, report, { ready, button, outpu
   const orbital = process.env.EXPOSURE_SITE === 'solara';
   let launch;
   if (orbital) {
-    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.locator('[data-launch-id="structure-lab"]').click();
     await page.getByRole('tab', { name: 'Characters & Interiors' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     launch = performance.now();

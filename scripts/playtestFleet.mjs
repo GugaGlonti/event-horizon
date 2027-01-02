@@ -58,7 +58,7 @@ async function pageIn(realm) {
 }
 
 async function enter(page, id) {
-  await page.locator(`[data-realm-id="${id}"]`).click();
+  await page.locator(`[data-launch-id="${id}"]`).click();
   await page.locator(`[data-active-realm="${id}"]`).waitFor();
   await page.getByRole('region', { name: 'Realm loading' }).waitFor({ state: 'hidden' });
   if (id === lab)

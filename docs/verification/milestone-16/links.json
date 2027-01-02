@@ -1,0 +1,62 @@
+{
+  "suite": "links",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "assets": true,
+      "camera": true,
+      "history": true
+    },
+    {
+      "id": "flight-range",
+      "readyMs": 1233
+    },
+    {
+      "id": "fleet-lab",
+      "readyMs": 3430
+    },
+    {
+      "id": "planetary-lab",
+      "readyMs": 1873
+    },
+    {
+      "id": "capital-lab",
+      "readyMs": 2715
+    },
+    {
+      "id": "docking-lab",
+      "readyMs": 3196
+    },
+    {
+      "id": "combat-arena",
+      "readyMs": 938
+    },
+    {
+      "id": "ground-combat",
+      "readyMs": 3680
+    },
+    {
+      "id": "transition-range",
+      "readyMs": 3277
+    },
+    {
+      "id": "sandbox",
+      "readyMs": 904
+    },
+    {
+      "id": "event-horizon",
+      "readyMs": 3091
+    },
+    {
+      "setup": true,
+      "fallback": true,
+      "main": true
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

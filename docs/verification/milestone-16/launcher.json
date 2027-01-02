@@ -1,0 +1,276 @@
+{
+  "suite": "launcher",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "width": 980,
+      "height": 600,
+      "tabOrder": [
+        "event-horizon",
+        "chapter",
+        "flight-range",
+        "combat-arena",
+        "ground-combat",
+        "character-lab",
+        "docking-lab",
+        "planetary-lab",
+        "capital-lab",
+        "fleet-lab",
+        "story-lab",
+        "transition-range",
+        "sandbox",
+        "structure-lab",
+        "performance"
+      ],
+      "pointerTargets": 15
+    },
+    {
+      "width": 980,
+      "term": "walking",
+      "id": "character-lab"
+    },
+    {
+      "width": 980,
+      "term": "wardrobe",
+      "id": "wardrobe"
+    },
+    {
+      "width": 980,
+      "term": "compare motion",
+      "id": "motion"
+    },
+    {
+      "width": 980,
+      "term": "interiors",
+      "id": "interiors"
+    },
+    {
+      "width": 980,
+      "term": "landing spots",
+      "id": "landing"
+    },
+    {
+      "width": 980,
+      "term": "reuse",
+      "id": "reuse"
+    },
+    {
+      "width": 980,
+      "term": "Characters & Interiors",
+      "id": "characters"
+    },
+    {
+      "width": 980,
+      "id": "event-horizon",
+      "keyboard": true
+    },
+    {
+      "width": 980,
+      "id": "chapter",
+      "keyboard": true
+    },
+    {
+      "width": 980,
+      "id": "flight-range",
+      "keyboard": true
+    },
+    {
+      "width": 980,
+      "id": "combat-arena",
+      "keyboard": true
+    },
+    {
+      "width": 980,
+      "id": "ground-combat",
+      "keyboard": true
+    },
+    {
+      "width": 980,
+      "id": "character-lab",
+      "keyboard": true
+    },
+    {
+      "width": 980,
+      "id": "docking-lab",
+      "keyboard": true
+    },
+    {
+      "width": 980,
+      "id": "planetary-lab",
+      "keyboard": true
+    },
+    {
+      "width": 980,
+      "id": "capital-lab",
+      "keyboard": true
+    },
+    {
+      "width": 980,
+      "id": "fleet-lab",
+      "keyboard": true
+    },
+    {
+      "width": 980,
+      "id": "story-lab",
+      "keyboard": true
+    },
+    {
+      "width": 980,
+      "id": "transition-range",
+      "keyboard": true
+    },
+    {
+      "width": 980,
+      "id": "sandbox",
+      "keyboard": true
+    },
+    {
+      "width": 980,
+      "id": "structure-lab",
+      "keyboard": true
+    },
+    {
+      "width": 980,
+      "id": "performance",
+      "keyboard": true
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "tabOrder": [
+        "event-horizon",
+        "chapter",
+        "flight-range",
+        "combat-arena",
+        "ground-combat",
+        "character-lab",
+        "docking-lab",
+        "planetary-lab",
+        "capital-lab",
+        "fleet-lab",
+        "story-lab",
+        "transition-range",
+        "sandbox",
+        "structure-lab",
+        "performance"
+      ],
+      "pointerTargets": 15
+    },
+    {
+      "width": 1920,
+      "term": "walking",
+      "id": "character-lab"
+    },
+    {
+      "width": 1920,
+      "term": "wardrobe",
+      "id": "wardrobe"
+    },
+    {
+      "width": 1920,
+      "term": "compare motion",
+      "id": "motion"
+    },
+    {
+      "width": 1920,
+      "term": "interiors",
+      "id": "interiors"
+    },
+    {
+      "width": 1920,
+      "term": "landing spots",
+      "id": "landing"
+    },
+    {
+      "width": 1920,
+      "term": "reuse",
+      "id": "reuse"
+    },
+    {
+      "width": 1920,
+      "term": "Characters & Interiors",
+      "id": "characters"
+    },
+    {
+      "width": 1920,
+      "id": "event-horizon",
+      "keyboard": false
+    },
+    {
+      "width": 1920,
+      "id": "chapter",
+      "keyboard": false
+    },
+    {
+      "width": 1920,
+      "id": "flight-range",
+      "keyboard": false
+    },
+    {
+      "width": 1920,
+      "id": "combat-arena",
+      "keyboard": false
+    },
+    {
+      "width": 1920,
+      "id": "ground-combat",
+      "keyboard": false
+    },
+    {
+      "width": 1920,
+      "id": "character-lab",
+      "keyboard": false
+    },
+    {
+      "width": 1920,
+      "id": "docking-lab",
+      "keyboard": false
+    },
+    {
+      "width": 1920,
+      "id": "planetary-lab",
+      "keyboard": false
+    },
+    {
+      "width": 1920,
+      "id": "capital-lab",
+      "keyboard": false
+    },
+    {
+      "width": 1920,
+      "id": "fleet-lab",
+      "keyboard": false
+    },
+    {
+      "width": 1920,
+      "id": "story-lab",
+      "keyboard": false
+    },
+    {
+      "width": 1920,
+      "id": "transition-range",
+      "keyboard": false
+    },
+    {
+      "width": 1920,
+      "id": "sandbox",
+      "keyboard": false
+    },
+    {
+      "width": 1920,
+      "id": "structure-lab",
+      "keyboard": false
+    },
+    {
+      "width": 1920,
+      "id": "performance",
+      "keyboard": false
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}
