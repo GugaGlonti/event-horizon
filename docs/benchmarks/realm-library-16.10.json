@@ -1,0 +1,838 @@
+{
+  "captured": "2027-01-01T23:28:32.767Z",
+  "head": "4db70fdd540b6c738e8aaf3d2659a8882944a624",
+  "localChanges": 510,
+  "os": "darwin 25.6.0",
+  "cpu": "Apple M2 Pro",
+  "browser": "156.0.8078.4",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "pickerMs": 1149.8999999761581,
+  "cards": [
+    "event-horizon",
+    "chapter",
+    "flight-range",
+    "combat-arena",
+    "ground-combat",
+    "character-lab",
+    "docking-lab",
+    "planetary-lab",
+    "capital-lab",
+    "fleet-lab",
+    "story-lab",
+    "transition-range",
+    "sandbox",
+    "structure-lab",
+    "performance"
+  ],
+  "samples": [
+    {
+      "catalogueMs": 548.3999999761581,
+      "architectureMs": 759.0999999940395,
+      "previewMs": 1772.0999999940395,
+      "usageMs": 1730.7000000178814,
+      "exitMs": 20.5,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 49,
+      "architectureMs": 369,
+      "previewMs": 452.19999998807907,
+      "usageMs": 1632.699999988079,
+      "exitMs": 17.5,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 45.30000001192093,
+      "architectureMs": 325.19999998807907,
+      "previewMs": 409,
+      "usageMs": 1546.9000000059605,
+      "exitMs": 16.69999998807907,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 40.900000005960464,
+      "architectureMs": 333.2000000178814,
+      "previewMs": 415.40000000596046,
+      "usageMs": 1554.300000011921,
+      "exitMs": 16.099999994039536,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 42.099999994039536,
+      "architectureMs": 328.40000000596046,
+      "previewMs": 412.40000000596046,
+      "usageMs": 1537.1000000238419,
+      "exitMs": 16.400000005960464,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 44.60000002384186,
+      "architectureMs": 332.40000000596046,
+      "previewMs": 414.30000001192093,
+      "usageMs": 1540.5999999940395,
+      "exitMs": 16.799999982118607,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 44.80000001192093,
+      "architectureMs": 332.19999998807907,
+      "previewMs": 415.09999999403954,
+      "usageMs": 1566.9000000059605,
+      "exitMs": 16.80000001192093,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 45.29999998211861,
+      "architectureMs": 343.5,
+      "previewMs": 430.5,
+      "usageMs": 1596.800000011921,
+      "exitMs": 19,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 43.599999994039536,
+      "architectureMs": 369.19999998807907,
+      "previewMs": 454.90000000596046,
+      "usageMs": 1748.0999999940395,
+      "exitMs": 17.099999994039536,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 43.400000005960464,
+      "architectureMs": 349.30000001192093,
+      "previewMs": 431.30000001192093,
+      "usageMs": 1654.0999999940395,
+      "exitMs": 15.900000005960464,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 44.80000001192093,
+      "architectureMs": 335.90000000596046,
+      "previewMs": 418.2000000178814,
+      "usageMs": 1586.300000011921,
+      "exitMs": 17.69999998807907,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 44,
+      "architectureMs": 361,
+      "previewMs": 444.90000000596046,
+      "usageMs": 1627.9000000059605,
+      "exitMs": 16,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 46.19999998807907,
+      "architectureMs": 327.7999999821186,
+      "previewMs": 410.2999999821186,
+      "usageMs": 1570,
+      "exitMs": 16.100000023841858,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 45.400000005960464,
+      "architectureMs": 313.19999998807907,
+      "previewMs": 396.09999999403954,
+      "usageMs": 1615.0999999940395,
+      "exitMs": 16.200000017881393,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 48,
+      "architectureMs": 315.90000000596046,
+      "previewMs": 399,
+      "usageMs": 1588.2999999821186,
+      "exitMs": 16.69999998807907,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 44.29999998211861,
+      "architectureMs": 309.7999999821186,
+      "previewMs": 392.89999997615814,
+      "usageMs": 1583.2000000178814,
+      "exitMs": 16.299999982118607,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 43.599999994039536,
+      "architectureMs": 283.2999999821186,
+      "previewMs": 365.09999999403954,
+      "usageMs": 1521.4000000059605,
+      "exitMs": 16.80000001192093,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 45.80000001192093,
+      "architectureMs": 315.90000000596046,
+      "previewMs": 401.2000000178814,
+      "usageMs": 1583.0999999940395,
+      "exitMs": 15.900000005960464,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 44.099999994039536,
+      "architectureMs": 296.5,
+      "previewMs": 381.5,
+      "usageMs": 1523.4000000059605,
+      "exitMs": 16.700000017881393,
+      "workers": 0,
+      "canvases": 0
+    },
+    {
+      "catalogueMs": 44,
+      "architectureMs": 300.59999999403954,
+      "previewMs": 386.30000001192093,
+      "usageMs": 1550.8999999761581,
+      "exitMs": 16.799999982118607,
+      "workers": 0,
+      "canvases": 0
+    }
+  ],
+  "flows": {
+    "wardrobe": ["wardrobe"],
+    "walking": ["character-lab"],
+    "walkingEntry": "?realm=assets&tab=characters&category=Walking+Scenarios&mode=Lineup&actor=crew-pilot&clip=Idle",
+    "stage": "?realm=assets&tab=characters&mode=Profile&actor=crew-pip&clip=Idle",
+    "modelTab": "?realm=assets&tab=models&mode=Showroom&clip=Idle&asset=crew-pip",
+    "returnTab": "?realm=assets&tab=characters&mode=Profile&clip=Idle&actor=crew-pip",
+    "usageTarget": "?realm=assets&tab=models&mode=Showroom&asset=crew-pip",
+    "reuse": "?realm=assets&tab=statistics&category=Kits&section=Reuse+Opportunities&order=Most+used"
+  },
+  "links": [
+    {
+      "input": "?realm=assets&tab=characters&actor=crew-pip&mode=compare&clip=Walk",
+      "output": "?realm=assets&tab=characters&actor=crew-pip&mode=compare&clip=Walk",
+      "selector": "[aria-label=\"Motion review\"]"
+    },
+    {
+      "input": "?realm=assets&tab=characters&actor=crew-pilot&course=survey-course",
+      "output": "?realm=assets&tab=characters&actor=crew-pilot&course=survey-course&mode=Lineup&clip=Idle",
+      "selector": "[data-walk]"
+    },
+    {
+      "input": "?realm=assets&tab=characters&actor=crew-pilot&course=rotating-deck",
+      "output": "?realm=assets&tab=characters&actor=crew-pilot&course=rotating-deck&mode=Lineup&clip=Idle",
+      "selector": "[data-walk]"
+    },
+    {
+      "input": "?realm=assets&tab=characters&actor=crew-pilot&course=sealed-chamber",
+      "output": "?realm=assets&tab=characters&actor=crew-pilot&course=sealed-chamber&mode=Lineup&clip=Idle",
+      "selector": "[data-walk]"
+    },
+    {
+      "input": "?realm=assets&tab=architecture&category=Cities&asset=helios&layer=natural",
+      "output": "?realm=assets&tab=architecture&category=Cities&asset=helios&layer=natural",
+      "selector": "[aria-label=\"Survey layer\"]"
+    },
+    {
+      "input": "?realm=assets&tab=architecture&category=Landing+Spots&asset=landing-studio&port=spot-1&hull=peregrine",
+      "output": "?realm=assets&tab=architecture&category=Landing+Spots&asset=landing-studio&port=spot-1&hull=peregrine&mode=Inspect&bookmark=0",
+      "selector": "[aria-label=\"Spot inspection\"]"
+    },
+    {
+      "input": "?realm=assets&tab=models&asset=foundry-tern",
+      "output": "?realm=assets&tab=models&asset=foundry-tern&mode=Showroom",
+      "selector": "button[value=\"foundry-tern\"][aria-pressed=true]"
+    },
+    {
+      "input": "?realm=assets&tab=architecture&category=Kits&asset=04&variant=0&usage=actor%2Fcrew-pip",
+      "output": "?realm=assets&tab=architecture&category=Kits&asset=04&variant=0&usage=actor%2Fcrew-pip",
+      "selector": "dialog h3"
+    },
+    {
+      "input": "?realm=performance",
+      "output": "?realm=performance",
+      "selector": "[data-active-realm=\"performance\"]"
+    }
+  ],
+  "errors": [],
+  "timings": {
+    "catalogueMs": {
+      "first": 548.3999999761581,
+      "warmMedian": 44.60000002384186,
+      "warmP95": 49
+    },
+    "architectureMs": {
+      "first": 759.0999999940395,
+      "warmMedian": 328.40000000596046,
+      "warmP95": 369.19999998807907
+    },
+    "previewMs": {
+      "first": 1772.0999999940395,
+      "warmMedian": 412.40000000596046,
+      "warmP95": 454.90000000596046
+    },
+    "usageMs": {
+      "first": 1730.7000000178814,
+      "warmMedian": 1583.0999999940395,
+      "warmP95": 1748.0999999940395
+    },
+    "exitMs": {
+      "first": 20.5,
+      "warmMedian": 16.69999998807907,
+      "warmP95": 19
+    }
+  },
+  "totals": {
+    "Animations": {
+      "entries": 1549,
+      "used": 28,
+      "reused": 0,
+      "unused": 1521,
+      "once": 20,
+      "utilization": "2%",
+      "reuse": "0%",
+      "main": 57,
+      "lab": 2224
+    },
+    "Areas": {
+      "entries": 70,
+      "used": 68,
+      "reused": 0,
+      "unused": 2,
+      "once": 11,
+      "utilization": "97%",
+      "reuse": "0%",
+      "main": 8246,
+      "lab": 0
+    },
+    "Assemblies": {
+      "entries": 11,
+      "used": 10,
+      "reused": 10,
+      "unused": 1,
+      "once": 0,
+      "utilization": "91%",
+      "reuse": "100%",
+      "main": 515,
+      "lab": 0
+    },
+    "Buildings": {
+      "entries": 4,
+      "used": 0,
+      "reused": 0,
+      "unused": 4,
+      "once": 0,
+      "utilization": "0%",
+      "reuse": "—",
+      "main": 0,
+      "lab": 0
+    },
+    "Capital": {
+      "entries": 2,
+      "used": 2,
+      "reused": 0,
+      "unused": 0,
+      "once": 2,
+      "utilization": "100%",
+      "reuse": "0%",
+      "main": 2,
+      "lab": 1
+    },
+    "Characters": {
+      "entries": 99,
+      "used": 5,
+      "reused": 0,
+      "unused": 94,
+      "once": 4,
+      "utilization": "5%",
+      "reuse": "0%",
+      "main": 20,
+      "lab": 199
+    },
+    "Cities": {
+      "entries": 3,
+      "used": 3,
+      "reused": 0,
+      "unused": 0,
+      "once": 0,
+      "utilization": "100%",
+      "reuse": "0%",
+      "main": 6899,
+      "lab": 0
+    },
+    "Environment": {
+      "entries": 14,
+      "used": 13,
+      "reused": 0,
+      "unused": 1,
+      "once": 7,
+      "utilization": "93%",
+      "reuse": "0%",
+      "main": 32,
+      "lab": 0
+    },
+    "Environments": {
+      "entries": 54,
+      "used": 6,
+      "reused": 0,
+      "unused": 48,
+      "once": 0,
+      "utilization": "11%",
+      "reuse": "0%",
+      "main": 56,
+      "lab": 0
+    },
+    "Equipment": {
+      "entries": 4,
+      "used": 3,
+      "reused": 0,
+      "unused": 1,
+      "once": 3,
+      "utilization": "75%",
+      "reuse": "0%",
+      "main": 3,
+      "lab": 0
+    },
+    "Families": {
+      "entries": 6,
+      "used": 2,
+      "reused": 1,
+      "unused": 4,
+      "once": 1,
+      "utilization": "33%",
+      "reuse": "50%",
+      "main": 20,
+      "lab": 199
+    },
+    "Furniture & Props": {
+      "entries": 222,
+      "used": 12,
+      "reused": 8,
+      "unused": 210,
+      "once": 3,
+      "utilization": "5%",
+      "reuse": "67%",
+      "main": 68,
+      "lab": 319
+    },
+    "Interiors": {
+      "entries": 33,
+      "used": 9,
+      "reused": 6,
+      "unused": 24,
+      "once": 2,
+      "utilization": "27%",
+      "reuse": "67%",
+      "main": 58,
+      "lab": 34
+    },
+    "Kits": {
+      "entries": 26,
+      "used": 18,
+      "reused": 11,
+      "unused": 8,
+      "once": 4,
+      "utilization": "69%",
+      "reuse": "61%",
+      "main": 1008,
+      "lab": 71
+    },
+    "Landing Spots": {
+      "entries": 104,
+      "used": 25,
+      "reused": 0,
+      "unused": 79,
+      "once": 0,
+      "utilization": "24%",
+      "reuse": "0%",
+      "main": 56,
+      "lab": 0
+    },
+    "Model clips": {
+      "entries": 15,
+      "used": 14,
+      "reused": 0,
+      "unused": 1,
+      "once": 14,
+      "utilization": "93%",
+      "reuse": "0%",
+      "main": 14,
+      "lab": 1
+    },
+    "Multi-seat": {
+      "entries": 1,
+      "used": 1,
+      "reused": 0,
+      "unused": 0,
+      "once": 1,
+      "utilization": "100%",
+      "reuse": "0%",
+      "main": 1,
+      "lab": 1
+    },
+    "Parts": {
+      "entries": 445,
+      "used": 48,
+      "reused": 14,
+      "unused": 397,
+      "once": 6,
+      "utilization": "11%",
+      "reuse": "29%",
+      "main": 1008,
+      "lab": 511
+    },
+    "Production models": {
+      "entries": 137,
+      "used": 36,
+      "reused": 0,
+      "unused": 101,
+      "once": 29,
+      "utilization": "26%",
+      "reuse": "0%",
+      "main": 70,
+      "lab": 204
+    },
+    "Rigs": {
+      "entries": 99,
+      "used": 5,
+      "reused": 0,
+      "unused": 94,
+      "once": 4,
+      "utilization": "5%",
+      "reuse": "0%",
+      "main": 20,
+      "lab": 199
+    },
+    "Single-seat": {
+      "entries": 12,
+      "used": 12,
+      "reused": 0,
+      "unused": 0,
+      "once": 12,
+      "utilization": "100%",
+      "reuse": "0%",
+      "main": 12,
+      "lab": 3
+    },
+    "Sources": {
+      "entries": 274,
+      "used": 274,
+      "reused": 32,
+      "unused": 0,
+      "once": 156,
+      "utilization": "100%",
+      "reuse": "12%",
+      "main": 6402,
+      "lab": 0
+    },
+    "Space Stations": {
+      "entries": 8,
+      "used": 8,
+      "reused": 0,
+      "unused": 0,
+      "once": 0,
+      "utilization": "100%",
+      "reuse": "0%",
+      "main": 511,
+      "lab": 0
+    },
+    "Stations": {
+      "entries": 1,
+      "used": 0,
+      "reused": 0,
+      "unused": 1,
+      "once": 0,
+      "utilization": "0%",
+      "reuse": "—",
+      "main": 0,
+      "lab": 0
+    },
+    "Suits": {
+      "entries": 4,
+      "used": 4,
+      "reused": 0,
+      "unused": 0,
+      "once": 0,
+      "utilization": "100%",
+      "reuse": "0%",
+      "main": 19,
+      "lab": 0
+    },
+    "Variants": {
+      "entries": 85,
+      "used": 27,
+      "reused": 12,
+      "unused": 58,
+      "once": 4,
+      "utilization": "32%",
+      "reuse": "44%",
+      "main": 1008,
+      "lab": 71
+    },
+    "Walking Scenarios": {
+      "entries": 41,
+      "used": 0,
+      "reused": 0,
+      "unused": 41,
+      "once": 0,
+      "utilization": "0%",
+      "reuse": "—",
+      "main": 0,
+      "lab": 81
+    },
+    "Wardrobe": {
+      "entries": 18,
+      "used": 18,
+      "reused": 0,
+      "unused": 0,
+      "once": 5,
+      "utilization": "100%",
+      "reuse": "0%",
+      "main": 36,
+      "lab": 84
+    }
+  },
+  "counts": {
+    "realms": 13,
+    "scenarios": 229,
+    "models": 137,
+    "lineups": 6,
+    "stage": 99,
+    "comparison": 99,
+    "kits": 26,
+    "assemblies": 11,
+    "sites": 11,
+    "landing": 55,
+    "totals": 28,
+    "rankings": 252,
+    "usage": 2949
+  },
+  "repeat": {
+    "captured": "2027-01-01T23:33:12.792Z",
+    "localChanges": 510,
+    "pickerMs": 1203.5999999940395,
+    "samples": [
+      {
+        "catalogueMs": 540.3000000119209,
+        "architectureMs": 683.5,
+        "previewMs": 1351.800000011921,
+        "usageMs": 2143.300000011921,
+        "exitMs": 21.599999994039536,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 50.70000001788139,
+        "architectureMs": 342.60000002384186,
+        "previewMs": 443.60000002384186,
+        "usageMs": 1791.9000000059605,
+        "exitMs": 18.200000017881393,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 47.20000001788139,
+        "architectureMs": 320.59999999403954,
+        "previewMs": 407.30000001192093,
+        "usageMs": 1568.0999999940395,
+        "exitMs": 17.600000023841858,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 42.400000005960464,
+        "architectureMs": 313.19999998807907,
+        "previewMs": 395.69999998807907,
+        "usageMs": 1697.5999999940395,
+        "exitMs": 17.900000005960464,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 44.30000001192093,
+        "architectureMs": 311.90000000596046,
+        "previewMs": 468.2000000178814,
+        "usageMs": 1781.300000011921,
+        "exitMs": 16.900000005960464,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 43.79999998211861,
+        "architectureMs": 314.5,
+        "previewMs": 397.09999999403954,
+        "usageMs": 1688.1000000238419,
+        "exitMs": 17.19999998807907,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 43.30000001192093,
+        "architectureMs": 292.40000000596046,
+        "previewMs": 376.10000002384186,
+        "usageMs": 1671.7000000178814,
+        "exitMs": 19.099999994039536,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 48.099999994039536,
+        "architectureMs": 370.69999998807907,
+        "previewMs": 473.69999998807907,
+        "usageMs": 1741.4000000059605,
+        "exitMs": 17.80000001192093,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 43.599999994039536,
+        "architectureMs": 296.59999999403954,
+        "previewMs": 379.59999999403954,
+        "usageMs": 1614.4000000059605,
+        "exitMs": 18.200000017881393,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 46.5,
+        "architectureMs": 311.5,
+        "previewMs": 399.40000000596046,
+        "usageMs": 1637.800000011921,
+        "exitMs": 18.30000001192093,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 43.69999998807907,
+        "architectureMs": 296.7000000178814,
+        "previewMs": 379.90000000596046,
+        "usageMs": 1572.800000011921,
+        "exitMs": 16.099999994039536,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 46.10000002384186,
+        "architectureMs": 298.40000000596046,
+        "previewMs": 380.80000001192093,
+        "usageMs": 1643.0999999940395,
+        "exitMs": 16,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 42.099999994039536,
+        "architectureMs": 334.90000000596046,
+        "previewMs": 418.5,
+        "usageMs": 1643.300000011921,
+        "exitMs": 16,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 43.69999998807907,
+        "architectureMs": 319,
+        "previewMs": 401.59999999403954,
+        "usageMs": 1620.199999988079,
+        "exitMs": 15.5,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 42.5,
+        "architectureMs": 291.80000001192093,
+        "previewMs": 375.80000001192093,
+        "usageMs": 1616.2999999821186,
+        "exitMs": 16.30000001192093,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 46.29999998211861,
+        "architectureMs": 338.2000000178814,
+        "previewMs": 427.09999999403954,
+        "usageMs": 1815.199999988079,
+        "exitMs": 16.5,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 43.29999998211861,
+        "architectureMs": 323.80000001192093,
+        "previewMs": 407.69999998807907,
+        "usageMs": 1642.9000000059605,
+        "exitMs": 17,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 42.80000001192093,
+        "architectureMs": 388.2999999821186,
+        "previewMs": 474.19999998807907,
+        "usageMs": 1689.4000000059605,
+        "exitMs": 15.199999988079071,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 47.20000001788139,
+        "architectureMs": 326.19999998807907,
+        "previewMs": 410.5,
+        "usageMs": 1619.9000000059605,
+        "exitMs": 16.400000005960464,
+        "workers": 0,
+        "canvases": 0
+      },
+      {
+        "catalogueMs": 42.80000001192093,
+        "architectureMs": 316.5,
+        "previewMs": 400.30000001192093,
+        "usageMs": 1680.5999999940395,
+        "exitMs": 15.299999982118607,
+        "workers": 0,
+        "canvases": 0
+      }
+    ],
+    "timings": {
+      "catalogueMs": {
+        "first": 540.3000000119209,
+        "warmMedian": 43.69999998807907,
+        "warmP95": 50.70000001788139
+      },
+      "architectureMs": {
+        "first": 683.5,
+        "warmMedian": 316.5,
+        "warmP95": 388.2999999821186
+      },
+      "previewMs": {
+        "first": 1351.800000011921,
+        "warmMedian": 401.59999999403954,
+        "warmP95": 474.19999998807907
+      },
+      "usageMs": {
+        "first": 2143.300000011921,
+        "warmMedian": 1643.300000011921,
+        "warmP95": 1815.199999988079
+      },
+      "exitMs": {
+        "first": 21.599999994039536,
+        "warmMedian": 16.900000005960464,
+        "warmP95": 19.099999994039536
+      }
+    }
+  }
+}

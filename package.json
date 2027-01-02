@@ -26,6 +26,7 @@
     "test:load": "tsx scripts/loadTest.ts",
     "benchmark:dogfight": "tsx scripts/benchmarkDogfight.ts",
     "benchmark:fleet": "tsx scripts/benchmarkFleet.ts",
+    "benchmark:realms": "tsx scripts/realmBaseline.mjs",
     "verify:planetary": "tsx scripts/planetaryVerification.ts",
     "voices": "tsx scripts/voiceLab/main.ts",
     "dialogue:check": "tsx scripts/checkDialogue.ts",

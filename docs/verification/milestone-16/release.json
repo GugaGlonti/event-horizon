@@ -1,0 +1,1246 @@
+{
+  "head": "4db70fdd540b6c738e8aaf3d2659a8882944a624",
+  "browser": "156.0.8078.4",
+  "os": "darwin 25.6.0",
+  "cpu": "Apple M2 Pro",
+  "build": "Shared checkout with local changes. Development Vite except for production preview.",
+  "suites": {
+    "arena": "passed",
+    "asset-bench": "passed",
+    "chamber": "passed",
+    "chapter": "passed",
+    "characters": "passed",
+    "context-loss": "passed",
+    "crew-profile": "failed",
+    "destinations": "passed",
+    "excursions": "passed",
+    "field-walk": "passed",
+    "fleet-local": "passed",
+    "fleet-main": "passed",
+    "fleet-network": "passed",
+    "focus": "passed",
+    "gameplay": "passed",
+    "ground-combat": "passed",
+    "hangar": "passed",
+    "integration": "passed",
+    "kit-architecture": "passed",
+    "kit-assets": "passed",
+    "kit-catalogue": "passed",
+    "kit-construction": "passed",
+    "kit-elevators": "passed",
+    "kit-finishes": "passed",
+    "kit-inspectors": "passed",
+    "kit-kit-lifts": "passed",
+    "kit-lifetime": "passed",
+    "kit-navigation": "passed",
+    "kit-performance": "passed",
+    "kit-playable": "passed",
+    "kit-ports": "passed",
+    "kit-search": "passed",
+    "kit-sidebar": "passed",
+    "kit-spaceport": "passed",
+    "kit-station-elevators": "passed",
+    "kit-statistics": "passed",
+    "kit-tour": "passed",
+    "kit-usage": "passed",
+    "launcher": "passed",
+    "links": "passed",
+    "main": "passed",
+    "main-landing": "passed",
+    "minimap": "passed",
+    "network": "passed",
+    "panels": "passed",
+    "pilot-lifetime": "passed",
+    "production": "passed",
+    "roster": "passed",
+    "site-architecture": "passed",
+    "site-flight": "passed",
+    "site-landing": "passed",
+    "site-noclip": "passed",
+    "sites": "passed",
+    "smoke": "passed",
+    "solo-haven": "passed",
+    "solo-helios": "passed",
+    "solo-orbital": "passed",
+    "solo-rime": "passed",
+    "story": "passed",
+    "terrain": "passed",
+    "travel": "passed",
+    "validate": "passed",
+    "wings": "passed"
+  },
+  "smoke": {
+    "viewport": {
+      "width": 1366,
+      "height": 768
+    },
+    "dpr": 1,
+    "errors": [],
+    "warnings": [],
+    "launches": 200,
+    "cycles": [
+      {
+        "cycle": 1,
+        "mainThreadHeapBytes": 78041052,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 2,
+        "mainThreadHeapBytes": 79345248,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 3,
+        "mainThreadHeapBytes": 80139372,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 4,
+        "mainThreadHeapBytes": 80792484,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 5,
+        "mainThreadHeapBytes": 81276672,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 6,
+        "mainThreadHeapBytes": 81690532,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 7,
+        "mainThreadHeapBytes": 81936256,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 8,
+        "mainThreadHeapBytes": 82182004,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 9,
+        "mainThreadHeapBytes": 82177444,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 10,
+        "mainThreadHeapBytes": 82501328,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 11,
+        "mainThreadHeapBytes": 82743468,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 12,
+        "mainThreadHeapBytes": 82868000,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 13,
+        "mainThreadHeapBytes": 82986816,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 14,
+        "mainThreadHeapBytes": 83085356,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 15,
+        "mainThreadHeapBytes": 83169212,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 16,
+        "mainThreadHeapBytes": 83228596,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 17,
+        "mainThreadHeapBytes": 83374856,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 18,
+        "mainThreadHeapBytes": 83319552,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 19,
+        "mainThreadHeapBytes": 83541668,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      },
+      {
+        "cycle": 20,
+        "mainThreadHeapBytes": 83673660,
+        "nodesAfterExit": 1649,
+        "listenersAfterExit": 292,
+        "workersAfterExit": 0
+      }
+    ]
+  },
+  "tools": [
+    {
+      "archive": "read only",
+      "recorded": true,
+      "storage": "unchanged"
+    },
+    {
+      "lateImportIgnored": true,
+      "retry": true,
+      "history": true
+    },
+    {
+      "toolFlightImports": 0,
+      "toolSockets": 0
+    },
+    {
+      "visit": "landed-p8",
+      "refresh": true,
+      "stage": true
+    },
+    {
+      "malformedScenario": true,
+      "chapter": ["credits", "aft"],
+      "mainCheckpoint": "pin",
+      "trialCheckpoint": "aft"
+    }
+  ],
+  "assets": {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "dpr": 1,
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "consoleMessages": [],
+    "models": 137,
+    "motion": {
+      "Walk": 97,
+      "Slither": 2
+    },
+    "lod": 38,
+    "draws": {
+      "instancing": 12,
+      "individual": 288,
+      "raw": 12
+    }
+  },
+  "production": [
+    {
+      "blockedDevelopmentLinks": true,
+      "history": true
+    },
+    {
+      "id": "event-horizon",
+      "readyMs": 2371
+    },
+    {
+      "fullscreenDisabled": true
+    },
+    {
+      "device": "phone",
+      "desktopNotice": true,
+      "flightResources": []
+    },
+    {
+      "device": "tablet",
+      "desktopNotice": true,
+      "flightResources": []
+    }
+  ],
+  "pilot": [
+    {
+      "cycle": 1,
+      "contexts": {
+        "opened": 3,
+        "lost": 3,
+        "audio": 2,
+        "closed": 2
+      },
+      "workers": 0,
+      "geometries": 119,
+      "textures": 29,
+      "retained": {
+        "SkinnedMesh": 0,
+        "Skeleton": 0,
+        "AnimationMixer": 0,
+        "WebGLRenderer": 1,
+        "FixtureBank": 0,
+        "FixtureField": 1,
+        "ViewCulling": 1,
+        "ViewBounds": 1,
+        "PlanetCover": 1,
+        "StarShadowPass": 1,
+        "LocalAtmosphere": 1,
+        "WebGLRenderTarget": 4
+      }
+    },
+    {
+      "cycle": 2,
+      "contexts": {
+        "opened": 6,
+        "lost": 6,
+        "audio": 4,
+        "closed": 4
+      },
+      "workers": 0,
+      "geometries": 116,
+      "textures": 28
+    },
+    {
+      "cycle": 3,
+      "contexts": {
+        "opened": 9,
+        "lost": 9,
+        "audio": 6,
+        "closed": 6
+      },
+      "workers": 0,
+      "geometries": 119,
+      "textures": 29
+    },
+    {
+      "cycle": 4,
+      "contexts": {
+        "opened": 12,
+        "lost": 12,
+        "audio": 8,
+        "closed": 8
+      },
+      "workers": 0,
+      "geometries": 119,
+      "textures": 29
+    },
+    {
+      "cycle": 5,
+      "contexts": {
+        "opened": 15,
+        "lost": 15,
+        "audio": 10,
+        "closed": 10
+      },
+      "workers": 0,
+      "geometries": 116,
+      "textures": 28,
+      "retained": {
+        "SkinnedMesh": 0,
+        "Skeleton": 0,
+        "AnimationMixer": 0,
+        "WebGLRenderer": 1,
+        "FixtureBank": 0,
+        "FixtureField": 1,
+        "ViewCulling": 1,
+        "ViewBounds": 1,
+        "PlanetCover": 1,
+        "StarShadowPass": 1,
+        "LocalAtmosphere": 1,
+        "WebGLRenderTarget": 4
+      }
+    }
+  ],
+  "crewProfiles": [
+    {
+      "concurrentReplays": true,
+      "width": 2880,
+      "height": 1620,
+      "pixelRatio": 1.5,
+      "frames": 2594,
+      "valid": false,
+      "elapsedMs": 60013.40000000596,
+      "p50": 17.2,
+      "p95": 48.7,
+      "worstMs": 562.0999999940395,
+      "worstSecond": {
+        "startMs": 36357.19999998808,
+        "frames": 16
+      },
+      "reasons": ["gap"],
+      "marks": {
+        "landed": {
+          "seconds": 16.11118375,
+          "draws": 138,
+          "triangles": 473832,
+          "geometries": 158,
+          "textures": 38
+        },
+        "walking": {
+          "seconds": 22.830249957999996,
+          "draws": 96,
+          "triangles": 382162,
+          "geometries": 159,
+          "textures": 40
+        },
+        "aboard": {
+          "seconds": 28.771570624999995,
+          "draws": 82,
+          "triangles": 267822,
+          "geometries": 159,
+          "textures": 40
+        },
+        "departure": {
+          "seconds": 32.811098167000004,
+          "draws": 127,
+          "triangles": 339476,
+          "geometries": 177,
+          "textures": 40
+        }
+      }
+    },
+    {
+      "concurrentReplays": false,
+      "width": 2880,
+      "height": 1620,
+      "pixelRatio": 1.5,
+      "frames": 2760,
+      "valid": false,
+      "elapsedMs": 60017.5,
+      "p50": 16.9,
+      "p95": 46.8,
+      "worstMs": 487.59999999403954,
+      "worstSecond": {
+        "startMs": 47237.40000000596,
+        "frames": 23
+      },
+      "reasons": ["gap"],
+      "marks": {
+        "landed": {
+          "seconds": 19.927847583000002,
+          "draws": 138,
+          "triangles": 473850,
+          "geometries": 160,
+          "textures": 38
+        },
+        "walking": {
+          "seconds": 26.562721792000005,
+          "draws": 100,
+          "triangles": 396630,
+          "geometries": 159,
+          "textures": 40
+        },
+        "aboard": {
+          "seconds": 32.482042417,
+          "draws": 80,
+          "triangles": 267270,
+          "geometries": 159,
+          "textures": 40
+        },
+        "departure": {
+          "seconds": 36.49925016700001,
+          "draws": 124,
+          "triangles": 336276,
+          "geometries": 175,
+          "textures": 40
+        }
+      }
+    },
+    {
+      "concurrentReplays": false,
+      "width": 2880,
+      "height": 1620,
+      "pixelRatio": 1.5,
+      "frames": 2576,
+      "valid": false,
+      "elapsedMs": 60012.30000001192,
+      "p50": 16.9,
+      "p95": 52.2,
+      "worstMs": 491.09999999403954,
+      "worstSecond": {
+        "startMs": 51414,
+        "frames": 18
+      },
+      "reasons": ["gap"],
+      "marks": {
+        "landed": {
+          "seconds": 19.839529,
+          "draws": 138,
+          "triangles": 473850,
+          "geometries": 160,
+          "textures": 38
+        },
+        "walking": {
+          "seconds": 26.494008583000003,
+          "draws": 100,
+          "triangles": 396630,
+          "geometries": 159,
+          "textures": 40
+        },
+        "aboard": {
+          "seconds": 32.399760917,
+          "draws": 80,
+          "triangles": 267270,
+          "geometries": 159,
+          "textures": 40
+        },
+        "departure": {
+          "seconds": 36.409548042000004,
+          "draws": 124,
+          "triangles": 336276,
+          "geometries": 175,
+          "textures": 40
+        }
+      }
+    }
+  ],
+  "flightOnly": {
+    "width": 2880,
+    "height": 1620,
+    "pixelRatio": 1.5,
+    "frames": 3097,
+    "valid": true,
+    "elapsedMs": 60031.30000001192,
+    "p50": 16.8,
+    "p95": 35.1,
+    "worstMs": 82.09999999403954,
+    "worstSecond": {
+      "startMs": 58443.20000001788,
+      "frames": 25
+    },
+    "reasons": [],
+    "marks": {
+      "landed": {
+        "seconds": 19.955887292,
+        "draws": 134,
+        "triangles": 453022,
+        "geometries": 152,
+        "textures": 35
+      },
+      "aboard": {
+        "seconds": 42.46076575,
+        "draws": 132,
+        "triangles": 454362,
+        "geometries": 152,
+        "textures": 35
+      },
+      "departure": {
+        "seconds": 46.466067042000006,
+        "draws": 128,
+        "triangles": 317854,
+        "geometries": 152,
+        "textures": 35
+      }
+    }
+  },
+  "performance": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1,
+    "samples": [
+      {
+        "id": "exploded idle",
+        "frames": 131,
+        "draws": 0,
+        "triangles": 0,
+        "rafMedian": "16.7",
+        "rafP95": "16.8"
+      },
+      {
+        "id": "walk idle",
+        "frames": 131,
+        "draws": 173,
+        "triangles": 231627,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "01",
+        "frames": 131,
+        "draws": 236,
+        "triangles": 303994,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "02",
+        "frames": 130,
+        "draws": 75,
+        "triangles": 126405,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "03",
+        "frames": 132,
+        "draws": 85,
+        "triangles": 120109,
+        "rafMedian": "16.7",
+        "rafP95": "16.8"
+      },
+      {
+        "id": "04",
+        "frames": 131,
+        "draws": 77,
+        "triangles": 86173,
+        "rafMedian": "16.7",
+        "rafP95": "16.8"
+      },
+      {
+        "id": "05",
+        "frames": 109,
+        "draws": 72,
+        "triangles": 103465,
+        "rafMedian": "16.7",
+        "rafP95": "33.4"
+      },
+      {
+        "id": "06",
+        "frames": 116,
+        "draws": 85,
+        "triangles": 118166,
+        "rafMedian": "16.7",
+        "rafP95": "33.4"
+      },
+      {
+        "id": "07",
+        "frames": 115,
+        "draws": 81,
+        "triangles": 137003,
+        "rafMedian": "16.7",
+        "rafP95": "33.4"
+      },
+      {
+        "id": "08",
+        "frames": 131,
+        "draws": 66,
+        "triangles": 93079,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "09",
+        "frames": 124,
+        "draws": 70,
+        "triangles": 108799,
+        "rafMedian": "16.7",
+        "rafP95": "33.3"
+      },
+      {
+        "id": "10",
+        "frames": 119,
+        "draws": 97,
+        "triangles": 177562,
+        "rafMedian": "16.7",
+        "rafP95": "33.3"
+      },
+      {
+        "id": "11",
+        "frames": 131,
+        "draws": 73,
+        "triangles": 95490,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "12",
+        "frames": 131,
+        "draws": 102,
+        "triangles": 140525,
+        "rafMedian": "16.7",
+        "rafP95": "16.8"
+      },
+      {
+        "id": "13",
+        "frames": 132,
+        "draws": 97,
+        "triangles": 95997,
+        "rafMedian": "16.7",
+        "rafP95": "16.8"
+      },
+      {
+        "id": "14",
+        "frames": 131,
+        "draws": 81,
+        "triangles": 104264,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "15",
+        "frames": 131,
+        "draws": 106,
+        "triangles": 159433,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "16",
+        "frames": 131,
+        "draws": 109,
+        "triangles": 115936,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "17",
+        "frames": 131,
+        "draws": 83,
+        "triangles": 116671,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "18",
+        "frames": 131,
+        "draws": 64,
+        "triangles": 118040,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "19",
+        "frames": 132,
+        "draws": 101,
+        "triangles": 135664,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "20",
+        "frames": 131,
+        "draws": 59,
+        "triangles": 101593,
+        "rafMedian": "16.7",
+        "rafP95": "16.8"
+      },
+      {
+        "id": "21",
+        "frames": 132,
+        "draws": 91,
+        "triangles": 123587,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "22",
+        "frames": 128,
+        "draws": 81,
+        "triangles": 145614,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "23",
+        "frames": 132,
+        "draws": 99,
+        "triangles": 148241,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "24",
+        "frames": 131,
+        "draws": 99,
+        "triangles": 133217,
+        "rafMedian": "16.7",
+        "rafP95": "16.8"
+      },
+      {
+        "id": "25",
+        "frames": 127,
+        "draws": 93,
+        "triangles": 125513,
+        "rafMedian": "16.7",
+        "rafP95": "16.8"
+      },
+      {
+        "id": "26",
+        "frames": 133,
+        "draws": 48,
+        "triangles": 57858,
+        "rafMedian": "16.7",
+        "rafP95": "16.8"
+      },
+      {
+        "id": "campus",
+        "frames": 131,
+        "draws": 244,
+        "triangles": 299927,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "wheel",
+        "frames": 131,
+        "draws": 176,
+        "triangles": 236837,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "route",
+        "frames": 131,
+        "draws": 148,
+        "triangles": 207214,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "route 04 · Vertical Access",
+        "frames": 132,
+        "draws": 272,
+        "triangles": 266650,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "route 05 · Service Corridors",
+        "frames": 131,
+        "draws": 265,
+        "triangles": 276888,
+        "rafMedian": "16.7",
+        "rafP95": "16.8"
+      },
+      {
+        "id": "port 08 · Hangars & Landing Pads",
+        "frames": 131,
+        "draws": 120,
+        "triangles": 156181,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "port hub · Grand interchange",
+        "frames": 131,
+        "draws": 282,
+        "triangles": 365222,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "port 04 · Vertical Access",
+        "frames": 131,
+        "draws": 294,
+        "triangles": 353747,
+        "rafMedian": "16.7",
+        "rafP95": "16.7"
+      },
+      {
+        "id": "port 16 · Public Transportation",
+        "frames": 131,
+        "draws": 125,
+        "triangles": 172536,
+        "rafMedian": "16.7",
+        "rafP95": "16.8"
+      }
+    ]
+  },
+  "recovery": {
+    "contextLoss": true,
+    "caller": "characters",
+    "resumed": true,
+    "contexts": {
+      "opened": 19,
+      "lost": 19,
+      "audio": 12,
+      "closed": 12
+    }
+  },
+  "pilotWarnings": ["THREE.WebGLRenderer: WEBGL_lose_context extension not supported."],
+  "structureLifetime": [
+    [
+      "port",
+      "08 Hangars & Landing Pads   /   power + water + air +   /   99 draws · 132k tris · 79 geo · 9 tex · X 0.0 m · Y 0.00 m · Z -1.0 m"
+    ],
+    [
+      "campus",
+      "cross Terminal Square / south   /   route · south/center   /   197 draws · 251k tris · 160 geo · 8 tex · X 0.0 m · Y 0.00 m · Z -4.0 m"
+    ],
+    [
+      "wheel",
+      "20 Orbital Construction / arc-1   /   E · Check bridge seals   /   entrance · arc-1/arrivals   /   143 draws · 191k tris · 144 geo · 8 tex · X 0.0 m · Y 0.00 m · Z -1.0 m"
+    ],
+    ["01", "163 draws · 220k tris · 66 geo · 11 tex · X -0.8 m · Y 0.00 m · Z -1.0 m"],
+    [
+      "port",
+      "08 Hangars & Landing Pads   /   power + water + air +   /   99 draws · 132k tris · 79 geo · 9 tex · X 0.0 m · Y 0.00 m · Z -1.0 m"
+    ],
+    [
+      "campus",
+      "cross Terminal Square / south   /   route · south/center   /   197 draws · 251k tris · 160 geo · 8 tex · X 0.0 m · Y 0.00 m · Z -4.0 m"
+    ],
+    [
+      "wheel",
+      "20 Orbital Construction / arc-1   /   E · Check bridge seals   /   entrance · arc-1/arrivals   /   143 draws · 191k tris · 144 geo · 8 tex · X 0.0 m · Y 0.00 m · Z -1.0 m"
+    ],
+    ["01", "163 draws · 220k tris · 66 geo · 11 tex · X -0.8 m · Y 0.00 m · Z -1.0 m"],
+    [
+      "port",
+      "08 Hangars & Landing Pads   /   power + water + air +   /   99 draws · 132k tris · 79 geo · 9 tex · X 0.0 m · Y 0.00 m · Z -1.0 m"
+    ],
+    [
+      "campus",
+      "cross Terminal Square / south   /   route · south/center   /   197 draws · 251k tris · 160 geo · 8 tex · X 0.0 m · Y 0.00 m · Z -4.0 m"
+    ],
+    [
+      "wheel",
+      "20 Orbital Construction / arc-1   /   E · Check bridge seals   /   entrance · arc-1/arrivals   /   143 draws · 191k tris · 144 geo · 8 tex · X 0.0 m · Y 0.00 m · Z -1.0 m"
+    ],
+    ["01", "163 draws · 220k tris · 66 geo · 11 tex · X -0.8 m · Y 0.00 m · Z -1.0 m"]
+  ],
+  "library": {
+    "navigation": [
+      {
+        "catalogue": "keyboard, scroll, focus, history, reload, Escape",
+        "survey": "late",
+        "clip": "clip/crew-pip/Walk"
+      },
+      {
+        "actor": "crew-pip",
+        "compatible": "Walk",
+        "stageOnly": "Trot",
+        "modal": "closed first"
+      },
+      {
+        "aliases": ["structure-lab", "character-lab"],
+        "site": "eclipse",
+        "bookmark": "Observation window"
+      },
+      {
+        "spot": "declined exit and Back, then reset"
+      },
+      {
+        "storage": "blocked",
+        "stale": "corrected",
+        "historyState": "preserved",
+        "model": "aster-wayfarer"
+      }
+    ],
+    "inspectors": [
+      {
+        "actor": "crew-pip",
+        "clip": "Walk",
+        "productionPoseChanged": true,
+        "comparison": "play, pause, step and return",
+        "rig": "rig/crew-pip",
+        "species": "Cowl / Slither"
+      },
+      {
+        "pilot": "save, seated draft, production, stage, cancel, reopen",
+        "combat": "Fire rifle · recoil",
+        "factory": "meridian-peregrine",
+        "canvasesAtExit": 0
+      },
+      {
+        "tracker": "crew-pip",
+        "clip": "Walk",
+        "inspectors": ["models", "characters"]
+      }
+    ],
+    "statistics": [
+      {
+        "cancelledPendingVisit": true,
+        "starts": 2,
+        "stops": 2,
+        "replies": 1,
+        "unchanged": true
+      },
+      {
+        "key": "clip/crew-plumbline/Idle",
+        "action": "inspect",
+        "rows": 80,
+        "restored": ["filters", "sort", "scroll", "focus"]
+      },
+      {
+        "key": "actor/crew-pip",
+        "action": "where",
+        "rows": 1,
+        "restored": ["filters", "sort", "scroll", "focus"]
+      },
+      {
+        "key": "actor/crew-pip",
+        "action": "inspect",
+        "rows": 1,
+        "restored": ["filters", "sort", "scroll", "focus"]
+      },
+      {
+        "key": "13/2/Parts case",
+        "action": "where",
+        "rows": 1,
+        "restored": ["filters", "sort", "scroll", "focus"]
+      },
+      {
+        "key": "08",
+        "action": "helios",
+        "rows": 18,
+        "restored": ["filters", "sort", "scroll", "focus"]
+      },
+      {
+        "playback": "landed-p8",
+        "starts": 2,
+        "stops": 2,
+        "replies": 1,
+        "unchanged": true
+      }
+    ],
+    "architecture": [
+      {
+        "part": "08/2/Approach lights",
+        "installed": "installed/eclipse/portParts/Approach lights#berth-1",
+        "kitFraming": "pixel match",
+        "siteFraming": "pose match",
+        "surveyRetry": true,
+        "history": true
+      },
+      {
+        "layouts": [
+          "terminal",
+          "route",
+          "port",
+          "campus",
+          "wheel",
+          "boarding",
+          "reception",
+          "medical",
+          "engineering",
+          "relay",
+          "access"
+        ]
+      },
+      {
+        "area": "site/helios/port",
+        "sites": [
+          "helios",
+          "haven",
+          "rime",
+          "orbital",
+          "eclipse",
+          "foundry",
+          "vesper-outpost",
+          "meridian-orbital",
+          "pelagia-orbital",
+          "ignis-orbital",
+          "elysion-orbital"
+        ],
+        "canvases": 0
+      }
+    ],
+    "playable": [
+      {
+        "name": "cancelled loading and late completion",
+        "caller": "scenario/landed-p8",
+        "focus": true,
+        "protectedStorage": "unchanged",
+        "canvases": 0
+      },
+      {
+        "name": "reserved berth, reset and pause return",
+        "caller": "scenario/landed-p8",
+        "focus": true,
+        "protectedStorage": "unchanged",
+        "canvases": 0
+      },
+      {
+        "name": "Pip moving station, pause and reset",
+        "caller": "actor/crew-pip",
+        "focus": true,
+        "protectedStorage": "unchanged",
+        "canvases": 0
+      },
+      {
+        "name": "model inspector and worn ship",
+        "caller": "meridian-peregrine",
+        "focus": true,
+        "protectedStorage": "unchanged",
+        "canvases": 1
+      },
+      {
+        "name": "Walking Scenarios and crowded room",
+        "actor": "crew-socket",
+        "focus": true,
+        "protectedStorage": "unchanged"
+      },
+      {
+        "name": "browser Back into Search Assets",
+        "caller": "scenario/landed-p8",
+        "focus": true,
+        "protectedStorage": "unchanged",
+        "canvases": 1
+      },
+      {
+        "name": "Swift private approach",
+        "caller": "model/meridian-swift",
+        "focus": true,
+        "protectedStorage": "unchanged",
+        "canvases": 0
+      },
+      {
+        "name": "refused parked berth",
+        "caller": "scenario/landed-p8",
+        "focus": true,
+        "protectedStorage": "unchanged",
+        "canvases": 0
+      },
+      {
+        "name": "refused private berth",
+        "caller": "pad/orbital/hangar-1",
+        "focus": true,
+        "protectedStorage": "unchanged",
+        "canvases": 0
+      },
+      {
+        "name": "Walkthrough",
+        "caller": "02/1",
+        "focus": true,
+        "protectedStorage": "unchanged",
+        "canvases": 0
+      },
+      {
+        "name": "Flight",
+        "caller": "site/orbital/all",
+        "focus": true,
+        "protectedStorage": "unchanged",
+        "canvases": 0
+      },
+      {
+        "name": "Boarding",
+        "caller": "pad/orbital/hangar-1",
+        "focus": true,
+        "protectedStorage": "unchanged",
+        "canvases": 0
+      },
+      {
+        "name": "Approach",
+        "caller": "pad/orbital/hangar-1",
+        "focus": true,
+        "protectedStorage": "unchanged",
+        "canvases": 0
+      }
+    ]
+  },
+  "main": {
+    "landing": [
+      {
+        "id": "event-horizon",
+        "readyMs": 5424
+      },
+      {
+        "touchdownMs": 89122
+      },
+      {
+        "takeoff": true
+      }
+    ],
+    "walks": [
+      {
+        "site": "Solara Orbital",
+        "station": "solara-orbital",
+        "port": "hangar-1",
+        "reloaded": true
+      },
+      {
+        "site": "Port Helios",
+        "station": "pelagos-capital-0-spaceport",
+        "port": "pad-3",
+        "reloaded": true
+      },
+      {
+        "site": "Pelagos Haven",
+        "station": "pelagos-regional-2-spaceport",
+        "port": "pad-1",
+        "reloaded": true
+      },
+      {
+        "site": "Rime Survey",
+        "station": "rime-regional-0-spaceport",
+        "port": "pad-2",
+        "reloaded": true
+      }
+    ]
+  },
+  "network": [
+    {
+      "transferredTo": "vesper",
+      "changedRoom": true
+    },
+    {
+      "transferredTo": "vesper",
+      "arrival": "landed",
+      "hull": 100,
+      "mainPilots": 1
+    }
+  ],
+  "chapter": [
+    {
+      "width": 1366,
+      "height": 768,
+      "skip": false,
+      "checkpoint": "black",
+      "panel": 126,
+      "seconds": 473.805
+    },
+    {
+      "width": 1060,
+      "height": 680,
+      "skip": true,
+      "checkpoint": "black",
+      "panel": 126,
+      "seconds": 69.709
+    }
+  ],
+  "repository": {
+    "focused": {
+      "files": 29,
+      "passed": 649
+    },
+    "realServer": {
+      "files": 2,
+      "passed": 19
+    },
+    "full": {
+      "passed": 4415,
+      "failed": 11,
+      "failures": {
+        "characterLab": 7,
+        "spacecraftLighting": 1,
+        "flightSession": 1,
+        "wind": 2
+      }
+    },
+    "check": "Stopped at repository lint",
+    "lintErrors": 30,
+    "typecheck": "passed",
+    "build": "passed"
+  }
+}

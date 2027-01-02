@@ -1,0 +1,38 @@
+{
+  "head": "4db70fdd540b6c738e8aaf3d2659a8882944a624",
+  "cpu": "Apple M2 Pro",
+  "browser": "156.0.8078.4",
+  "os": "darwin 25.6.0",
+  "captured": "2027-01-01T21:33:48.504696+00:00",
+  "profile": "quick",
+  "localChanges": true,
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "models": 137,
+  "walk": 97,
+  "slither": ["crew-cowl", "crew-torque"],
+  "distantTierChecks": 38,
+  "peregrine": {
+    "instancing": {
+      "calls": 12,
+      "triangles": 485472,
+      "bytes": 2434424
+    },
+    "individual": {
+      "calls": 288,
+      "triangles": 485472,
+      "bytes": 2434424
+    },
+    "raw": {
+      "calls": 12,
+      "triangles": 485472,
+      "bytes": 8836196
+    }
+  },
+  "consoleMessages": [],
+  "limits": "Single development run with concurrent test activity. One readout per case. No sustained timing or memory claims."
+}
