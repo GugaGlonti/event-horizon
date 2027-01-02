@@ -1935,6 +1935,8 @@ def fit(body, name, b, start):
     limbs = {
         label + suffix for _, labels, _ in crew.legs for label in labels for suffix in ('L', 'R')
     }
+    digits = {key for key, (_, parent) in body.joints.items() if parent in limbs and 'Toe' in key}
+    limbs.update(digits)
     # Use the same weights that deform the fused coat during locomotion.
     leg_weights = [0.0] * start
     for (joint, weight), indices in body.groups.items():
@@ -1947,7 +1949,7 @@ def fit(body, name, b, start):
             torso.add(key)
             pos = skull(xyz)
         else:
-            pos = frame(xyz, key in limbs)
+            pos = frame(xyz, key in limbs, key in digits)
         body.joints[key] = (pos * b.size, parent)
     for i, point in enumerate(body.vertices):
         if i >= start:

@@ -34,7 +34,12 @@ import { SHIP_MODELS } from '@/engine/fleet/definitions';
 import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
 import { resolveRealm, validateRealm } from '@/engine/realms/realmWorlds';
 import { walkingCourse } from '@/engine/realms/walkingCourse';
-import { bearIds, dogLineupIds, productionAsset } from '@/features/assets/assetCatalogue';
+import {
+  bearIds,
+  characterIds,
+  dogLineupIds,
+  productionAsset,
+} from '@/features/assets/assetCatalogue';
 import { characterPlayback } from '@/features/assets/characterPlayback';
 import { prepareCanopy } from '@/features/characters/boardingCanopy';
 import {
@@ -98,7 +103,198 @@ function checkReadoutClearance(stick: Object3D, panel: Object3D, eye: Vector3) {
   expect(nearest, panel.name).toBeGreaterThan(edge);
 }
 
+const cats = characterIds('felines');
+
 describe('character stage', () => {
+  const otherPilots = [...bearIds, ...characterIds('birds'), ...characterIds('reptiles')];
+  it.each(otherPilots)('plants %s and wraps both moving controls', async (id) => {
+    const [actor, hull] = await Promise.all([load(id), load('meridian-peregrine')]);
+    const { scene } = actor.gltf;
+    const skin = scene.getObjectByName('Crew');
+    if (!(skin instanceof SkinnedMesh)) throw new Error('Missing crew skin');
+    const bear = bearIds.includes(id);
+    const snake = !!skin.skeleton.getBoneByName('Coil0');
+    const clip = clipFor(actor, bear ? 'Run' : snake ? 'Slither' : 'Walk');
+    if (!clip) throw new Error('Missing locomotion clip');
+    const moving = clip.tracks.filter(
+      (track) =>
+        /^(ForePaw[LR]Toe|Talon|ForeFlipper[LR](Tip|Mid)|Coil)/.test(track.name) &&
+        track.values.some(
+          (a, i) => Math.abs(a - (track.values[i % track.getValueSize()] ?? 0)) > 0.01,
+        ),
+    );
+    expect(moving.length).toBeGreaterThanOrEqual(4);
+    const point = new Vector3();
+    const mixer = new AnimationMixer(scene);
+    mixer.clipAction(clip).play();
+    mixer.setTime((bear ? 0.56 : 0.24) * clip.duration);
+    scene.updateMatrixWorld(true);
+    const joints = skin.geometry.getAttribute('skinIndex');
+    let floor = Infinity;
+    for (let i = 0; i < joints.count; i++) {
+      const bone = skin.skeleton.bones[joints.getX(i)];
+      if (!bone || !/^(ForePaw|Talon|Foot|ForeFlipper|Coil)/.test(bone.name)) continue;
+      skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld);
+      floor = Math.min(floor, point.y);
+    }
+    expect(Math.abs(floor)).toBeLessThan(0.002);
+    mixer.stopAllAction();
+    mixer.uncacheRoot(scene);
+
+    const interior = hull.gltf.scene.getObjectByName('Interior');
+    const throttle = interior?.getObjectByName('Control_throttle');
+    const stick = interior?.getObjectByName('Control_stick');
+    if (!interior || !throttle || !stick) throw new Error('Missing cabin controls');
+    const rig = pilotControls(actor, interior, standard);
+    try {
+      const { mesh } = rig;
+      const side = mesh.geometry.getAttribute('skinIndex');
+      const limits = stickLimits(0.3, 'meridian-peregrine');
+      for (const sign of [-1, 1]) {
+        stick.rotation.set(sign * limits.pitch, 0, sign * limits.roll, 'YXZ');
+        throttle.rotation.x = -sign * limits.pitch;
+        rig.follow(throttle, stick);
+        mesh.updateMatrixWorld(true);
+        for (const [i, control] of [throttle, stick].entries()) {
+          const local = control.matrix.clone().invert().multiply(interior.matrix.clone().invert());
+          const contact = new Box3();
+          for (let k = 0; k < side.count; k++) {
+            if (side.getX(k) !== i) continue;
+            mesh.getVertexPosition(k, point).applyMatrix4(local);
+            if (Math.abs(Math.hypot(point.x, point.z) - 0.045) < 0.00015)
+              contact.expandByPoint(point);
+          }
+          // A single touching claw cannot support the grip. Require contact
+          // both across the cylinder and along a substantial part of its height.
+          const span = contact.getSize(point);
+          expect(span.x).toBeGreaterThan(0.045);
+          expect(span.y).toBeGreaterThan(0.045);
+        }
+      }
+    } finally {
+      rig.dispose();
+    }
+  });
+
+  it.each(characterIds('primates'))('plants and opposes both thumbs on %s', async (id) => {
+    const [actor, hull] = await Promise.all([load(id), load('meridian-peregrine')]);
+    const { scene, animations } = actor.gltf;
+    const skin = scene.getObjectByName('Crew');
+    const idle = animations.find((clip) => clip.name === 'Idle');
+    const grasp = animations.find((clip) => clip.name === 'Grasp');
+    if (!(skin instanceof SkinnedMesh) || !idle || !grasp) throw new Error('Missing primate rig');
+    const mixer = new AnimationMixer(scene);
+    mixer.clipAction(idle).play();
+    mixer.update(0);
+    scene.updateMatrixWorld(true);
+    const joints = skin.geometry.getAttribute('skinIndex');
+    const point = new Vector3();
+    for (const suffix of ['L', 'R']) {
+      let floor = Infinity;
+      const digits = skin.skeleton.bones.map(
+        (bone) => /^(Index|Middle|Ring|Little|Thumb)/.test(bone.name) && bone.name.endsWith(suffix),
+      );
+      for (let i = 0; i < joints.count; i++) {
+        if (!digits[joints.getX(i)]) continue;
+        skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld);
+        floor = Math.min(floor, point.y);
+      }
+      expect(Math.abs(floor)).toBeLessThan(0.002);
+    }
+    mixer.stopAllAction();
+    mixer.uncacheRoot(scene);
+    for (const name of ['Thumb', 'Index', 'Middle', 'Ring', 'Little']) {
+      for (const joint of ['', 'Bend', 'Tip']) {
+        const track = grasp.tracks.find((t) => t.name === `${name}${joint}R.quaternion`);
+        expect(track?.values.some((v, i) => Math.abs(v - (track.values[i % 4] ?? 0)) > 0.05)).toBe(
+          true,
+        );
+      }
+    }
+    const interior = hull.gltf.scene.getObjectByName('Interior');
+    const throttle = interior?.getObjectByName('Control_throttle');
+    const stick = interior?.getObjectByName('Control_stick');
+    if (!interior || !throttle || !stick) throw new Error('Missing controls');
+    const rig = pilotControls(actor, interior, standard);
+    try {
+      const { mesh } = rig;
+      const limits = stickLimits(0.3, 'meridian-peregrine');
+      stick.rotation.set(limits.pitch, 0, limits.roll, 'YXZ');
+      throttle.rotation.x = -limits.pitch;
+      rig.follow(throttle, stick);
+      mesh.updateMatrixWorld(true);
+      const side = mesh.geometry.getAttribute('skinIndex');
+      for (const [i, control] of [throttle, stick].entries()) {
+        const local = control.matrix.clone().invert().multiply(interior.matrix.clone().invert());
+        // The thumb bears on the near side and the fingers reach around the shaft.
+        const contact = new Box3();
+        for (let k = 0; k < side.count; k++) {
+          if (side.getX(k) !== i) continue;
+          mesh.getVertexPosition(k, point).applyMatrix4(local);
+          if (Math.abs(Math.hypot(point.x, point.z) - 0.045) < 0.0001) contact.expandByPoint(point);
+        }
+        expect(contact.max.z).toBeGreaterThan(0.04);
+        expect(contact.min.z).toBeLessThan(-0.015);
+      }
+    } finally {
+      rig.dispose();
+    }
+  });
+
+  const gripActors = ['crew-pilot', 'crew-kulula', ...cats];
+  it.each(gripActors)('seats all five pads of %s on each grip', async (id) => {
+    const [actor, hull] = await Promise.all([load(id), load('meridian-peregrine')]);
+    const interior = hull.gltf.scene.getObjectByName('Interior');
+    if (!interior) throw new Error('Missing cabin');
+    const rig = pilotControls(actor, interior, standard);
+    try {
+      const { mesh } = rig;
+      const { index } = mesh.geometry;
+      if (!index) throw new Error('Missing paw triangles');
+      const joints = mesh.geometry.getAttribute('skinIndex');
+      const point = new Vector3();
+      const throttle = interior.getObjectByName('Control_throttle');
+      const stick = interior.getObjectByName('Control_stick');
+      if (!throttle || !stick) throw new Error('Missing controls');
+      const limits = stickLimits(0.3, 'meridian-peregrine');
+      throttle.rotation.x = -limits.pitch;
+      stick.rotation.set(limits.pitch, 0, limits.roll, 'YXZ');
+      rig.follow(throttle, stick);
+      mesh.updateMatrixWorld(true);
+      for (const [side, name] of ['PawRestL', 'PawRestR'].entries()) {
+        const rest = interior.getObjectByName(name);
+        if (!rest?.parent) throw new Error('Missing paw rest');
+        const local = rest.parent.matrix
+          .clone()
+          .invert()
+          .multiply(interior.matrix.clone().invert());
+        // Count separate patches of touching triangles. A lone heel or a
+        // single toe can satisfy the nearest-point check during a turn.
+        const patches = new Map<number, Set<number>>();
+        for (let i = 0; i < joints.count; i++) {
+          if (joints.getX(i) !== side) continue;
+          mesh.getVertexPosition(i, point).applyMatrix4(local);
+          const gap = Math.hypot(point.x, point.z) - rest.position.z;
+          if (Math.abs(gap) < 0.0001) patches.set(i, new Set([i]));
+        }
+        for (let i = 0; i < index.count; i += 3) {
+          for (let k = 0; k < 3; k++) {
+            const a = patches.get(index.getX(i + k));
+            const b = patches.get(index.getX(i + ((k + 1) % 3)));
+            if (!a || !b || a === b) continue;
+            for (const vertex of b) {
+              a.add(vertex);
+              patches.set(vertex, a);
+            }
+          }
+        }
+        expect(new Set(patches.values()).size).toBe(5);
+      }
+    } finally {
+      rig.dispose();
+    }
+  });
+
   it.each(Object.values(SHIP_MODELS))(
     'plants both paws on the moving controls in $name',
     async ({ asset, camera }) => {
@@ -1211,6 +1407,32 @@ describe('animal reference lineups', () => {
     }
   });
 
+  it('keeps Kulula’s jaw and chest on one continuous skin through the neck', async () => {
+    const { gltf } = await load('crew-kulula');
+    const skin = gltf.scene.getObjectByName('Crew');
+    if (!(skin instanceof SkinnedMesh) || !skin.geometry.index) throw new Error('Missing skin');
+    const joints = skin.geometry.getAttribute('skinIndex');
+    const triangles = skin.geometry.index;
+    // Follow shared triangle edges. Two overlapping shells can look joined in a still.
+    const neighbors = Array.from({ length: joints.count }, () => new Set<number>());
+    const reached = new Set<number>();
+    for (let i = 0; i < triangles.count; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        const a = triangles.getX(i + k);
+        const b = triangles.getX(i + ((k + 1) % 3));
+        neighbors[a]?.add(b);
+        neighbors[b]?.add(a);
+        if (skin.skeleton.bones[joints.getX(a)]?.name === 'Jaw') reached.add(a);
+      }
+    }
+    for (const i of reached) {
+      for (const j of neighbors[i] ?? []) reached.add(j);
+    }
+    expect([...reached].some((i) => skin.skeleton.bones[joints.getX(i)]?.name === 'Chest')).toBe(
+      true,
+    );
+  });
+
   it('lets Kulula’s ringlets trail the ears through both looping gaits', async () => {
     const asset = await load('crew-kulula');
     const { scene } = asset.gltf;
@@ -1263,6 +1485,39 @@ describe('animal reference lineups', () => {
     }
   });
 
+  const pawActors = [...dogLineupIds.flat(), ...cats];
+  it.each(pawActors)('plants every pad and flexes the toes of %s', async (id) => {
+    const { scene, animations } = (await load(id)).gltf;
+    const skin = scene.getObjectByName('Crew');
+    if (!(skin instanceof SkinnedMesh)) throw new Error('Missing crew skin');
+    scene.updateMatrixWorld(true);
+    const joints = skin.geometry.getAttribute('skinIndex');
+    const low = skin.skeleton.bones.map(() => Infinity);
+    const point = new Vector3();
+    for (let i = 0; i < joints.count; i++) {
+      const j = joints.getX(i);
+      if (!skin.skeleton.bones[j]?.name.includes('Paw')) continue;
+      skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld);
+      low[j] = Math.min(low[j] ?? Infinity, point.y);
+    }
+    for (const name of ['ForePawL', 'ForePawR', 'HindPawL', 'HindPawR']) {
+      const paw = skin.skeleton.getBoneByName(name);
+      if (!paw) throw new Error(`Missing ${name}`);
+      expect(low[skin.skeleton.bones.indexOf(paw)]).toBeCloseTo(0, 3);
+      for (let i = 0; i < 4; i++) {
+        const toe = skin.skeleton.getBoneByName(`${name}Toe${i}`);
+        if (!toe) throw new Error(`Missing digit ${i} on ${name}`);
+        expect(toe.parent).toBe(paw);
+        expect(low[skin.skeleton.bones.indexOf(toe)]).toBeCloseTo(0, 3);
+        for (const gait of ['Walk', 'Run']) {
+          const clip = animations.find((a) => a.name === gait);
+          const track = clip?.tracks.find((t) => t.name === `${toe.name}.quaternion`);
+          expect(track?.values.some((v, k) => k % 4 === 0 && Math.abs(v) > 0.05)).toBe(true);
+        }
+      }
+    }
+  });
+
   it.each(dogLineupIds.slice(1).flat())('fits the paws and motion library to %s', async (id) => {
     const { gltf } = await load(id);
     const { scene, animations } = gltf;
@@ -1283,11 +1538,13 @@ describe('animal reference lineups', () => {
     // Check the actual pads, since a misplaced toe can leave its joint on the floor.
     const joints = skin.geometry.getAttribute('skinIndex');
     const points = paws.map(() => new Box3());
-    const indices = paws.map((paw) => skin.skeleton.bones.indexOf(paw));
+    const indices = skin.skeleton.bones.map((bone) =>
+      paws.findIndex((paw) => bone === paw || bone.parent === paw),
+    );
     const point = new Vector3();
     scene.updateMatrixWorld(true);
     for (let i = 0; i < joints.count; i++) {
-      const box = points[indices.indexOf(joints.getX(i))];
+      const box = points[indices[joints.getX(i)] ?? -1];
       if (box) box.expandByPoint(skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld));
     }
     for (const box of points) {

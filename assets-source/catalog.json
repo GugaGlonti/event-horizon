@@ -424,6 +424,7 @@
     "category": "character",
     "role": "Prototype player · border collie",
     "source": "assets-source/crew.py",
+    "sourceDependencies": ["assets-source/paws.py"],
     "generator": "crew",
     "lods": 1
   },
@@ -433,6 +434,7 @@
     "category": "character",
     "role": "Courier · Chihuahua",
     "source": "assets-source/crew.py",
+    "sourceDependencies": ["assets-source/paws.py"],
     "generator": "crew",
     "lods": 1
   },
@@ -442,6 +444,7 @@
     "category": "character",
     "role": "Flight mechanic · wire fox terrier",
     "source": "assets-source/crew.py",
+    "sourceDependencies": ["assets-source/paws.py"],
     "generator": "crew",
     "lods": 1
   },
@@ -491,7 +494,7 @@
     "category": "character",
     "role": "Fleet commander · Doberman",
     "source": "assets-source/star_dogs.py",
-    "sourceDependencies": ["assets-source/crew.py"],
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/paws.py"],
     "generator": "star_dogs",
     "lods": 1
   },
@@ -501,7 +504,7 @@
     "category": "character",
     "role": "Test pilot · Standard poodle",
     "source": "assets-source/star_dogs.py",
-    "sourceDependencies": ["assets-source/crew.py"],
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/paws.py"],
     "generator": "star_dogs",
     "lods": 1
   },
@@ -511,7 +514,11 @@
     "category": "character",
     "role": "Survey pilot · Standard poodle",
     "source": "assets-source/kulula.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "kulula",
     "lods": 1
   },
@@ -521,7 +528,7 @@
     "category": "character",
     "role": "Rookie pilot · Golden retriever",
     "source": "assets-source/star_dogs.py",
-    "sourceDependencies": ["assets-source/crew.py"],
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/paws.py"],
     "generator": "star_dogs",
     "lods": 1
   },
@@ -531,7 +538,7 @@
     "category": "character",
     "role": "Patrol captain · German shepherd",
     "source": "assets-source/star_dogs.py",
-    "sourceDependencies": ["assets-source/crew.py"],
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/paws.py"],
     "generator": "star_dogs",
     "lods": 1
   },
@@ -541,7 +548,7 @@
     "category": "character",
     "role": "Orbital traffic controller · Pembroke Welsh corgi",
     "source": "assets-source/star_dogs.py",
-    "sourceDependencies": ["assets-source/crew.py"],
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/paws.py"],
     "generator": "star_dogs",
     "lods": 1
   },
@@ -551,7 +558,7 @@
     "category": "character",
     "role": "Search-and-rescue pilot · Basset hound",
     "source": "assets-source/star_dogs.py",
-    "sourceDependencies": ["assets-source/crew.py"],
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/paws.py"],
     "generator": "star_dogs",
     "lods": 1
   },
@@ -561,7 +568,7 @@
     "category": "character",
     "role": "Flight medic · Dalmatian",
     "source": "assets-source/star_dogs.py",
-    "sourceDependencies": ["assets-source/crew.py"],
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/paws.py"],
     "generator": "star_dogs",
     "lods": 1
   },
@@ -571,7 +578,7 @@
     "category": "character",
     "role": "Cartographer · Shiba Inu",
     "source": "assets-source/star_dogs.py",
-    "sourceDependencies": ["assets-source/crew.py"],
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/paws.py"],
     "generator": "star_dogs",
     "lods": 1
   },
@@ -581,7 +588,7 @@
     "category": "character",
     "role": "Racing pilot · Greyhound",
     "source": "assets-source/star_dogs.py",
-    "sourceDependencies": ["assets-source/crew.py"],
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/paws.py"],
     "generator": "star_dogs",
     "lods": 1
   },
@@ -591,7 +598,7 @@
     "category": "character",
     "role": "Salvage tug pilot · Newfoundland",
     "source": "assets-source/star_dogs.py",
-    "sourceDependencies": ["assets-source/crew.py"],
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/paws.py"],
     "generator": "star_dogs",
     "lods": 1
   },
@@ -601,7 +608,7 @@
     "category": "character",
     "role": "Atmospheric scout · Siberian husky",
     "source": "assets-source/star_dogs.py",
-    "sourceDependencies": ["assets-source/crew.py"],
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/paws.py"],
     "generator": "star_dogs",
     "lods": 1
   },
@@ -611,7 +618,7 @@
     "category": "character",
     "role": "Sensor officer · Border collie",
     "source": "assets-source/star_dogs.py",
-    "sourceDependencies": ["assets-source/crew.py"],
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/paws.py"],
     "generator": "star_dogs",
     "lods": 1
   },
@@ -621,7 +628,7 @@
     "category": "character",
     "role": "Dockmaster · English bulldog",
     "source": "assets-source/star_dogs.py",
-    "sourceDependencies": ["assets-source/crew.py"],
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/paws.py"],
     "generator": "star_dogs",
     "lods": 1
   },
@@ -631,7 +638,7 @@
     "category": "character",
     "role": "Protection broker · Australian cattle dog",
     "source": "assets-source/star_dogs.py",
-    "sourceDependencies": ["assets-source/crew.py"],
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/paws.py"],
     "generator": "star_dogs",
     "lods": 1
   },
@@ -641,7 +648,11 @@
     "category": "character",
     "role": "Relief shuttle pilot · Domestic cat",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },
@@ -651,7 +662,11 @@
     "category": "character",
     "role": "Flight examiner · Snow leopard",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },
@@ -661,7 +676,11 @@
     "category": "character",
     "role": "Wreck diver · Bengal tiger",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },
@@ -671,7 +690,11 @@
     "category": "character",
     "role": "Diplomatic envoy · African lion",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },
@@ -681,7 +704,11 @@
     "category": "character",
     "role": "Seed bank curator · Sand cat",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },
@@ -691,7 +718,11 @@
     "category": "character",
     "role": "Sea rescue coordinator · Fishing cat",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },
@@ -701,7 +732,11 @@
     "category": "character",
     "role": "Suit tailor · Pallas’s cat",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },
@@ -711,7 +746,11 @@
     "category": "character",
     "role": "Jump cartographer · Caracal",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },
@@ -721,7 +760,11 @@
     "category": "character",
     "role": "Glacier surveyor · Canada lynx",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },
@@ -731,7 +774,11 @@
     "category": "character",
     "role": "Customs investigator · Black jaguar",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },
@@ -741,7 +788,11 @@
     "category": "character",
     "role": "Circuit racer · Cheetah",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },
@@ -751,7 +802,11 @@
     "category": "character",
     "role": "Tug skipper · Bobcat",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },
@@ -761,7 +816,11 @@
     "category": "character",
     "role": "Range safety officer · Ocelot",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },
@@ -771,7 +830,11 @@
     "category": "character",
     "role": "Shipping magnate · Cougar",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },
@@ -781,7 +844,11 @@
     "category": "character",
     "role": "Claims adjuster · Serval",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },
@@ -791,7 +858,11 @@
     "category": "character",
     "role": "Flight recorder analyst · Clouded leopard",
     "source": "assets-source/felines.py",
-    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/star_dogs.py",
+      "assets-source/paws.py"
+    ],
     "generator": "felines",
     "lods": 1
   },

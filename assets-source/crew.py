@@ -315,8 +315,13 @@ legs = [
 
 def dog(
     body, scale, suit, trim, pip, socket, *, paint=None, tail=None, torso=None,
-    limb_scale=None, stance=None, elbow_bow=0, tail_curve=None, refine=None,
+    limb_scale=None, stance=None, elbow_bow=0, tail_curve=None, refine=None, digits=None,
 ):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from paws import canine_paw, open_wrists, stitch_wrists
+
+    cuffs = {}
+
     fur = 'f4aa62' if pip else 'd98a45' if socket else '303948'
     pale = 'ffe0ac' if pip else 'ffdda2' if socket else 'f2eadc'
     coat = pale if socket else fur
@@ -740,30 +745,9 @@ def dog(
                     center.x -= s * elbow_bow * max(0, 1 - ((p[2] - 0.255) / 0.172)**2)**2
                 rings.append((center * scale, w * radius, h * radius, color, binding))
             shell.sweep(rings, 16 if limb_scale else 14)
-            for i in (-1.5, -0.5, 0.5, 1.5):
-                y = d[1] + 0.061 - 0.012 * abs(i)
-                form(
-                    paw,
-                    pale,
-                    (x + 0.021 * i * girth, y, 0.025),
-                    (0.015 * girth, 0.034, 0.025),
-                    (0, 0, -i * 9),
-                    0.87,
-                    0.08,
-                    8,
-                )
-                form(
-                    paw,
-                    '795947',
-                    (x + 0.024 * i * girth, y + 0.032, 0.013),
-                    (0.0045, 0.007, 0.005),
-                    (0, 0, -i * 8),
-                    1,
-                    0,
-                    6,
-                )
-            form(
-                paw, leather, (x, d[1] + 0.015, 0.009), (0.031, 0.029, 0.008), (0, 0, 0), 0.86, 0, 8
+            cuffs[paw] = (
+                digits(paw, x, d[1], fore) if digits
+                else canine_paw(body, paw, scale, girth, x, d[1], paint, pale, fore)
             )
 
     parent = 'Seat'
@@ -838,10 +822,19 @@ def dog(
             return coat
         return pale
 
+    openings = []
+    start = len(body.vertices)
+
+    def finish(mesh):
+        if refine:
+            refine(mesh)
+        openings.extend(start + i for i in open_wrists(mesh, scale))
+
     body.sculpt(
         shell, scale * (0.0048 if paint else 0.006), 12300 if paint else 5500,
-        paint or body_tint, refine=refine,
+        paint or body_tint, refine=finish,
     )
+    stitch_wrists(body, openings, cuffs, scale)
 
 
 def articulate_muzzle(body, start, first_face, center, scale, lip, hinge, span):
@@ -1652,6 +1645,11 @@ def gait(phase, stride, rise, running, pip, socket):
                 ankle = wrist - 16 - 37 * pickup
             else:
                 ankle = 9 + 0.57 * wrist + 26 * pickup
+            # Curl on pickup, then open the spread before the pads bear weight.
+            for digit in range(4):
+                lateral = digit - 1.5
+                curl = -(11 + 3 * abs(lateral)) * pickup
+                pose[names[-1] + side + 'Toe' + str(digit)] = (curl, 0, lateral * 3.5 * arc)
             toe = arc * (-23 - 23 * sin(2 * pi * t))
             limb_pose(pose, points, names, side, (y, z), 0, lift, ankle, toe, glide)
     return pose

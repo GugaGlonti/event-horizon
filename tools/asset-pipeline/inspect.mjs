@@ -9,7 +9,12 @@ export const supported = new Set([
   'KHR_materials_emissive_strength',
 ]);
 
-const exact = (value) => Number(value.toFixed(5));
+// Ground contacts within five micrometres can round to -0. JSON stores
+// both signs as 0, so compare the same representation after a rebuild.
+const exact = (value) => {
+  const rounded = Number(value.toFixed(5));
+  return rounded === 0 ? 0 : rounded;
+};
 
 export function verifyEnvelope(document, asset) {
   const root = document.getRoot().getDefaultScene()?.listChildren()[0];

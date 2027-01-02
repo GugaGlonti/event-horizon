@@ -729,8 +729,8 @@ def full_coat(shell, path):
             shell.form(
                 labels[-1] + side,
                 poodle.bib,
-                (s * spread, y + 0.024, z + 0.017),
-                (0.066, 0.076, 0.043),
+                (s * spread, y + 0.004, z + 0.025),
+                (0.057, 0.057, 0.044),
                 (-9, 0, 0),
             )
 
@@ -981,15 +981,121 @@ def bounce(rig):
 
 
 class Skin(crew.Skin):
+    def join_throat(self):
+        """Bridge the fitted skull and clipped coat, leaving the moving jaw clear."""
+        import bmesh
+
+        # Open the overlapping caps. The nape rises higher than the throat.
+        cut = set()
+        for i in self.trunk:
+            _, y, z = self.vertices[i]
+            if y > 0.1 and z > 0.667 - 0.27 * (y - 0.26):
+                cut.add(i)
+        for i in self.skull:
+            x, y, z = self.vertices[i]
+            if z < 0.766 and (x / 0.082) ** 2 + ((y - 0.28) / 0.087) ** 2 < 1:
+                cut.add(i)
+
+        rims = set()
+        keep = []
+        for face in self.faces:
+            if cut.isdisjoint(face):
+                keep.append(face)
+            else:
+                rims.update(i for i in face if i not in cut)
+
+        # Include the adjacent triangles in the relaxation so the new rows
+        # follow the slope of the cheeks and the front of the neck.
+        def neighbors(region):
+            return {i for f in keep if not region.isdisjoint(f) for i in f}
+
+        inner = neighbors(rims)
+        anchors = neighbors(inner)
+        patch = [f for f in keep if not anchors.isdisjoint(f)]
+        mesh = bmesh.new()
+        verts = {i: mesh.verts.new(self.vertices[i]) for i in sorted({i for f in patch for i in f})}
+        for face in patch:
+            mesh.faces.new([verts[i] for i in face])
+        border = {verts[i] for i in rims}
+        edges = [e for e in mesh.edges if e.is_boundary and all(v in border for v in e.verts)]
+        assert len(edges) == len(rims)
+        bridge = bmesh.ops.bridge_loops(mesh, edges=edges)
+        bmesh.ops.subdivide_edges(mesh, edges=bridge['edges'], cuts=2, use_grid_fill=True)
+
+        # Subdivision invalidates Blender's vertex handles. Original vertices
+        # precede the new ones, which all belong to the bridge.
+        ids = list(verts)
+        band = []
+        for j, v in enumerate(mesh.verts):
+            if j >= len(verts):
+                ids.append(len(self.vertices))
+                self.vertices.append(v.co.copy())
+                self.colors.append(dogs.tint(poodle.bib))
+                self.uv.append((0, 0))
+            else:
+                assert v.co == self.vertices[ids[j]]
+                if ids[j] not in anchors:
+                    continue
+            band.append(v)
+        mesh.verts.index_update()
+        core = [v for v in band if ids[v.index] not in anchors or ids[v.index] in rims]
+        for region, factor in [(band, 0.28)] * 4 + [(core, 0.52)] * 5:
+            bmesh.ops.smooth_vert(
+                mesh, verts=region, factor=factor, use_axis_x=True, use_axis_y=True, use_axis_z=True
+            )
+        for v in band:
+            # Tuck the throat back slightly below the chin.
+            tuck = ramp(1 - ((v.co.z - 0.678) / 0.052) ** 2)
+            if ids[v.index] in anchors and ids[v.index] not in inner:
+                tuck *= 0.4
+            v.co.y -= 0.009 * tuck * ramp((v.co.y - 0.27) / 0.06)
+            v.co.x *= 1 - 0.044 * tuck
+        mesh.normal_update()
+        assert all(v.is_manifold for v in band)
+        for f in mesh.faces:
+            if any(v.index >= len(verts) for v in f.verts):
+                keep.append(tuple(ids[v.index] for v in f.verts))
+
+        # Carry head motion down the throat gradually, keeping the jaw
+        # weights and the fitted chest outside the join intact.
+        for key, indices in self.groups.items():
+            self.groups[key] = [i for i in indices if i not in rims]
+        for v in band:
+            i = ids[v.index]
+            self.vertices[i] = v.co.copy()
+            normal = sum((e.other_vert(v).normal for e in v.link_edges), Vector())
+            self.normals[i] = (v.normal + normal / len(v.link_edges)).normalized()
+            if i in anchors and i not in rims:
+                continue
+            t = ramp((v.co.z + 0.24 * (v.co.y - 0.26) - 0.611) / 0.12)
+            w = t * t * (3 - 2 * t)
+            for joint, weight in [('Chest', 1 - w), ('Head', w)]:
+                self.groups.setdefault((joint, weight), []).append(i)
+            self.colors[i] = dogs.tint(mix(poodle.coat, poodle.bib, 0.8 - 0.48 * w))
+        mesh.free()
+
+        # Compact the skin before baking ambient occlusion and binding the rig.
+        remap = {i: j for j, i in enumerate(i for i in range(len(self.vertices)) if i not in cut)}
+        self.faces = [tuple(remap[i] for i in face) for face in keep]
+        self.vertices = [self.vertices[i] for i in remap]
+        self.colors = [self.colors[i] for i in remap]
+        self.uv = [self.uv[i] for i in remap]
+        self.normals = {remap[i]: n for i, n in self.normals.items() if i in remap}
+        self.groups = {
+            k: [remap[i] for i in indices if i in remap] for k, indices in self.groups.items()
+        }
+
     def sculpt(self, shell, voxel, triangles, pigment, face_scale=None, *, refine=None):
         start = len(self.vertices)
         super().sculpt(
-            shell, voxel, 5200 if face_scale else 7980, pigment, face_scale, refine=refine
+            shell, voxel, 5200 if face_scale else 6110, pigment, face_scale, refine=refine
         )
         # Keep the close-clipped muzzle and neck smooth. Bake the highlights and the
         # direction of each body tuft into the vertices, so they follow the gait.
         if face_scale:
+            self.skull = range(start, len(self.vertices))
             return
+        self.trunk = range(start, len(self.vertices))
         for i in range(start, len(self.vertices)):
             p, normal = self.vertices[i], self.normals[i]
             # Compress the chest wool inside the leather. Keep the exposed
@@ -1091,6 +1197,7 @@ def build(args):
         hip = ramp((p.z - 0.26) / 0.11) * ramp((0.53 - p.z) / 0.065)
         p.y += hock * 0.59 * max(0, -p.y - 0.278)
         p.y += hip * 0.35 * max(0, -p.y - 0.311)
+    body.join_throat()
     rig = body.bind(crew.empty('LOD0', parent=crew.empty(args.id)))
     dogs.animate(rig, breed, poodle, path, (4, 3, 0.00, 0.78, 0.40))
     bounce(rig)

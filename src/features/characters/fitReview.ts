@@ -95,11 +95,12 @@ export function inspectFit(ship: LoadedProductionAsset, actor: LoadedProductionA
   const paws = ['ForePawL', 'ForePawR'].map((name) => {
     const bone = skin.skeleton.getBoneByName(name);
     if (!bone) throw new Error(`Missing ${name}.`);
-    const joint = skin.skeleton.bones.indexOf(bone);
+    const digits = new Set([bone, ...bone.children]);
     const bounds = new Box3();
     const point = new Vector3();
     for (let i = 0; i < indices.count; i++) {
-      if (indices.getX(i) === joint)
+      const joint = skin.skeleton.bones[indices.getX(i)];
+      if (joint && digits.has(joint))
         bounds.expandByPoint(skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld));
     }
     if (bounds.isEmpty()) throw new Error(`Unbound ${name}.`);

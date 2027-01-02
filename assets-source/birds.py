@@ -1376,48 +1376,84 @@ def legs(body, name, p, hip):
                 (30, 0, 0),
                 sides=10,
             )
-        body.form(pad, scaled, d, (0.031, 0.034, 0.02), sides=14)
+        body.form(pad, scaled, d, (0.032, 0.036, 0.023), sides=16)
+        # Parrots oppose two digits, other perching birds just the hallux.
+        paired = name in ('tiller', 'clinker')
+        web = name in water
         for digit in (-1, 0, 1, 2):
-            rear = digit == 2 or digit == 1 and name in ('tiller', 'clinker')
+            rear = digit == 2 or digit == 1 and paired
             if rear and name == 'spur':
                 continue
-            offset = 0 if digit == 2 else digit
             u = -1 if rear else 1
-            q = -0.024 if digit == 2 else 0.043 * offset
-            radius = 0.016 if name in ('spur', 'sounder') else 0.011
-            joint = pad if rear else 'Toes' + side
-            length = 0.067 if rear else 0.113 - 0.016 * abs(offset)
-            start = d + Vector((0.011 * s * offset, 0.007 * u, -0.003))
-            mid = d + Vector((q * 0.5 * s, 0.049 * u, -0.008))
-            end = d + Vector((q * s, length * u, -0.009))
+            q = -0.024 if digit == 2 else digit * (0.063 if web else 0.049)
+            if paired:
+                q = 0.032 if digit in (0, 1) else -0.032
+            radius = 0.015 if name == 'spur' or web else 0.012
+            joint = 'Talon' + str(digit + 1) + side
+            parent = pad if rear else 'Toes' + side
+            length = (0.079 if paired else 0.064) if rear else 0.11 - 0.014 * abs(digit)
+            ray = Vector((s * q, u * length, 0))
+            body.bone(joint, d + ray * 0.52 - Vector((0, 0, 0.009)), parent)
+            rings = []
+            for t, w, h, lightness in [
+                (0.11, 1.24, 0.022, 0),
+                (0.28, 1.18, 0.017, 0.15),
+                (0.36, 1.01, 0.015, -0.13),
+                (0.4, 1.08, 0.015, 0.06),
+                (0.49, 1.05, 0.014, 0.15),
+                (0.53, 0.92, 0.013, -0.15),
+                (0.59, 0.97, 0.013, 0),
+                (0.69, 0.93, 0.014, 0.13),
+                (0.73, 0.8, 0.013, -0.15),
+                (0.84, 0.97, 0.012, 0.04),
+                (0.93, 1.04, 0.012, 0.13),
+                (1, 0.78, 0.014, -0.12),
+            ]:
+                center = d + ray * t + Vector((0, 0, h - foot))
+                tint = blend(scaled, light if lightness > 0 else ink, abs(lightness))
+                weight = max(0, min(1, (t - 0.27) * 2.4))
+                binding = [(pad, 1 - weight), (joint, weight)]
+                rings.append((center, radius * w, min(h, 0.012 * w), tint, binding))
+            body.sweep(rings, 12)
+            tip = rings[-1][0]
+            reach = ray.normalized() * (0.019 if web else 0.033)
             body.sweep(
                 [
-                    (start, radius * 1.2, radius * 1.2, scaled, pad),
-                    (mid, radius, radius, scaled, [(pad, 0.5), (joint, 0.5)] if not rear else pad),
-                    (end, radius * 0.92, radius * 0.82, scaled, joint),
+                    (tip + reach * t + Vector((0, 0, z)), w, w * 1.17, tint, joint)
+                    for t, z, w, tint in [
+                        (-0.25, 0.001, 0.007, ink),
+                        (0.05, 0.003, 0.008, '534047'),
+                        (0.39, 0.005, 0.0065, '45313b'),
+                        (0.73, 0.001, 0.0045, ink),
+                        (0.94, -0.006, 0.0026, black),
+                        (1, -0.013, 0.0007, black),
+                    ]
                 ],
-                10,
+                9,
             )
-            curve(
-                body,
-                joint,
-                ink,
-                end + Vector((0, -0.006 * u, 0)),
-                end + Vector((0.007 * s * offset, 0.024 * u, 0.008)),
-                end + Vector((0.01 * s * offset, 0.03 * u, -0.014)),
-                0.009,
-                0.008,
-                shape=(0.89, 1, 0.78, 0.42, 0.13),
-            )
-        if name in water:
+        if web:
+            # Thin scalloped membrane lies between the three forward rays.
             for j in (-1, 1):
-                body.form(
-                    pad,
-                    scaled,
-                    d + Vector((s * j * 0.014, 0.053, -0.012)),
-                    (0.023, 0.055, 0.006),
-                    (0, 0, -s * j * 15),
-                    sides=16,
+                rows = []
+                for i in range(11):
+                    t = i / 10
+                    y = 0.103 - 0.009 * t - 0.012 * sin(pi * t)
+                    x = j * t * y * 0.63
+                    rows.append((d + Vector((x * 0.2, 0.019, -0.015)), d + Vector((x, y, -0.018))))
+                body.surface(
+                    'Toes' + side,
+                    [
+                        [
+                            (v + Vector((0, 0, h)), blend(scaled, light, brightness))
+                            for v, h, brightness in [
+                                (a, -0.002, 0.04),
+                                (b, -0.002, 0.09),
+                                (b, 0.003, 0.23),
+                                (a, 0.003, 0.07),
+                            ]
+                        ]
+                        for a, b in (rows if j > 0 else rows[::-1])
+                    ],
                 )
 
 
@@ -1622,6 +1658,10 @@ def cycle(name, p, label, t):
             toe = -min(24, 21 * p.leg) * pulse
         kick(pose, side, p, travel, rise + lift - dz, toe)
         pose['Toes' + side] = angles(-28 if label == 'Perch' else toe * 0.23)
+        bend = 23 if label == 'Perch' else min(12, 125 * max(0, rise))
+        for digit in range(4):
+            rear = digit == 3 or (digit == 2 and name in ('tiller', 'clinker'))
+            pose['Talon' + str(digit) + side] = angles(bend * 1.4 if rear else -bend)
     return pose, dz, eyes
 
 

@@ -415,10 +415,11 @@ export function speciesTake(actor: StudyActor, m: StudyMotion, seat: Object3D) {
           y -= distance * Math.cos(angle);
         }
         const radius = (0.088 - 0.022 * u - 0.06 * u ** 5) * 1.04;
+        // The flattened ventral scales extend below the circular section.
         link.position.set(
           x,
           y,
-          scale * (radius + 0.0025 + 0.067 * (1 - ease(u, 0, 0.18))) - rest.y,
+          scale * (radius + 0.0053 + 0.067 * (1 - ease(u, 0, 0.18))) - rest.y,
         );
         // Rotate each painted ring from its spiral tangent onto the new path.
         link.rotation.z = Math.PI / 2 - 9.88 * u + bend(u) + 0.03;

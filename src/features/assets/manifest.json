@@ -2180,27 +2180,27 @@
       "role": "Claims examiner · Gelada",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "66b052db9df3efb7cce22426f6f173782ab45d2572ca23738cfce2c7ef86fb2a",
-      "file": "crew-auger.ca79fc1eb1bc.glb",
-      "hash": "ca79fc1eb1bcc1c4b46b910a31648ff69a7495a70a0a26883e7a6ede908abfc4",
+      "sourceHash": "1359a6f9d80ee11b67b61ce4ed670f8fe3c3e84f0bcc8885780690a7997d4dad",
+      "file": "crew-auger.d440a9ffd3f3.glb",
+      "hash": "d440a9ffd3f31740701606463d749821b77c0b9b88723b6786777faa18294b4b",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.6143, 0.95394, 1.27549],
+      "dimensions": [0.6143, 0.95509, 1.27549],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 26552,
-          "vertices": 13485,
+          "triangles": 36132,
+          "vertices": 18271,
           "draws": 1,
-          "minimum": [-0.30715, 0.00115, -0.60103],
+          "minimum": [-0.30715, 0, -0.60103],
           "maximum": [0.30715, 0.95509, 0.67446]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.47812178696040064, 0.036714106798172],
-          "halfExtents": [0.3071479797363281, 0.4769708219682798, 0.6377423107624054]
+          "center": [0, 0.4775463044643402, 0.036714106798172],
+          "halfExtents": [0.3071479797363281, 0.4775463044643402, 0.6377423107624054]
         }
       ],
       "attachments": [],
@@ -2274,8 +2274,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 991208,
-      "rawBytes": 1820264
+      "bytes": 1405692,
+      "rawBytes": 2492172
     },
     {
       "id": "crew-ballast",
@@ -2283,17 +2283,17 @@
       "role": "Salvage tug pilot · Newfoundland",
       "category": "character",
       "source": "assets-source/star_dogs.py",
-      "sourceHash": "25569a7829c3c0c2b6e1554a50f1f975d7e6b1f774da178c3aecf56f4c8fa448",
-      "file": "crew-ballast.a4b93397c4aa.glb",
-      "hash": "a4b93397c4aa688634c226e76124c33cb1c801ed37dcb91d751bd3149de87abc",
+      "sourceHash": "6f19df1d6bc5982d024341724f4c49b02870141da66e69b8e1eb02a07b6f6569",
+      "file": "crew-ballast.be8d5bb23cbf.glb",
+      "hash": "be8d5bb23cbfc6cceab592fbe25fabe64cd3d778a8b75edf9e4e54effd01aa1f",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.73439, 1.07545, 1.79157],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 30626,
-          "vertices": 15482,
+          "triangles": 32340,
+          "vertices": 16339,
           "draws": 1,
           "minimum": [-0.36791, 0, -0.84483],
           "maximum": [0.36648, 1.07545, 0.94674]
@@ -2385,8 +2385,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1038292,
-      "rawBytes": 1891056
+      "bytes": 1204104,
+      "rawBytes": 2127104
     },
     {
       "id": "crew-bastion",
@@ -2394,27 +2394,27 @@
       "role": "Treaty courier · Galápagos giant tortoise",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "c71ee508d75a678953e05367099da438e2aa811e8b0493a08ae932c08458765d",
-      "file": "crew-bastion.697684df6162.glb",
-      "hash": "697684df6162e99a864359e46f772f539b8a6f1b09da4edf77f6133c222d2796",
+      "sourceHash": "6d83f6adec4623d85fd1d3f9c7dfda6e7a0e6109cf9d58cee93596e7f8ca74cb",
+      "file": "crew-bastion.c6ed29dd378f.glb",
+      "hash": "c6ed29dd378fa1b4671323f31bdfbcf0dde5a4fb61fa27ae68004eb75189a89d",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.86838, 0.82444, 1.43464],
+      "dimensions": [0.91886, 0.82413, 1.43464],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 37080,
-          "vertices": 19202,
+          "triangles": 37880,
+          "vertices": 19602,
           "draws": 1,
-          "minimum": [-0.43419, -0.00031, -0.88168],
-          "maximum": [0.43419, 0.82413, 0.55296]
+          "minimum": [-0.45943, 0, -0.88168],
+          "maximum": [0.45943, 0.82413, 0.55296]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.4119085901766084, -0.16436085104942322],
-          "halfExtents": [0.43419039249420166, 0.4122204548330046, 0.7173181474208832]
+          "center": [0, 0.4120645225048065, -0.16436085104942322],
+          "halfExtents": [0.4594292640686035, 0.4120645225048065, 0.7173181474208832]
         }
       ],
       "attachments": [],
@@ -2468,8 +2468,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 770568,
-      "rawBytes": 1907972
+      "bytes": 872004,
+      "rawBytes": 2040736
     },
     {
       "id": "crew-blende",
@@ -2477,27 +2477,27 @@
       "role": "Observatory technician · Pygmy slow loris",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "57a55fc69aad8d09c66f028bfbf3e8f613465a659ba56765001713e24ffc55e7",
-      "file": "crew-blende.56c7c0577b8b.glb",
-      "hash": "56c7c0577b8bc799ac2c13f684235501331a3f5096cc31087c00b8ea4ed99aa2",
+      "sourceHash": "4c9a8723e6c413f01d12e2143c36f13043856cdc827021e81135571d3f739eba",
+      "file": "crew-blende.6a436399e262.glb",
+      "hash": "6a436399e2623ee6a3e794de40a7bc8a77b96b40df4e7832325303c92122b7ee",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.24188, 0.40649, 0.38228],
+      "dimensions": [0.24188, 0.40698, 0.38228],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 24716,
-          "vertices": 12523,
+          "triangles": 34278,
+          "vertices": 17298,
           "draws": 1,
-          "minimum": [-0.12094, 0.00049, -0.24527],
+          "minimum": [-0.12094, 0, -0.24527],
           "maximum": [0.12094, 0.40698, 0.13701]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.20373363577527925, -0.054132625460624695],
-          "halfExtents": [0.1209440603852272, 0.20324196136789396, 0.19114099442958832]
+          "center": [0, 0.2034877985715866, -0.054132625460624695],
+          "halfExtents": [0.1209440603852272, 0.2034877985715866, 0.19114099442958832]
         }
       ],
       "attachments": [],
@@ -2571,8 +2571,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 835800,
-      "rawBytes": 1596496
+      "bytes": 1251324,
+      "rawBytes": 2262396
     },
     {
       "id": "crew-bramble",
@@ -2580,17 +2580,17 @@
       "role": "Habitat engineer · Western lowland gorilla",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "f50693ea7827f4bf865afa6f8955f4b33decdecd6fdc63ad3c7f99c16d0f95f6",
-      "file": "crew-bramble.934eb58ef6d3.glb",
-      "hash": "934eb58ef6d37381479066b39b7abcbae6307a20bf48e89df8e6a8c82c67657d",
+      "sourceHash": "929b55f31d3abfe31c7dc3a1b92b18f4be571044d1f3dbc03db50d5cb1f1b02b",
+      "file": "crew-bramble.59b4c0bdad1a.glb",
+      "hash": "59b4c0bdad1af2a4c80d0e0d556cc88e333a8b8bc361568daa629d5278d166dc",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.89614, 1.38062, 1.28565],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 25716,
-          "vertices": 13061,
+          "triangles": 35298,
+          "vertices": 17848,
           "draws": 1,
           "minimum": [-0.44807, 0.00156, -0.80293],
           "maximum": [0.44807, 1.38218, 0.48272]
@@ -2674,8 +2674,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 857408,
-      "rawBytes": 1654240
+      "bytes": 1278268,
+      "rawBytes": 2341400
     },
     {
       "id": "crew-brindle",
@@ -2683,27 +2683,27 @@
       "role": "Contraband courier · Frilled lizard",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "c589bac399866cfd7e72a1a469b83a5c6184e88ebbbedb09032f2212115329e8",
-      "file": "crew-brindle.ccd394c4b72e.glb",
-      "hash": "ccd394c4b72e5a8724c3a7f17b9ed891811899fa3bd481558a94a1c0810c513b",
+      "sourceHash": "8ab8bda7988827b202e9d797ecab47f9a8c9038cbec4b0f21e245ee0e4beb9fc",
+      "file": "crew-brindle.8b75bbfd5349.glb",
+      "hash": "8b75bbfd53492114485c16461568391473bc1886b602327486a556d65d3e7ace",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.60966, 0.62861, 1.31362],
+      "dimensions": [0.62558, 0.62861, 1.31362],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 31112,
-          "vertices": 15852,
+          "triangles": 31912,
+          "vertices": 16252,
           "draws": 1,
-          "minimum": [-0.30483, 0, -0.58409],
-          "maximum": [0.30483, 0.62861, 0.72953]
+          "minimum": [-0.31279, 0, -0.58409],
+          "maximum": [0.31279, 0.62861, 0.72953]
         }
       ],
       "collision": [
         {
           "shape": "box",
           "center": [0, 0.3143056035041809, 0.07271775603294373],
-          "halfExtents": [0.3048282563686371, 0.3143056035041809, 0.6568091809749603]
+          "halfExtents": [0.31279459595680237, 0.3143056035041809, 0.6568091809749603]
         }
       ],
       "attachments": [],
@@ -2757,8 +2757,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 739904,
-      "rawBytes": 1696136
+      "bytes": 848588,
+      "rawBytes": 1843932
     },
     {
       "id": "crew-brine",
@@ -2766,27 +2766,27 @@
       "role": "Dockside prizefighter · Kamchatka brown bear",
       "category": "character",
       "source": "assets-source/bear_crew.py",
-      "sourceHash": "a7522b483c7aba0372a2c9f0c63d7dd208a7cbada5e7578bfc69208ec9ca7c7b",
-      "file": "crew-brine.acee659c7c29.glb",
-      "hash": "acee659c7c297e77f8c82c3b73455fcbd20e2ae966686561fd256a38bf90a402",
+      "sourceHash": "f33117f4958ce853d92cd23bd8e558fde53d9d928116bbfcd3244b87f3513aeb",
+      "file": "crew-brine.d98865d0b43b.glb",
+      "hash": "d98865d0b43b95171d71b928924adaba309ecc161ee143b16002e4fbe9a620d5",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [1.27482, 2.20165, 1.09711],
+      "dimensions": [1.28273, 2.20165, 1.09711],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 36220,
-          "vertices": 18317,
+          "triangles": 38308,
+          "vertices": 19321,
           "draws": 1,
-          "minimum": [-0.6376, 0, -0.54951],
-          "maximum": [0.63722, 2.20165, 0.5476]
+          "minimum": [-0.64102, 0, -0.54951],
+          "maximum": [0.64171, 2.20165, 0.5476]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [-0.00019407272338867188, 1.1008268594741821, -0.0009542107582092285],
-          "halfExtents": [0.6374104022979736, 1.1008268594741821, 0.5485576391220093]
+          "center": [0.0003465712070465088, 1.1008268594741821, -0.0009542107582092285],
+          "halfExtents": [0.6413658559322357, 1.1008268594741821, 0.5485576391220093]
         }
       ],
       "attachments": [],
@@ -2856,8 +2856,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1144196,
-      "rawBytes": 2274860
+      "bytes": 1349156,
+      "rawBytes": 2650388
     },
     {
       "id": "crew-bulkhead",
@@ -2865,17 +2865,17 @@
       "role": "Dockmaster · English bulldog",
       "category": "character",
       "source": "assets-source/star_dogs.py",
-      "sourceHash": "c29c1a34280b11abd46de18a69165ebd1b32d9a9164e89430bd95a55c4e16959",
-      "file": "crew-bulkhead.4e7a38f67b73.glb",
-      "hash": "4e7a38f67b738132a068ee873dfea6c1f860447621cc08c965ac04303c1763dc",
+      "sourceHash": "4259ddc9b9001939baa03b8292ed06c4fab425fa693db37c3ac6c70af052a51d",
+      "file": "crew-bulkhead.d31f07411756.glb",
+      "hash": "d31f07411756a4aa61fe23c2a9294c89ea92fa0d2b0ec8ceaeab15abf191633b",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.52664, 0.65165, 0.85438],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 31500,
-          "vertices": 15887,
+          "triangles": 32628,
+          "vertices": 16451,
           "draws": 1,
           "minimum": [-0.26332, 0, -0.50506],
           "maximum": [0.26332, 0.65165, 0.34932]
@@ -2967,8 +2967,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1058392,
-      "rawBytes": 1927344
+      "bytes": 1212772,
+      "rawBytes": 2140052
     },
     {
       "id": "crew-button",
@@ -2976,27 +2976,27 @@
       "role": "Instrument watchmaker · Asiatic black bear",
       "category": "character",
       "source": "assets-source/bear_crew.py",
-      "sourceHash": "6646204e1db29dc796365536b67d8d14345f32e71a9061a2357e38b76999b192",
-      "file": "crew-button.4006c0a42f16.glb",
-      "hash": "4006c0a42f162adedc5a682d72693bed8aeb02fd21de217e8524fe1431bb7747",
+      "sourceHash": "d90f6749f8d9441859b75b73abb6dd79f0b06af11dd1abe91043e49e566b3d5a",
+      "file": "crew-button.8750325e2ae2.glb",
+      "hash": "8750325e2ae2f4aac28a19ca104599292338ec876e18302e3d15ddde91ab7294",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.81803, 1.63332, 0.72939],
+      "dimensions": [0.82786, 1.63332, 0.72939],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 38280,
-          "vertices": 19385,
+          "triangles": 40368,
+          "vertices": 20389,
           "draws": 1,
-          "minimum": [-0.40908, 0, -0.39374],
-          "maximum": [0.40895, 1.63332, 0.33565]
+          "minimum": [-0.41411, 0, -0.39374],
+          "maximum": [0.41375, 1.63332, 0.33565]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [-0.00006327033042907715, 0.8166620135307312, -0.029040873050689697],
-          "halfExtents": [0.4090149700641632, 0.8166620135307312, 0.3646954894065857]
+          "center": [-0.00018322467803955078, 0.8166620135307312, -0.029040873050689697],
+          "halfExtents": [0.4139317572116852, 0.8166620135307312, 0.3646954894065857]
         }
       ],
       "attachments": [],
@@ -3066,8 +3066,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1178444,
-      "rawBytes": 2373012
+      "bytes": 1382332,
+      "rawBytes": 2746596
     },
     {
       "id": "crew-chisel",
@@ -3075,17 +3075,17 @@
       "role": "Hull surveyor · Chimpanzee",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "3356ac46167aea2e52e1b239af586c52948aa6b5dae0c150e38304ab9f27dd55",
-      "file": "crew-chisel.1e6a1e65e619.glb",
-      "hash": "1e6a1e65e61963ad23b27b843e7f3cd575fafb646097bbd254748bc58cbe9f9b",
+      "sourceHash": "a5af9b832ec935cff521cb5cb4c1b2eb0d3ac862cafc9a60edf007db72e07241",
+      "file": "crew-chisel.b60489b0ad91.glb",
+      "hash": "b60489b0ad91e97afd7a63f7c735d1dc92c0dc96604fa55fc681f642e6ca9573",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.58342, 1.02094, 0.93493],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 25224,
-          "vertices": 12791,
+          "triangles": 34756,
+          "vertices": 17553,
           "draws": 1,
           "minimum": [-0.29171, 0.00116, -0.58682],
           "maximum": [0.29171, 1.0221, 0.34811]
@@ -3169,8 +3169,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 847284,
-      "rawBytes": 1631476
+      "bytes": 1270272,
+      "rawBytes": 2316400
     },
     {
       "id": "crew-cinder",
@@ -3178,27 +3178,27 @@
       "role": "Counterfeit dispatcher · Common starling",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "e42fe98b0c4a8140c46a823ea69bf958b170cf01677e2b6d95322e6d3abe0803",
-      "file": "crew-cinder.3e70b9263a87.glb",
-      "hash": "3e70b9263a87692d43dcd5feee401fcc8d3e9387070c7d0e774d3dc547ce5c61",
+      "sourceHash": "3f5d92d18e781cd1024137da0bfb450bd71d676d7a52f9ec8aa58349017a013e",
+      "file": "crew-cinder.0fa1879d5e0b.glb",
+      "hash": "0fa1879d5e0b5e664ad220fdd6a78abd6ac5bd6eb4cf790df5138ee988760a4f",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.2948, 0.58705, 0.51745],
+      "dimensions": [0.2948, 0.58681, 0.51745],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 37668,
-          "vertices": 19444,
+          "triangles": 39828,
+          "vertices": 20524,
           "draws": 1,
-          "minimum": [-0.1474, -0.00024, -0.25584],
+          "minimum": [-0.1474, 0, -0.25584],
           "maximum": [0.1474, 0.58681, 0.26161]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.29328525146411266, 0.0028848797082901],
-          "halfExtents": [0.14739570021629333, 0.29352444330288563, 0.2587248533964157]
+          "center": [0, 0.29340484738349915, 0.0028848797082901],
+          "halfExtents": [0.14739570021629333, 0.29340484738349915, 0.2587248533964157]
         }
       ],
       "attachments": [],
@@ -3280,8 +3280,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1516484,
-      "rawBytes": 2873288
+      "bytes": 1618700,
+      "rawBytes": 3041828
     },
     {
       "id": "crew-clinker",
@@ -3289,27 +3289,27 @@
       "role": "Scrapyard foreman · Palm cockatoo",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "5db6c0218f909fb14a88b13761c627aed5ad2dc1086ed36df2781d720d160cf1",
-      "file": "crew-clinker.6746f96a39b8.glb",
-      "hash": "6746f96a39b85a472d6869881f46f591dddcd15c531ce982d49170ecec7e69a3",
+      "sourceHash": "fb6e759ebf39a0dd2b0e6f9337099fd72134bc3acbeb8aaec1732858cc537c2b",
+      "file": "crew-clinker.b4c66c322001.glb",
+      "hash": "b4c66c322001ffbbaaec8ddd203de9a47e8bd447455cc6968e0ca6e0c3ba27ef",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.51022, 1.07588, 0.96529],
+      "dimensions": [0.51022, 1.07547, 0.96529],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 34816,
-          "vertices": 17980,
+          "triangles": 36976,
+          "vertices": 19060,
           "draws": 1,
-          "minimum": [-0.25511, -0.00041, -0.4421],
+          "minimum": [-0.25511, 0, -0.4421],
           "maximum": [0.25511, 1.07547, 0.52319]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.5375279924192, 0.04054678976535797],
-          "halfExtents": [0.25510793924331665, 0.537941978283925, 0.48264478147029877]
+          "center": [0, 0.5377349853515625, 0.04054678976535797],
+          "halfExtents": [0.25510793924331665, 0.5377349853515625, 0.48264478147029877]
         }
       ],
       "attachments": [],
@@ -3391,8 +3391,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1471324,
-      "rawBytes": 2738916
+      "bytes": 1571576,
+      "rawBytes": 2906088
     },
     {
       "id": "crew-corkscrew",
@@ -3400,17 +3400,17 @@
       "role": "Test pilot · Standard poodle",
       "category": "character",
       "source": "assets-source/star_dogs.py",
-      "sourceHash": "0859a03d31096c612938d4976762294819d1cd78dfd4b1ec4e71e9511956974f",
-      "file": "crew-corkscrew.52f4d3c726f3.glb",
-      "hash": "52f4d3c726f3799add540312495610c1827bffd96a9f66ccf78d152b4bc2608e",
+      "sourceHash": "03dfc30cf4cf99064b871de27df0f02e67ede790cbaf22c6903155e855016f55",
+      "file": "crew-corkscrew.a0db1b341e68.glb",
+      "hash": "a0db1b341e688581568411bd5c312585bdb0561c380510e8f5b956a80c719565",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.52216, 1.04641, 1.08943],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 33062,
-          "vertices": 16683,
+          "triangles": 34318,
+          "vertices": 17311,
           "draws": 1,
           "minimum": [-0.26108, 0, -0.56363],
           "maximum": [0.26108, 1.04641, 0.5258]
@@ -3502,8 +3502,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1064320,
-      "rawBytes": 2002628
+      "bytes": 1223520,
+      "rawBytes": 2219968
     },
     {
       "id": "crew-cowl",
@@ -3511,27 +3511,27 @@
       "role": "Witness escort · Spectacled cobra",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "9b03a47a0292b622808325a0c477302becfe639b61cd86f2902f450560315f2f",
-      "file": "crew-cowl.33ef106cc44c.glb",
-      "hash": "33ef106cc44c5289b25abeaf1e0ec22b8743e288ad1aa0e7ff83e8a1aa94d019",
+      "sourceHash": "5576bbd376e5f097cbc80f694a88f37be71db940a225c081125cc081b83076cc",
+      "file": "crew-cowl.ce888ca20428.glb",
+      "hash": "ce888ca20428d0d0dee8f92633de8af3458cc960aaeb20ffddf96c0aad65dba0",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.68974, 0.73071, 0.94797],
+      "dimensions": [0.68974, 0.73083, 0.94797],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 27448,
-          "vertices": 13816,
+          "triangles": 28528,
+          "vertices": 14356,
           "draws": 1,
-          "minimum": [-0.34789, 0.00012, -0.43246],
+          "minimum": [-0.34789, 0, -0.43246],
           "maximum": [0.34185, 0.73083, 0.51551]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [-0.0030244439840316772, 0.36547527879156405, 0.041524291038513184],
-          "halfExtents": [0.34486986696720123, 0.36535360247216886, 0.473984956741333]
+          "center": [-0.0030244439840316772, 0.36541444063186646, 0.041524291038513184],
+          "halfExtents": [0.34486986696720123, 0.36541444063186646, 0.473984956741333]
         }
       ],
       "attachments": [],
@@ -3589,8 +3589,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 687528,
-      "rawBytes": 1549796
+      "bytes": 705188,
+      "rawBytes": 1599456
     },
     {
       "id": "crew-crosswind",
@@ -3598,27 +3598,27 @@
       "role": "Escort pilot · Peregrine falcon",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "b927dee6f6c968be147cd2e93e0fd73fd20e065f46a204cbeedbf1554917d04f",
-      "file": "crew-crosswind.4419e7b29c9e.glb",
-      "hash": "4419e7b29c9e7d44443bbf2493a7437b76283ac231b0308a1f1e5a70527cec0f",
+      "sourceHash": "b12ed31ff08f3ae2a762f40dbd4dbf4863a3b0c1de6c66b8d50deb9c671f6a92",
+      "file": "crew-crosswind.0e0457f81372.glb",
+      "hash": "0e0457f81372b4228f57547d93e423f447b4fb550f42fa6fe5ef13f0a4fa21b9",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.41952, 0.75296, 0.71904],
+      "dimensions": [0.41952, 0.75262, 0.71904],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 34808,
-          "vertices": 18036,
+          "triangles": 36968,
+          "vertices": 19116,
           "draws": 1,
-          "minimum": [-0.20976, -0.00034, -0.33749],
+          "minimum": [-0.20976, 0, -0.33749],
           "maximum": [0.20976, 0.75262, 0.38155]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.37613800854887813, 0.022028997540473938],
-          "halfExtents": [0.20975543558597565, 0.3764783969381824, 0.3595208078622818]
+          "center": [0, 0.3763082027435303, 0.022028997540473938],
+          "halfExtents": [0.20975543558597565, 0.3763082027435303, 0.3595208078622818]
         }
       ],
       "attachments": [],
@@ -3700,8 +3700,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1474572,
-      "rawBytes": 2743032
+      "bytes": 1575388,
+      "rawBytes": 2910844
     },
     {
       "id": "crew-crowbar",
@@ -3709,27 +3709,27 @@
       "role": "Salvage rigger · Common raven",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "240c6ae190d594201b24e06111871559914d674e4ac7c25fc0faa868c59d707a",
-      "file": "crew-crowbar.69683467e952.glb",
-      "hash": "69683467e952dfc8fcdd51a293a5fd80f305a9c0c0f9149ec5f3fa1c5a5cb825",
+      "sourceHash": "276f0decf1eefbdee87a089eee4bf1898e87c6b079f65af9d3e455594e2123e4",
+      "file": "crew-crowbar.f4f8c6923664.glb",
+      "hash": "f4f8c6923664fc80661542c169224b15ef4dff971ef9ba59f43b4d53966fbdb2",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.47054, 0.9442, 0.90197],
+      "dimensions": [0.47054, 0.94382, 0.90197],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 35360,
-          "vertices": 18192,
+          "triangles": 37520,
+          "vertices": 19272,
           "draws": 1,
-          "minimum": [-0.23527, -0.00038, -0.42986],
+          "minimum": [-0.23527, 0, -0.42986],
           "maximum": [0.23527, 0.94382, 0.47211]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.4717188979848288, 0.021126091480255127],
-          "halfExtents": [0.23526622354984283, 0.472100684477482, 0.45098307728767395]
+          "center": [0, 0.4719097912311554, 0.021126091480255127],
+          "halfExtents": [0.23526622354984283, 0.4719097912311554, 0.45098307728767395]
         }
       ],
       "attachments": [],
@@ -3811,8 +3811,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1481452,
-      "rawBytes": 2759420
+      "bytes": 1582492,
+      "rawBytes": 2927676
     },
     {
       "id": "crew-damson",
@@ -3820,27 +3820,27 @@
       "role": "Relief dispatcher · Crested gecko",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "c57ea3fc350d0e8b83fa6ee9bf69ce6d01678d763e77496e1c9f8ce1c356c15a",
-      "file": "crew-damson.e4033616a9ae.glb",
-      "hash": "e4033616a9ae1d91a31b3fe86ae72cc0b5d4d68fb853c1c93c31767cf99c3ba0",
+      "sourceHash": "968b9813174b845b26deeb8a4e749b000189c0f468a653ec935727a8a81056bf",
+      "file": "crew-damson.2e24384269a7.glb",
+      "hash": "2e24384269a7ac7042d89f8a45ffce1a0b98b8f455da80429c3b71d797118bc8",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.38892, 0.42212, 0.81368],
+      "dimensions": [0.39486, 0.42212, 0.81368],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 33596,
-          "vertices": 17584,
+          "triangles": 36876,
+          "vertices": 19224,
           "draws": 1,
-          "minimum": [-0.19446, 0, -0.34525],
-          "maximum": [0.19446, 0.42212, 0.46843]
+          "minimum": [-0.19743, 0, -0.34525],
+          "maximum": [0.19743, 0.42212, 0.46843]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.21106001734733582, 0.06159020960330963],
-          "halfExtents": [0.19446134567260742, 0.21106001734733582, 0.406842902302742]
+          "center": [0, 0.21106001677922903, 0.06159020960330963],
+          "halfExtents": [0.19742651283740997, 0.2110600179154426, 0.406842902302742]
         }
       ],
       "attachments": [],
@@ -3894,8 +3894,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 777876,
-      "rawBytes": 1837028
+      "bytes": 932568,
+      "rawBytes": 2099616
     },
     {
       "id": "crew-dory",
@@ -3903,27 +3903,27 @@
       "role": "Harbor ferry captain · Kermode bear",
       "category": "character",
       "source": "assets-source/bear_crew.py",
-      "sourceHash": "c064fe6e2b2af382c5bb39f3fe7e52326ccea9948dfb18816b280b826ac936c9",
-      "file": "crew-dory.3992e33a673a.glb",
-      "hash": "3992e33a673ae192d6089bc0e2e5765c78a5a9bab5c9b5cf3534e2f5345f7b9b",
+      "sourceHash": "718f898432611f709723192e6f9ef07b912b2c37a83573ee3db212c953cabeca",
+      "file": "crew-dory.9808f52da6c6.glb",
+      "hash": "9808f52da6c67429f990ee2acd81d808c1bc69ba53b469869afb62ddb8a69850",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.94338, 1.94787, 0.88471],
+      "dimensions": [0.95108, 1.94787, 0.88471],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 35600,
-          "vertices": 18017,
+          "triangles": 37688,
+          "vertices": 19021,
           "draws": 1,
-          "minimum": [-0.47165, 0, -0.54722],
-          "maximum": [0.47173, 1.94787, 0.33749]
+          "minimum": [-0.47552, 0, -0.54722],
+          "maximum": [0.47556, 1.94787, 0.33749]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0.00003732740879058838, 0.9739366769790649, -0.10486774146556854],
-          "halfExtents": [0.4716898947954178, 0.9739366769790649, 0.44235701858997345]
+          "center": [0.000018864870071411133, 0.9739366769790649, -0.10486774146556854],
+          "halfExtents": [0.4755399227142334, 0.9739366769790649, 0.44235701858997345]
         }
       ],
       "attachments": [],
@@ -3993,8 +3993,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1127932,
-      "rawBytes": 2247608
+      "bytes": 1335944,
+      "rawBytes": 2622964
     },
     {
       "id": "crew-ember",
@@ -4002,27 +4002,27 @@
       "role": "Forest ranger · Cinnamon bear",
       "category": "character",
       "source": "assets-source/bear_crew.py",
-      "sourceHash": "bfc7c3962ca60432014f8cda788e2f9ac7839f20eaafbad947160f30bba6ab4a",
-      "file": "crew-ember.80153e9427b7.glb",
-      "hash": "80153e9427b7701d74d41bfb8d882d1ed876937562de4136f5f7065fc508a8d0",
+      "sourceHash": "3d3dda22b7412d4a6a3300023fa6c4a1f4ffa7dac19196063585c7ece7b98214",
+      "file": "crew-ember.93aba30fafba.glb",
+      "hash": "93aba30fafbaedeaf48989b683bb3c326e0aa1a55b45f1197cd13870093ef547",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.94551, 1.85903, 0.85018],
+      "dimensions": [0.95688, 1.85903, 0.85018],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 36580,
-          "vertices": 18495,
+          "triangles": 38668,
+          "vertices": 19499,
           "draws": 1,
-          "minimum": [-0.47283, 0, -0.46222],
-          "maximum": [0.47268, 1.85903, 0.38796]
+          "minimum": [-0.47865, 0, -0.46222],
+          "maximum": [0.47823, 1.85903, 0.38796]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [-0.00007311999797821045, 0.9295159578323364, -0.03712671995162964],
-          "halfExtents": [0.47275756299495697, 0.9295159578323364, 0.4250911474227905]
+          "center": [-0.00021179020404815674, 0.9295159578323364, -0.03712671995162964],
+          "halfExtents": [0.478440597653389, 0.9295159578323364, 0.4250911474227905]
         }
       ],
       "attachments": [],
@@ -4092,8 +4092,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1141616,
-      "rawBytes": 2290956
+      "bytes": 1346536,
+      "rawBytes": 2664856
     },
     {
       "id": "crew-ephemeris",
@@ -4101,27 +4101,27 @@
       "role": "Occultation astronomer · Tuatara",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "3841ca42bc808bce5e0f2f945c7d29a4056a4934b4d995ccc19a23cbdd1ed327",
-      "file": "crew-ephemeris.b98744fbf7c6.glb",
-      "hash": "b98744fbf7c64628a9db97529a55f8fbbe2cf8898a8fe07210a5a8940e655ced",
+      "sourceHash": "6b3b79a4bf20923c691007cbce6ef7c436904334c0fa360e1741b6a9a64e9a12",
+      "file": "crew-ephemeris.a0c1f369c1d1.glb",
+      "hash": "a0c1f369c1d1d0471617012a1941845437f5e6af7a53de98c8344a5c1b7c26b3",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.55832, 0.57146, 1.21001],
+      "dimensions": [0.5729, 0.57146, 1.21001],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 33120,
-          "vertices": 17122,
+          "triangles": 33920,
+          "vertices": 17522,
           "draws": 1,
-          "minimum": [-0.27916, 0, -0.54192],
-          "maximum": [0.27916, 0.57146, 0.66809]
+          "minimum": [-0.28645, 0, -0.54192],
+          "maximum": [0.28645, 0.57146, 0.66809]
         }
       ],
       "collision": [
         {
           "shape": "box",
           "center": [0, 0.28572878241539, 0.06308895349502563],
-          "halfExtents": [0.2791585326194763, 0.28572878241539, 0.6050041913986206]
+          "halfExtents": [0.2864539921283722, 0.28572878241539, 0.6050041913986206]
         }
       ],
       "attachments": [],
@@ -4171,8 +4171,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 741968,
-      "rawBytes": 1764064
+      "bytes": 833588,
+      "rawBytes": 1884096
     },
     {
       "id": "crew-fennel",
@@ -4180,27 +4180,27 @@
       "role": "Orbital gardener · Spectacled bear",
       "category": "character",
       "source": "assets-source/bear_crew.py",
-      "sourceHash": "cb0a653f0fa100686dd11aa2c921d877bead0a8733ae0cba66999120d3d4a761",
-      "file": "crew-fennel.e673263fb1da.glb",
-      "hash": "e673263fb1da56ad9b85c8ccf402db6abe15f4903f1c409f1adee49128351a44",
+      "sourceHash": "afaf72d4bb8b4a62b38ed5d7b47027d2c1c0b9351b712ccbaccbe73392329c9f",
+      "file": "crew-fennel.bdd37a99c04f.glb",
+      "hash": "bdd37a99c04f4000c5b95a9d8f120b22556009c778d313003f689f6f0ea6919a",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.90302, 1.76538, 0.81027],
+      "dimensions": [0.91388, 1.76538, 0.81027],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 37308,
-          "vertices": 18885,
+          "triangles": 39396,
+          "vertices": 19889,
           "draws": 1,
-          "minimum": [-0.45158, 0, -0.43974],
-          "maximum": [0.45144, 1.76538, 0.37053]
+          "minimum": [-0.45714, 0, -0.43974],
+          "maximum": [0.45674, 1.76538, 0.37053]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [-0.00006984174251556396, 0.8826910257339478, -0.03460812568664551],
-          "halfExtents": [0.4515100568532944, 0.8826910257339478, 0.40513595938682556]
+          "center": [-0.00020228326320648193, 0.8826910257339478, -0.03460812568664551],
+          "halfExtents": [0.45693768560886383, 0.8826910257339478, 0.40513595938682556]
         }
       ],
       "attachments": [],
@@ -4270,8 +4270,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1156840,
-      "rawBytes": 2326820
+      "bytes": 1360992,
+      "rawBytes": 2701264
     },
     {
       "id": "crew-fetch",
@@ -4279,17 +4279,17 @@
       "role": "Rookie pilot · Golden retriever",
       "category": "character",
       "source": "assets-source/star_dogs.py",
-      "sourceHash": "cde713235e4631187270fd41dc7309b158b13e910182f8c1a17570059605283a",
-      "file": "crew-fetch.8801b4c78252.glb",
-      "hash": "8801b4c782529262d8bd5c39af18cf4876d7c197947cef24d117357df414180d",
+      "sourceHash": "6b31b5802154332e7fba2ffe80bea12d69ae1a3020e6e7e50b50b340df616574",
+      "file": "crew-fetch.46fa000819a8.glb",
+      "hash": "46fa000819a808c13c0ea2ff9517c57a80c2d3d43f687cd59d73a9190c22a698",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.45606, 0.88393, 1.5087],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 33576,
-          "vertices": 16998,
+          "triangles": 35310,
+          "vertices": 17865,
           "draws": 1,
           "minimum": [-0.22767, 0, -0.64598],
           "maximum": [0.22839, 0.88393, 0.86272]
@@ -4381,8 +4381,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1087152,
-      "rawBytes": 2029324
+      "bytes": 1251608,
+      "rawBytes": 2263920
     },
     {
       "id": "crew-finial",
@@ -4390,27 +4390,27 @@
       "role": "Dock crane operator · Great hornbill",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "974c1f4edabe012966537f183ae3b570d12fd311bfef99d454ba00bfa86bc8ba",
-      "file": "crew-finial.39a111dbb765.glb",
-      "hash": "39a111dbb765c8fc4fbdc036cceb4ad1d721b7c63651cbb9ff0030c5db8954c9",
+      "sourceHash": "2bb6f64cac015266541cf9ab16196853d8a381511479ba8fed7c261e2a0b588c",
+      "file": "crew-finial.84cd6aa914bd.glb",
+      "hash": "84cd6aa914bdb824ecae0643861af8e65b49b8cec8f389eaa6fe284ec4dc166a",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.53856, 1.1146, 1.06357],
+      "dimensions": [0.53856, 1.11416, 1.06357],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 36588,
-          "vertices": 18860,
+          "triangles": 38748,
+          "vertices": 19940,
           "draws": 1,
-          "minimum": [-0.26928, -0.00044, -0.51429],
+          "minimum": [-0.26928, 0, -0.51429],
           "maximum": [0.26928, 1.11416, 0.54928]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.5568603457941208, 0.017496377229690552],
-          "halfExtents": [0.2692806124687195, 0.5572973309026565, 0.5317883789539337]
+          "center": [0, 0.5570788383483887, 0.017496377229690552],
+          "halfExtents": [0.2692806124687195, 0.5570788383483887, 0.5317883789539337]
         }
       ],
       "attachments": [],
@@ -4492,8 +4492,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1506160,
-      "rawBytes": 2821048
+      "bytes": 1608424,
+      "rawBytes": 2989300
     },
     {
       "id": "crew-fizz",
@@ -4501,17 +4501,17 @@
       "role": "Circuit racer · Cheetah",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "03f0ea6cd418e6aa4d31cf9c08b161cca84d03ed69fd023287c3e0e630419640",
-      "file": "crew-fizz.dfa350bd7516.glb",
-      "hash": "dfa350bd75162726a78da53957e83850260c59aab22ae27bca50490256b57cbf",
+      "sourceHash": "47b36cb4ac100d21cd5c114d3441399c42b9319bf3a7ada0d04b4d3da8f6167d",
+      "file": "crew-fizz.4c2e168c7b91.glb",
+      "hash": "4c2e168c7b91575610fd5d9836c44d6ed97abde6843985a991b7097b8e888132",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.35546, 0.80405, 1.46183],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 35632,
-          "vertices": 18083,
+          "triangles": 38976,
+          "vertices": 19723,
           "draws": 1,
           "minimum": [-0.17773, 0, -0.53176],
           "maximum": [0.17773, 0.80405, 0.93007]
@@ -4595,8 +4595,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1159424,
-      "rawBytes": 2083568
+      "bytes": 1327844,
+      "rawBytes": 2352540
     },
     {
       "id": "crew-gaunt",
@@ -4604,27 +4604,27 @@
       "role": "Impound commissioner · Mandrill",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "62a7c97546bf8084025b8b4ee3bd4252a421590c6a99661fa7d6f272f7ec3c7d",
-      "file": "crew-gaunt.7e06cb09fd8b.glb",
-      "hash": "7e06cb09fd8b8ec8af56ae35ed63cdb13ec3e0d82decfe7840c7eaaa897a8667",
+      "sourceHash": "1cc31ca4324d59aedcfc80f2545060e447c3bf8904f37c14f0d499bf040a027e",
+      "file": "crew-gaunt.f9b7f95dc861.glb",
+      "hash": "f9b7f95dc8615fa1612a641c1b2c2b4bca81d0a0aa0fc95a3a207e8122a7338e",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.57118, 0.92409, 0.99979],
+      "dimensions": [0.57118, 0.92522, 0.99979],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 25944,
-          "vertices": 13169,
+          "triangles": 35508,
+          "vertices": 17947,
           "draws": 1,
-          "minimum": [-0.28559, 0.00113, -0.62065],
+          "minimum": [-0.28559, 0, -0.62065],
           "maximum": [0.28559, 0.92522, 0.37914]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.46317494026152417, -0.12075500190258026],
-          "halfExtents": [0.2855852246284485, 0.46204632410081103, 0.4998903423547745]
+          "center": [0, 0.4626106321811676, -0.12075500190258026],
+          "halfExtents": [0.2855852246284485, 0.4626106321811676, 0.4998903423547745]
         }
       ],
       "attachments": [],
@@ -4698,8 +4698,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 980440,
-      "rawBytes": 1794532
+      "bytes": 1399052,
+      "rawBytes": 2470344
     },
     {
       "id": "crew-glint",
@@ -4707,27 +4707,27 @@
       "role": "Station electrician · Leopard gecko",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "288b68991b875482cdc502ab83c949881c0f049a3b57e0a1e55c1ebb73252871",
-      "file": "crew-glint.92901e038404.glb",
-      "hash": "92901e038404664f8276fa6f5e53ed4c322ca312fd58da8ceec893b4fadb0af9",
+      "sourceHash": "7b9659029bc285080615c7bc3b5bea507f0e84e9d0d03f1a02cae929af46b77c",
+      "file": "crew-glint.beb35870df0f.glb",
+      "hash": "beb35870df0f6688804986ef29ebc8ea19fae72527e4dc3c91103348bf57c7f0",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.4208, 0.45144, 0.77726],
+      "dimensions": [0.42722, 0.45144, 0.77726],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 31852,
-          "vertices": 16672,
+          "triangles": 35132,
+          "vertices": 18312,
           "draws": 1,
-          "minimum": [-0.2104, 0, -0.38737],
-          "maximum": [0.2104, 0.45144, 0.38989]
+          "minimum": [-0.21361, 0, -0.38737],
+          "maximum": [0.21361, 0.45144, 0.38989]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.22572001814842224, 0.0012610852718353271],
-          "halfExtents": [0.2104008048772812, 0.22572001814842224, 0.38862961530685425]
+          "center": [0, 0.22572001753374932, 0.0012610852718353271],
+          "halfExtents": [0.2136090099811554, 0.22572001876309516, 0.38862961530685425]
         }
       ],
       "attachments": [],
@@ -4781,8 +4781,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 745900,
-      "rawBytes": 1753444
+      "bytes": 900872,
+      "rawBytes": 2016288
     },
     {
       "id": "crew-gravel",
@@ -4790,27 +4790,27 @@
       "role": "Junkyard tow pilot · grizzly bear",
       "category": "character",
       "source": "assets-source/bears.py",
-      "sourceHash": "fc9888a3885ed7d9fa2eb3053f4aa2d2e33983fbdc6f876590777e033c0fb327",
-      "file": "crew-gravel.e6715717db75.glb",
-      "hash": "e6715717db7568733f0e4c1078249492dad6927a168f13de42cd4ef06c8010ce",
+      "sourceHash": "2397289b45d0b3c3c7953737d2ed95f3765b59310dfd4893968ce62505f7598c",
+      "file": "crew-gravel.9f2ecbbbdafd.glb",
+      "hash": "9f2ecbbbdafd27cbd876b9e08908c060eb05530d8dbba94b9ff144ff2f97fb32",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [1.23044, 2.07756, 1.03541],
+      "dimensions": [1.22632, 2.07756, 1.03541],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 38946,
-          "vertices": 19690,
+          "triangles": 39034,
+          "vertices": 19694,
           "draws": 1,
-          "minimum": [-0.61521, 0, -0.53449],
-          "maximum": [0.61523, 2.07756, 0.50092]
+          "minimum": [-0.61283, 0, -0.53449],
+          "maximum": [0.61349, 2.07756, 0.50092]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0.000009179115295410156, 1.0387775897979736, -0.016787052154541016],
-          "halfExtents": [0.6152186393737793, 1.0387775897979736, 0.5177060961723328]
+          "center": [0.0003313124179840088, 1.0387775897979736, -0.016787052154541016],
+          "halfExtents": [0.6131604611873627, 1.0387775897979736, 0.5177060961723328]
         }
       ],
       "attachments": [],
@@ -4880,8 +4880,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1197392,
-      "rawBytes": 2399900
+      "bytes": 1358484,
+      "rawBytes": 2680512
     },
     {
       "id": "crew-guile",
@@ -4889,17 +4889,17 @@
       "role": "Concession racketeer · Sun bear",
       "category": "character",
       "source": "assets-source/bears.py",
-      "sourceHash": "2774f08e1cbd4526374932d3356691b3d843bb93636276950ac53ee45e53252f",
-      "file": "crew-guile.5877471e47ea.glb",
-      "hash": "5877471e47ea222b4cb4c084f5618f131be80ade6cac510f4a97b7f478647b82",
+      "sourceHash": "c7ae8549385fb32ea27b84c5499cc16f009a98844ddd2d62280762238aca5289",
+      "file": "crew-guile.de10327f0695.glb",
+      "hash": "de10327f069567a426955b18805fad6a3808280e156e7afa33d08387b78d6020",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.695, 1.42464, 0.60123],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 38948,
-          "vertices": 19687,
+          "triangles": 39040,
+          "vertices": 19693,
           "draws": 1,
           "minimum": [-0.3475, 0, -0.35817],
           "maximum": [0.3475, 1.42464, 0.24306]
@@ -4979,8 +4979,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1187632,
-      "rawBytes": 2399936
+      "bytes": 1358388,
+      "rawBytes": 2684404
     },
     {
       "id": "crew-hearth",
@@ -4988,27 +4988,27 @@
       "role": "Rescue coordinator · American black bear",
       "category": "character",
       "source": "assets-source/bears.py",
-      "sourceHash": "9d837c14692caf0f5bec726afec46f60f3fdc050dde0778fe3ddc36887ca5bd8",
-      "file": "crew-hearth.a77671b9cf53.glb",
-      "hash": "a77671b9cf53111431effa7274a4e12c30e03a22125f204815b39cfc64359f0e",
+      "sourceHash": "e02e4df4bb21e86c6611a4e6d6f5a6a01bb0b3a2e3789fcece197b76977f4599",
+      "file": "crew-hearth.15dbbf8ad5f7.glb",
+      "hash": "15dbbf8ad5f7229dddd98aaebb387aa5a6783f8dc1109ee8cc5728a91552deee",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.88583, 1.74453, 0.78499],
+      "dimensions": [0.89237, 1.74453, 0.78499],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 39216,
-          "vertices": 19827,
+          "triangles": 39304,
+          "vertices": 19831,
           "draws": 1,
-          "minimum": [-0.44278, 0, -0.4244],
-          "maximum": [0.44305, 1.74453, 0.36059]
+          "minimum": [-0.44638, 0, -0.4244],
+          "maximum": [0.44599, 1.74453, 0.36059]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0.00013679265975952148, 0.8722636103630066, -0.03190597891807556],
-          "halfExtents": [0.44291210174560547, 0.8722636103630066, 0.39249157905578613]
+          "center": [-0.00019751489162445068, 0.8722636103630066, -0.03190597891807556],
+          "halfExtents": [0.4461861699819565, 0.8722636103630066, 0.39249157905578613]
         }
       ],
       "attachments": [],
@@ -5078,8 +5078,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1200428,
-      "rawBytes": 2413080
+      "bytes": 1363372,
+      "rawBytes": 2695528
     },
     {
       "id": "crew-inkwell",
@@ -5087,17 +5087,17 @@
       "role": "Customs investigator · Black jaguar",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "55a99216bea0b079e9acae89822fe6eb4f8443b59915147b1046a3c401fe3743",
-      "file": "crew-inkwell.5c8ff7bfca45.glb",
-      "hash": "5c8ff7bfca4533c9f16efcd50417c49c62c86e831c602b19d960cf85f9c8a692",
+      "sourceHash": "feaee3baeade91abc952a81b799518792c0542557eda567b732af1fc36898a42",
+      "file": "crew-inkwell.9abbe2f8c015.glb",
+      "hash": "9abbe2f8c01519f64a66b53de204fb9c3772124c94c1e2730cfc2ebd6d9ff4f8",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.55148, 1.00274, 1.76782],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 36412,
-          "vertices": 18469,
+          "triangles": 39720,
+          "vertices": 20091,
           "draws": 1,
           "minimum": [-0.27574, 0, -0.6679],
           "maximum": [0.27574, 1.00274, 1.09992]
@@ -5181,8 +5181,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1172944,
-      "rawBytes": 2119096
+      "bytes": 1340008,
+      "rawBytes": 2386128
     },
     {
       "id": "crew-juniper",
@@ -5190,27 +5190,27 @@
       "role": "Relay station keeper · Barn owl",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "b99571eb1cf6b144717c3790652bccd9c2bc28a4af4412b602cdec5a2f12352c",
-      "file": "crew-juniper.01937183aae3.glb",
-      "hash": "01937183aae350448a62b37c5e85515961460718bfc72a92b5599c423b356ee7",
+      "sourceHash": "ff4a29f06d62eef046af464d0f72d26eb64a750e912d1196e69167ff40d27df6",
+      "file": "crew-juniper.9df3c02f466f.glb",
+      "hash": "9df3c02f466f2668c078156a7d385851e9c30c452586543ec5a42ea681f159ff",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.4025, 0.69359, 0.70634],
+      "dimensions": [0.4025, 0.69326, 0.70634],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 35680,
-          "vertices": 18528,
+          "triangles": 37840,
+          "vertices": 19608,
           "draws": 1,
-          "minimum": [-0.20125, -0.00033, -0.34914],
+          "minimum": [-0.20125, 0, -0.34914],
           "maximum": [0.20125, 0.69326, 0.3572]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.34646897757193074, 0.004031285643577576],
-          "halfExtents": [0.201251819729805, 0.3467955664382316, 0.3531666547060013]
+          "center": [0, 0.3466322720050812, 0.004031285643577576],
+          "halfExtents": [0.201251819729805, 0.3466322720050812, 0.3531666547060013]
         }
       ],
       "attachments": [],
@@ -5292,8 +5292,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1500584,
-      "rawBytes": 2817668
+      "bytes": 1599676,
+      "rawBytes": 2983356
     },
     {
       "id": "crew-keels",
@@ -5301,27 +5301,27 @@
       "role": "Dive supervisor · Hawksbill sea turtle",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "bd55f1db2f4e7723defc4f2ef81f590dfd2e2f24fac8ceb6a8a24a085b8b3372",
-      "file": "crew-keels.ed9399d60637.glb",
-      "hash": "ed9399d606374722ee207016e2b91c67f9be573f0f60fabe52d5495cf8cb9c5a",
+      "sourceHash": "3c9415f1ced278d8209e9d556ba8e4178ec66dacd57e0485745f2d115d66cf15",
+      "file": "crew-keels.8943b8a9ad2f.glb",
+      "hash": "8943b8a9ad2f4baca2352233ec2148c90c90711b0128e7c23d3a7f87e4320988",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [1.0721, 0.53533, 1.10217],
+      "dimensions": [1.0631, 0.53799, 1.09885],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 34296,
-          "vertices": 17674,
+          "triangles": 35992,
+          "vertices": 18522,
           "draws": 1,
-          "minimum": [-0.53605, 0.00038, -0.65437],
-          "maximum": [0.53605, 0.53571, 0.4478]
+          "minimum": [-0.53155, -0.00228, -0.65437],
+          "maximum": [0.53155, 0.53571, 0.44448]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.2680446484737331, -0.10328322649002075],
-          "halfExtents": [0.5360522866249084, 0.26766663997841533, 0.551082968711853]
+          "center": [0, 0.2667180319549516, -0.10494419932365417],
+          "halfExtents": [0.5315490365028381, 0.26899325649719685, 0.5494219958782196]
         }
       ],
       "attachments": [],
@@ -5375,8 +5375,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 691552,
-      "rawBytes": 1732188
+      "bytes": 766864,
+      "rawBytes": 1856352
     },
     {
       "id": "crew-keening",
@@ -5384,27 +5384,27 @@
       "role": "Search flight leader · Red-tailed hawk",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "cb6b287841b8b80e69f6e87d7402aa9d4c8b4d3d3169d0d1161c5692f0e0dc86",
-      "file": "crew-keening.d503fd652436.glb",
-      "hash": "d503fd652436e17655c350a98869a9d7ddbad898fd93d65df46cfd4e1249c31c",
+      "sourceHash": "881e41e7a711297b83f267ccb248697169e591911d54cc2cd9a7f613e4ec3ca6",
+      "file": "crew-keening.a8e7d65ae06a.glb",
+      "hash": "a8e7d65ae06ade563d6ce2e8fd5b6ce561c8200c4048b58a51dfbda98a79093e",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.50454, 0.956, 0.90961],
+      "dimensions": [0.50454, 0.95559, 0.90961],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 37992,
-          "vertices": 19752,
+          "triangles": 40152,
+          "vertices": 20832,
           "draws": 1,
-          "minimum": [-0.25227, -0.00041, -0.42008],
+          "minimum": [-0.25227, 0, -0.42008],
           "maximum": [0.25227, 0.95559, 0.48953]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.4775914741185261, 0.03472328186035156],
-          "halfExtents": [0.25227341055870056, 0.4780008601519512, 0.4548032879829407]
+          "center": [0, 0.47779616713523865, 0.03472328186035156],
+          "halfExtents": [0.25227341055870056, 0.47779616713523865, 0.4548032879829407]
         }
       ],
       "attachments": [],
@@ -5486,8 +5486,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1524368,
-      "rawBytes": 2899572
+      "bytes": 1626248,
+      "rawBytes": 3068112
     },
     {
       "id": "crew-kettle",
@@ -5495,27 +5495,27 @@
       "role": "Night cook · Giant panda",
       "category": "character",
       "source": "assets-source/bear_crew.py",
-      "sourceHash": "ed6b908e80604a22be9500c17dc053d16f7b636cbcf574461959977c6c496401",
-      "file": "crew-kettle.bdf07e1e548e.glb",
-      "hash": "bdf07e1e548ea8c32d01286c0e5d1a6a2883c25a2727623d46b6f073ccc60620",
+      "sourceHash": "dbffd0c79218c0909b81a2779db8694ac9f3c73a5e1bfa4095c7d641a06405fe",
+      "file": "crew-kettle.101dc75dfbdb.glb",
+      "hash": "101dc75dfbdbe1bb0f2ffb4991cf846f526479391e9ad96ae5af9c91ec8cda31",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.83927, 1.66466, 0.74064],
+      "dimensions": [0.84937, 1.66466, 0.74064],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 36112,
-          "vertices": 18269,
+          "triangles": 38200,
+          "vertices": 19273,
           "draws": 1,
-          "minimum": [-0.4197, 0, -0.39627],
-          "maximum": [0.41957, 1.66466, 0.34437]
+          "minimum": [-0.42487, 0, -0.39627],
+          "maximum": [0.4245, 1.66466, 0.34437]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [-0.00006490945816040039, 0.8323282599449158, -0.025946512818336487],
-          "halfExtents": [0.4196387529373169, 0.8323282599449158, 0.3703194409608841]
+          "center": [-0.00018800795078277588, 0.8323282599449158, -0.025946512818336487],
+          "halfExtents": [0.42468325793743134, 0.8323282599449158, 0.3703194409608841]
         }
       ],
       "attachments": [],
@@ -5585,8 +5585,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1135408,
-      "rawBytes": 2269508
+      "bytes": 1339016,
+      "rawBytes": 2642836
     },
     {
       "id": "crew-kiln",
@@ -5594,27 +5594,27 @@
       "role": "Galley baker · Bearded dragon",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "8ff6ad07d9521672dce4e0634eacb12b086a92f205061b02b17354dc95a2d35b",
-      "file": "crew-kiln.aecba0f85c43.glb",
-      "hash": "aecba0f85c43a26f1e3b2b2a118222bbc1065433acd80d34215866695c896481",
+      "sourceHash": "5bad1ce7663bed9004053f4ee994920491d98a255a0c2e510a062e82e49d8f76",
+      "file": "crew-kiln.b4cbc1957c0b.glb",
+      "hash": "b4cbc1957c0bd937b99388d0620bb3b447dc7d247c8025a7896a06c4606ede46",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.51982, 0.62127, 1.09258],
+      "dimensions": [0.5334, 0.62127, 1.09258],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 33036,
-          "vertices": 17066,
+          "triangles": 33836,
+          "vertices": 17466,
           "draws": 1,
-          "minimum": [-0.25991, 0, -0.47056],
-          "maximum": [0.25991, 0.62127, 0.62202]
+          "minimum": [-0.2667, 0, -0.47056],
+          "maximum": [0.2667, 0.62127, 0.62202]
         }
       ],
       "collision": [
         {
           "shape": "box",
           "center": [0, 0.3106350004673004, 0.07572649419307709],
-          "halfExtents": [0.25990620255470276, 0.3106350004673004, 0.546291247010231]
+          "halfExtents": [0.26669853925704956, 0.3106350004673004, 0.546291247010231]
         }
       ],
       "attachments": [],
@@ -5664,8 +5664,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 745676,
-      "rawBytes": 1759208
+      "bytes": 837840,
+      "rawBytes": 1879376
     },
     {
       "id": "crew-kite",
@@ -5673,17 +5673,17 @@
       "role": "Cartographer · Shiba Inu",
       "category": "character",
       "source": "assets-source/star_dogs.py",
-      "sourceHash": "8046cbc25249accb1ab1fd9fc148d9f948663d6774482e95f0d8e76477a6175c",
-      "file": "crew-kite.92c6d7c87d19.glb",
-      "hash": "92c6d7c87d19c5b02a8830ec0bd8259d3f7190ed87b640d2c747c6967c6494c6",
+      "sourceHash": "ca57d10c30ee14899bcb2f19777c3b113b882dc7deefdb8450e5acf559d0797b",
+      "file": "crew-kite.2cf72d675f88.glb",
+      "hash": "2cf72d675f883a9ddab763c1a764a1d12b0832a3f7bc1642eddd60e312996311",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.34709, 0.74407, 0.81832],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 27996,
-          "vertices": 14176,
+          "triangles": 29208,
+          "vertices": 14782,
           "draws": 1,
           "minimum": [-0.17354, 0, -0.44528],
           "maximum": [0.17355, 0.74407, 0.37304]
@@ -5775,8 +5775,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 983224,
-      "rawBytes": 1772008
+      "bytes": 1139616,
+      "rawBytes": 1988636
     },
     {
       "id": "crew-knurl",
@@ -5784,27 +5784,27 @@
       "role": "Demolition chief · Thorny devil",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "2179c1cbc1f7b9303f25faece0698c6a5013c9f2b5c30078fd62001509448fcf",
-      "file": "crew-knurl.6b4a30657f2d.glb",
-      "hash": "6b4a30657f2d4d28b91fdc90d6b948a3685df1c163239ffca6b059ecddae33d8",
+      "sourceHash": "2d7aee073721d32e19da24be0dcb7e6f0d8da472f57c1dd00ca84b52c4fb2648",
+      "file": "crew-knurl.d0458ac33ac4.glb",
+      "hash": "d0458ac33ac47820338e70f7a2ccc1230ffeb709256afc844015be358f8d5291",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.5904, 0.63664, 1.23369],
+      "dimensions": [0.60584, 0.63664, 1.23369],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 33316,
-          "vertices": 16970,
+          "triangles": 34116,
+          "vertices": 17370,
           "draws": 1,
-          "minimum": [-0.2952, 0, -0.5272],
-          "maximum": [0.2952, 0.63664, 0.70649]
+          "minimum": [-0.30292, 0, -0.5272],
+          "maximum": [0.30292, 0.63664, 0.70649]
         }
       ],
       "collision": [
         {
           "shape": "box",
           "center": [0, 0.31832000613212585, 0.08964675664901733],
-          "halfExtents": [0.2952021062374115, 0.31832000613212585, 0.61684250831604]
+          "halfExtents": [0.30291685461997986, 0.31832000613212585, 0.61684250831604]
         }
       ],
       "attachments": [],
@@ -5854,8 +5854,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 749328,
-      "rawBytes": 1752936
+      "bytes": 841372,
+      "rawBytes": 1872976
     },
     {
       "id": "crew-kulula",
@@ -5863,27 +5863,27 @@
       "role": "Survey pilot · Standard poodle",
       "category": "character",
       "source": "assets-source/kulula.py",
-      "sourceHash": "20ac653b3456129d4f7a4af66d474efc16f5a97c6bcb258e640c7a41a6e3ffc9",
-      "file": "crew-kulula.1119485ce277.glb",
-      "hash": "1119485ce27752296a2d30ca0d6b66fc3b1310042287dadf5a3843e73d69157d",
+      "sourceHash": "f2bcdcb7d5a63072cd835c38cbbc41e77f46c5d7a43a10ae23a561a92498ee06",
+      "file": "crew-kulula.38341905f566.glb",
+      "hash": "38341905f566dce050c1729b205d4fdf5f3991f4900c779c0ecc2f990b3572b2",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.71641, 1.04158, 1.11155],
+      "dimensions": [0.71641, 1.04158, 1.11153],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 41786,
-          "vertices": 21228,
+          "triangles": 41748,
+          "vertices": 21207,
           "draws": 1,
           "minimum": [-0.35512, 0, -0.54609],
-          "maximum": [0.36129, 1.04158, 0.56546]
+          "maximum": [0.36129, 1.04158, 0.56544]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0.0030839741230010986, 0.5207924842834473, 0.00968506932258606],
-          "halfExtents": [0.35820144414901733, 0.5207924842834473, 0.5557717382907867]
+          "center": [0.0030839741230010986, 0.5207924842834473, 0.009677201509475708],
+          "halfExtents": [0.35820144414901733, 0.5207924842834473, 0.5557638704776764]
         }
       ],
       "attachments": [],
@@ -5965,8 +5965,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1274704,
-      "rawBytes": 2453776
+      "bytes": 1400724,
+      "rawBytes": 2611316
     },
     {
       "id": "crew-larkspur",
@@ -5974,27 +5974,27 @@
       "role": "Shift mechanic · Ring-tailed lemur",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "9eb02f3748c3726453cf01a33b95438f62a3b9286f98230bc032977e04f7d068",
-      "file": "crew-larkspur.4c95de1320e6.glb",
-      "hash": "4c95de1320e6945acaa1423ebe306bb1ad7234a36d07e0e0db29517050b2ddab",
+      "sourceHash": "faeb4c2030859471f210f5344178e58b79482fc00dfa6834c259471ddc5308e1",
+      "file": "crew-larkspur.44eb911f319c.glb",
+      "hash": "44eb911f319cef6a2ae67f7dc1535766b52d46fc25ee009d77bbb3c85b382913",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.35984, 0.62095, 1.00148],
+      "dimensions": [0.35984, 0.62167, 1.00148],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 28200,
-          "vertices": 14305,
+          "triangles": 37764,
+          "vertices": 19083,
           "draws": 1,
-          "minimum": [-0.17992, 0.00072, -0.364],
+          "minimum": [-0.17992, 0, -0.364],
           "maximum": [0.17992, 0.62167, 0.63748]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.31119392631808296, 0.13674145936965942],
-          "halfExtents": [0.1799243539571762, 0.3104787635966204, 0.5007421970367432]
+          "center": [0, 0.3108363449573517, 0.13674145936965942],
+          "halfExtents": [0.1799243539571762, 0.3108363449573517, 0.5007421970367432]
         }
       ],
       "attachments": [],
@@ -6068,8 +6068,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1013400,
-      "rawBytes": 1888756
+      "bytes": 1431720,
+      "rawBytes": 2561424
     },
     {
       "id": "crew-latch",
@@ -6077,17 +6077,17 @@
       "role": "Patrol captain · German shepherd",
       "category": "character",
       "source": "assets-source/star_dogs.py",
-      "sourceHash": "ae4d5c7c73e48e65a2b56443929c67c3306281a7fc48ecb98283c196130f686a",
-      "file": "crew-latch.e27862f3a48c.glb",
-      "hash": "e27862f3a48c481fb22f64cc07f33fa3ad9077003f29c6fd75586a577ae1d71d",
+      "sourceHash": "634ef35ffe298a4c795a5dfad5844e1b7ee91000dbd1a3ea5cf94e917db5e4c5",
+      "file": "crew-latch.f4ca7a218a87.glb",
+      "hash": "f4ca7a218a872ac920919534375d3e76c670355753d39678e058ffef965c48e9",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.46088, 1.05459, 1.54847],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 28808,
-          "vertices": 14572,
+          "triangles": 30378,
+          "vertices": 15357,
           "draws": 1,
           "minimum": [-0.23044, 0, -0.70386],
           "maximum": [0.23044, 1.05459, 0.84461]
@@ -6179,8 +6179,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 996820,
-      "rawBytes": 1809292
+      "bytes": 1160052,
+      "rawBytes": 2039808
     },
     {
       "id": "crew-lien",
@@ -6188,17 +6188,17 @@
       "role": "Claims adjuster · Serval",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "802d7c427373d51a9d7bdd594b83dbbf077518496008daf0140614cfa851a3b8",
-      "file": "crew-lien.54ca7c7ebb80.glb",
-      "hash": "54ca7c7ebb80a86adfe75ac1cfd3427ffe925f344b1e98da4b6d0d9db55aea01",
+      "sourceHash": "28b3d4546eb42e23fea204fe8b4840e604ecfaa32272511d735e8c43bc594133",
+      "file": "crew-lien.2305c1a37966.glb",
+      "hash": "2305c1a37966ccf5f810096153565e33a7ba571e714e330c5732f251cc890fcf",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.33326, 0.79104, 1.05062],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 36406,
-          "vertices": 18490,
+          "triangles": 39640,
+          "vertices": 20075,
           "draws": 1,
           "minimum": [-0.16663, 0, -0.47242],
           "maximum": [0.16663, 0.79104, 0.5782]
@@ -6282,8 +6282,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1175480,
-      "rawBytes": 2121848
+      "bytes": 1344564,
+      "rawBytes": 2389100
     },
     {
       "id": "crew-lodestar",
@@ -6291,17 +6291,17 @@
       "role": "Glacier surveyor · Canada lynx",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "9c26f02aa4a25dab8c3f32872dced5da7896ace5b8d39c02f9b36e6a0c843029",
-      "file": "crew-lodestar.86d204a0ef0d.glb",
-      "hash": "86d204a0ef0d6142bbfb559ae4dd449353cc8f5c828fa5fddfdbcbcc7221a5d7",
+      "sourceHash": "8f6d7f0eb7c7e0280fad689ed0f3fb1cdc3434b9afe7c1f1977f45cdbea65c1c",
+      "file": "crew-lodestar.79bdfc7784e7.glb",
+      "hash": "79bdfc7784e7d6017055f44ccc891b1c6c4fa8819d2c92a96e9fd6ab7ab19ed9",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.42238, 0.87093, 0.97541],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 38660,
-          "vertices": 19673,
+          "triangles": 41942,
+          "vertices": 21282,
           "draws": 1,
           "minimum": [-0.21117, 0, -0.51591],
           "maximum": [0.21121, 0.87093, 0.4595]
@@ -6385,8 +6385,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1215804,
-      "rawBytes": 2229032
+      "bytes": 1386316,
+      "rawBytes": 2497944
     },
     {
       "id": "crew-marzipan",
@@ -6394,27 +6394,27 @@
       "role": "School shuttle pilot · Qinling panda",
       "category": "character",
       "source": "assets-source/bear_crew.py",
-      "sourceHash": "36d464368886282a70d0b1198263e08b558b4f9e6b28d5fb9f9baa6bbbecd62b",
-      "file": "crew-marzipan.81e086f77914.glb",
-      "hash": "81e086f779143df572bc204fff082d13d7e3a7dfb4ae10018f1ee5e7f7ebb066",
+      "sourceHash": "36841ed261082c8679232a85295336621d54353333d911c0ce2110cd55c13f06",
+      "file": "crew-marzipan.4330af113ed2.glb",
+      "hash": "4330af113ed29041b403f0481790ab3557bb5ca191a5b35a72db39faca5906f7",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.7944, 1.54971, 0.70174],
+      "dimensions": [0.79561, 1.54971, 0.70174],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 37412,
-          "vertices": 18939,
+          "triangles": 39500,
+          "vertices": 19943,
           "draws": 1,
-          "minimum": [-0.39708, 0, -0.37916],
-          "maximum": [0.39732, 1.54971, 0.32258]
+          "minimum": [-0.39798, 0, -0.37916],
+          "maximum": [0.39763, 1.54971, 0.32258]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0.00011673569679260254, 0.7748540639877319, -0.02829042077064514],
-          "halfExtents": [0.3971989154815674, 0.7748540639877319, 0.3508675992488861]
+          "center": [-0.0001761019229888916, 0.7748540639877319, -0.02829042077064514],
+          "halfExtents": [0.3978045582771301, 0.7748540639877319, 0.3508675992488861]
         }
       ],
       "attachments": [],
@@ -6484,8 +6484,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1159928,
-      "rawBytes": 2331496
+      "bytes": 1365880,
+      "rawBytes": 2706504
     },
     {
       "id": "crew-masque",
@@ -6493,27 +6493,27 @@
       "role": "Treaty interpreter · De Brazza’s monkey",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "63e1e4e705486bd716843ad8959f4c6656da5a49b7b2913ff2f03f94c1770d90",
-      "file": "crew-masque.de00a5634cfd.glb",
-      "hash": "de00a5634cfd88f5e59f3b3ddeb34c13b2d1f1a9f83cd2fff10f7ab43e9cf165",
+      "sourceHash": "2b1b783992f11ef2109f75e2b8e84c215b86681293b5ea358624cccdc58773b2",
+      "file": "crew-masque.b76c34b11f1d.glb",
+      "hash": "b76c34b11f1d81a6644faae424caa3399f31c59f12bc2d2536b1d89a25d0fc1e",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.40244, 0.72458, 1.00574],
+      "dimensions": [0.40244, 0.72546, 1.00574],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 27046,
-          "vertices": 13744,
+          "triangles": 36610,
+          "vertices": 18522,
           "draws": 1,
-          "minimum": [-0.20122, 0.00088, -0.43325],
+          "minimum": [-0.20122, 0, -0.43325],
           "maximum": [0.20122, 0.72546, 0.57249]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.36317123696790077, 0.06961800158023834],
-          "halfExtents": [0.20121626555919647, 0.36228845789446495, 0.5028711408376694]
+          "center": [0, 0.36272984743118286, 0.06961800158023834],
+          "halfExtents": [0.20121626555919647, 0.36272984743118286, 0.5028711408376694]
         }
       ],
       "attachments": [],
@@ -6587,8 +6587,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 993712,
-      "rawBytes": 1841936
+      "bytes": 1408072,
+      "rawBytes": 2513432
     },
     {
       "id": "crew-meridian",
@@ -6596,17 +6596,17 @@
       "role": "Jump cartographer · Caracal",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "3162585e1a9fce98fdc3bfc352c65a2b80e7957c9ed2285a12128080ca387d0c",
-      "file": "crew-meridian.74e55429671e.glb",
-      "hash": "74e55429671ee0813eecab8a824e8663e925e8cc68b16b2de34780beab9247c6",
+      "sourceHash": "7c3870082b2adb54efac6506662a4f9b57f349f6d17eb576d0c3a111e8960091",
+      "file": "crew-meridian.9d37e1afdc66.glb",
+      "hash": "9d37e1afdc6621fc492c483f4a2e07772d5de76d91164b3282a07bd8e744a2f1",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.35755, 0.80455, 1.06303],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 35818,
-          "vertices": 18216,
+          "triangles": 39086,
+          "vertices": 19818,
           "draws": 1,
           "minimum": [-0.17876, 0, -0.47843],
           "maximum": [0.17879, 0.80455, 0.5846]
@@ -6690,8 +6690,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1141332,
-      "rawBytes": 2094176
+      "bytes": 1310868,
+      "rawBytes": 2363264
     },
     {
       "id": "crew-miso",
@@ -6699,17 +6699,17 @@
       "role": "Relief shuttle pilot · Domestic cat",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "95a9f5bf141d08d36cb5387d94a3eed8d1a93c239eb69cf08e9be89a60abaecd",
-      "file": "crew-miso.71595ba85e2f.glb",
-      "hash": "71595ba85e2fa7623f8532313cdef969ba3a4d4e51a500a1cc4b28112123cbb4",
+      "sourceHash": "4410966dbbd77dd1f4d7b61df84b62eccdaecfdf95c17c833759f87ca6614b28",
+      "file": "crew-miso.8f882e6a54f3.glb",
+      "hash": "8f882e6a54f37d440db51dc0f41c40b50cc7df4f87840c020890ab0809448b99",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.26846, 0.58838, 0.71788],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 34986,
-          "vertices": 17794,
+          "triangles": 38362,
+          "vertices": 19450,
           "draws": 1,
           "minimum": [-0.13423, 0, -0.35846],
           "maximum": [0.13423, 0.58838, 0.35942]
@@ -6793,8 +6793,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1130400,
-      "rawBytes": 2055360
+      "bytes": 1300508,
+      "rawBytes": 2326908
     },
     {
       "id": "crew-morrow",
@@ -6802,17 +6802,17 @@
       "role": "Protection broker · Australian cattle dog",
       "category": "character",
       "source": "assets-source/star_dogs.py",
-      "sourceHash": "e953cd0c18c7e438a87bc11844196cc8fa3806cc72186bd7bf40b7ef066c9c6a",
-      "file": "crew-morrow.3cc2cb020ea1.glb",
-      "hash": "3cc2cb020ea1cbbf06cd5b7c358c55563e7debbd4506feb0a09ad57b31d990ce",
+      "sourceHash": "37b286b39536d0439f5acc8a73a993d7deea70ff111e8421fe90545880142f49",
+      "file": "crew-morrow.737824b3ed04.glb",
+      "hash": "737824b3ed040519377d2380812317159ab76d723c0c8bee8efe71912193137c",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.36989, 0.76408, 1.23206],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 28892,
-          "vertices": 14563,
+          "triangles": 30000,
+          "vertices": 15117,
           "draws": 1,
           "minimum": [-0.18492, 0, -0.58144],
           "maximum": [0.18497, 0.76408, 0.65062]
@@ -6904,8 +6904,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1004668,
-      "rawBytes": 1806092
+      "bytes": 1154860,
+      "rawBytes": 2012888
     },
     {
       "id": "crew-needle",
@@ -6913,17 +6913,17 @@
       "role": "Racing pilot · Greyhound",
       "category": "character",
       "source": "assets-source/star_dogs.py",
-      "sourceHash": "4ba44fca635e5e7fa23448e742957b190e6ece2a813409f77413c32829922231",
-      "file": "crew-needle.40eda43833c6.glb",
-      "hash": "40eda43833c69844e04602f1691196ce142a0ff29bd647fd64f627a8fd8f5793",
+      "sourceHash": "9362f7edf797bce946dcf17de315e5b828a26982673fe6b6ea3e1f9502200762",
+      "file": "crew-needle.71cd18aa89bc.glb",
+      "hash": "71cd18aa89bcfe8b919f0b1b947236e4b9742619b7e97fa63fb3d9f70dc05933",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.45604, 1.22762, 1.94547],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 26216,
-          "vertices": 13250,
+          "triangles": 27236,
+          "vertices": 13760,
           "draws": 1,
           "minimum": [-0.22802, 0, -0.88814],
           "maximum": [0.22802, 1.22762, 1.05733]
@@ -7015,8 +7015,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 944620,
-      "rawBytes": 1685348
+      "bytes": 1094264,
+      "rawBytes": 1890964
     },
     {
       "id": "crew-north",
@@ -7024,27 +7024,27 @@
       "role": "Ice-route pilot · polar bear",
       "category": "character",
       "source": "assets-source/bears.py",
-      "sourceHash": "4e5223341b2bdaf1b8e528f66277849dea95daee549544c1e9b925c8d761eb6c",
-      "file": "crew-north.6514eeeec008.glb",
-      "hash": "6514eeeec0082db39bb717770123627633aea7167aedf0ee4cbf7cc62c99c8d4",
+      "sourceHash": "8b02a6bc38d29fe05321e5dabf72bd702dd006f26eb4aeb19030f0544e6426c8",
+      "file": "crew-north.59d8fe0a8cf0.glb",
+      "hash": "59d8fe0a8cf0f52aa7b996f1801580897af073eac58d037e75299cfc8f178b6f",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [1.13673, 2.28874, 1.10902],
+      "dimensions": [1.13921, 2.28874, 1.10902],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 38850,
-          "vertices": 19642,
+          "triangles": 38938,
+          "vertices": 19646,
           "draws": 1,
-          "minimum": [-0.56838, 0, -0.70542],
-          "maximum": [0.56835, 2.28874, 0.4036]
+          "minimum": [-0.56958, 0, -0.70542],
+          "maximum": [0.56963, 2.28874, 0.4036]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [-0.000010460615158081055, 1.1443692445755005, -0.1509089469909668],
-          "halfExtents": [0.5683650076389313, 1.1443692445755005, 0.5545129179954529]
+          "center": [0.000022619962692260742, 1.1443692445755005, -0.1509089469909668],
+          "halfExtents": [0.569602757692337, 1.1443692445755005, 0.5545129179954529]
         }
       ],
       "attachments": [],
@@ -7114,8 +7114,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1190336,
-      "rawBytes": 2396644
+      "bytes": 1358960,
+      "rawBytes": 2681932
     },
     {
       "id": "crew-patch",
@@ -7123,17 +7123,17 @@
       "role": "Flight medic · Dalmatian",
       "category": "character",
       "source": "assets-source/star_dogs.py",
-      "sourceHash": "c9a7aeeb2f225f64dae04d325bf21f6aa768c7ce3ae46f16547389255e8f7a7d",
-      "file": "crew-patch.125c003b8655.glb",
-      "hash": "125c003b86555e2781ff2ccf67ce72c5283e0b708d2f07e27bdfc4f4fd7b46e2",
+      "sourceHash": "78ef52092722fe5aa8db57226d183133b6c49b618e52e7c5bdcccf27bc4c5524",
+      "file": "crew-patch.a6fd02455e7d.glb",
+      "hash": "a6fd02455e7dcc9d74f2936138fc185d843cfb995090c86497a6e3ceae62314a",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.38412, 0.91378, 1.60093],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 37812,
-          "vertices": 19076,
+          "triangles": 38816,
+          "vertices": 19578,
           "draws": 1,
           "minimum": [-0.19206, 0, -0.67205],
           "maximum": [0.19206, 0.91378, 0.92888]
@@ -7225,8 +7225,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1220284,
-      "rawBytes": 2223684
+      "bytes": 1368352,
+      "rawBytes": 2427736
     },
     {
       "id": "crew-pewter",
@@ -7234,27 +7234,27 @@
       "role": "Port debt collector · Tibetan blue bear",
       "category": "character",
       "source": "assets-source/bear_crew.py",
-      "sourceHash": "4ff537c33ca2a4bb81604b7bf6817a139e5018ff4a221470605159d84cbb7eec",
-      "file": "crew-pewter.b15d464c5c8a.glb",
-      "hash": "b15d464c5c8a89d562688f5404e9554e86f791059c784418b15896b7096423be",
+      "sourceHash": "c71df5d20c9681627977b143f547dd9f2c869b080e590b6db1b4abcc0f26e3eb",
+      "file": "crew-pewter.c2aa6e14fddf.glb",
+      "hash": "c2aa6e14fddfbafeb4f553bddbdc0a245ac8657e59413cc904ffb5d9ecc1ef88",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [1.248, 2.12691, 1.07889],
+      "dimensions": [1.25576, 2.12691, 1.07889],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 37016,
-          "vertices": 18719,
+          "triangles": 39104,
+          "vertices": 19723,
           "draws": 1,
-          "minimum": [-0.62419, 0, -0.57277],
-          "maximum": [0.62381, 2.12691, 0.50612]
+          "minimum": [-0.62754, 0, -0.57277],
+          "maximum": [0.62822, 2.12691, 0.50612]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [-0.00018998980522155762, 1.0634559392929077, -0.033326297998428345],
-          "halfExtents": [0.6240040957927704, 1.0634559392929077, 0.5394439995288849]
+          "center": [0.00033926963806152344, 1.0634559392929077, -0.033326297998428345],
+          "halfExtents": [0.627876341342926, 1.0634559392929077, 0.5394439995288849]
         }
       ],
       "attachments": [],
@@ -7324,8 +7324,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1160020,
-      "rawBytes": 2313692
+      "bytes": 1363756,
+      "rawBytes": 2687272
     },
     {
       "id": "crew-pike",
@@ -7333,27 +7333,27 @@
       "role": "Freight inspector · Syrian brown bear",
       "category": "character",
       "source": "assets-source/bear_crew.py",
-      "sourceHash": "029b6a78a6d362ace2c38bd593fe7eb2118eef66c66a9db736b099cc8818c94d",
-      "file": "crew-pike.7a243986aaf2.glb",
-      "hash": "7a243986aaf2289bc31b3d353c5684c7a16b7ab6a62ae80be03bbf26ee740b2e",
+      "sourceHash": "87000ce04197d17723d6443e6de18037b26ef4a1df037dfdffa66af669b25128",
+      "file": "crew-pike.34219cc5a659.glb",
+      "hash": "34219cc5a659aaed847846da443591794286ea1c1682520001b1267967b1c894",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.9693, 2.0236, 0.92309],
+      "dimensions": [0.9772, 2.0236, 0.92309],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 36766,
-          "vertices": 18612,
+          "triangles": 38854,
+          "vertices": 19616,
           "draws": 1,
-          "minimum": [-0.48461, 0, -0.57815],
-          "maximum": [0.48469, 2.0236, 0.34494]
+          "minimum": [-0.48858, 0, -0.57815],
+          "maximum": [0.48862, 2.0236, 0.34494]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0.00003834068775177002, 1.0118008852005005, -0.11660891771316528],
-          "halfExtents": [0.4846483916044235, 1.0118008852005005, 0.4615445137023926]
+          "center": [0.00001940131187438965, 1.0118008852005005, -0.11660891771316528],
+          "halfExtents": [0.48860418796539307, 1.0118008852005005, 0.4615445137023926]
         }
       ],
       "attachments": [],
@@ -7423,8 +7423,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1154188,
-      "rawBytes": 2303924
+      "bytes": 1361712,
+      "rawBytes": 2679664
     },
     {
       "id": "crew-pilot",
@@ -7432,17 +7432,17 @@
       "role": "Prototype player · border collie",
       "category": "character",
       "source": "assets-source/crew.py",
-      "sourceHash": "02bc978ef53972b9f9050ad3e14424f235566f2c5e7626bf52e116dc2a0846ba",
-      "file": "crew-pilot.d248283e03e8.glb",
-      "hash": "d248283e03e8ccd64bf5ebc674547c1da1de47d31effcf6809bb7f1d1a29ec23",
+      "sourceHash": "0f8ae90aca31085c47b107b5b60c4dc15f86826c3e78d44475b43ae2915bde7c",
+      "file": "crew-pilot.f7f443622698.glb",
+      "hash": "f7f443622698d40bdbefc44839564fa621c0c63ab3d6c6929707737aa0684a40",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.378, 0.8194, 1.32556],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 18572,
-          "vertices": 10106,
+          "triangles": 20478,
+          "vertices": 11059,
           "draws": 1,
           "minimum": [-0.189, 0, -0.56736],
           "maximum": [0.189, 0.8194, 0.7582]
@@ -7534,8 +7534,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 826600,
-      "rawBytes": 1389056
+      "bytes": 996548,
+      "rawBytes": 1634112
     },
     {
       "id": "crew-pip",
@@ -7543,17 +7543,17 @@
       "role": "Courier · Chihuahua",
       "category": "character",
       "source": "assets-source/crew.py",
-      "sourceHash": "26a22642e9dbf5dfbe58ba0066041714e358b45a92493cb0b8635a8d9ef30191",
-      "file": "crew-pip.524ad54975f8.glb",
-      "hash": "524ad54975f8b07d0633bfd6afb8770744fe7d5de54776bf2de7dfff4a824f4b",
+      "sourceHash": "88ff45a7a608492cc63f6b9366709f7e39f3aeca27b2b338b2a0dc196c19d40b",
+      "file": "crew-pip.942812baca4e.glb",
+      "hash": "942812baca4e97981b31a195ee20cde65f276fbd65219bb2f087db6c5bc240b1",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.3058, 0.5838, 0.62718],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 20768,
-          "vertices": 10670,
+          "triangles": 22568,
+          "vertices": 11570,
           "draws": 1,
           "minimum": [-0.1529, 0, -0.35577],
           "maximum": [0.1529, 0.5838, 0.27141]
@@ -7645,8 +7645,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 815780,
-      "rawBytes": 1449092
+      "bytes": 985804,
+      "rawBytes": 1692212
     },
     {
       "id": "crew-plimsoll",
@@ -7654,27 +7654,27 @@
       "role": "Harbour pilot · Marine iguana",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "2d37ce6136f05d7e9ff4394a8300429898fc2f86ddd1edd3bd7520ba9830b290",
-      "file": "crew-plimsoll.759ff221974a.glb",
-      "hash": "759ff221974a8ae6416fb2aa3e4e5711c42933d16c320c685640c15eb39c87ea",
+      "sourceHash": "d6fea0d90285a9ba49f4001992a4bead2e6b217ef61601ecc671100cb37d5658",
+      "file": "crew-plimsoll.aa68056f4deb.glb",
+      "hash": "aa68056f4deb4474e46bf80dd19aa50aa22164eb1a6b0634824149021b888d57",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.74442, 0.61114, 1.5485],
+      "dimensions": [0.76388, 0.61114, 1.5485],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 30592,
-          "vertices": 15562,
+          "triangles": 31392,
+          "vertices": 15962,
           "draws": 1,
-          "minimum": [-0.37221, 0, -0.65771],
-          "maximum": [0.37221, 0.61114, 0.89079]
+          "minimum": [-0.38194, 0, -0.65771],
+          "maximum": [0.38194, 0.61114, 0.89079]
         }
       ],
       "collision": [
         {
           "shape": "box",
           "center": [0, 0.30557170510292053, 0.1165420413017273],
-          "halfExtents": [0.3722113370895386, 0.30557170510292053, 0.7742487192153931]
+          "halfExtents": [0.381938636302948, 0.30557170510292053, 0.7742487192153931]
         }
       ],
       "attachments": [],
@@ -7728,8 +7728,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 723824,
-      "rawBytes": 1652592
+      "bytes": 837204,
+      "rawBytes": 1799172
     },
     {
       "id": "crew-plumb",
@@ -7737,27 +7737,27 @@
       "role": "Convoy navigator · Bornean orangutan",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "71b21a0d1d9c36418d7602fc5708f1f52b85930dd212ce24c04f26c1f99a4b8b",
-      "file": "crew-plumb.df6db2a25c1a.glb",
-      "hash": "df6db2a25c1aeb60a43d2a3c6ca772f894e4d051554db5122332a355030850ab",
+      "sourceHash": "8262d47636df9a5df964ab16beb8d1bbcf904f82ab7fdcedc42977e2554c4dd7",
+      "file": "crew-plumb.c6c48de81358.glb",
+      "hash": "c6c48de81358a7931511d2e4d32b4cc288df8ff0512813d0f937c4b3c296a0f3",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.68314, 1.22401, 1.1363],
+      "dimensions": [0.69096, 1.22401, 1.1363],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 26846,
-          "vertices": 13646,
+          "triangles": 36410,
+          "vertices": 18424,
           "draws": 1,
-          "minimum": [-0.3415, 0.00137, -0.72243],
-          "maximum": [0.34164, 1.22538, 0.41387]
+          "minimum": [-0.34549, 0.00137, -0.72243],
+          "maximum": [0.34547, 1.22538, 0.41387]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0.00006851553916931152, 0.6133780927048065, -0.15428349375724792],
-          "halfExtents": [0.3415687084197998, 0.612003639282193, 0.5681489408016205]
+          "center": [-0.000008910894393920898, 0.6133780927048065, -0.15428349375724792],
+          "halfExtents": [0.34547653794288635, 0.612003639282193, 0.5681489408016205]
         }
       ],
       "attachments": [],
@@ -7831,8 +7831,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 880676,
-      "rawBytes": 1711512
+      "bytes": 1303396,
+      "rawBytes": 2401172
     },
     {
       "id": "crew-plumbline",
@@ -7840,27 +7840,27 @@
       "role": "Structural surveyor · Jackson’s chameleon",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "5bf56f5cb3459f5d08f6c2a956cfe64206c91aabc1b2753a0ed38bfd57f9cfae",
-      "file": "crew-plumbline.e7008d8b2b08.glb",
-      "hash": "e7008d8b2b0809797ec0fc4fc445a21e0f38494bc913dd27b87e136bb9c30946",
+      "sourceHash": "e67bcd6c889f7d9620764038dcd8eea1d838d7f16b745787ae69bfdf5aa96d31",
+      "file": "crew-plumbline.2a5347b1b9ef.glb",
+      "hash": "2a5347b1b9ef9a626ac00d3468884dabb5cce871def5ad08363d68ddc7389595",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.5134, 0.6029, 0.84937],
+      "dimensions": [0.43424, 0.6029, 0.84937],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 33680,
-          "vertices": 17472,
+          "triangles": 34480,
+          "vertices": 17872,
           "draws": 1,
-          "minimum": [-0.2567, 0, -0.47405],
-          "maximum": [0.2567, 0.6029, 0.37532]
+          "minimum": [-0.21712, 0, -0.47405],
+          "maximum": [0.21712, 0.6029, 0.37532]
         }
       ],
       "collision": [
         {
           "shape": "box",
           "center": [0, 0.30145174264907837, -0.049365341663360596],
-          "halfExtents": [0.25669750571250916, 0.30145174264907837, 0.4246857464313507]
+          "halfExtents": [0.217123344540596, 0.30145174264907837, 0.4246857464313507]
         }
       ],
       "attachments": [],
@@ -7914,8 +7914,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 771600,
-      "rawBytes": 1828728
+      "bytes": 880816,
+      "rawBytes": 1977064
     },
     {
       "id": "crew-plummet",
@@ -7923,27 +7923,27 @@
       "role": "Sea rescue diver · Atlantic puffin",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "085ac8bb13497ca3b1f679b7b596e4b092fb3e8ba466df5e90e6a2b0dccde1a5",
-      "file": "crew-plummet.1bdae6f0fcea.glb",
-      "hash": "1bdae6f0fcea3ab2f0538357cf0fa3afabbe5c2a60e7d7436a7796fe8eb9133c",
+      "sourceHash": "8088d9be8e22ad36c15489ba70f206d98f09015c200d8990111fd1aa447d40c4",
+      "file": "crew-plummet.9061e0ac31d8.glb",
+      "hash": "9061e0ac31d84c6b4ff83f0d562a7e821b490ea825add2070bbd9ab851b10844",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.3118, 0.49989, 0.5293],
+      "dimensions": [0.3118, 0.49964, 0.5293],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 30792,
-          "vertices": 15900,
+          "triangles": 32392,
+          "vertices": 16700,
           "draws": 1,
-          "minimum": [-0.1559, -0.00025, -0.2526],
+          "minimum": [-0.1559, 0, -0.2526],
           "maximum": [0.1559, 0.49964, 0.2767]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.24969153132406063, 0.012049317359924316],
-          "halfExtents": [0.155899316072464, 0.24994452271494083, 0.2646533250808716]
+          "center": [0, 0.24981802701950073, 0.012049317359924316],
+          "halfExtents": [0.155899316072464, 0.24981802701950073, 0.2646533250808716]
         }
       ],
       "attachments": [],
@@ -8033,8 +8033,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1494440,
-      "rawBytes": 2673208
+      "bytes": 1595144,
+      "rawBytes": 2826012
     },
     {
       "id": "crew-prefect",
@@ -8042,27 +8042,27 @@
       "role": "Berth concessionaire · Proboscis monkey",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "87d9ffb60f843b98f6bf4bce2f34b88b1dfa14967d37d6ad2ba7bd1491f8a936",
-      "file": "crew-prefect.940f2aa9d2dd.glb",
-      "hash": "940f2aa9d2dd86b55efcc21d272911d933403291a61de459c1a5331b5a8ab19b",
+      "sourceHash": "7275b6a36a257b078506378917a1b322572d4fed1199d1dab4e4e396e1b3fd02",
+      "file": "crew-prefect.d3f1192e2e4c.glb",
+      "hash": "d3f1192e2e4c583a4a4d04f3453020fbe31bde78e08946e02320922faaa23a5b",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.4873, 0.84794, 1.33241],
+      "dimensions": [0.4873, 0.84897, 1.33241],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 25582,
-          "vertices": 12975,
+          "triangles": 35146,
+          "vertices": 17754,
           "draws": 1,
-          "minimum": [-0.24365, 0.00103, -0.58892],
+          "minimum": [-0.24365, 0, -0.58892],
           "maximum": [0.24365, 0.84897, 0.74349]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.42499696486629546, 0.07728460431098938],
-          "halfExtents": [0.24364601075649261, 0.4239689183887094, 0.6662015616893768]
+          "center": [0, 0.42448294162750244, 0.07728460431098938],
+          "halfExtents": [0.24364601075649261, 0.42448294162750244, 0.6662015616893768]
         }
       ],
       "attachments": [],
@@ -8136,8 +8136,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 971796,
-      "rawBytes": 1773324
+      "bytes": 1387936,
+      "rawBytes": 2443784
     },
     {
       "id": "crew-pyre",
@@ -8145,27 +8145,27 @@
       "role": "Wreck auctioneer · Bearded vulture",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "2857c2f7d9d5e3e8370d661c125dd785b8c01a1c8395aa90c570f99ca9a616ac",
-      "file": "crew-pyre.86d4e89b68ac.glb",
-      "hash": "86d4e89b68ac0a6c2faa9506cd249f1cb4a1b9f58470ade508e50c58bb6830b7",
+      "sourceHash": "d54b41a7a640fb4c2f2c68fcc0fbaf4879bdc452ed6abafdbca32f8d86f25ae8",
+      "file": "crew-pyre.b214daf51af3.glb",
+      "hash": "b214daf51af3ed0e29084d435b7da17218f70068163b13c640d562c68e07102a",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.6236, 1.30748, 1.19681],
+      "dimensions": [0.6236, 1.30697, 1.19681],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 37740,
-          "vertices": 19576,
+          "triangles": 39900,
+          "vertices": 20656,
           "draws": 1,
-          "minimum": [-0.3118, -0.00051, -0.55735],
+          "minimum": [-0.3118, 0, -0.55735],
           "maximum": [0.3118, 1.30697, 0.63946]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.6532305785513017, 0.041054219007492065],
-          "halfExtents": [0.311798632144928, 0.6537365606927779, 0.5984021723270416]
+          "center": [0, 0.6534835696220398, 0.041054219007492065],
+          "halfExtents": [0.311798632144928, 0.6534835696220398, 0.5984021723270416]
         }
       ],
       "attachments": [],
@@ -8247,8 +8247,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1529548,
-      "rawBytes": 2885740
+      "bytes": 1632120,
+      "rawBytes": 3054372
     },
     {
       "id": "crew-rake",
@@ -8256,17 +8256,17 @@
       "role": "Wreck diver · Bengal tiger",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "c19aed4dda05e851f73b5a26e7e948f2fc801637fb7776943918cc6556c840e7",
-      "file": "crew-rake.9cfd8f40de3e.glb",
-      "hash": "9cfd8f40de3ee9e795d37f34660739d7628c1d3d854f0dffa7273b48c3a8f6cf",
+      "sourceHash": "1f69a7c45da37aee5977899062f91ef58b0564e43ef4e09c04508406006e2504",
+      "file": "crew-rake.251b5dba4800.glb",
+      "hash": "251b5dba480049bb57ea5df34d85b05ecc17898263a104232a2b6eee719a6114",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.56896, 1.15873, 2.03659],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 36838,
-          "vertices": 18710,
+          "triangles": 40176,
+          "vertices": 20347,
           "draws": 1,
           "minimum": [-0.28448, 0, -0.7757],
           "maximum": [0.28448, 1.15873, 1.26089]
@@ -8350,8 +8350,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1183280,
-      "rawBytes": 2141192
+      "bytes": 1352052,
+      "rawBytes": 2410676
     },
     {
       "id": "crew-rattle",
@@ -8359,27 +8359,27 @@
       "role": "Cargo runner · Japanese macaque",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "b840221eb412afbb993d2d1bcfa1e2c5fb49bb6e6573380ac80fa530a1f84bf8",
-      "file": "crew-rattle.c5aa1eccea80.glb",
-      "hash": "c5aa1eccea80a6b64093046d2dfbb89023a6640f8c4b4be0ad928e81d6c4e421",
+      "sourceHash": "0bf419c8dbf23a5e637511e6dbbf279e4a0e519b506090ddc92a8abdb826d891",
+      "file": "crew-rattle.27d9f3994c34.glb",
+      "hash": "27d9f3994c34f5a5e0f93d2042367f51327226f7f09a641d80ca1349d468196f",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.43512, 0.76008, 0.74666],
+      "dimensions": [0.43512, 0.761, 0.74666],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 27400,
-          "vertices": 13895,
+          "triangles": 36980,
+          "vertices": 18681,
           "draws": 1,
-          "minimum": [-0.21756, 0.00092, -0.44405],
+          "minimum": [-0.21756, 0, -0.44405],
           "maximum": [0.21756, 0.761, 0.30261]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.38095763328601606, -0.07072161138057709],
-          "halfExtents": [0.21755975484848022, 0.3800413310236763, 0.3733268827199936]
+          "center": [0, 0.3804994821548462, -0.07072161138057709],
+          "halfExtents": [0.21755975484848022, 0.3804994821548462, 0.3733268827199936]
         }
       ],
       "attachments": [],
@@ -8453,8 +8453,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1000092,
-      "rawBytes": 1852756
+      "bytes": 1412980,
+      "rawBytes": 2521720
     },
     {
       "id": "crew-regent",
@@ -8462,17 +8462,17 @@
       "role": "Diplomatic envoy · African lion",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "799603e1b7df4b489f68fbf786d862230de5f84e893e59e9ca479ef022d40d3d",
-      "file": "crew-regent.25faf0d17827.glb",
-      "hash": "25faf0d17827eceae652fe1e97048bbb270b2447886d9e334ac66d7a26337357",
+      "sourceHash": "66ebf63637a78dd4b6fca34612db065561bba510ca1d5c444f7330f066c2ec23",
+      "file": "crew-regent.c0d54d3e697f.glb",
+      "hash": "c0d54d3e697f1f060fa305de28368da69bd1e41bcefe5de6eaa9ccbbcdae66cd",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.68393, 1.15746, 1.98009],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 34256,
-          "vertices": 17447,
+          "triangles": 37622,
+          "vertices": 19098,
           "draws": 1,
           "minimum": [-0.34075, 0, -0.74718],
           "maximum": [0.34318, 1.15746, 1.23291]
@@ -8556,8 +8556,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1099616,
-      "rawBytes": 2023804
+      "bytes": 1269396,
+      "rawBytes": 2295148
     },
     {
       "id": "crew-ricochet",
@@ -8565,17 +8565,17 @@
       "role": "Range safety officer · Ocelot",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "6783fb029c7c972a4c11bc648d55be53ce7d6bfc71a37c947189b8bbf6d6bc2a",
-      "file": "crew-ricochet.04ac1a096330.glb",
-      "hash": "04ac1a09633011b9bcc592c17caf8c20ddd1003e49b8b4347bdc10a45153467a",
+      "sourceHash": "674fcd377afb4c719f74462f7e945a4a2778a2f663f2904cbc94b1f90a29462b",
+      "file": "crew-ricochet.e6a6318df905.glb",
+      "hash": "e6a6318df905ff49f6297d02e52d2dcb183b85ff42b2324bb36d8d3b52a6f44a",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.3153, 0.6667, 1.174],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 37934,
-          "vertices": 19262,
+          "triangles": 41252,
+          "vertices": 20889,
           "draws": 1,
           "minimum": [-0.15765, 0, -0.4407],
           "maximum": [0.15765, 0.6667, 0.7333]
@@ -8659,8 +8659,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1207060,
-      "rawBytes": 2192016
+      "bytes": 1377984,
+      "rawBytes": 2462560
     },
     {
       "id": "crew-ripple",
@@ -8668,17 +8668,17 @@
       "role": "Sea rescue coordinator · Fishing cat",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "01de7be14defa4875e18265396845c16f98e983fc518e6bbb875511c887e62b2",
-      "file": "crew-ripple.a48661a8e5dc.glb",
-      "hash": "a48661a8e5dc096e3106108ebf78a677816209f036664dcdc94e7e3768a52282",
+      "sourceHash": "6864e1a1efafc3816e54cc94dbb26f5dd96af8247dbbc516b96157e348e254b4",
+      "file": "crew-ripple.22b4ece902b2.glb",
+      "hash": "22b4ece902b25a993f4739ba4a217ecd7704521e4fe1d162dea392760cbbc8ce",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.36404, 0.6904, 1.02724],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 35308,
-          "vertices": 17917,
+          "triangles": 38570,
+          "vertices": 19516,
           "draws": 1,
           "minimum": [-0.18202, 0, -0.46193],
           "maximum": [0.18202, 0.6904, 0.56531]
@@ -8762,8 +8762,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1150144,
-      "rawBytes": 2068296
+      "bytes": 1318764,
+      "rawBytes": 2335444
     },
     {
       "id": "crew-riptide",
@@ -8771,27 +8771,27 @@
       "role": "Independent tow pilot · Osprey",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "46b8dc2691bee624807a9de98f1555310e15341443beb44f72db3804409a6b8d",
-      "file": "crew-riptide.1ee747e06bbc.glb",
-      "hash": "1ee747e06bbc3d92765669fbe925139cb4dd2e3c2166f8ad5d03722d39077a12",
+      "sourceHash": "2cc7ce169d11155c3e7ce2b0d2853ffdf7c4112a4154b6c26b6446c689232474",
+      "file": "crew-riptide.da10ba563ccd.glb",
+      "hash": "da10ba563ccd25b0c15a85c1426ea3aa0aaf1710d6a79fa218a0c56ad52fbf30",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.52156, 1.08536, 0.935],
+      "dimensions": [0.52156, 1.08494, 0.935],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 36392,
-          "vertices": 18868,
+          "triangles": 38552,
+          "vertices": 19948,
           "draws": 1,
-          "minimum": [-0.26078, -0.00042, -0.45776],
+          "minimum": [-0.26078, 0, -0.45776],
           "maximum": [0.26078, 1.08494, 0.47724]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.5422607101208996, 0.009741440415382385],
-          "halfExtents": [0.2607770264148712, 0.5426838957064319, 0.46749667823314667]
+          "center": [0, 0.5424723029136658, 0.009741440415382385],
+          "halfExtents": [0.2607770264148712, 0.5424723029136658, 0.46749667823314667]
         }
       ],
       "attachments": [],
@@ -8877,8 +8877,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1573200,
-      "rawBytes": 2896180
+      "bytes": 1678608,
+      "rawBytes": 3068872
     },
     {
       "id": "crew-ruckus",
@@ -8886,17 +8886,17 @@
       "role": "Tug skipper · Bobcat",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "092d4561b46ad27120e277625bff34f72f0326ff0400d72a67e22910d3b5e89f",
-      "file": "crew-ruckus.053ab542ef16.glb",
-      "hash": "053ab542ef163e35441fe3af9391c7bed72d37b269944cff3dbfdc25859702d8",
+      "sourceHash": "4b257e91b3b32dbbffd0a86755e705f8fd8e79f4bbad6efb6db75100c7afa21c",
+      "file": "crew-ruckus.dad6e5451bf8.glb",
+      "hash": "dad6e5451bf8acbcb61c2d8272d49cb53f98d3d05c747e588c864175ec1536e3",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.37347, 0.78281, 0.8791],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 36982,
-          "vertices": 18788,
+          "triangles": 40220,
+          "vertices": 20375,
           "draws": 1,
           "minimum": [-0.18672, 0, -0.46313],
           "maximum": [0.18675, 0.78281, 0.41597]
@@ -8980,8 +8980,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1180764,
-      "rawBytes": 2148460
+      "bytes": 1349056,
+      "rawBytes": 2414240
     },
     {
       "id": "crew-sable",
@@ -8989,17 +8989,17 @@
       "role": "Flight examiner · Snow leopard",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "315154be6beaa0094f2a6f2592fe1cc18a727435e8a88831158cf96c72da4ea8",
-      "file": "crew-sable.6995117e1d7f.glb",
-      "hash": "6995117e1d7f7d94c9c7d5d69640ccad3da62b339364abdee678cf0a14da357b",
+      "sourceHash": "6496bbac24e22e761186337fd0a1c698172cd08317a1a69be5d75722bfd59585",
+      "file": "crew-sable.0f574694b75e.glb",
+      "hash": "0f574694b75ecefd5254b54ebeb8beb2426e5d0e7e8affd54786d77a8b0e6aa9",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.48238, 0.92937, 1.70569],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 36894,
-          "vertices": 18722,
+          "triangles": 40272,
+          "vertices": 20379,
           "draws": 1,
           "minimum": [-0.24119, 0, -0.61903],
           "maximum": [0.24119, 0.92937, 1.08666]
@@ -9083,8 +9083,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1188424,
-      "rawBytes": 2143332
+      "bytes": 1357128,
+      "rawBytes": 2413300
     },
     {
       "id": "crew-saffron",
@@ -9092,17 +9092,17 @@
       "role": "Seed bank curator · Sand cat",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "aecc9ae20e3e171df77423cfa96bf99ddafcd9d6672d674d9dfef39ad9db6e79",
-      "file": "crew-saffron.afbc8a08570f.glb",
-      "hash": "afbc8a08570f826759ce83d8e230737f745bd49aca420d8b153f09337513a381",
+      "sourceHash": "b97132f7326bc5c713a1f2e571c52201a281ac913ee0e857b51a7c6d413d210c",
+      "file": "crew-saffron.e802b69636f9.glb",
+      "hash": "e802b69636f954b7dad193503a419447cd7b2835e5cf4d083adf1de78ddc8cc4",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.23808, 0.53407, 0.64532],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 36164,
-          "vertices": 18355,
+          "triangles": 39500,
+          "vertices": 19991,
           "draws": 1,
           "minimum": [-0.11904, 0, -0.31907],
           "maximum": [0.11904, 0.53407, 0.32625]
@@ -9186,8 +9186,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1171132,
-      "rawBytes": 2112628
+      "bytes": 1341180,
+      "rawBytes": 2381808
     },
     {
       "id": "crew-sextant",
@@ -9195,27 +9195,27 @@
       "role": "Harbour master · Black-and-white colobus",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "c0f73f6f48d4ebc9b9c65837006a4d9e9323f738cb5091979590bc10e94857f7",
-      "file": "crew-sextant.10983a8106b1.glb",
-      "hash": "10983a8106b10d7ada87525b6beb79d8a8467a65462d6187982c71845e5c7a0f",
+      "sourceHash": "1bc89f54e3db6d744b685130ccbb4024a79ce35d2043c6d4a0fe69c53b80eb52",
+      "file": "crew-sextant.7af3f2e08726.glb",
+      "hash": "7af3f2e0872610870eea56492bd28c62f8e0c7545b6852483493a873d1bb7796",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.47004, 0.8183, 1.2934],
+      "dimensions": [0.47004, 0.81929, 1.2934],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 26320,
-          "vertices": 13361,
+          "triangles": 35884,
+          "vertices": 18139,
           "draws": 1,
-          "minimum": [-0.23502, 0.00099, -0.48603],
+          "minimum": [-0.23502, 0, -0.48603],
           "maximum": [0.23502, 0.81929, 0.80737]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.4101403155946173, 0.1606724113225937],
-          "halfExtents": [0.23502051830291748, 0.4091457924223505, 0.646698608994484]
+          "center": [0, 0.4096430540084839, 0.1606724113225937],
+          "halfExtents": [0.23502051830291748, 0.4096430540084839, 0.646698608994484]
         }
       ],
       "attachments": [],
@@ -9289,8 +9289,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 982784,
-      "rawBytes": 1803004
+      "bytes": 1392176,
+      "rawBytes": 2471588
     },
     {
       "id": "crew-shank",
@@ -9298,27 +9298,27 @@
       "role": "Blockade pilot · Panamanian white-faced capuchin",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "4df0a70c23bd1b3c285d7451f852e01898e46654e38fa06e4c9b42be20731f13",
-      "file": "crew-shank.f59fb35920f2.glb",
-      "hash": "f59fb35920f2d121f9af276eacea62d89a4344bbe8c032120176dbedd6890a66",
+      "sourceHash": "8311bb2cb87f72e137687ad5de34b4af106218a54dbf7cbb919c53e5da118d17",
+      "file": "crew-shank.e7b9ec0323d8.glb",
+      "hash": "e7b9ec0323d8dbe02225d6e5603719d40eec9adb5b28f0e3c536e25830eb889f",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.32418, 0.58397, 0.87864],
+      "dimensions": [0.32418, 0.58467, 0.87864],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 28720,
-          "vertices": 14593,
+          "triangles": 38284,
+          "vertices": 19371,
           "draws": 1,
-          "minimum": [-0.16209, 0.0007, -0.33675],
+          "minimum": [-0.16209, 0, -0.33675],
           "maximum": [0.16209, 0.58467, 0.54189]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.2926869679649826, 0.1025685966014862],
-          "halfExtents": [0.1620856374502182, 0.29198297965922393, 0.4393177926540375]
+          "center": [0, 0.29233497381210327, 0.1025685966014862],
+          "halfExtents": [0.1620856374502182, 0.29233497381210327, 0.4393177926540375]
         }
       ],
       "attachments": [],
@@ -9392,8 +9392,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1018216,
-      "rawBytes": 1911592
+      "bytes": 1432380,
+      "rawBytes": 2580000
     },
     {
       "id": "crew-shingle",
@@ -9401,27 +9401,27 @@
       "role": "Scrapyard derby driver · Shingleback skink",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "457cd47995e08b9c1e77bf8b5d8bff8ec0bca774cc21b7e59e39fc134db0dce7",
-      "file": "crew-shingle.f8757002a91f.glb",
-      "hash": "f8757002a91f1acfcdda4df950e0a590f5fe8d886a68ceff6bb7b79e443a52e3",
+      "sourceHash": "ee21769e70992695f8e10b9904a75a8cc284d2b15bb60272dca081cac0d58e9b",
+      "file": "crew-shingle.e633d6c64186.glb",
+      "hash": "e633d6c6418697be204d527a7ac3e6f31df4c86e3f3cb86cf16dcf5e6306d276",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.60966, 0.53212, 0.95851],
+      "dimensions": [0.62558, 0.53212, 0.95851],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 31428,
-          "vertices": 16010,
+          "triangles": 32228,
+          "vertices": 16410,
           "draws": 1,
-          "minimum": [-0.30483, 0, -0.57275],
-          "maximum": [0.30483, 0.53212, 0.38576]
+          "minimum": [-0.31279, 0, -0.57275],
+          "maximum": [0.31279, 0.53212, 0.38576]
         }
       ],
       "collision": [
         {
           "shape": "box",
           "center": [0, 0.26605892181396484, -0.09349633753299713],
-          "halfExtents": [0.3048282563686371, 0.26605892181396484, 0.47925780713558197]
+          "halfExtents": [0.31279459595680237, 0.26605892181396484, 0.47925780713558197]
         }
       ],
       "attachments": [],
@@ -9471,8 +9471,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 717612,
-      "rawBytes": 1664932
+      "bytes": 809888,
+      "rawBytes": 1785100
     },
     {
       "id": "crew-shortstack",
@@ -9480,17 +9480,17 @@
       "role": "Orbital traffic controller · Pembroke Welsh corgi",
       "category": "character",
       "source": "assets-source/star_dogs.py",
-      "sourceHash": "72a15e92f2b2f3d622ef290ea7614de70f0dbe089858259b49996c050c8c9d37",
-      "file": "crew-shortstack.67683940c19b.glb",
-      "hash": "67683940c19b2cb5a8a43d70d905d8b015b8d694c90b00eec9f5a43dbb853073",
+      "sourceHash": "0e00f5868d4c07cb980eb5d703382a5dedb9767c3e26cd6f83ffd731bb4ec729",
+      "file": "crew-shortstack.a903209574ad.glb",
+      "hash": "a903209574ad8e65568d02f8db2269729ca36dd720fc3a969c563c8ce09eeda6",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.3638, 0.59915, 0.94164],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 33992,
-          "vertices": 17180,
+          "triangles": 35450,
+          "vertices": 17909,
           "draws": 1,
           "minimum": [-0.1819, 0, -0.52778],
           "maximum": [0.1819, 0.59915, 0.41386]
@@ -9582,8 +9582,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1084892,
-      "rawBytes": 2047180
+      "bytes": 1247216,
+      "rawBytes": 2275492
     },
     {
       "id": "crew-silt",
@@ -9591,27 +9591,27 @@
       "role": "Port magnate · Saltwater crocodile",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "bcaad3dbeed197fd23eff087eccc6bcc6f47e7cf9f7b1bdd3d953d0683df8753",
-      "file": "crew-silt.a06394a9a472.glb",
-      "hash": "a06394a9a472c808e7e0f17ba63130b2ae9271f50ceff03c6e8604ec5b69a552",
+      "sourceHash": "43c145c222177927bdec32d53109144f1f9905c468d862bcf8c4844c7cbcc393",
+      "file": "crew-silt.68a1b313283b.glb",
+      "hash": "68a1b313283ba0512d24baf928979c5ebf284675be3543f265bae70d158eea11",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.97458, 0.84531, 2.67508],
+      "dimensions": [1.03124, 0.84496, 2.67508],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 32488,
-          "vertices": 16558,
+          "triangles": 33288,
+          "vertices": 16958,
           "draws": 1,
-          "minimum": [-0.48729, -0.00035, -1.1402],
-          "maximum": [0.48729, 0.84496, 1.53488]
+          "minimum": [-0.51562, 0, -1.1402],
+          "maximum": [0.51562, 0.84496, 1.53488]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.42230641447531525, 0.19734102487564087],
-          "halfExtents": [0.4872928261756897, 0.4226564208365744, 1.337542474269867]
+          "center": [0, 0.4224814176559448, 0.19734102487564087],
+          "halfExtents": [0.5156184434890747, 0.4224814176559448, 1.337542474269867]
         }
       ],
       "attachments": [],
@@ -9665,8 +9665,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 759160,
-      "rawBytes": 1744492
+      "bytes": 873808,
+      "rawBytes": 1891272
     },
     {
       "id": "crew-skid",
@@ -9674,27 +9674,27 @@
       "role": "Tug racer · Asian water monitor",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "fc3c6006e576eaa0656eedbba2ca6063e389390f8c2593506beb0362374eeafb",
-      "file": "crew-skid.ca47b04cb15d.glb",
-      "hash": "ca47b04cb15d78276d5b55fd1d55160c17fc44162d61ad52b68a5575209e106d",
+      "sourceHash": "f884bdba2353ab43f6774557841e9e38d7dac064cdb12486d9a63e80e925c11b",
+      "file": "crew-skid.c296093d72cf.glb",
+      "hash": "c296093d72cf8e125e9b23143561c4c1709d3858a4c6bad9ae7bee4f4b965fae",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.65458, 0.62903, 1.7527],
+      "dimensions": [0.67168, 0.62903, 1.7527],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 31308,
-          "vertices": 16148,
+          "triangles": 32108,
+          "vertices": 16548,
           "draws": 1,
-          "minimum": [-0.32729, 0, -0.68001],
-          "maximum": [0.32729, 0.62903, 1.07269]
+          "minimum": [-0.33584, 0, -0.68001],
+          "maximum": [0.33584, 0.62903, 1.07269]
         }
       ],
       "collision": [
         {
           "shape": "box",
           "center": [0, 0.31451475620269775, 0.1963382363319397],
-          "halfExtents": [0.32728928327560425, 0.31451475620269775, 0.8763472437858582]
+          "halfExtents": [0.3358426094055176, 0.31451475620269775, 0.8763472437858582]
         }
       ],
       "attachments": [],
@@ -9748,8 +9748,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 729552,
-      "rawBytes": 1704464
+      "bytes": 842808,
+      "rawBytes": 1850620
     },
     {
       "id": "crew-snooze",
@@ -9757,17 +9757,17 @@
       "role": "Search-and-rescue pilot · Basset hound",
       "category": "character",
       "source": "assets-source/star_dogs.py",
-      "sourceHash": "0d920f1cfceeef56a837787a2788ee13fdba24175acfa6ba825f0bd3c54739ee",
-      "file": "crew-snooze.13b77ada1cbd.glb",
-      "hash": "13b77ada1cbdeaef7c8d27a1599f73e47be9a6d5d23ca2953cce0f14b41f60d4",
+      "sourceHash": "7e3a75250225876d3bd81c9ad01ce389723ffa71413bafa9b2390f37db78b95e",
+      "file": "crew-snooze.447378e79ae6.glb",
+      "hash": "447378e79ae683d55882b04784be6946eea435ae6ddd6dd78173d97f06d0a8df",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.3969, 0.59773, 1.43234],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 27142,
-          "vertices": 13680,
+          "triangles": 28322,
+          "vertices": 14270,
           "draws": 1,
           "minimum": [-0.19845, 0, -0.74185],
           "maximum": [0.19845, 0.59773, 0.69049]
@@ -9859,8 +9859,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 977660,
-      "rawBytes": 1727596
+      "bytes": 1132572,
+      "rawBytes": 1942280
     },
     {
       "id": "crew-socket",
@@ -9868,17 +9868,17 @@
       "role": "Flight mechanic · wire fox terrier",
       "category": "character",
       "source": "assets-source/crew.py",
-      "sourceHash": "48da762bd17e44ee732b83cf9cd28515e8e35f8c727a7c04f61e354ef63f1184",
-      "file": "crew-socket.5160e1b1a10e.glb",
-      "hash": "5160e1b1a10e5415af15dc93b31f2acd7c7ce47f71c9ae3221cca47bdb90e481",
+      "sourceHash": "c3ac7055dc2ea6bbdc1ff90d7d5f6a747b9c9cfb94b2d886d0a57548eef89e61",
+      "file": "crew-socket.9e4b33208868.glb",
+      "hash": "9e4b33208868128fd7fac48831d8102ceac20533cd567fa9800e8d2c685a2925",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.3257, 0.66755, 0.89504],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 20508,
-          "vertices": 10498,
+          "triangles": 22376,
+          "vertices": 11432,
           "draws": 1,
           "minimum": [-0.16285, 0, -0.48824],
           "maximum": [0.16285, 0.66755, 0.4068]
@@ -9970,8 +9970,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 808916,
-      "rawBytes": 1430036
+      "bytes": 979176,
+      "rawBytes": 1674380
     },
     {
       "id": "crew-sorrel",
@@ -9979,27 +9979,27 @@
       "role": "Mountain flight nurse · Himalayan brown bear",
       "category": "character",
       "source": "assets-source/bear_crew.py",
-      "sourceHash": "2e314c310497650de19df4b4e23fd0abc922b9acf0e86a035edd988a4fef2b73",
-      "file": "crew-sorrel.68ec29d72da1.glb",
-      "hash": "68ec29d72da1915c42f3b71c40f266acca5bad59cd1699c556f3a9616acfd5de",
+      "sourceHash": "1324ea4e00e1ddb2f60c30a13666275a99ccd2bce79a30192ad7c64079783980",
+      "file": "crew-sorrel.5b2991f59b67.glb",
+      "hash": "5b2991f59b67efe3f9231075c7b65981ebc7b2f5631a8e05ff4ca9ac810dad7a",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.99522, 2.04868, 0.96505],
+      "dimensions": [1.00334, 2.04868, 0.96505],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 35796,
-          "vertices": 18111,
+          "triangles": 37884,
+          "vertices": 19115,
           "draws": 1,
-          "minimum": [-0.49757, 0, -0.61089],
-          "maximum": [0.49765, 2.04868, 0.35416]
+          "minimum": [-0.50165, 0, -0.61089],
+          "maximum": [0.50169, 2.04868, 0.35416]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0.00003936886787414551, 1.024339199066162, -0.12836679816246033],
-          "halfExtents": [0.49760690331459045, 1.024339199066162, 0.4825252592563629]
+          "center": [0.00001990795135498047, 1.024339199066162, -0.12836679816246033],
+          "halfExtents": [0.5016684532165527, 1.024339199066162, 0.4825252592563629]
         }
       ],
       "attachments": [],
@@ -10069,8 +10069,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1136768,
-      "rawBytes": 2258012
+      "bytes": 1344468,
+      "rawBytes": 2633492
     },
     {
       "id": "crew-sounder",
@@ -10078,27 +10078,27 @@
       "role": "Ice surveyor · Emperor penguin",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "100954a1bffae58e2c58386e3c07521ef730b342bd62ff639df473c43ea98703",
-      "file": "crew-sounder.768c8c2cbc43.glb",
-      "hash": "768c8c2cbc433523ff729b5677417f18001075e008964e7574445f1dfcfcc247",
+      "sourceHash": "1540539bc3bab548cece16305083e97ced682108934f87d36fdeea2a23619fae",
+      "file": "crew-sounder.f4c3878a4826.glb",
+      "hash": "f4c3878a4826b053352ab1b5935075ceb03650cf22394de672adc3b4572b0aac",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.5531, 1.03922, 0.91069],
+      "dimensions": [0.5531, 1.03871, 0.91069],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 23240,
-          "vertices": 11962,
+          "triangles": 24840,
+          "vertices": 12762,
           "draws": 1,
-          "minimum": [-0.27655, -0.00051, -0.5154],
+          "minimum": [-0.27655, 0, -0.5154],
           "maximum": [0.27655, 1.03871, 0.39529]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.5191021515638568, -0.06005026400089264],
-          "halfExtents": [0.27654966711997986, 0.5196127341478132, 0.45534496009349823]
+          "center": [0, 0.519357442855835, -0.06005026400089264],
+          "halfExtents": [0.27654966711997986, 0.519357442855835, 0.45534496009349823]
         }
       ],
       "attachments": [],
@@ -10168,8 +10168,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 647064,
-      "rawBytes": 1405484
+      "bytes": 728800,
+      "rawBytes": 1536368
     },
     {
       "id": "crew-spool",
@@ -10177,17 +10177,17 @@
       "role": "Suit tailor · Pallas’s cat",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "97b7ab63c630c61385bcae765a43ad822ed43abba745cb4f7eef70a5b3dc731d",
-      "file": "crew-spool.27fb138cf515.glb",
-      "hash": "27fb138cf5157780d9bef1a80c856a1d8d8122200e2c24a530a840682efeb452",
+      "sourceHash": "e359c9418de6cf9a58f57e71a5046c168cbab63b623afb8159449bae6200a4ce",
+      "file": "crew-spool.4727a16255da.glb",
+      "hash": "4727a16255da1ce14c2e8a32af9fe436d40bcef3244325e9f85b5a64275275a2",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.32904, 0.61185, 1.12127],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 37834,
-          "vertices": 19212,
+          "triangles": 41232,
+          "vertices": 20879,
           "draws": 1,
           "minimum": [-0.16452, 0, -0.4159],
           "maximum": [0.16452, 0.61185, 0.70537]
@@ -10271,8 +10271,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1205564,
-      "rawBytes": 2187684
+      "bytes": 1377924,
+      "rawBytes": 2462628
     },
     {
       "id": "crew-sprig",
@@ -10280,27 +10280,27 @@
       "role": "Clinic orderly · European robin",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "2aa85efea505c03684c80458fe95f4bdb96b31a4b95f0479324ec0b7190b63c5",
-      "file": "crew-sprig.09b5b730f7fd.glb",
-      "hash": "09b5b730f7fdde5e5b4b7a76f9254d7d4a88350d45aa11da7221b26e3ad72936",
+      "sourceHash": "94fc2f2ab0f240cccf8dfd9cf5bb53096555ce5a96f63cb3e7e3fac35cbcc3ea",
+      "file": "crew-sprig.d015e1d2b428.glb",
+      "hash": "d015e1d2b42842f499e2ebce6fed103b057a299a26eb7a8b81ed11325f0d316c",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.2381, 0.38557, 0.39626],
+      "dimensions": [0.2381, 0.38538, 0.39626],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 35524,
-          "vertices": 18388,
+          "triangles": 37684,
+          "vertices": 19468,
           "draws": 1,
-          "minimum": [-0.11905, -0.00019, -0.18102],
+          "minimum": [-0.11905, 0, -0.18102],
           "maximum": [0.11905, 0.38538, 0.21524]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.19259501255874056, 0.01711052656173706],
-          "halfExtents": [0.11905037611722946, 0.19278820596809965, 0.1981305181980133]
+          "center": [0, 0.1926916092634201, 0.01711052656173706],
+          "halfExtents": [0.11905037611722946, 0.1926916092634201, 0.1981305181980133]
         }
       ],
       "attachments": [],
@@ -10382,8 +10382,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1506492,
-      "rawBytes": 2803096
+      "bytes": 1606912,
+      "rawBytes": 2969736
     },
     {
       "id": "crew-spur",
@@ -10391,27 +10391,27 @@
       "role": "Port inspector · Southern cassowary",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "e0ef60cd8a391153b537143d4ae349dd3010d72049e4b1c0313405f7ae1fc97e",
-      "file": "crew-spur.9397032c1ec7.glb",
-      "hash": "9397032c1ec7ed7c689a084c51deaea512c254d1dd63f9eb1f454c906dfb9b2c",
+      "sourceHash": "929b141c54eaee9c6d1a3bd4df5100b159a7de9f78e86613663c542ff031eb5a",
+      "file": "crew-spur.7e2eb89bfc1a.glb",
+      "hash": "7e2eb89bfc1ac5a49a3e9a80c54df3762600ad44d73354ff131ce91a92f3b913",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.63174, 2.10243, 1.06724],
+      "dimensions": [0.63174, 2.10181, 1.06724],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 27956,
-          "vertices": 14376,
+          "triangles": 29604,
+          "vertices": 15200,
           "draws": 1,
-          "minimum": [-0.31587, -0.00062, -0.62362],
+          "minimum": [-0.31587, 0, -0.62362],
           "maximum": [0.31587, 2.10181, 0.44362]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 1.0505977534048725, -0.09000156819820404],
-          "halfExtents": [0.31587114930152893, 1.0512141324288677, 0.5336210876703262]
+          "center": [0, 1.0509059429168701, -0.09000156819820404],
+          "halfExtents": [0.31587114930152893, 1.0509059429168701, 0.5336210876703262]
         }
       ],
       "attachments": [],
@@ -10477,8 +10477,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 739132,
-      "rawBytes": 1633188
+      "bytes": 802484,
+      "rawBytes": 1743688
     },
     {
       "id": "crew-sundial",
@@ -10486,27 +10486,27 @@
       "role": "Convoy commodore · Grey crowned crane",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "53313576dbd6bf008bda7fdaeea65e5ff8288d83c2773f9b2a189717f054a453",
-      "file": "crew-sundial.4dd09ad07a03.glb",
-      "hash": "4dd09ad07a039d70d8e74a1fcba075ca54a98905ec8849f842f3c0afb35fc073",
+      "sourceHash": "7c74cae31cad81e08a9357c8f36a58a40b6203b14375bd5f3c213b205d741954",
+      "file": "crew-sundial.39c1b8c038c3.glb",
+      "hash": "39c1b8c038c3a1fa54a4c8cfa68141636817a6cb510a31d365d1c13da33ec29f",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.65446, 1.84373, 1.0974],
+      "dimensions": [0.65446, 1.84322, 1.0974],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 34628,
-          "vertices": 17980,
+          "triangles": 36788,
+          "vertices": 19060,
           "draws": 1,
-          "minimum": [-0.32723, -0.00051, -0.53896],
+          "minimum": [-0.32723, 0, -0.53896],
           "maximum": [0.32723, 1.84322, 0.55844]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.9213541104109026, 0.009737849235534668],
-          "halfExtents": [0.32723045349121094, 0.9218646929948591, 0.548698365688324]
+          "center": [0, 0.9216094017028809, 0.009737849235534668],
+          "halfExtents": [0.32723045349121094, 0.9216094017028809, 0.548698365688324]
         }
       ],
       "attachments": [],
@@ -10588,8 +10588,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1505304,
-      "rawBytes": 2784456
+      "bytes": 1605804,
+      "rawBytes": 2951144
     },
     {
       "id": "crew-thimble",
@@ -10597,27 +10597,27 @@
       "role": "Medical transfer liaison · Golden lion tamarin",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "59d1e856cf7b8537eff87de4f1125529d24a56ad775cbae4c9222195033bfd3a",
-      "file": "crew-thimble.84f7260d6e29.glb",
-      "hash": "84f7260d6e2944bda26afc15dfbea10ce73ea6b4b8cf0b1424cbf4985bba1e7f",
+      "sourceHash": "c135dc3ce09c5c6fbbc2e7f193d375ebc2dbc3f3a49328cc5f2e3c7055276bbd",
+      "file": "crew-thimble.aa80c8718871.glb",
+      "hash": "aa80c8718871da38c3161e2489d03a06da54540208d5543e29b2bb8cb59e0362",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.28966, 0.43635, 0.59754],
+      "dimensions": [0.28966, 0.43686, 0.59754],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 27660,
-          "vertices": 14048,
+          "triangles": 37240,
+          "vertices": 18834,
           "draws": 1,
-          "minimum": [-0.14483, 0.00051, -0.24374],
+          "minimum": [-0.14483, 0, -0.24374],
           "maximum": [0.14483, 0.43686, 0.3538]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.21868845459539443, 0.05503034591674805],
-          "halfExtents": [0.1448262482881546, 0.21817443135660142, 0.29877275228500366]
+          "center": [0, 0.21843144297599792, 0.05503034591674805],
+          "halfExtents": [0.1448262482881546, 0.21843144297599792, 0.29877275228500366]
         }
       ],
       "attachments": [],
@@ -10691,8 +10691,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1006028,
-      "rawBytes": 1862500
+      "bytes": 1414764,
+      "rawBytes": 2525584
     },
     {
       "id": "crew-tiller",
@@ -10700,27 +10700,27 @@
       "role": "Fog signal keeper · Blue-and-yellow macaw",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "fcc33e35439edb705f14b30e4443840608552d0958a582aa9ccc2ba6e030cad1",
-      "file": "crew-tiller.e91c1054a85a.glb",
-      "hash": "e91c1054a85ace55a985657b45253a4da689b0ad656284b8dd2e72984cf76b98",
+      "sourceHash": "0828f02f60f0ad4a3b14c3296ddaa5fdbd4bd8d9c695b196278feff34594ebb3",
+      "file": "crew-tiller.db26b1d4393d.glb",
+      "hash": "db26b1d4393d270399d4a0a7815fce19109a35755a3a8aea35c38e3cb930dc8b",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.4762, 0.91634, 1.17588],
+      "dimensions": [0.4762, 0.91595, 1.17588],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 35384,
-          "vertices": 18418,
+          "triangles": 37544,
+          "vertices": 19498,
           "draws": 1,
-          "minimum": [-0.2381, -0.00039, -0.41479],
+          "minimum": [-0.2381, 0, -0.41479],
           "maximum": [0.2381, 0.91595, 0.76109]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.4577829392219428, 0.17315073311328888],
-          "halfExtents": [0.23810075223445892, 0.45816932604066096, 0.5879427045583725]
+          "center": [0, 0.4579761326313019, 0.17315073311328888],
+          "halfExtents": [0.23810075223445892, 0.4579761326313019, 0.5879427045583725]
         }
       ],
       "attachments": [],
@@ -10802,8 +10802,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1512584,
-      "rawBytes": 2806480
+      "bytes": 1614744,
+      "rawBytes": 2975720
     },
     {
       "id": "crew-tocsin",
@@ -10811,27 +10811,27 @@
       "role": "Evacuation marshal · Siamang",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "2fd9eb29ffc70ccacc639751b06b0ed215db3713bbc91823deb7e2a047cb5e64",
-      "file": "crew-tocsin.cf6b2c72b24a.glb",
-      "hash": "cf6b2c72b24a56d8a884003fa5196d1e5dbf9824e8a3a10952257c62bf4085dc",
+      "sourceHash": "ccb4523fb201f3a243e054f79e7f15e27a7ccd6a83732cb856e252c8b81062c7",
+      "file": "crew-tocsin.13a861220970.glb",
+      "hash": "13a8612209708ec7a55f487d4f7a7d5b50edc807d240d98be0eabfc997565990",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.41407, 0.87872, 0.71114],
+      "dimensions": [0.41806, 0.87872, 0.71114],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 25472,
-          "vertices": 12921,
+          "triangles": 35051,
+          "vertices": 17709,
           "draws": 1,
-          "minimum": [-0.20706, 0.00093, -0.42915],
-          "maximum": [0.20701, 0.87965, 0.28199]
+          "minimum": [-0.20903, 0.00093, -0.42915],
+          "maximum": [0.20903, 0.87965, 0.28199]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [-0.000024452805519104004, 0.4402881704736501, -0.0735836923122406],
-          "halfExtents": [0.20703734457492828, 0.4393606937956065, 0.3555687665939331]
+          "center": [5.811452865600586e-7, 0.4402881704736501, -0.0735836923122406],
+          "halfExtents": [0.20903076231479645, 0.4393606937956065, 0.3555687665939331]
         }
       ],
       "attachments": [],
@@ -10905,8 +10905,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 852244,
-      "rawBytes": 1636236
+      "bytes": 1273000,
+      "rawBytes": 2321320
     },
     {
       "id": "crew-torque",
@@ -10914,27 +10914,27 @@
       "role": "Power broker · Emerald tree boa",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "9d64f1b71cdb665ecd7185d052d4ef711c8bb54c9251b1b5af5f231251631693",
-      "file": "crew-torque.1c96e1005118.glb",
-      "hash": "1c96e1005118a247fb50ef783f8f1631ede37a318000bde9425bc62d174fd687",
+      "sourceHash": "062a9d0af01b2613a9daa0ee9d92020c5819e2b767aca84de92feed0c8365d20",
+      "file": "crew-torque.ccce4573321f.glb",
+      "hash": "ccce4573321fed7c2d593c663ecb7a438e5c4b83da5deaea8159523079039f9a",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.7229, 0.8031, 1.03266],
+      "dimensions": [0.7229, 0.80323, 1.03266],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 26104,
-          "vertices": 13140,
+          "triangles": 27184,
+          "vertices": 13680,
           "draws": 1,
-          "minimum": [-0.36462, 0.00013, -0.49237],
+          "minimum": [-0.36462, 0, -0.49237],
           "maximum": [0.35828, 0.80323, 0.54029]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [-0.0031698495149612427, 0.4016806344370707, 0.023963943123817444],
-          "halfExtents": [0.3614501804113388, 0.40155310827685753, 0.5163294523954391]
+          "center": [-0.0031698495149612427, 0.4016168713569641, 0.023963943123817444],
+          "halfExtents": [0.3614501804113388, 0.4016168713569641, 0.5163294523954391]
         }
       ],
       "attachments": [],
@@ -10992,8 +10992,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 652196,
-      "rawBytes": 1475392
+      "bytes": 669160,
+      "rawBytes": 1525052
     },
     {
       "id": "crew-trestle",
@@ -11001,27 +11001,27 @@
       "role": "Bridge engineer · Kodiak bear",
       "category": "character",
       "source": "assets-source/bear_crew.py",
-      "sourceHash": "1a2ba2398db12e5c978aa6cb6b0c29ac6fa32e6f940f2e923e60fb6e97c74ca8",
-      "file": "crew-trestle.fd9d0d0c9110.glb",
-      "hash": "fd9d0d0c91107edc595dc03bf1d39061a060686e953036cdc0db1d9f8027a4a8",
+      "sourceHash": "3328bf8d7636c28364f1b98c924fa66d0f81381aca728ff385b2d679dcc24b37",
+      "file": "crew-trestle.9a25007afd2b.glb",
+      "hash": "9a25007afd2b06bfa7943c5d340d70b53fccedb818aee6df43db4486d7b26eef",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [1.36501, 2.32647, 1.20564],
+      "dimensions": [1.37348, 2.32647, 1.20564],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 35456,
-          "vertices": 17937,
+          "triangles": 37544,
+          "vertices": 18941,
           "draws": 1,
-          "minimum": [-0.68271, 0, -0.64693],
-          "maximum": [0.6823, 2.32647, 0.55871]
+          "minimum": [-0.68637, 0, -0.64693],
+          "maximum": [0.68711, 2.32647, 0.55871]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [-0.00020778179168701172, 1.163234829902649, -0.04411092400550842],
-          "halfExtents": [0.682504415512085, 1.163234829902649, 0.6028232276439667]
+          "center": [0.00037106871604919434, 1.163234829902649, -0.04411092400550842],
+          "halfExtents": [0.6867397129535675, 1.163234829902649, 0.6028232276439667]
         }
       ],
       "attachments": [],
@@ -11091,8 +11091,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1126724,
-      "rawBytes": 2240688
+      "bytes": 1331680,
+      "rawBytes": 2615212
     },
     {
       "id": "crew-truffle",
@@ -11100,27 +11100,27 @@
       "role": "Bakery courier · Sloth bear",
       "category": "character",
       "source": "assets-source/bear_crew.py",
-      "sourceHash": "1f8ba89410377b00e2c46b0d9f1c93a7c294f76ae596ef6bda34598932cef587",
-      "file": "crew-truffle.17188b8010a7.glb",
-      "hash": "17188b8010a7e98b265059fc3eb890c8a04ba5498520874bb412f2aa815a63b6",
+      "sourceHash": "f84ea2fbaef439aa929736b070dbe7c5131072ea57426cce7d11a820975cf070",
+      "file": "crew-truffle.c5b2dc221ad6.glb",
+      "hash": "c5b2dc221ad69023a4e7a25395e2884c0de6fcbe2ecd3205c90dadb1d3036744",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.85521, 1.68409, 0.80923],
+      "dimensions": [0.8655, 1.68409, 0.80923],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 38166,
-          "vertices": 19314,
+          "triangles": 40254,
+          "vertices": 20318,
           "draws": 1,
-          "minimum": [-0.42767, 0, -0.45832],
-          "maximum": [0.42754, 1.68409, 0.35091]
+          "minimum": [-0.43294, 0, -0.45832],
+          "maximum": [0.43256, 1.68409, 0.35091]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [-0.00006614625453948975, 0.8420461416244507, -0.05370593070983887],
-          "halfExtents": [0.42760656774044037, 0.8420461416244507, 0.404617577791214]
+          "center": [-0.00019156932830810547, 0.8420461416244507, -0.05370593070983887],
+          "halfExtents": [0.43274685740470886, 0.8420461416244507, 0.404617577791214]
         }
       ],
       "attachments": [],
@@ -11190,8 +11190,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1177896,
-      "rawBytes": 2365792
+      "bytes": 1381276,
+      "rawBytes": 2739904
     },
     {
       "id": "crew-tumble",
@@ -11199,27 +11199,27 @@
       "role": "Salvage poacher · Common squirrel monkey",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "f8cfbabe5876b7b16345163612a92360581d91ea615ac401b2c3288f0778b20f",
-      "file": "crew-tumble.301418c95a41.glb",
-      "hash": "301418c95a414e2a112650993f1776c7f9e94a7b95746a84cc0a11bd4e769b32",
+      "sourceHash": "ba130556f12bd2054a7f6c852e4eddd25677648fc3ba729fcda324086395e75e",
+      "file": "crew-tumble.47ff69a21348.glb",
+      "hash": "47ff69a21348f6ab41669ec3dff307a4657821cd5145bebde9a5e0e218c79672",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.27672, 0.49247, 0.74804],
+      "dimensions": [0.27672, 0.49306, 0.74804],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 29272,
-          "vertices": 14863,
+          "triangles": 38836,
+          "vertices": 19641,
           "draws": 1,
-          "minimum": [-0.13836, 0.00059, -0.28183],
+          "minimum": [-0.13836, 0, -0.28183],
           "maximum": [0.13836, 0.49306, 0.46621]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.24682510519050993, 0.0921880453824997],
-          "halfExtents": [0.13836145401000977, 0.24623286104178987, 0.3740196079015732]
+          "center": [0, 0.2465289831161499, 0.0921880453824997],
+          "halfExtents": [0.13836145401000977, 0.2465289831161499, 0.3740196079015732]
         }
       ],
       "attachments": [],
@@ -11293,8 +11293,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1027020,
-      "rawBytes": 1935108
+      "bytes": 1446228,
+      "rawBytes": 2603428
     },
     {
       "id": "crew-vector",
@@ -11302,17 +11302,17 @@
       "role": "Sensor officer · Border collie",
       "category": "character",
       "source": "assets-source/star_dogs.py",
-      "sourceHash": "9cf37785267b69361329be37ee9448c86894683614d3ca6b7aea29455d9912f8",
-      "file": "crew-vector.a3e08da75f83.glb",
-      "hash": "a3e08da75f83587b418cce2f320e8f2a28ec5b01573c3ecc889d6ff497ebfedc",
+      "sourceHash": "42fd8a56dc46d9dad0b2b2308a59cd5d3859891e058a0e33106a81cf1154831b",
+      "file": "crew-vector.1d434a1a837d.glb",
+      "hash": "1d434a1a837ddda1904475aad4dd6a8a098b9428cad28ddcc546ad885913fa88",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.46982, 0.90469, 1.34852],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 28028,
-          "vertices": 14183,
+          "triangles": 29716,
+          "vertices": 15027,
           "draws": 1,
           "minimum": [-0.23519, 0, -0.60157],
           "maximum": [0.23463, 0.90469, 0.74695]
@@ -11404,8 +11404,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 982064,
-      "rawBytes": 1768384
+      "bytes": 1146720,
+      "rawBytes": 2002812
     },
     {
       "id": "crew-vellum",
@@ -11413,27 +11413,27 @@
       "role": "Flight accident investigator · Secretarybird",
       "category": "character",
       "source": "assets-source/birds.py",
-      "sourceHash": "5f13f69c4ec0e99dae1e6074fb4cdb76c63a687d04d47237d7144af078aa7e77",
-      "file": "crew-vellum.783bf7aa4805.glb",
-      "hash": "783bf7aa4805c9aaa7af6e7b2ea04f1f63d2a06c9f25a2fdc5e7fadec5dea7ad",
+      "sourceHash": "009f1f225c6efb9a8374573de0ded23244cecc805196fd5bd31b674ce82a42e4",
+      "file": "crew-vellum.09fb7faa9244.glb",
+      "hash": "09fb7faa9244a34925271b239f3d378d8ff3caab25b4240bb5064f65ad8f4eb1",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.65762, 1.63421, 1.38916],
+      "dimensions": [0.65762, 1.63368, 1.38916],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 36744,
-          "vertices": 18904,
+          "triangles": 38904,
+          "vertices": 19984,
           "draws": 1,
-          "minimum": [-0.32881, -0.00053, -0.47816],
+          "minimum": [-0.32881, 0, -0.47816],
           "maximum": [0.32881, 1.63368, 0.911]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.8165740961558186, 0.21641911566257477],
-          "halfExtents": [0.3288058042526245, 0.8171076779835857, 0.6945826858282089]
+          "center": [0, 0.8168408870697021, 0.21641911566257477],
+          "halfExtents": [0.3288058042526245, 0.8168408870697021, 0.6945826858282089]
         }
       ],
       "attachments": [],
@@ -11515,8 +11515,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1506288,
-      "rawBytes": 2826976
+      "bytes": 1607964,
+      "rawBytes": 2995620
     },
     {
       "id": "crew-velvet",
@@ -11524,17 +11524,17 @@
       "role": "Shipping magnate · Cougar",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "7182980b907963ddbd4b5047e41302eb9ff6b06344a471fb9f17f8dc9b9cf587",
-      "file": "crew-velvet.71cf8b4f609c.glb",
-      "hash": "71cf8b4f609c2522366b3d7217bff65ec344341797e9356cc4ae3618e17284e2",
+      "sourceHash": "1f723c06b925c4d47a2bb36186b0293f51d4b70987f7aa3d6c8b812aa52020e7",
+      "file": "crew-velvet.f57bfc765978.glb",
+      "hash": "f57bfc7659783b08983bd42f90336b8d287b5ad7e4ec882f899a14b356af8dd7",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.40926, 0.86629, 1.52782],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 31778,
-          "vertices": 16152,
+          "triangles": 35144,
+          "vertices": 17803,
           "draws": 1,
           "minimum": [-0.20463, 0, -0.56201],
           "maximum": [0.20463, 0.86629, 0.96581]
@@ -11618,8 +11618,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1056384,
-      "rawBytes": 1905960
+      "bytes": 1226216,
+      "rawBytes": 2176760
     },
     {
       "id": "crew-vespers",
@@ -11627,17 +11627,17 @@
       "role": "Flight recorder analyst · Clouded leopard",
       "category": "character",
       "source": "assets-source/felines.py",
-      "sourceHash": "012be0951fa7326ec710ab25a0c6c53620d95264ee79dbeaada9836da8eaae92",
-      "file": "crew-vespers.733ffb759b72.glb",
-      "hash": "733ffb759b72d771cb3741e29a6202cb39e2aad88d7585324ac840a1b27b2534",
+      "sourceHash": "7ecd96ca12fe582916cb677ef8451967f76b5bb134d25a1c27367baee8a4e2e0",
+      "file": "crew-vespers.1bcd9db7f5d6.glb",
+      "hash": "1bcd9db7f5d66964b408a3934404ed3b0381b82d0d2e2420117b71b8f24f5d53",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.38886, 0.76632, 1.40341],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 37852,
-          "vertices": 19225,
+          "triangles": 41192,
+          "vertices": 20863,
           "draws": 1,
           "minimum": [-0.19443, 0, -0.50739],
           "maximum": [0.19443, 0.76632, 0.89602]
@@ -11721,8 +11721,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1204252,
-      "rawBytes": 2188948
+      "bytes": 1375948,
+      "rawBytes": 2461360
     },
     {
       "id": "crew-voss",
@@ -11730,17 +11730,17 @@
       "role": "Fleet commander · Doberman",
       "category": "character",
       "source": "assets-source/star_dogs.py",
-      "sourceHash": "71a75d4fcc144ffa6b71af732376507674a852cd730b39ad64f42cdb07cde435",
-      "file": "crew-voss.596f25f5281e.glb",
-      "hash": "596f25f5281ee35a6ef2460470aba7c785a0a65dd85f0fcd4617758a9107e23d",
+      "sourceHash": "75731c2e36b2eccf0edee9a36bc8fc54030c4ba37b4271aeb3fd3b989f8f3f88",
+      "file": "crew-voss.075d178cbc66.glb",
+      "hash": "075d178cbc66631a9e52c11eae828f08736334e432c2468b03ecb22ef63aeef1",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.3905, 1.27956, 1.20183],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 30504,
-          "vertices": 15403,
+          "triangles": 31456,
+          "vertices": 15879,
           "draws": 1,
           "minimum": [-0.19525, 0, -0.70756],
           "maximum": [0.19525, 1.27956, 0.49427]
@@ -11832,8 +11832,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 1019252,
-      "rawBytes": 1886324
+      "bytes": 1169248,
+      "rawBytes": 2089956
     },
     {
       "id": "crew-warden",
@@ -11841,27 +11841,27 @@
       "role": "Prison contractor · Alligator snapping turtle",
       "category": "character",
       "source": "assets-source/reptiles.py",
-      "sourceHash": "d0e63d0295d37584852bdc66222b390817870618bcd03027f443eed64f93a4f7",
-      "file": "crew-warden.48747c9abc9a.glb",
-      "hash": "48747c9abc9aacb9b6437fa5740b1790e1e770f52e6099ebf5e4f4538f313c6a",
+      "sourceHash": "315f4750673f21577b088edb472573d0c30004742f933c3f4019da0f767cc7e7",
+      "file": "crew-warden.73ab0e138bf6.glb",
+      "hash": "73ab0e138bf68a651333965b87fb2ec2c551437adc1c6168300a86d07740b828",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.86214, 0.85956, 1.94472],
+      "dimensions": [0.91224, 0.85925, 1.94472],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 40028,
-          "vertices": 20400,
+          "triangles": 40828,
+          "vertices": 20800,
           "draws": 1,
-          "minimum": [-0.43107, -0.00031, -0.88499],
-          "maximum": [0.43107, 0.85925, 1.05973]
+          "minimum": [-0.45612, 0, -0.88499],
+          "maximum": [0.45612, 0.85925, 1.05973]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.42946873370965477, 0.08737215399742126],
-          "halfExtents": [0.43106672167778015, 0.42977835472265724, 0.9723617136478424]
+          "center": [0, 0.429623544216156, 0.08737215399742126],
+          "halfExtents": [0.4561240077018738, 0.429623544216156, 0.9723617136478424]
         }
       ],
       "attachments": [],
@@ -11915,8 +11915,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 894444,
-      "rawBytes": 2104196
+      "bytes": 1010840,
+      "rawBytes": 2257784
     },
     {
       "id": "crew-whiteout",
@@ -11924,17 +11924,17 @@
       "role": "Atmospheric scout · Siberian husky",
       "category": "character",
       "source": "assets-source/star_dogs.py",
-      "sourceHash": "24cac37dc500106c7b31fbe804215c41f79394cfa8a6bd9c1a09ddaca24fa170",
-      "file": "crew-whiteout.2b2861aaa930.glb",
-      "hash": "2b2861aaa930a72e08c47fde473349bb9d23173294a838643e3500da8632283a",
+      "sourceHash": "c2da35a6628df3b352fa9461221c1cd9444aba100bad4c7faf1bf9983dc4e6ef",
+      "file": "crew-whiteout.1c54ef7fccc9.glb",
+      "hash": "1c54ef7fccc98304081b67ef60a24321932a7bd45af0c74f44a2fe04ac165704",
       "license": "MIT",
       "seed": 943,
       "dimensions": [0.50061, 0.99917, 1.20543],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 28340,
-          "vertices": 14314,
+          "triangles": 29940,
+          "vertices": 15114,
           "draws": 1,
           "minimum": [-0.24865, 0, -0.63146],
           "maximum": [0.25196, 0.99917, 0.57397]
@@ -12026,8 +12026,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 987620,
-      "rawBytes": 1785584
+      "bytes": 1150588,
+      "rawBytes": 2016084
     },
     {
       "id": "crew-wick",
@@ -12035,27 +12035,27 @@
       "role": "Acoustic inspector · Aye-aye",
       "category": "character",
       "source": "assets-source/primates.py",
-      "sourceHash": "5bdb39898ae6fa0bfb2ed6acf7aa23ac9aa1a564d266c209c392d3e7056410c2",
-      "file": "crew-wick.49ff5354ae66.glb",
-      "hash": "49ff5354ae66893c89eb6e4f9ae5988ca49a573480fc4149584819843ef91ae5",
+      "sourceHash": "48b01b230f00fa9ab0f2d9f01e6701e9da88ce2a108894d95cfcebede919a469",
+      "file": "crew-wick.fcab16de874d.glb",
+      "hash": "fcab16de874dc7bf3b9a5ff7cad631140a456ce48f806ebef719ac19ac6ad5bd",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [0.46728, 0.54156, 0.78546],
+      "dimensions": [0.46728, 0.5422, 0.78546],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 24954,
-          "vertices": 12640,
+          "triangles": 34534,
+          "vertices": 17426,
           "draws": 1,
-          "minimum": [-0.23364, 0.00064, -0.32268],
+          "minimum": [-0.23364, 0, -0.32268],
           "maximum": [0.23364, 0.5422, 0.46278]
         }
       ],
       "collision": [
         {
           "shape": "box",
-          "center": [0, 0.2714191410050262, 0.07005295157432556],
-          "halfExtents": [0.23364120721817017, 0.27078219919349067, 0.39272892475128174]
+          "center": [0, 0.2711006700992584, 0.07005295157432556],
+          "halfExtents": [0.23364120721817017, 0.2711006700992584, 0.39272892475128174]
         }
       ],
       "attachments": [],
@@ -12129,8 +12129,8 @@
       "textures": [],
       "materials": ["Dyed twill"],
       "extensions": ["EXT_meshopt_compression"],
-      "bytes": 952688,
-      "rawBytes": 1733596
+      "bytes": 1368252,
+      "rawBytes": 2401720
     },
     {
       "id": "fallen-alder",

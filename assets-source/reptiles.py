@@ -1091,37 +1091,55 @@ class Reptile(Skin):
         self.form(
             paw, self.coat, ankle, (r * 0.69, r * 0.78, 0.028), shape=0.86, sides=12
         )
+        gecko = n in ("glint", "damson")
         for i in range(-2, 3):
-            turn = radians(i * 21 + (15 if front else 50))
-            reach = (0.112 - 0.014 * abs(i)) * (0.66 if heavy else 1)
-            toe = Vector((s * sin(turn), cos(turn), 0))
-            tip = ankle + toe * reach
-            tip.z = 0.011
-            width = 0.011 if not heavy else 0.016
-            self.line(
-                paw,
-                self.coat,
-                [
-                    ankle + toe * 0.014,
-                    ankle.lerp(tip, 0.43),
-                    ankle.lerp(tip, 0.75) - Vector((0, 0, 0.003)),
-                    tip,
-                ],
-                [width * 1.18, width, width * 0.8, 0.008],
-            )
-            if n in ("glint", "damson"):
-                self.form(
-                    paw,
-                    self.pale,
-                    tip,
-                    (0.011, 0.016, 0.009),
-                    (0, 0, -s * degrees(turn)),
-                    sides=8,
-                )
+            # Two opposing groups on the chameleon, a radiating fan elsewhere.
+            turn = i * (25 if heavy else 23) + (9 if front else 50)
+            if n == "plumbline":
+                turn = (i - 1) * 22 + 179 if i > 0 else (i + 1) * 21 - 12
+                if not front:
+                    turn += 180
+            angle = radians(turn)
+            ray = Vector((s * sin(angle), cos(angle), 0))
+            reach = (0.117 - 0.014 * abs(i)) * (0.76 if heavy else 1)
+            width = 0.017 if heavy else 0.011
+            joint = paw + "Toe" + str(i + 2)
+            self.bone(joint, ankle + ray * 0.03 - Vector((0, 0, 0.011)), paw)
+            shade = tint(self.coat, self.mark, 0.37)
+            crest = tint(self.coat, self.pale, 0.34)
+            rings = []
+            for t, w, height, paint in [
+                (0.16, 1.24, 0.024, self.coat), (0.33, 1.18, 0.02, crest),
+                (0.43, 0.97, 0.016, shade), (0.56, 1.04, 0.014, self.coat),
+                (0.68, 0.86, 0.013, shade), (0.81, 0.97, 0.012, crest),
+                (0.96, 0.68, 0.011, self.coat),
+            ]:
+                center = ankle + ray * (t * reach)
+                center.z = height
+                radius = width * w
+                bind = blend(paw, joint, min(1, max(0, (t * reach - 0.016) / 0.03)))
+                rings.append((center, min(height, radius), radius, paint, bind))
+            self.sweep(rings, 8, (0, 0, 1))
+            end = rings[-1][0]
+            if gecko:
+                # Broad adhesive discs with transverse lamellae under the edge.
+                self.sweep([
+                    (end + ray * y + Vector((0, 0, -0.003)), h, w, col, joint)
+                    for y, h, w, col in [
+                        (-0.014, 0.005, 0.007, self.coat), (-0.004, 0.008, 0.014, crest),
+                        (0.004, 0.008, 0.016, self.pale), (0.007, 0.007, 0.015, crest),
+                        (0.011, 0.008, 0.014, self.pale), (0.016, 0.006, 0.009, crest),
+                        (0.018, 0.003, 0.003, self.pale),
+                    ]
+                ], 12, (0, 0, 1))
             else:
-                self.spike(
-                    paw, tip, toe * 0.018 + Vector((0, 0, -0.010)), 0.007, self.pale
-                )
+                self.sweep([
+                    (end + ray * y + Vector((0, 0, z)), w, w * 0.84, col, joint)
+                    for y, z, w, col in [
+                        (-0.007, 0.001, 0.009, shade), (0.004, 0.004, 0.008, crest),
+                        (0.016, 0.001, 0.005, self.pale), (0.024, -0.009, 0.001, self.pale),
+                    ]
+                ], 8, (0, 0, 1))
         for i in range(3):
             p = mid.lerp(ankle, 0.23 + 0.18 * i) + Vector(
                 (s * r * (0.702 - 0.077 * i), 0, 0.00)
@@ -1132,27 +1150,28 @@ class Reptile(Skin):
         joint = ("Fore" if front else "Hind") + "Flipper" + suffix
         base = Vector((s * 0.128, 0.162 if front else -0.201, 0.157))
         self.bone(joint, base, "Chest" if front else "Seat")
-        self.sweep(
-            [
-                (
-                    base
-                    + Vector(
-                        (
-                            s * t * (0.365 if front else 0.187),
-                            t * (0.124 - 0.184 * t if front else -0.195),
-                            -0.144 * t**0.68,
-                        )
-                    ),
-                    0.018 + 0.09 * sin(pi * (0.01 + 0.985 * t)) ** 0.61,
-                    0.008 + 0.028 * (1 - t),
-                    self.mark if i % 3 == 0 else self.coat,
-                    joint,
-                )
-                for i, t in enumerate(j / 16 for j in range(17))
-            ],
-            14,
-            (0, 1, 0),
-        )
+        def at(t):
+            return base + Vector((
+                s * t * (0.365 if front else 0.187),
+                t * (0.124 - 0.184 * t if front else -0.195),
+                -0.148 * t**0.68,
+            ))
+
+        self.bone(joint + "Mid", at(0.39), joint)
+        self.bone(joint + "Tip", at(0.74), joint + "Mid")
+        rings = []
+        for i in range(25):
+            t = i / 24
+            bone = joint + "Mid"
+            weight = (blend(joint, bone, min(1, max(0, (t - 0.22) / 0.34)))
+                      if t < 0.56 else blend(bone, joint + "Tip", min(1, (t - 0.56) / 0.33)))
+            def paint(x, v, i=i):
+                if x < -0.84:
+                    return self.pale
+                return tint(self.coat, self.mark, 0.67 if (i + round(2 * x)) % 5 < 2 else 0.06)
+            rings.append((at(t), 0.008 + 0.1 * sin(pi * (0.01 + 0.985 * t)) ** 0.61,
+                          0.009 + 0.028 * (1 - t), paint, weight))
+        self.sweep(rings, 18, (0, 1, 0))
 
     def snake(self):
         # Flat coil rising into a load-bearing neck. Separate radial bones let
@@ -1179,13 +1198,17 @@ class Reptile(Skin):
 
             def paint(x, v, i=i):
                 if x < -0.67:
-                    return self.pale
+                    return tint(self.pale, self.coat, 0.17 if i % 2 else 0.04)
                 if n == "torque":
                     return self.mark if (i - 2 * x) % 14 < 2 else self.coat
                 return self.mark if i % 15 < 5 else self.coat
 
             rings.append((center(t), r, r * 0.83, paint, between("Coil", t, 16)))
-        self.sweep(rings, 20, (0, 0, 1))
+        # A broad ventral contact strip follows the traveling coil.
+        start = len(self.vertices)
+        self.sweep(rings, 24, (0, 0, 1))
+        for p in self.vertices[start:]:
+            p.z = max(0, p.z - 0.006 * max(0, 1 - p.z / 0.035))
         # Neck flow from the forward coil up to the skull.
         neck = []
         for i in range(29):
@@ -1521,6 +1544,9 @@ def pose(body, clip, t):
                     lift * (0.076 if clip == "Climb" else 0.043),
                     lift * 13,
                 )
+            flex = 0.56 + 0.36 * cos(tau * u) if clip == "Swim" else lift
+            for i in range(5):
+                rot[leg[3][2] + "Toe" + str(i)] = (-flex * 12, 0, side * (i - 2) * 4 * flex)
         if clip == "Climb":
             # Raise forequarters to reach the next ledge while the hind feet brace.
             rot["Chest"] = (15 * accent, 0, 0)
@@ -1542,6 +1568,9 @@ def pose(body, clip, t):
                         f = phase + (pi if (s == 1) == (index == "Fore") else 0)
                         lift = max(0, sin(f)) ** 2
                         rot[limb] = (0, -s * 14 * lift, -s * 15 * cos(f))
+                    curl = 12 * sin(f - 0.6) if clip == "Swim" else 7 * lift
+                    rot[limb + "Mid"] = (0, s * curl, 0)
+                    rot[limb + "Tip"] = (0, s * curl * 0.78, 0)
     if n in serpents:
         bend = (1 - cos(phase)) * 0.5
         for i in range(17):

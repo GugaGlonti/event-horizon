@@ -62,6 +62,9 @@ class BearSkin(Skin):
 
     def sculpt(self, shell, voxel, triangles, pigment, *, face=False):
         start = len(self.vertices)
+        # Preserve the knuckle valleys through remeshing, including the crew variants.
+        if any('Paw' in joint for joint, _ in shell.groups):
+            voxel, triangles = (0.0048, 7100) if getattr(self, 'name', None) == 'guga' else (0.0075, 3200)
         super().sculpt(shell, voxel, triangles, pigment)
         if not face:
             self.coat.update(range(start, len(self.vertices)))
@@ -854,33 +857,80 @@ def limb(body, name, front, chain, labels, side, s):
         )
 
     y, z = chain[-1]
-    clay.form(c, dark, (x, y + 0.055, z - 0.021), (0.132, 0.164, 0.087), shape=0.77, sides=20)
-    body.sculpt(clay, 0.0105, 3000, paint)
-    # Five short toes, dark pads, blunt recurved claws. No fingers.
-    y, z = chain[-1]
-
-    def paw(tint, dx, dy, dz, w, d, h, pitch=0, shape=0.83, sides=12):
-        body.form(c, tint, (x + dx, y + dy, z + dz), (w, d, h), (pitch, 0, 0), shape, 0, sides)
-
-    pad = '6e4a42' if name == 'north' else '402832'
-    paw(pad, 0, 0.046, -0.104, 0.094, 0.084, 0.009, sides=14)
+    # Fuse the carpus and the five metacarpals into the coat. Stagger the
+    # knuckles across the paw, with a shorter thumb on the inside.
+    guga = getattr(body, 'name', None) == 'guga'
+    clay.form(c, dark, (x, y + 0.044, z - 0.016), (0.128, 0.118, 0.087), shape=0.82, sides=20)
+    toes = []
     for i in range(-2, 3):
-        dx = i * 0.048
-        dy = 0.181 - 0.011 * i * i
-        paw(dark, dx, dy, -0.054, 0.037, 0.069, 0.054, sides=10)
-        paw(pad, dx, dy, -0.104, 0.026, 0.037, 0.009, sides=8)
-        tube(
-            body,
-            c,
-            '463337' if name != 'gravel' else 'be9368',
-            [
-                (x + dx, y + dy + 0.046, z - 0.032),
-                (x + dx, y + dy + 0.069, z - 0.036),
-                (x + dx, y + dy + 0.088, z - 0.056),
-            ],
-            [0.012, 0.011, 0.002],
-            7,
+        bone = c + 'Toe' + str(i + 2)
+        dx = s * i * 0.051
+        dy = 0.18 - 0.008 * i * i + i * 0.003
+        body.bone(bone, Vector((x + dx * 0.86, y + dy - 0.066, z - 0.041)), c)
+        width = 0.0295 - 0.001 * abs(i)
+        clay.form(
+            bone,
+            dark,
+            (x + dx, y + dy, z - 0.049),
+            (width, 0.073, 0.059 - 0.002 * abs(i)),
+            (-9, 0, -s * i * 3),
+            sides=16,
         )
+        toes.append((bone, dx, dy, width))
+    start = len(body.vertices)
+    body.sculpt(clay, 0.0105, 3000, paint)
+    if guga:
+        # Copper guard hairs catch light over the knuckles. Darken the
+        # channels and nail beds without drawing hard lines across the wrist.
+        for i in range(start, len(body.vertices)):
+            p = body.vertices[i]
+            reach = p.y - y + 0.008 * ((p.x - x) / 0.051) ** 2
+            weight = ease((reach - 0.099) / 0.1) * ease((z + 0.07 - p.z) / 0.055)
+            if weight:
+                ridge = 0.5 + 0.5 * cos((p.x - x) * 2 * pi / 0.052)
+                tone = dye('391922', 'a8542d', ridge * ease((0.26 - reach) / 0.075))
+                rgb = tuple(v / 255 for v in bytes.fromhex(tone)) + (1,)
+                body.colors[i] = tuple(mix(a, b, weight) for a, b in zip(body.colors[i], rgb))
+
+    # Compressed pad surfaces share the same contact plane in the bind pose.
+    pad = '654443' if name == 'north' else '462329' if guga else '341f29'
+
+    def cushion(bone, dx, dy, w, d):
+        body.sweep(
+            [
+                ((x + dx, y + dy, z + dz), w * k, d * k, dye(pad, ink, t), bone)
+                for dz, k, t in [
+                    (-0.113, 0.69, 0.14),
+                    (-0.11, 0.93, 0),
+                    (-0.101, 1, 0.17),
+                    (-0.087, 0.7, 0.45),
+                ]
+            ],
+            16 if guga else 8,
+        )
+
+    cushion(c, 0, 0.051, 0.103, 0.074)
+    for bone, dx, dy, width in toes:
+        cushion(bone, dx, dy + 0.008, width * 0.86, 0.042)
+        # Warm, striated keratin on the grizzlies. The dark sheath grows
+        # from inside each toe and the tip curves down clear of the pad.
+        horn = 'eebf7e' if guga else 'bc9069' if name == 'gravel' else '695056'
+        claw = []
+        for reach, drop, r, light in [
+            (0.043, 0.045, 0.015, 0.1),
+            (0.063, 0.038, 0.016, 0.43),
+            (0.074, 0.037, 0.014, 0.73),
+            (0.091, 0.042, 0.011, 0.86),
+            (0.103, 0.055, 0.007, 0.96),
+            (0.111, 0.074, 0.0015, 1),
+        ]:
+            center = (x + dx * (1 + reach * 0.8), y + dy + reach * (1 if front else 0.88), z - drop)
+
+            def glint(u, v, t=light):
+                return dye(ink, horn, t * (0.84 - 0.16 * v))
+
+            claw.append((center, r * 0.87, r, glint, bone))
+        body.sweep(claw, 16 if guga else 8)
 
 
 def rotate(point, a):
@@ -1120,6 +1170,10 @@ def sample(name, label, i, frames):
         for front in (False, True):
             y, z, foot = pose[('fore' if front else 'hind') + side]
             solve(pose, front, side, origin, pose['Chest'][0] if front else 0, (y, z), foot)
+            paw = ('ForePaw' if front else 'HindPaw') + side
+            flex = ease((z - 0.12) / 0.12)
+            for digit in range(5):
+                pose[paw + 'Toe' + str(digit)] = (-flex * (0.15 + 0.026 * digit), 0, 0)
     return pose
 
 

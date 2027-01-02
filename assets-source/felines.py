@@ -18,6 +18,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import crew
+from paws import paw_coat
 from star_dogs import feather, mix
 
 ink = '241923'
@@ -506,6 +507,92 @@ def refine(mesh, paint, budget):
     mesh.update()
 
 
+def feline_paw(body, paw, x, y, fore, name, cat):
+    # The outer digits sit farther back and the inside middle digit leads.
+    # Mirror the stagger, keeping each pad underneath its own toe on both sides.
+    side = 1 if x > 0 else -1
+    span = (0.54 + 0.46 * cat.girth) * (1 if fore else 0.9)
+    length = 1 if fore else 0.95
+
+    def point(dx, reach, height):
+        return Vector((x + dx * span * 0.001, y + reach * length * 0.001, height * 0.001))
+
+    def stagger(u):
+        return 20 * u**2 + 3 * u * side
+
+    # A two-lobed leading edge and three heel lobes distinguish the central
+    # pad. Keep a flat contact patch inside a softly rolled pigmented rim.
+    pink = name in ('miso', 'saffron', 'spool', 'lodestar', 'sable', 'ruckus')
+    tones = ('f59999', 'df797f', '904354') if pink else ('956069', '623d4c', '422839')
+
+    def pad(joint, dx, dy, width, depth, tilt=0):
+        heel = joint == paw
+        sides = 48 if heel else 12
+        rings = []
+        for h, r, color in [(0, 0.65, tones[0]), (1.7, 0.95, tones[1]), (10, 1, tones[2])]:
+            ring = []
+            for j in range(sides):
+                angle = 2 * pi * j / sides
+                u, v = cos(angle), sin(angle)
+                if heel:
+                    u *= 1 - v * 0.18
+                    v -= 0.31 * max(0, v)**12
+                    v += 0.135 * max(0, -v)**2 * (1 - cos(3 * pi * u))
+                p = point(dx + width * r * (u + tilt * v), dy + depth * r * v, h)
+                ring.append((p, color))
+            rings.append(ring)
+        # A fan from the perimeter would triangulate across the notches.
+        start = len(body.vertices)
+        body.surface(joint, rings, caps=False)
+        for rim, h, color in [(start, 0, tones[0]), (start + 2 * sides, 10, tones[2])]:
+            center = len(body.vertices)
+            body.vertices.append(point(dx, dy, h))
+            body.groups[joint, 1].append(center)
+            body.colors.append(tuple(c / 255 for c in bytes.fromhex(color)) + (1,))
+            body.uv.append((0.5, 0.5))
+            for i in range(sides):
+                tri = (center, rim + i, rim + (i + 1) % sides)
+                body.faces.append(tri if h else tri[::-1])
+
+    pad(paw, 0, 13, 27, 21)
+    digits = [paw + 'Toe' + str(i) for i in range(4)]
+    for i, toe in enumerate(digits):
+        u = (i - 1.5) / 2
+        body.bone(toe, point(36 * u, 27, 24), paw)
+        pad(toe, 43.5 * u, 53 - stagger(u) * 0.82, 10.1, 11.6, -0.32 * u)
+
+    # Sweep from heel to sole and up over the rounded, claw-sheathed toes.
+    # Reach, height, half-width, relief of the four domes, flexion weight.
+    profile = [
+        (-30, 45, 37, 0, 0), (-24, 15, 38, 0, 0), (7, 4, 41, 0, 0),
+        (37, 1.8, 49, 0.22, 0.25), (61, 1.6, 52, 0.65, 1),
+        (70, 2.4, 54, 0.84, 1), (77, 6, 55, 0.96, 1), (81, 13, 55, 1, 1),
+        (82, 22, 56, 1, 1), (80, 31, 56, 1, 1),
+        (75, 41, 54, 0.92, 1), (65, 50, 52, 0.69, 0.9), (50, 56, 48, 0.24, 0.45),
+        (37, 58, 39, 0, 0),
+    ]
+    rows = []
+    for column in range(33):
+        u = column / 16 - 1
+        valley = (0.5 + 0.5 * cos(4 * pi * u))**1.7
+        edge = u**12
+        row = []
+        for reach, h, width, relief, _ in profile:
+            if relief:
+                crease = valley * (1 - edge)
+                forward = reach - relief * (stagger(u + 0.054 * sin(4 * pi * u)) + 8.5 * crease)
+                forward += (33 - forward) * 0.8 * edge
+                arch = (0.04 if h < 8 else 0.14) * u**2 + 0.76 * edge
+                crown = h + (23 - h) * (arch + (0.13 if h < 13 else 0.38) * crease * relief)
+            else:
+                forward = 4 + (reach - 4) * sqrt(1 - 0.95 * u**2) + (10 * u**4 if h < 8 else 0)
+                crown = h - (5 if h > 40 else -7) * u**2
+            tint = mix(cat.bib, cat.marks, relief * valley * (1 - edge) * 0.22)
+            row.append((point(width * u, forward, crown), tint))
+        rows.append(row)
+    return paw_coat(body, paw, rows, digits, [station[-1] for station in profile])
+
+
 def trunk(body, name, cat):
     # Share crew's four-limb IK landmark protocol but author the waist, shoulder
     # profile, stance, coat, shoulder harness and tail to the feline silhouette.
@@ -536,6 +623,7 @@ def trunk(body, name, cat):
         cat.trim,
         False,
         False,
+        digits=lambda paw, x, y, fore: feline_paw(body, paw, x, y, fore, name, cat),
         paint=antialias(lambda p: body_color(name, cat, p), 0.0058),
         tail=(path, radius),
         torso=lambda b, s: torso(b, s, name, cat),
@@ -544,11 +632,6 @@ def trunk(body, name, cat):
         stance=(0.083 * g, 0.083 * g),
         tail_curve='curl' if cat.tail == 'curl' else 'long',
     )
-    for s in ('L', 'R'):
-        for joint in ('ForePaw', 'HindPaw'):
-            for i in body.groups[joint + s, 1]:
-                tint = body_color(name, cat, body.vertices[i])
-                body.colors[i] = tuple(x / 255 for x in bytes.fromhex(tint)) + (1,)
     return path
 
 
@@ -1052,6 +1135,13 @@ def animate(rig, name, cat, path):
             t = (index[label] - 1) / 48
             run = label == 'Run'
             pose = crew.gait(t, 1.51 if run else 0.49, 0.137 if run else 0.05, run, False, False)
+            # Tuck the outer toes on pickup, then relax into the planted shape.
+            for limb in ('ForePaw', 'HindPaw'):
+                for side in ('L', 'R'):
+                    for i in range(4):
+                        key = f'{limb}{side}Toe{i}'
+                        curl, _, gather = pose[key]
+                        pose[key] = (curl * (1.32 if i in (0, 3) else 1.1), 0, gather * 0.8)
             a = 2 * pi * t
             pose['Head'] = (-6 - 4 * run + 2 * sin(2 * a), sin(a), -2 * cos(a))
             pose['Jaw'] = (-5 if run else 0, 0, 0)

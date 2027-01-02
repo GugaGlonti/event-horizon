@@ -1,5 +1,4 @@
 import {
-  AnimationMixer,
   Bone,
   Box3,
   BufferGeometry,
@@ -16,36 +15,106 @@ import {
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { SuitId } from '@/engine/characters/surfacePilot';
 import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
+import { animalGrip, type GripFit } from './animalGrip';
 import { type Appearance, dressPilot } from './pilotAppearance';
 import { coveralls } from './surfaceSuit';
 
 // Bend the loaded paw around the cylindrical grip without stretching the outer
 // coat to the full contact angle. The wrist leaves the grip on a tangent.
-function grip(v: Vector3, side: number, radius: number) {
-  const tilt = -side * 0.32;
-  // The toe pads sit slightly above the heel pad in the seated pose.
-  if (v.z < 0) v.y = Math.max(0, v.y - 0.007 * MathUtils.smoothstep(-v.z, 0.016, 0.042));
-  const height = v.x * Math.cos(tilt) - v.z * Math.sin(tilt);
-  const distance = -v.z * Math.cos(tilt) - v.x * Math.sin(tilt);
-  const arc = radius + 0.7 * v.y;
-  const angle = MathUtils.clamp(distance / arc, -0.35, 1.24);
-  const extension = distance - angle * arc;
+function grip(v: Vector3, side: number, radius: number, scale: number) {
+  const tilt = -side * 0.21;
+  const height = v.x * Math.cos(tilt) + v.z * Math.sin(tilt);
+  const reach = -v.z * Math.cos(tilt) + v.x * Math.sin(tilt);
   const r = radius + v.y;
-  // Start 60° outboard from the aft rest and curl the toes around the front.
-  // Reversing both local X and Z raises the medial toe without mirroring the skin.
-  const around = angle + Math.PI / 3;
-  const s = Math.sin(around),
-    c = Math.cos(around);
-  v.set(-height + side * 0.003, r * c - radius - extension * s, r * s + extension * c);
+  const angle = 0.74 * scale - reach / (radius + 0.34 * v.y);
+  // The wrist turns away from the stick and down toward the lap. Use
+  // distance up the leg so the thick poodle coat flexes as a single cuff.
+  const wrist = MathUtils.smoothstep(v.y, 0.042, 0.12);
+  const rise = Math.max(0, v.y - 0.045);
+  const depth = v.z - 0.032 - rise * 0.26;
+  v.set(
+    height - side * (0.004 + rise * 1.08 * wrist),
+    MathUtils.lerp(r * Math.cos(angle), 0.044 + rise * 1.4 - depth * 0.88, wrist) - radius,
+    MathUtils.lerp(r * Math.sin(angle), 0.086 + rise * 0.58 + depth * 0.86, wrist),
+  );
 }
 
-// Sample the actual seated skin once. Keep its painted vertices, toe pads, claws
-// and topology, discarding the torso above each elbow, outside the camera gate.
-function forelimbs(skin: SkinnedMesh, radius: number) {
+// The open hand lies palm down in the bind pose. Follow the handle outwards
+// with the fingers and inwards with the thumb, keeping the wrist behind it.
+function handGrip(skin: SkinnedMesh, suffix: string, radius: number) {
+  function landmark(name: string) {
+    const index = skin.skeleton.bones.findIndex((b) => b.name === name + suffix);
+    const inverse = skin.skeleton.boneInverses[index];
+    if (!inverse) throw new Error(`Missing pilot joint ${name}${suffix}`);
+    return new Vector3().setFromMatrixPosition(inverse.clone().invert());
+  }
+  const wrist = landmark('Hand');
+  const fingers = landmark('Fingers');
+  const thumb = landmark('Thumb');
+  const tip = landmark('MiddleTip');
+  const side = Math.sign(wrist.x);
+  // The bind landmarks are 58 mm along the palm and 31 mm across it
+  // before the primate generator applies stature and build.
+  const size = (wrist.z - fingers.z) / 0.058;
+  const width = Math.abs(thumb.x - wrist.x) / 0.031;
+  if (!(size > 0 && width > 0)) throw new Error('Degenerate pilot hand');
+  const drop = (fingers.y - tip.y) / size;
+  const span = Math.min(1.05, width);
+  const reach = 0.45 + 0.55 * size;
+  return (v: Vector3, opposition: number) => {
+    const across = (-side * (v.x - wrist.x)) / width;
+    const forward = (wrist.z - v.z) / size;
+    const back = (v.y - fingers.y) / size;
+    const forearm = MathUtils.smoothstep(back - forward, 0.02, 0.13);
+    const stem = Math.max(0, -forward);
+    const finger = MathUtils.smoothstep(forward, 0.055, 0.111);
+    // The thumb web belongs partly to the palm. Ease from its position
+    // across the hand into the three thumb joints' combined influence.
+    const saddle =
+      MathUtils.smoothstep(across - forward * 0.35, 0.009, 0.054) *
+      MathUtils.smoothstep(forward, 0.001, 0.037);
+    const branch = MathUtils.lerp(saddle, opposition, MathUtils.smoothstep(forward, 0.031, 0.066));
+    // Compress the fleshy pads against the shaft. The open bind pose has
+    // extra clearance under the thumb, especially on the smaller monkeys.
+    const contact = back + 0.017 + (drop - 0.01) * finger;
+    const out = Math.max(0, contact - branch * 0.0045);
+    const r = radius + out * reach;
+    // Opposite signed arcs on the handle. Straighten the surface behind
+    // the wrist into a tangent so the forearm cannot wrap around the shaft.
+    const arc = 0.96 * Math.max(0, forward) - 0.27 * across * (1 - forearm);
+    const thumbArc = 0.036 - 1.03 * forward - 0.47 * (across - 0.035);
+    const theta = 0.59 + (MathUtils.lerp(arc, thumbArc, branch) * reach) / (radius + 0.011);
+    const thumbHeight = 0.022 + 0.39 * (forward - 0.055) + (0.068 - across) * 1.03;
+    const height = MathUtils.lerp(across * (1 - 0.2 * finger), thumbHeight, branch) * span - 0.006;
+    const tangent = stem * size;
+    v.set(
+      side * (height - (back + stem) * forearm * size * 0.27),
+      r * Math.cos(theta) + tangent * Math.sin(theta) - radius,
+      r * Math.sin(theta) - tangent * Math.cos(theta),
+    );
+    return MathUtils.smoothstep(back - forward, 0.063, 0.37);
+  };
+}
+
+// Wrap the authored skin once from its straight bind pose. Starting with an
+// already bent seated wrist would fold it a second time around the grip.
+function forelimbs(skin: SkinnedMesh, radius: number, animal?: GripFit) {
+  const rest = skin.geometry.getAttribute('position');
   const { index } = skin.geometry;
-  const count = skin.geometry.getAttribute('position').count;
+  const count = rest.count;
   const skinIndex = skin.geometry.getAttribute('skinIndex');
-  const joints = skin.skeleton.bones.map((b) => b.name);
+
+  const influence = skin.geometry.getAttribute('skinWeight');
+  const thumb = skin.skeleton.bones.map((b) => b.name.startsWith('Thumb'));
+  // Include all articulated descendants in the hand or paw cut.
+  const armJoint = animal?.joints ?? /^(ForePaw|Hand|Carpus|Elbow)[LR]$/;
+  const joints = skin.skeleton.bones.map((bone) => {
+    let root = bone;
+    while (root.parent instanceof Bone && !armJoint.test(root.name)) {
+      root = root.parent;
+    }
+    return root.name;
+  });
   const position: number[] = [],
     color: number[] = [],
     indices: number[] = [];
@@ -58,28 +127,57 @@ function forelimbs(skin: SkinnedMesh, radius: number) {
   const sampled = new Map<number, Vector3>();
   for (let i = 0; i < count; i++) {
     const name = joints[skinIndex.getX(i)];
-    if (!name || !/^(ForePaw|Carpus|Elbow)[LR]$/.test(name)) continue;
-    skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld);
+    if (!name || !armJoint.test(name)) continue;
+    point.fromBufferAttribute(rest, i);
     sampled.set(i, point.clone());
     if (name.startsWith('ForePaw')) bounds[point.x < 0 ? 0 : 1].expandByPoint(point);
   }
-  function sole(box: Box3) {
-    if (box.isEmpty()) throw new Error('Pilot forepaw has no contact surface');
-    return box.getCenter(new Vector3()).setY(box.min.y);
+
+  // Measure from the sole to the wrist. The same grip has to accommodate
+  // everything from a sand cat to a tiger without bending through the toes.
+  function gripFit(box: Box3) {
+    const height = box.max.y - box.min.y;
+    if (height <= 0) throw new Error('Pilot forepaw has no thickness');
+    return {
+      sole: box.getCenter(new Vector3()).setY(box.min.y),
+      scale: height / 0.066,
+      // Let broad paws gather between the trigger housing and the lower stop.
+      gather: Math.min(1, 0.123 / (box.max.x - box.min.x)),
+    };
   }
-  const soles = [sole(bounds[0]), sole(bounds[1])] as const;
+  const fit = animal
+    ? undefined
+    : skin.skeleton.getBoneByName('HandL')
+      ? ([handGrip(skin, 'L', radius), handGrip(skin, 'R', radius)] as const)
+      : ([gripFit(bounds[0]), gripFit(bounds[1])] as const);
   for (const [i, v] of sampled) {
     // The exported character's joint suffixes are mirrored relative to the pilot eye.
-    const side = v.x < 0 ? 0 : 1;
-    v.sub(soles[side]);
+    const side = animal?.side(v, i) ?? (v.x < 0 ? 0 : 1);
     vertices.set(i, position.length / 3);
-    const shade = 0.54 + 0.46 * MathUtils.smoothstep(v.y, 0, 0.026);
+    let fixed: number;
+    let shade = 1;
+    const pose = fit?.[side];
+    if (!pose && animal) {
+      fixed = animal.pose(v, i, side);
+    } else if (typeof pose === 'function') {
+      let opposition = 0;
+      for (let k = 0; k < 4; k++) {
+        if (thumb[skinIndex.getComponent(i, k)]) opposition += influence.getComponent(i, k);
+      }
+      fixed = pose(v, opposition);
+    } else {
+      if (!pose) throw new Error('Missing grip fit');
+      const { scale, gather, sole } = pose;
+      v.sub(sole).divideScalar(scale);
+      v.x *= MathUtils.lerp(gather, 1, MathUtils.smoothstep(v.y, 0.045, 0.12));
+      shade = 0.54 + 0.46 * MathUtils.smoothstep(v.y, 0, 0.026);
+      fixed = MathUtils.smoothstep(v.y, 0.066, 0.225);
+      grip(v, side ? 1 : -1, radius / scale, scale);
+      v.multiplyScalar(scale);
+    }
     color.push(colors.getX(i) * shade, colors.getY(i) * shade, colors.getZ(i) * shade);
-    // Keep every toe locked to the rest. Fade motion through the wrist to a seated elbow.
-    const fixed = MathUtils.smoothstep(v.z, 0.058, 0.195);
     bones.push(side, side + 2, 0, 0);
     weights.push(1 - fixed, fixed, 0, 0);
-    grip(v, side ? 1 : -1, radius);
     position.push(v.x, v.y, v.z);
   }
   const vertex = (i: number) => vertices.get(index ? index.getX(i) : i);
@@ -119,19 +217,24 @@ export function pilotControls(
     throw new Error('Missing matching paw grips');
   const scene = clone(asset.gltf.scene);
   const skin = scene.getObjectByName('Crew');
-  const pose = asset.gltf.animations.find((clip) => clip.name === 'Controls');
-  if (!(skin instanceof SkinnedMesh) || !pose) throw new Error('Missing seated pilot');
-  const undress = dressPilot(scene, look);
+  if (!(skin instanceof SkinnedMesh)) throw new Error('Missing pilot skin');
+  const undress = asset.entry.id === 'crew-pilot' ? dressPilot(scene, look) : undefined;
   let geometry: BufferGeometry;
   try {
-    if (suit !== 'flight') coveralls(scene)(suit);
-    const mixer = new AnimationMixer(scene);
-    mixer.clipAction(pose).play();
-    mixer.update(0);
-    scene.updateMatrixWorld(true);
-    geometry = forelimbs(skin, leftRest.position.z);
+    // The grip uses the bind pose, including on rigs without a seated clip.
+    const animal = animalGrip(skin, leftRest.position.z);
+    const required = animal
+      ? []
+      : skin.skeleton.getBoneByName('HandL')
+        ? ['HandL', 'HandR', 'ElbowL', 'ElbowR']
+        : ['ForePawL', 'ForePawR', 'CarpusL', 'CarpusR'];
+    for (const name of required) {
+      if (!skin.skeleton.getBoneByName(name)) throw new Error(`Missing pilot joint ${name}`);
+    }
+    if (undress && suit !== 'flight') coveralls(scene)(suit);
+    geometry = forelimbs(skin, leftRest.position.z, animal);
   } finally {
-    undress();
+    undress?.();
     skin.skeleton.dispose();
   }
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.88 });

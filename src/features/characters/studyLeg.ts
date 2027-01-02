@@ -18,6 +18,16 @@ export function studyLeg(root: Object3D, fore: boolean, left: boolean, bear: boo
   const mid = bone(root, (fore ? 'Elbow' : 'Stifle') + side);
   const paw = bone(root, (fore ? 'ForePaw' : 'HindPaw') + side);
   const ankle = bear ? undefined : bone(root, (fore ? 'Carpus' : 'Hock') + side);
+  const digits = bear
+    ? paw.children.filter((joint) => joint.name.startsWith(`${paw.name}Toe`))
+    : [];
+  // The study retimes footfalls and jump landings independently of the
+  // source clip. Flatten the knuckles whenever the whole pad is planted.
+  function flexDigits(amount: number) {
+    for (const digit of digits) {
+      digit.rotation.x = -amount * (0.15 + Number(digit.name.slice(-1)) * 0.026);
+    }
+  }
   const start = base.position.clone();
   const rest = paw.getWorldPosition(new Vector3());
   const a = mid.position;
@@ -93,9 +103,9 @@ export function studyLeg(root: Object3D, fore: boolean, left: boolean, bear: boo
       base.position.y += drive * (fore ? 0.27 : 0.13) * Math.cos(pitch);
       base.position.z -= drive * (fore ? 0.27 : 0.13) * Math.sin(pitch);
       // A long pad needs enough clearance before it can rotate off level.
-      const toe =
-        Math.min(arc, lift / (1.85 * pad)) *
-        ((fore ? -0.52 : -0.39) - 0.48 * Math.sin(2 * Math.PI * swing));
+      const clearance = Math.min(arc, lift / ((bear ? 2.6 : 1.85) * pad));
+      flexDigits(clearance);
+      const toe = clearance * ((fore ? -0.52 : -0.39) - 0.48 * Math.sin(2 * Math.PI * swing));
       plant(
         home + drive,
         pad + lift,
@@ -112,6 +122,7 @@ export function studyLeg(root: Object3D, fore: boolean, left: boolean, bear: boo
     brace(pitch: number, lift: number, reach: number, curl: number) {
       base.position.copy(start);
       base.position.y += reach * 0.3;
+      flexDigits(Math.min(1, lift / (2.6 * pad)));
       plant(-rest.z + reach, pad + lift, pitch, (fore ? 0.12 : 0.36) + curl, -curl * 0.65);
     },
   };

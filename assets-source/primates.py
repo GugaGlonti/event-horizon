@@ -1034,6 +1034,139 @@ def jacket(body, model):
                 )
 
 
+fingers = ('Index', 'Middle', 'Ring', 'Little')
+
+
+def palm(clay, model, wrist, side, sign, width):
+    """Sculpt the palm into the forearm, including the muscular thumb saddle."""
+    hand = 'Hand' + side
+    skin = model.d.face
+    knuckle = 0.04185 if model.ape else 0.021
+    path = []
+    for y, h, w, depth in [
+        (-25, wrist.z * 1000 + 10, 28, 27), (0, wrist.z * 1000 - 4, 33, 25),
+        (18, 1000 * knuckle + 6, 40, 23), (38, 1000 * knuckle + 2, 45, 20),
+        (54, 1000 * knuckle, 46, 17), (67, 1000 * knuckle, 42, 13),
+        (73, 1000 * knuckle, 32, 7),
+    ]:
+        center = Vector((wrist.x, wrist.y + y * 0.001, h * 0.001))
+        path.append((center, w * width * 0.001, depth * 0.001, skin, hand))
+    clay.sweep(path, 20)
+    clay.form(
+        hand, skin, Vector((wrist.x - sign * width * 0.031, wrist.y + 0.028, knuckle + 0.002)),
+        (0.023 * width, 0.032, 0.021), (0, 0, sign * 36), sides=16,
+    )
+    return knuckle
+
+
+def hand_digits(body, clay, model, wrist, side, sign, width, knuckle):
+    """Four articulated rays, and a thumb with its own opposition and flexion."""
+    hand = 'Hand' + side
+    skin = dye(model.d.face, model.d.fur, 0.23)
+    nail = dye(skin, 'ffe1c1', 0.32)
+
+    def at(x, y, z):
+        return Vector((wrist.x + sign * x * width * 0.001, wrist.y + y * 0.001, z * 0.001))
+
+    def digit(label, root, joint, last, tip, breadth, parent):
+        base, middle, end = [label + part + side for part in ('', 'Bend', 'Tip')]
+        body.bone(base, root, parent)
+        body.bone(middle, joint, base)
+        body.bone(end, last, middle)
+        path = []
+        # Broad volar pads, slightly raised knuckles and short rounded nails.
+        for start, finish, bone, previous, profile in [
+            (root, joint, base, parent, [(-0.31, 0.90), (0, 1.08), (0.3, 1), (0.76, 0.91)]),
+            (joint, last, middle, base, [(0, 0.97), (0.15, 0.95), (0.45, 0.87), (0.78, 0.82)]),
+            (last, tip, end, middle, [(0, 0.85), (0.23, 0.85), (0.55, 0.82),
+                                      (0.79, 0.72), (0.95, 0.48), (1, 0.18)]),
+        ]:
+            for t, radius in profile:
+                weight = smooth((t + 0.24) / 0.5)
+                bind = [(previous, 1 - weight), (bone, weight)]
+                path.append((start.lerp(finish, t), width * breadth * radius,
+                             0.0114 * radius, skin, bind))
+        clay.sweep(path, 12)
+        center = last.lerp(tip, 0.52)
+        center.z += 0.0055
+        direction = tip - last
+        body.form(end, nail, center, (breadth * width * 0.60, direction.length * 0.325, 0.0027),
+                  (0, 0, -atan2(direction.x, direction.y) * 180 / pi), shape=0.82, sides=12)
+
+    body.bone('Fingers' + side, at(0, 58, knuckle * 1000), hand)
+    for i, label in enumerate(fingers):
+        x = (i - 1.5) * 22
+        y = (61, 65, 63, 56)[i]
+        length = (72, 81, 76, 61)[i]
+        if model.name == 'wick' and i == 1:
+            length *= 1.55
+        proximal = 34 if model.ape else length * 0.44
+        z = knuckle * 1000
+        high = z if model.ape else 12
+        digit(
+            label, at(x, y, z), at(x * 1.2, y + proximal, high),
+            at(x * 1.29, y + length * 0.75, z if model.ape else 9.5),
+            at(x * 1.35, y + length, z if model.ape else 8.9),
+            (0.0107, 0.011, 0.0105, 0.0093)[i], 'Fingers' + side,
+        )
+
+    z = knuckle * 1000
+    digit('Thumb', at(-31, 22, z + 4), at(-55, 38, z - 1),
+          at(-69, 60, z - 6), at(-70, 83, z - 9), 0.014, hand)
+
+
+def fit_fingers(body, start, wrist, side, sign, width, ape):
+    # The voxel pass softens the webbing. Restore the hinges along each
+    # finger so a bent knuckle cannot pull its nail up through the skin.
+    overrides = {}
+    for i in range(start, len(body.vertices)):
+        v = body.vertices[i]
+        offset = (v.x - wrist.x) * sign / width
+        y = v.y - wrist.y
+        if y < 0.058 or offset < -0.053:
+            continue
+        label = fingers[max(0, min(3, int(offset / (0.021 + y * 0.055) + 2)))]
+        names = [label + part + side for part in ('', 'Bend', 'Tip')]
+        root, bend, tip = [body.joints[key][0].y for key in names]
+        if v.y < root + (0.008 if ape else 0.012):
+            continue
+        # Blend across a wider span at the larger proximal joint.
+        if v.y < (bend + tip) / 2:
+            a, b = names[:2]
+            t = smooth((v.y - bend + 0.009) / 0.018)
+        else:
+            a, b = names[1:]
+            t = smooth((v.y - tip + 0.006) / 0.012)
+        overrides[i] = (a, b, t)
+        if not ape:
+            v.z = max(0, v.z - 0.0007)
+        if v.z < body.joints[a][0].z and min(abs(v.y - bend), abs(v.y - tip)) < 0.0014:
+            red, green, blue, alpha = body.colors[i]
+            body.colors[i] = (red * 0.82, green * 0.82, blue * 0.82, alpha)
+    for indices in body.groups.values():
+        if indices and indices[-1] >= start:
+            indices[:] = [i for i in indices if i not in overrides]
+    for i, (a, b, t) in overrides.items():
+        body.groups.setdefault((a, 1 - t), []).append(i)
+        body.groups.setdefault((b, t), []).append(i)
+
+
+def hand_pose(pose, model, side, sign, curl, release):
+    # The Fingers parent is also used by the live climb and grasp layers.
+    pose['Fingers' + side] = (0, 0, 0)
+    plant = 1 - release if model.ape else 0
+    for i, digit in enumerate(fingers):
+        bend = curl * (0.92 + 0.05 * i)
+        pose[digit + side] = (-1.43 * plant - bend * 0.66, 0, sign * (i - 1.5) * 0.049 * bend)
+        pose[digit + 'Bend' + side] = (-1.78 * plant - bend * 0.87, 0, 0)
+        pose[digit + 'Tip' + side] = (-0.62 * plant - bend * 0.44, 0, 0)
+    pose['Thumb' + side] = (-0.25 * curl - 0.17 * plant,
+                            -sign * (0.63 * curl + 0.25 * plant),
+                            -sign * (0.44 * curl + 0.17 * plant))
+    pose['ThumbBend' + side] = (-0.36 * curl, 0, -sign * (0.32 * curl + 0.09 * plant))
+    pose['ThumbTip' + side] = (-0.31 * curl, 0, -sign * 0.18 * curl)
+
+
 def limbs(body, model):
     d, name = model.d, model.name
     for side, s in sides:
@@ -1105,16 +1238,28 @@ def limbs(body, model):
                         0.038,
                     )
 
+            if fore:
+                knuckle = palm(clay, model, wrist, side, s, width)
+
             def pigment(v, fore=fore, wrist=wrist, elbow=elbow, shoulder=shoulder):
                 t = (v.z - elbow.z) / (shoulder.z - elbow.z)
                 coat = dye(d.fur, d.mantle, 0.38 + 0.22 * sin(59 * v.z + v.y * 51))
                 if fore and t > 0.70:
                     return d.uniform
+                if fore:
+                    fade = smooth((wrist.y - v.y + 0.006) / 0.064)
+                    return dye(dye(d.face, d.fur, 0.23), coat, fade)
                 if (v - wrist).length < 0.078:
                     return dye(d.face, coat, 0.3)
                 return coat
 
-            body.sculpt(clay, 0.007, 1550, pigment)
+            if fore:
+                hand_digits(body, clay, model, wrist, side, s, width, knuckle)
+                start = len(body.vertices)
+                body.sculpt(clay, 0.0022, 6200, pigment)
+                fit_fingers(body, start, wrist, side, s, width, model.ape)
+            else:
+                body.sculpt(clay, 0.007, 1550, pigment)
             if fore:
                 band = shoulder.lerp(elbow, 0.34) + Vector((s * 0.013, 0, 0))
                 body.sweep(
@@ -1142,29 +1287,20 @@ def limbs(body, model):
                         shape=0.33,
                         sides=8,
                     )
-            # Opposing thumbs wrap toward four tapered articulated digits.
-            knuckle = fore and model.ape
+            if fore:
+                continue
+            # Grasping hind foot and hallux.
             tint = dye(d.face, d.fur, 0.31)
-            hand_width = (0.045 if fore else 0.040) * width
-            palm = wrist + Vector((0, 0.026, -0.013))
-            body.form(
-                end,
-                tint,
-                palm,
-                (hand_width, 0.059, 0.030),
-                (-18 if knuckle else -6, 0, 0),
-                shape=0.74,
-                sides=14,
-            )
-            finger = ('Fingers' if fore else 'Toes') + side
-            thumb = ('Thumb' if fore else 'Hallux') + side
+            hand_width = 0.040 * width
+            palm_center = wrist + Vector((0, 0.026, -0.013))
+            body.form(end, tint, palm_center, (hand_width, 0.059, 0.030),
+                      (-6, 0, 0), shape=0.74, sides=14)
+            finger, thumb = 'Toes' + side, 'Hallux' + side
             body.bone(finger, wrist + Vector((0, 0.05, -0.018)), end)
             body.bone(thumb, wrist + Vector((-s * hand_width * 0.6, 0.019, -0.009)), end)
             for i in range(4):
                 x = (i - 1.5) * hand_width * 0.47 * s
-                length = (0.044 + 0.011 * sin(i * pi / 3)) * (
-                    1.60 if name == 'wick' and i == 1 and fore else 1
-                )
+                length = 0.044 + 0.011 * sin(i * pi / 3)
                 y = 0.054
                 path = []
                 for n, (f, h, r) in enumerate(
@@ -1176,9 +1312,6 @@ def limbs(body, model):
                     ]
                 ):
                     v = Vector((wrist.x + x * (1 + 0.18 * f), wrist.y + y + length * f, h))
-                    if knuckle:
-                        v.y = wrist.y + y + length * (0.6 * sin(pi * f) - 0.53 * f)
-                        v.z += (1 - f) ** 2 * 0.022
                     path.append((v, r * width, r, tint, end if n == 0 else finger))
                 body.sweep(path, 8)
             tube(
@@ -1450,8 +1583,14 @@ def pose_at(model, clip, t):
             elif sit:
                 y += sit * (0.017 if fore else 0.178)
             solve(pose, model, fore, side, root, tilt if fore else 0, (y, z), pitch)
-            pose[('Fingers' if fore else 'Toes') + side] = (-curl, 0, 0)
-            pose[('Thumb' if fore else 'Hallux') + side] = (curl * 0.49, 0, -s * curl * 0.59)
+            if fore:
+                release = 1 if climb else air if jump else 0
+                if grasp and side == 'R':
+                    release = smooth(reach * 2)
+                hand_pose(pose, model, side, s, curl, release)
+            else:
+                pose['Toes' + side] = (-curl, 0, 0)
+                pose['Hallux' + side] = (curl * 0.49, 0, -s * curl * 0.59)
     if model.d.tail:
         for i in range(6):
             pose['Tail' + str(i)] = (
