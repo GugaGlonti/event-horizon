@@ -4,6 +4,30 @@ import { describe, expect, it } from 'vitest';
 
 describe('bundled spacecraft samples', () => {
   it.each([
+    ['missile-launch', 0.96],
+    ['railgun-charge', 0.8],
+  ] as const)(
+    'keeps %s audible from the first 10 ms without shortening the cue',
+    (name, seconds) => {
+      const bytes = readFileSync(
+        new URL(`../src/features/combat/audio/assets/${name}.wav`, import.meta.url),
+      );
+      const rate = bytes.readUInt32LE(24);
+      expect((bytes.length - 44) / (rate * 4)).toBeCloseTo(seconds, 5);
+      // Measure the mono fold-down too, since the cockpit narrows the stereo signal.
+      const frames = Math.round(rate * 0.01);
+      let energy = 0;
+      for (let i = 0; i < frames; i++) {
+        const mono = (bytes.readInt16LE(44 + 4 * i) + bytes.readInt16LE(46 + 4 * i)) / 65536;
+        energy += mono * mono;
+      }
+      expect(Math.sqrt(energy / frames)).toBeGreaterThan(0.04);
+    },
+  );
+
+  it.each([
+    ['combat', 'missile-launch', false] as const,
+    ['combat', 'railgun-charge', false] as const,
     ...['spool', 'transit', 'entry', 'exit'].map(
       (name) => ['exploration', name, name === 'transit'] as const,
     ),

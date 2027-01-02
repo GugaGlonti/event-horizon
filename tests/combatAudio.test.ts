@@ -420,6 +420,11 @@ describe('combat mix and nearby traffic', () => {
     audio.update(frame, true);
     const charge = context.sources[0];
     expect(charge?.start).toHaveBeenCalledWith(1, 0.2);
+    expect(charge?.connect.mock.lastCall?.[0]?.gain.setTargetAtTime).toHaveBeenCalledWith(
+      0.53,
+      1,
+      0.008,
+    );
     expect(charge?.playbackRate.value).toBe(1);
 
     frame.player.railgunCharge = 0.5;
@@ -444,6 +449,11 @@ describe('combat mix and nearby traffic', () => {
     frame.player.railgunCharge = 0.05;
     audio.update(frame, true);
     const interrupted = context.sources[3];
+    expect(interrupted?.connect.mock.lastCall?.[0]?.gain.setTargetAtTime).toHaveBeenCalledWith(
+      0.53,
+      context.currentTime,
+      0.004,
+    );
     audio.update(frame, true, 1 / 60, false, null, 'player', false);
     expect(interrupted?.stop).toHaveBeenCalledOnce();
     expect(context.sources).toHaveLength(4);

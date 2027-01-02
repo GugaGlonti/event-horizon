@@ -445,7 +445,8 @@ export class CombatAudio {
     this.charge = null;
     const voice = this.weaponVoice(buffer, 2, 'player');
     if (!voice) return;
-    voice.gain.gain.setTargetAtTime(0.53, now, 0.008);
+    // Bring up the coil promptly. Keep the gentler crossfade on mid-charge seeks.
+    voice.gain.gain.setTargetAtTime(0.53, now, elapsed <= 0.05 ? 0.004 : 0.008);
     voice.source.playbackRate.value = buffer.duration / duration;
     voice.source.start(now, (elapsed / duration) * buffer.duration);
     this.charge = { voice, startTime: now, startCharge: elapsed, charge: elapsed };

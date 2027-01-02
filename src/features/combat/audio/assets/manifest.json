@@ -44,8 +44,8 @@
       "channels": 2,
       "loop": false,
       "peak": 0.46,
-      "rms": 0.1223,
-      "sha256": "3068a82af2fa346a8e2e83079e567d0ed9c28eac3ca23262d98b9eb4990f8910"
+      "rms": 0.1254,
+      "sha256": "d9ff161c5a00e3f1e3f1e05f6781888ff63da0567042d1d498ed315f88d7808c"
     },
     {
       "name": "railgun-shot",
@@ -66,8 +66,8 @@
       "channels": 2,
       "loop": false,
       "peak": 0.66,
-      "rms": 0.1627,
-      "sha256": "774025b8db5cb09a9066a9266a9090b5bf5f8c3d68c0194b86e570bd6611d27d"
+      "rms": 0.1692,
+      "sha256": "a9c1e636e7fdadc2bf6aeb15b5dbfe5c7e516a88402c4ad9a4ebd467d6177019"
     },
     {
       "name": "missile-flight",
