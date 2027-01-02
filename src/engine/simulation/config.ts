@@ -127,7 +127,7 @@ export function travelLimit(flight: FlightConfig) {
 
 // Single-throttle drive. Rates are interpolated against actual speed, in SI units.
 export const CONTINUOUS_DRIVE = {
-  shiftMultiplier: 1.5,
+  shiftMultiplier: 2,
   spool: 0.1,
   response: 0.2,
   airResistance: 0.00015,

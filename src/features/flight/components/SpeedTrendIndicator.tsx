@@ -1,5 +1,9 @@
 import type { AutomaticThrottle } from '@/engine/input/FlightInputManager';
-import { driveIndication, type SpeedTrend } from '@/features/flight/flightInstruments';
+import {
+  driveIndication,
+  SHIFT_RATE_LABEL,
+  type SpeedTrend,
+} from '@/features/flight/flightInstruments';
 
 export function SpeedTrendIndicator({
   trend,
@@ -16,7 +20,7 @@ export function SpeedTrendIndicator({
   return (
     <div
       role="img"
-      aria-label={`${label}${faster ? ' ×1.5' : ''}`}
+      aria-label={`${label}${faster ? ` ${SHIFT_RATE_LABEL}` : ''}`}
       className={`mt-[2cqw] flex items-center justify-center gap-[1.4cqw] whitespace-nowrap text-[max(11px,6cqw)]/none ${changing && !accelerating ? 'text-instrument' : 'text-phosphor-dim'}`}
     >
       {changing && (
@@ -40,7 +44,7 @@ export function SpeedTrendIndicator({
         </svg>
       )}
       {label}
-      {faster && <span className="text-instrument">×1.5</span>}
+      {faster && <span className="text-instrument">{SHIFT_RATE_LABEL}</span>}
     </div>
   );
 }

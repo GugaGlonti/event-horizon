@@ -19,9 +19,9 @@
 | ← / →         | Roll left/right                                          |
 | Q / E         | Yaw left/right                                           |
 | W / S         | Accelerate / brake. Press S again from rest to reverse   |
-| Shift + W / S | 1.5× acceleration / braking at the same top speed        |
+| Shift + W / S | 2× acceleration / braking at the same top speed          |
 | W W           | Accelerate to top speed automatically. S cancels         |
-| Shift         | Toggle 1× / 1.5× during auto acceleration or braking     |
+| Shift         | Toggle 1× / 2× during auto acceleration or braking       |
 | S S           | Double-tap to stop or hold position on autopilot         |
 | A / D         | Strafe left/right in the ship’s local frame              |
 | Space         | Hold to fire the selected weapon                         |
@@ -198,12 +198,12 @@ to turn. Better maneuvering thrusters help you change direction faster. If your 
 swings past your direction of travel, **Drifting aft** means you still have momentum
 from the pass. Check **THR** for forward throttle or **REV** for powered reverse.
 
-Hold **Shift + W** for 1.5× acceleration or **Shift + S** for 1.5× braking. Release
+Hold **Shift + W** for 2× acceleration or **Shift + S** for 2× braking. Release
 **Shift** to return to the normal rate. Top speed and reverse stay the same.
 
 Double-tap **W** to keep accelerating after release until you reach your fitted
 top speed. Press **S** once to cancel or double-tap **S** to brake to a stop.
-Each automatic maneuver starts at 1×. Tap **Shift** to switch to 1.5×, then tap it
+Each automatic maneuver starts at 1×. Tap **Shift** to switch to 2×, then tap it
 again to return to 1×. The selection clears when you cancel or reach the target speed.
 
 The speed scale spans the full range of your fitted ship. **Engine power** shows
@@ -212,7 +212,7 @@ drive output. Keep holding **W** to accelerate even after power reaches 100%. A 
 strafing become less effective as speed rises. You choose how fast to fly around
 a planet. Air resistance can slow you down. Check **Stop** before an approach.
 At top speed in clear space, a Kestrel needs about 602 km and 25 seconds to stop
-with **S**, or 402 km and 16 seconds with **Shift + S**. The estimate updates as you brake.
+with **S**, or 302 km and 12 seconds with **Shift + S**. The estimate updates as you brake.
 
 Engine power builds and tapers as speed changes. Weapons follow their cooldowns, and the railgun
 charges before firing. Shields regenerate after a delay following damage.
@@ -338,7 +338,7 @@ shortcuts as in Chase. Select **Return** if you have pinned an instrument page.
   The segmented counter shows actual speed in m/s. Engine power can reach 100% before the ship
   reaches top speed. The chevrons below **THR** show **Accel** or **Brake** as
   speed changes, including in reverse. **Auto Accel** and **Auto Brake** identify
-  automatic maneuvers. An amber **×1.5** marks the higher rate.
+  automatic maneuvers. An amber **×2** marks the higher rate.
 - **Lower centre** — The radar shows ships within the indicated sensor range. Forward is up.
   Triangles mark hostiles, dots mark other ships and a ring marks the selected combat target.
   A stem shows displacement above or below the ship's plane. The navigation bracket shows

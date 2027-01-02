@@ -97,14 +97,14 @@ describe('Continuous manual flight', () => {
     expect(fly(ship, 1, { throttleAdjust: 1 })).toBeLessThan(100000);
   });
 
-  it.each([100, 5000, 75000])('applies 1.5× to the fitted drive and brakes at %i m/s', (speed) => {
+  it.each([100, 5000, 75000])('applies 2× to the fitted drive and brakes at %i m/s', (speed) => {
     for (const throttleAdjust of [1, -1]) {
       const normal = kestrel(speed);
       const shifted = kestrel(speed);
       const change = fly(normal, dt, { throttleAdjust }) - speed;
       const faster = fly(shifted, dt, { throttleAdjust, boost: true }) - speed;
       expect(Math.sign(change)).toBe(throttleAdjust);
-      expect(faster / change).toBeCloseTo(1.5, 8);
+      expect(faster / change).toBeCloseTo(2, 8);
       expect(fly(shifted, 0.5)).toBeCloseTo(speed + faster);
     }
   });

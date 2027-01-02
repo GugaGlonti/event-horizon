@@ -14,6 +14,7 @@ import { FullscreenButton } from '@/components/ui/Fullscreen';
 import { Icon } from '@/components/ui/Icon';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { activeShip } from '@/engine/fleet/shipFit';
+import { CONTINUOUS_DRIVE } from '@/engine/simulation/config';
 import { computerVoices } from '@/features/characters/computerVoice';
 import { MapCharts } from '@/features/exploration/components/ExplorationOverlay';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -36,10 +37,16 @@ const ShipyardPanel = lazy(async () => ({
 const controls = {
   Propulsion: [
     ['W / S', 'Accelerate / brake. Release to hold speed. Hold S from rest to reverse.'],
-    ['Shift + W/S', '1.5× acceleration or braking. Top speed stays the same.'],
+    [
+      'Shift + W/S',
+      `${CONTINUOUS_DRIVE.shiftMultiplier}× acceleration or braking. Top speed stays the same.`,
+    ],
     ['WW', 'Accelerate to top speed hands-free. Press S to cancel.'],
     ['SS', 'Brake to a stop. On autopilot, hold position until Tab or W.'],
-    ['Shift', 'During auto acceleration or braking, tap to switch between 1× and 1.5×.'],
+    [
+      'Shift',
+      `During auto acceleration or braking, tap to switch between 1× and ${CONTINUOUS_DRIVE.shiftMultiplier}×.`,
+    ],
   ],
   Steering: [
     ['↑ / ↓', 'Nose down / up'],

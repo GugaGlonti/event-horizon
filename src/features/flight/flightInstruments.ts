@@ -1,5 +1,6 @@
 import type { AutomaticThrottle } from '@/engine/input/FlightInputManager';
 import {
+  CONTINUOUS_DRIVE,
   fuelBurnRate,
   MAX_SUBLIGHT_THROTTLE,
   sublightBoostFraction,
@@ -8,6 +9,8 @@ import {
 import type { FlightConfig } from '@/engine/simulation/flightTypes';
 import type { PlanetBraking } from '@/engine/simulation/planetBraking';
 import type { Position3 } from '@/engine/world/worldTypes';
+
+export const SHIFT_RATE_LABEL = `×${CONTINUOUS_DRIVE.shiftMultiplier}`;
 
 export type SpeedTrend = 'accelerating' | 'decelerating' | 'steady';
 

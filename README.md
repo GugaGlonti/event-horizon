@@ -141,9 +141,9 @@ on the ship. A fresh Tab press confirms the HUD action. In menus and maps, Tab a
 move between controls.
 
 Hold <kbd>W</kbd> to accelerate, then release to hold speed. Hold <kbd>S</kbd> to brake.
-Hold <kbd>Shift</kbd> with either key for 1.5× acceleration or braking at the same top speed.
+Hold <kbd>Shift</kbd> with either key for 2× acceleration or braking at the same top speed.
 Double-tap <kbd>W</kbd> to accelerate to top speed automatically. Press <kbd>S</kbd> to cancel
-or double-tap it to stop. Tap <kbd>Shift</kbd> during either automatic maneuver to toggle 1× and 1.5×.
+or double-tap it to stop. Tap <kbd>Shift</kbd> during either automatic maneuver to toggle 1× and 2×.
 Press <kbd>S</kbd> again from rest to reverse. Weapons work throughout flight.
 Open **Esc → Controls** in flight or see the
 [full keyboard reference](docs/flight-manual.md#controls).

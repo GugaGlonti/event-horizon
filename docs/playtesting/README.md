@@ -114,7 +114,7 @@ than the stop distance. **Vertical stop** is separate and applies to descent.
 
 In Main and every Flight Range start, **W** accelerates and **S** brakes. Release to hold speed.
 Double-tap **S** for a full stop, then hold **S** from rest to reverse. **A/D** strafe,
-**R/V** lift or descend. Hold **Shift** with **W** or **S** for 1.5× acceleration or braking.
+**R/V** lift or descend. Hold **Shift** with **W** or **S** for 2× acceleration or braking.
 Release **Shift** mid-run to compare rates. The fitted speed limit stays the same.
 Double-tap **W** and release to see **Auto Accel**. Tap **Shift** to toggle the amber
 **×1.5** on and off. Press **S** once to cancel, then double-tap **S** for **Auto Brake**.

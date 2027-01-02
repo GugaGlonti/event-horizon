@@ -261,7 +261,7 @@ describe('exploration input integration', () => {
     key('ShiftLeft');
     advance(0.2);
     const shifted = useFlightStore.getState().telemetry.brakingDistance;
-    expect(shifted).toBeLessThan(normal * 0.7);
+    expect(shifted).toBeLessThan(normal * 0.55);
     release('ShiftLeft');
     advance(0.2);
     const released = useFlightStore.getState().telemetry;
