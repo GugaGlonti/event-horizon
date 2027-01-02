@@ -72,9 +72,11 @@ The ship exits hyperspace on the Solara side of Rime and lands on a reserved pad
 
 Visit [Rime Survey and the Listening Post](docs/rime-survey.md) in Vesper.
 
-In development, bookmark or refresh a [Test Realm](docs/playtesting/README.md#test-realm-links)
-to reopen the selected scenario or asset. Inspection cameras stay in the current tab.
-Main Universe still opens through the realm picker.
+Choose **Main Universe** or **Chapter I** under **Play**. Development builds also
+offer **Test Realms** and **Development Tools**. Search for **walking** to choose a
+scenario or **wardrobe** to fit the pilot. Bookmark or refresh a
+[Test Realm](docs/playtesting/README.md#test-realm-links) to reopen a scenario or
+asset. Inspection cameras stay in the current tab.
 
 [Combat Arena](docs/playtesting/README.md#combat-arena) opens in clear space.
 Follow the scout, interceptor or squadron marker to engage a patrol. Open **Test controls**
@@ -93,18 +95,25 @@ The read-only [Performance](docs/playtesting/README.md#performance) view compare
 rendering results, frame profiles and screenshots. Its [3D trajectories](docs/playtesting/README.md#3d-trajectories)
 map recorded timings or geometry counts onto saved flight paths.
 
-In the [Asset Library](docs/playtesting/README.md#asset-library),
+The [Asset Library](docs/playtesting/README.md#asset-library) opens **All Assets** with
+search focused. Press ↓ to select a result and Enter to inspect it. Back restores
+the list and its filters. Use the top row to switch tools. The
+[old-to-new navigation guide](docs/playtesting/README.md#finding-a-former-tab-or-scenario)
+lists the inspector and test paths. Existing scenario and inspector bookmarks still work.
 **Usage & Statistics** shows unused models, variant coverage and reuse across destinations.
-Choose **Characters & Interiors** for actor lineups, animations, wardrobe, equipment and walking
+Choose **Characters & Interiors** for actor lineups, rigs, animations, wardrobe, equipment and walking
 scenarios. [Compare motion](docs/playtesting/README.md#comparing-character-motion) shows
-the original and in-game animations side by side for all 97 named characters and the flight pilot.
+the original and in-game animations side by side for all 98 named characters and the flight pilot.
 Open **3D Models** for the production showroom, LODs, materials and stress tests.
+Select Pip and Walk, then choose **Compare motion** to see the original and revised
+animation. **Return to stage** keeps the actor and motion you just reviewed.
 **Architecture** includes interiors, furniture and props, 26 kits and 11 assemblies including the
 [habitation wheel](docs/destination-construction.md#integrated-examples). Cities
 and Space Stations open the real ports and their surroundings in disposable sessions.
 Select a district or facility to isolate it, compare lighting or walk its public decks.
 Open [Search Assets](docs/structure-laboratory.md#usage-counters) to find unused parts, compare
-placements and highlight an installation at its destination.
+placements and highlight an installation at its destination. **Open Kit** selects
+the source variant and part when the highlighted placements share a part.
 Choose **Noclip** for a free camera or **Flight** to pilot a Peregrine from the port.
 Press **Tab** to take off. [Landing Spots](docs/structure-laboratory.md#landing-spots)
 lets you test an approach, exit and reboarding with any fleet hull, on the real port

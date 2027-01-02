@@ -249,6 +249,7 @@ describe('Single-throttle autopilot', () => {
     const duel = arena?.scenarios.find((s) => s.id === 'duel');
     const practice = arena?.scenarios.find((s) => s.id === 'practice');
     const selection = {
+      kind: 'scenario',
       realmId: 'combat-arena',
       scenarioId: 'duel',
       setup: { trialShip: 'swift', opponentShip: 'mule' },
@@ -271,6 +272,7 @@ describe('Single-throttle autopilot', () => {
     ).toThrow();
     expect(() => withTrialShip(range?.scenarios[0], '__proto__')).toThrow();
     const selection = {
+      kind: 'scenario',
       realmId: 'flight-range',
       scenarioId: 'solara',
       setup: { trialShip: 'swift' },

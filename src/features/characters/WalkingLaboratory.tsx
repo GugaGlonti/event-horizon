@@ -312,10 +312,12 @@ export function WalkingLaboratory({
   deck,
   dog,
   onReturn,
+  onLibrary,
   onScenario,
   scenarios,
 }: CourseOptions & {
   onReturn: () => void;
+  onLibrary: (() => void) | undefined;
   onScenario: (id: string) => void;
   scenarios: ReactNode;
 }) {
@@ -326,7 +328,15 @@ export function WalkingLaboratory({
   const moving = deck === movingCourse;
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.code === 'Escape' && !event.repeat) setPaused((v) => !v);
+      if (
+        event.code !== 'Escape' ||
+        event.repeat ||
+        event.defaultPrevented ||
+        document.querySelector('dialog[open]')
+      )
+        return;
+      event.preventDefault();
+      setPaused((v) => !v);
     };
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
@@ -340,6 +350,9 @@ export function WalkingLaboratory({
   };
   const controls = (
     <>
+      <p className="text-instrument">
+        Solo · Disposable · Ship starts use the flight pilot and fixed P-8.
+      </p>
       <LabSelector value={deck.id} onChange={onScenario} onReset={resetCourse}>
         {scenarios}
       </LabSelector>
@@ -411,7 +424,11 @@ export function WalkingLaboratory({
             {paused ? 'Resume' : 'Pause'}
           </InstrumentButton>
           <InstrumentButton onClick={resetCourse}>Reset course</InstrumentButton>
-          <InstrumentButton onClick={onReturn}>Back to stage</InstrumentButton>
+          {onLibrary ? (
+            <InstrumentButton onClick={onLibrary}>Back to library</InstrumentButton>
+          ) : (
+            <InstrumentButton onClick={onReturn}>Back to stage</InstrumentButton>
+          )}
         </div>
       </header>
       <section className="relative min-h-0" aria-label="Walking deck">

@@ -22,6 +22,7 @@ describe('Terrain & Foundations', () => {
       expect(`${city.id}-spaceport`).toBe(site.station.id);
       const html = renderToStaticMarkup(
         createElement(TerrainInspection, {
+          cities: sites.filter((s) => s.category === 'Cities'),
           site,
           hidden: false,
           hide: vi.fn(),

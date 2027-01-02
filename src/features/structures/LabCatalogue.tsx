@@ -1,5 +1,6 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
+import { matchesAliases } from '@/features/assets/searchCatalogue';
 import { UsageButton } from '@/features/assets/UsagePanel';
 
 // Static views of the lab defaults. Browsing never builds an inactive scene.
@@ -71,8 +72,10 @@ interface Entry {
   id: string;
   name: string;
   detail?: string;
+  group?: string;
   indent?: number;
   marker?: ReactNode;
+  aliases?: readonly string[] | undefined;
   previewId?: string;
   usage?: string | undefined;
 }
@@ -84,6 +87,7 @@ export function CatalogueList({
   select,
   pictures,
   search,
+  memory,
 }: {
   label: string;
   entries: readonly Entry[];
@@ -91,20 +95,113 @@ export function CatalogueList({
   select: (id: string) => void;
   pictures?: boolean;
   search?: string;
+  memory?: Map<string, { query: string; grouped: boolean }>;
 }) {
-  const [query, setQuery] = useState('');
+  const scope = `${search}/${label}`;
+  const [query, setQuery] = useState(() => memory?.get(scope)?.query ?? '');
+  const [grouped, setGrouped] = useState(() => memory?.get(scope)?.grouped ?? false);
+  useLayoutEffect(() => {
+    memory?.set(scope, { query, grouped });
+  }, [scope, memory, query, grouped]);
   const list = useRef<HTMLDivElement>(null);
   const term = query.trim().toLowerCase();
+  const terms = term.split(/\s+/);
   const matches = term
-    ? entries.filter((entry) =>
-        `${entry.id} ${entry.name} ${entry.detail ?? ''}`.toLowerCase().includes(term),
+    ? entries.filter(({ id, name, detail, aliases }) =>
+        aliases
+          ? matchesAliases(terms, [...aliases, name, detail ?? ''])
+          : `${id} ${name} ${detail ?? ''}`.toLowerCase().includes(term),
       )
     : entries;
+  const groups = grouped ? new Map<string, Entry[]>() : undefined;
+  if (groups) {
+    for (const entry of matches) {
+      const name = entry.group ?? 'Other';
+      const members = groups.get(name);
+      if (members) members.push(entry);
+      else groups.set(name, [entry]);
+    }
+  }
   const selectedIndex = matches.findIndex((entry) => entry.id === value);
   useLayoutEffect(() => {
-    const buttons = list.current?.querySelectorAll<HTMLButtonElement>('button[value]');
-    buttons?.[Math.max(0, selectedIndex)]?.scrollIntoView({ block: 'nearest' });
-  }, [selectedIndex]);
+    const target = list.current?.querySelector(
+      selectedIndex < 0 ? 'button[value]' : 'button[value][aria-pressed="true"]',
+    );
+    if (grouped) {
+      if (term) {
+        for (const section of list.current?.querySelectorAll('details') ?? []) section.open = true;
+      } else {
+        const section = target?.closest('details');
+        if (section) section.open = true;
+      }
+    }
+    target?.scrollIntoView({ block: 'nearest' });
+  }, [selectedIndex, grouped, term]);
+
+  function renderEntries(items: readonly Entry[]) {
+    const tabStop = Math.max(
+      0,
+      items.findIndex((entry) => entry.id === value),
+    );
+    return items.map(({ id, name, detail, marker, usage, previewId, indent = 0 }, i) => {
+      const image = pictures && previews[`./previews/${previewId ?? id}.webp`];
+      return (
+        <div key={id} className="flex items-center gap-1">
+          <button
+            type="button"
+            value={id}
+            data-inspector-key={usage}
+            tabIndex={i === tabStop ? 0 : -1}
+            aria-pressed={id === value}
+            className="group flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 border-b border-b-[#36605d]/40 border-l-2 border-l-transparent px-2 py-2 text-left leading-tight text-[#c5e7df] hover:bg-[#103038] hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-pressed:border-l-[#ffc053] aria-pressed:bg-[#382410]/70 aria-pressed:text-[#ffc053]"
+            onClick={(event) => {
+              if (event.detail) event.currentTarget.blur();
+              if (id !== value) select(id);
+            }}
+            onKeyDown={(event) => {
+              const keys: Record<string, number> = {
+                ArrowDown: i + 1,
+                ArrowUp: i - 1,
+                Home: 0,
+                End: items.length - 1,
+              };
+              const next = keys[event.key];
+              if (next === undefined) return;
+              event.preventDefault();
+              event.stopPropagation();
+              const section = event.currentTarget.closest('details') ?? list.current;
+              section?.querySelectorAll<HTMLButtonElement>('button[value]')[next]?.focus();
+            }}
+          >
+            {image && (
+              <img
+                alt=""
+                src={image}
+                loading="lazy"
+                draggable={false}
+                width="192"
+                height="128"
+                className="w-[32%] shrink-0 border border-[#355455] bg-[#06141c] group-aria-pressed:border-[#ba924e]"
+              />
+            )}
+            {marker}
+            <span className="min-w-0" style={{ paddingLeft: `${indent}em` }}>
+              {!groups && detail && (
+                <span className="mb-1 block text-[.85em] tracking-wider text-[#87b3ad] uppercase group-aria-pressed:text-[#ffce85]">
+                  {detail}
+                </span>
+              )}
+              {indent > 0 && <span aria-hidden="true">↳ </span>}
+              {name}
+            </span>
+          </button>
+          {usage && (
+            <UsageButton item={usage} title={name} compact tabIndex={i === tabStop ? 0 : -1} />
+          )}
+        </div>
+      );
+    });
+  }
 
   return (
     <section
@@ -147,7 +244,10 @@ export function CatalogueList({
                 else e.currentTarget.blur();
               } else if (e.key === 'ArrowDown') {
                 e.preventDefault();
-                list.current?.querySelector('button')?.focus();
+                const first = list.current?.querySelector<HTMLElement>(
+                  grouped ? 'details[open] button[value]' : 'button[value]',
+                );
+                (first ?? list.current?.querySelector('summary'))?.focus();
               } else if (e.key === 'Enter' && matches[0]) {
                 e.preventDefault();
                 if (matches[0].id !== value) select(matches[0].id);
@@ -157,76 +257,37 @@ export function CatalogueList({
           />
         </label>
       )}
+      {entries.some((entry) => entry.group) && (
+        <label className="mb-2 flex cursor-pointer items-center gap-2 px-2 py-1 text-phosphor hover:text-white">
+          <input
+            type="checkbox"
+            checked={grouped}
+            onChange={(event) => setGrouped(event.currentTarget.checked)}
+            className="size-4 cursor-pointer accent-[#ffc053] focus-visible:outline-2 focus-visible:outline-focus"
+          />
+          Group by type
+        </label>
+      )}
       <div
         ref={list}
-        className="min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:#426b6a_transparent]"
+        className="min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:#426b6a_transparent] has-[details]:scroll-pt-10"
       >
         {matches.length === 0 && (
           <p role="status" className="py-3 text-[#ffce85]">
             No matches
           </p>
         )}
-        {matches.map(({ id, name, detail, marker, usage, previewId, indent = 0 }, i) => {
-          const image = pictures && previews[`./previews/${previewId ?? id}.webp`];
-          return (
-            <div key={id} className="flex items-center gap-1">
-              <button
-                type="button"
-                value={id}
-                tabIndex={i === Math.max(0, selectedIndex) ? 0 : -1}
-                aria-pressed={id === value}
-                className="group flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 border-b border-b-[#36605d]/40 border-l-2 border-l-transparent px-2 py-2 text-left leading-tight text-[#c5e7df] hover:bg-[#103038] hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-pressed:border-l-[#ffc053] aria-pressed:bg-[#382410]/70 aria-pressed:text-[#ffc053]"
-                onClick={(event) => {
-                  if (event.detail) event.currentTarget.blur();
-                  if (id !== value) select(id);
-                }}
-                onKeyDown={(event) => {
-                  const keys: Record<string, number> = {
-                    ArrowDown: i + 1,
-                    ArrowUp: i - 1,
-                    Home: 0,
-                    End: matches.length - 1,
-                  };
-                  const next = keys[event.key];
-                  if (next === undefined) return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  list.current?.querySelectorAll<HTMLButtonElement>('button[value]')[next]?.focus();
-                }}
-              >
-                {image && (
-                  <img
-                    alt=""
-                    src={image}
-                    loading="lazy"
-                    draggable={false}
-                    width="192"
-                    height="128"
-                    className="w-[32%] shrink-0 border border-[#355455] bg-[#06141c] group-aria-pressed:border-[#ba924e]"
-                  />
-                )}
-                {marker}
-                <span className="min-w-0" style={{ paddingLeft: `${indent}em` }}>
-                  {detail && (
-                    <span className="mb-1 block text-[.85em] tracking-wider text-[#87b3ad] uppercase group-aria-pressed:text-[#ffce85]">
-                      {detail}
-                    </span>
-                  )}
-                  {indent > 0 && <span aria-hidden="true">↳ </span>}
+        {groups
+          ? Array.from(groups, ([name, members]) => (
+              <details key={name}>
+                <summary className="sticky top-0 z-10 cursor-pointer border-b border-line bg-console px-2 py-2 tracking-wider text-phosphor uppercase hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">
                   {name}
-                </span>
-              </button>
-              {usage && (
-                <UsageButton
-                  item={usage}
-                  title={name}
-                  compact
-                  tabIndex={i === Math.max(0, selectedIndex) ? 0 : -1}
-                />
-              )}
-            </div>
-          );
-        })}
+                  <span className="float-right text-instrument">{members.length}</span>
+                </summary>
+                {renderEntries(members)}
+              </details>
+            ))
+          : renderEntries(matches)}
       </div>
     </section>
   );

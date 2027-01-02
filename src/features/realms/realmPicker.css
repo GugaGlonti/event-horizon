@@ -17,3 +17,16 @@
   border-radius: 0;
   background: var(--color-phosphor);
 }
+
+/* Blend the edges where a very wide or tall card extends beyond its cover. */
+@container (aspect-ratio > 2.6) {
+  .realm-cover > img {
+    mask-image: linear-gradient(to right, transparent, black 12% 88%, transparent);
+  }
+}
+
+@container (aspect-ratio < 2.08) {
+  .realm-cover > img {
+    mask-image: linear-gradient(transparent, black 10% 85%, transparent);
+  }
+}

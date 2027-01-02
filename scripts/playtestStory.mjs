@@ -30,7 +30,9 @@ try {
       performance
         .getEntriesByType('resource')
         .map((e) => new URL(e.name).pathname)
-        .filter((p) => /\/story\/|\/(App|SpaceScene|FlightSession)[.-]|\.glb$/.test(p)),
+        .filter((p) =>
+          /\/story\/|\/(RealmLauncher|App|SpaceScene|FlightSession)[.-]|\.glb$/.test(p),
+        ),
     );
     assert.deepEqual(flight, []);
     await mobile.close();

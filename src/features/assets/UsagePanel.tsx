@@ -1,20 +1,31 @@
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { characterStarts } from '@/engine/realms/characterLab';
 import { sites } from '@/engine/realms/structureSites';
 import { assemblies } from '@/features/structures/assemblies';
-import { UsageSelection } from './assetLinks';
+import { type BrowserSelection, type ResultPosition, readBrowser } from './assetLinks';
+import { type GameTest, gameTests } from './gameTests';
+import type { inspectorResults } from './inspectorResults';
 import {
-  type AssetTarget,
-  type Category,
-  categories,
-  matches,
-  matchesSearch,
-  total,
-  type Usage,
-  type UsageIndex,
-  unit,
-  uses,
-} from './usage';
+  type AssetRecord,
+  type buildCatalogue,
+  type CatalogueFilter,
+  type CatalogueOrder,
+  catalogueFilters,
+  catalogueOrders,
+  type InstalledAsset,
+  installationKey,
+  searchCatalogue,
+} from './searchCatalogue';
+import { type AssetTarget, total, type Usage, type UsageIndex, unit, uses } from './usage';
+import type { useUsageSurvey } from './useUsageSurvey';
 
 const button =
   'cursor-pointer border border-[#426565] px-2 py-1 text-[#acf1dd] hover:bg-[#163740] hover:text-white focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-[#ffc053] aria-pressed:text-[#ffc053] aria-pressed:bg-[#382410]/70';
@@ -23,6 +34,12 @@ const field =
 const muted = 'text-[#9bbfbd]';
 const format = (n: number) => n.toLocaleString('en-US');
 const UsageContext = createContext<{
+  catalogue: ReturnType<typeof buildCatalogue>;
+  results: ReturnType<typeof inspectorResults>;
+  choices: Map<string, number>;
+  choose: (key: string, index: number) => void;
+  play: (test: GameTest) => void;
+  searches: Map<string, { query: string; grouped: boolean }>;
   index: UsageIndex | undefined;
   open: (key: string) => void;
   error: string | undefined;
@@ -92,196 +109,287 @@ export function UsageButton({
   );
 }
 
+type BrowserProps = {
+  selection: BrowserSelection;
+  position: ResultPosition;
+  update: (next: BrowserSelection, push?: boolean) => void;
+  go: Go;
+};
+
 export function UsageProvider({
   children,
+  survey,
   navigate,
+  searches,
+  choices,
+  choose,
+  play,
+  modal,
+  notice,
+  position,
+  change,
 }: {
   children: ReactNode;
-  navigate: (target: AssetTarget) => void;
+  survey: ReturnType<typeof useUsageSurvey>;
+  navigate: Go;
+  searches: Map<string, { query: string; grouped: boolean }>;
+  choices: Map<string, number>;
+  choose: (key: string, index: number) => void;
+  play: (test: GameTest) => void;
+  modal: BrowserSelection | null;
+  notice: string;
+  position: ResultPosition;
+  change: (next: BrowserSelection | null, push?: boolean) => void;
 }) {
-  const [selected, open] = useState(() =>
-    new URLSearchParams(globalThis.location?.search).get('usage'),
-  );
-  const [data, setData] = useState<{ index?: UsageIndex; error?: string }>({});
-  const loaded = !!(data.index || data.error);
-  useEffect(() => {
-    if (loaded) return;
-    const worker = new Worker(new URL('../structures/usage.worker.ts', import.meta.url), {
-      type: 'module',
-    });
-    worker.onmessage = ({ data }) => {
-      worker.terminate();
-      setData(data);
-    };
-    worker.onerror = (e) => {
-      worker.terminate();
-      setData({ error: e.message || 'Usage worker unavailable' });
-    };
-    worker.postMessage(null);
-    return () => {
-      worker.onmessage = null;
-      worker.onerror = null;
-      worker.terminate();
-    };
-  }, [loaded]);
+  const {
+    data: { catalogue, results, index },
+    error,
+    retry,
+  } = survey;
   return (
     <UsageContext.Provider
-      value={{ index: data.index, open, error: data.error, retry: () => setData({}), navigate }}
+      value={{
+        catalogue,
+        results,
+        searches,
+        choices,
+        choose,
+        play,
+        index,
+        open: (key) =>
+          change(readBrowser(new URLSearchParams(), key, catalogue.records.get(key)?.kind), true),
+        error,
+        retry,
+        navigate,
+      }}
     >
-      <UsageSelection.Provider value={selected}>{children}</UsageSelection.Provider>
-      {selected !== null && (
+      {children}
+      {modal && (
         <UsageDialog
-          initial={selected}
-          {...data}
-          close={() => open(null)}
-          retry={() => setData({})}
-          go={(target) => {
-            open(null);
-            navigate(target);
-          }}
+          notice={notice}
+          selection={modal}
+          position={position}
+          update={change}
+          close={() => change(null)}
+          go={navigate}
         />
       )}
     </UsageContext.Provider>
   );
 }
 
-const kinds = [
-  'All assets',
-  'Production models',
-  ...categories,
-  'Interiors',
-  'Furniture & Props',
-] as const;
-type Filter = Category | 'All assets';
 type Go = (target: AssetTarget) => void;
 function UsageDialog({
-  initial,
-  index,
-  error,
   close,
-  retry,
-  go,
-}: {
-  initial: string;
-  index?: UsageIndex;
-  error?: string;
-  close: () => void;
-  retry: () => void;
-  go: Go;
-}) {
+  notice,
+  ...browser
+}: BrowserProps & { close: () => void; notice: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current;
     el?.showModal();
+    if (browser.position.focus)
+      el?.querySelector<HTMLButtonElement>('[data-asset-key][aria-pressed=true]')?.focus({
+        preventScroll: true,
+      });
+    else el?.querySelector('input')?.focus();
     return () => el?.close();
-  }, []);
+  }, [browser.position]);
   return (
     <dialog
       ref={ref}
       aria-label="Asset usage"
       className="m-auto h-[82svh] w-[min(94vw,1160px)] overflow-hidden border border-[#78b8ab] bg-[#06141c] p-0 text-[clamp(12px,.96vw,16px)] text-[#acf1dd] backdrop:bg-black/70"
-      onKeyDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          close();
+        }
+      }}
       onCancel={close}
     >
       <div className="flex h-full flex-col gap-3 p-[1.4vw]">
         <header className="flex items-center justify-between border-b border-[#426565] pb-2">
-          <h2 className="tracking-[.16em] text-[#ffedcc] uppercase">Asset usage</h2>
+          <h2 className="tracking-[.16em] text-[#ffedcc] uppercase">Search Assets</h2>
           <button type="button" className={button} onClick={close}>
             Close · Esc
           </button>
         </header>
-        {error ? (
-          <div role="alert">
-            Usage unavailable · {error}{' '}
-            <button type="button" className={button} onClick={retry}>
-              Retry
-            </button>
-          </div>
-        ) : index ? (
-          <UsageBrowser index={index} initial={initial} go={go} />
-        ) : (
-          <p role="status">Counting placements and assignments…</p>
+        {notice && (
+          <p role="status" className="text-instrument">
+            {notice}
+          </p>
         )}
+        <UsageBrowser {...browser} />
       </div>
     </dialog>
   );
 }
 
-function UsageBrowser({ index, initial, go }: { index: UsageIndex; initial: string; go: Go }) {
-  const [kind, setKind] = useState<Filter>(index.get(initial)?.kind ?? 'All assets');
-  const { open: select } = useUsage();
-  const [query, search] = useState('');
-  const [unused, filter] = useState(false);
-  const [order, sort] = useState('Most used');
-  const all = [...index.values()].filter((r) => kind === 'All assets' || matches(r, kind));
-  const term = query.trim().toLowerCase();
-  const rows = all.filter(
-    (r) => (!unused || !uses(r)) && (matchesSearch(r, term) || r.kind.toLowerCase().includes(term)),
+const pageSize = 60;
+export function UsageBrowser({ selection, position, update, go }: BrowserProps) {
+  const {
+    index,
+    catalogue: { records, installations },
+    choices,
+    play,
+    error,
+    retry,
+  } = useUsage();
+  const { key: initial, kind, query, unused, order } = selection;
+  const input = useRef<HTMLInputElement>(null);
+  const restoring = useRef(true);
+  function patch(changes: Partial<BrowserSelection>, push = false) {
+    update({ ...selection, ...changes }, push);
+  }
+  function select(key: string, push = false) {
+    patch({ key }, push);
+  }
+  const { rows, all } = useMemo(
+    () => searchCatalogue(records, kind, query, index ? order : 'Name', !!index && unused),
+    [records, kind, query, index, order, unused],
   );
-  rows.sort((a, b) =>
-    order === 'Name'
-      ? a.label.localeCompare(b.label)
-      : order === 'Lab uses'
-        ? b.indirect - a.indirect
-        : order === 'Locations'
-          ? b.locations - a.locations
-          : order === 'Least used'
-            ? uses(a) - uses(b)
-            : uses(b) - uses(a),
-  );
-  const selected = rows.find((r) => r.key === initial) ?? rows[0];
-  const list = useRef<HTMLDivElement>(null);
-  const selectedIndex = selected ? rows.indexOf(selected) : -1;
+  const waiting = initial && !records.has(initial) && !index;
+  const missing = initial && index && !records.has(initial);
   useEffect(() => {
-    list.current?.children[selectedIndex]?.scrollIntoView({ block: 'nearest' });
-  }, [selectedIndex]);
+    if (missing) update({ ...selection, key: '' });
+  }, [missing, selection, update]);
+  const selected = waiting ? undefined : (rows.find((r) => r.key === initial) ?? rows[0]);
+  const list = useRef<HTMLDivElement>(null);
+  const focusRow = useRef(false);
+  const selectedIndex = selected ? rows.indexOf(selected) : -1;
+  const offset = Math.max(0, Math.floor(selectedIndex / pageSize) * pageSize);
+  useEffect(() => {
+    if (restoring.current && !position.focus) input.current?.focus();
+    if (waiting || (!index && unused)) return;
+    const node = list.current;
+    const row = node?.children[selectedIndex - offset];
+    if (!node || !(row instanceof HTMLButtonElement) || row.dataset.assetKey !== selected?.key)
+      return;
+    if (restoring.current) {
+      node.scrollTop = position.scroll;
+      if (position.focus) row.focus({ preventScroll: true });
+      restoring.current = false;
+    }
+    if (focusRow.current) row.focus();
+    focusRow.current = false;
+    if (initial) row.scrollIntoView({ block: 'nearest' });
+  }, [initial, selected?.key, selectedIndex, offset, position, waiting, index, unused]);
+  function inspect() {
+    if (!selected) return;
+    if (selected.scenario) {
+      const test = gameTests(selected)[choices.get(selected.key) ?? 0];
+      if (test) play(test);
+      return;
+    }
+    const target =
+      kind === 'Production models'
+        ? selected.production
+        : (selected.targets.find((t) => t.type === 'stage') ?? selected.targets[0]);
+    if (target)
+      go(
+        target.type === 'kit' && (kind === 'Interiors' || kind === 'Furniture & Props')
+          ? { ...target, catalogue: kind }
+          : target,
+      );
+    else list.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus();
+  }
+  function move(next: number) {
+    const row = rows[next];
+    if (!row) return;
+    if (row === selected) {
+      list.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus();
+      if (row.key === initial) return;
+    } else focusRow.current = true;
+    select(row.key);
+  }
+  function follow(key: string) {
+    focusRow.current = true;
+    update(readBrowser(new URLSearchParams(), key, records.get(key)?.kind), true);
+  }
   const assembly = kind === 'Assemblies';
   const library = !assembly;
+  const surveyOnly = !index && (kind === 'Areas' || kind === 'Sources');
   const mixed = kind === 'All assets' || kind === 'Walking Scenarios';
   return (
     <>
+      {error ? (
+        <div role="alert">
+          Usage unavailable · {error}{' '}
+          <button type="button" className={button} onClick={retry}>
+            Retry
+          </button>
+        </div>
+      ) : (
+        !index && <p role="status">Counting placements and assignments…</p>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <select
           aria-label="Usage category"
           className={field}
           value={kind}
           onChange={(e) => {
-            setKind(e.target.value as Filter);
-            search('');
-            select('');
-            filter(false);
-            if (order === 'Lab uses') sort('Most used');
+            patch({
+              kind: e.target.value as CatalogueFilter,
+              key: '',
+              query: '',
+              unused: false,
+              order: order === 'Lab uses' ? 'Most used' : order,
+            });
           }}
         >
-          {kinds.map((k) => (
-            <option key={k}>{k}</option>
+          {catalogueFilters.map((k) => (
+            <option key={k} value={k}>
+              {k === 'Production models' ? '3D Models · Production models' : k}
+            </option>
           ))}
         </select>
         <input
+          ref={input}
+          onFocus={() => {
+            position.focus = false;
+          }}
           type="search"
           aria-label="Search usage"
-          placeholder="Search usage"
+          placeholder="Name, ID, role or place"
           value={query}
           className={`${field} w-32 flex-1`}
-          onChange={(e) => search(e.target.value)}
+          onChange={(e) => patch({ query: e.target.value, key: '' })}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown' && rows.length) {
+              e.preventDefault();
+              move(Math.max(selectedIndex, 0));
+            }
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              inspect();
+            }
+            if (e.key === 'Escape' && query && !e.currentTarget.closest('dialog')) {
+              e.preventDefault();
+              patch({ query: '', key: '' });
+            }
+          }}
         />
         <select
           aria-label="Sort usage"
-          className={field}
+          className={`${field} disabled:opacity-60`}
           value={order}
-          onChange={(e) => sort(e.target.value)}
+          disabled={!index}
+          onChange={(e) => patch({ order: e.target.value as CatalogueOrder })}
         >
-          {['Most used', 'Least used', 'Locations', ...(library ? ['Lab uses'] : []), 'Name'].map(
-            (k) => (
+          {catalogueOrders
+            .filter((name) => library || name !== 'Lab uses')
+            .map((k) => (
               <option key={k}>{k}</option>
-            ),
-          )}
+            ))}
         </select>
         <button
           type="button"
-          className={button}
+          className={`${button} disabled:cursor-default disabled:opacity-60`}
+          disabled={!index}
           aria-pressed={unused}
-          onClick={() => filter(!unused)}
+          onClick={() => patch({ unused: !unused, key: '' })}
         >
           {assembly ? 'No shared parts' : 'Unused'}
         </button>
@@ -289,14 +397,17 @@ function UsageBrowser({ index, initial, go }: { index: UsageIndex; initial: stri
       <div className="flex min-h-0 flex-1 gap-4">
         <section className="flex min-h-0 w-[52%] flex-col">
           <p className="pb-2 text-[#ffce85]">
-            {mixed ? (
+            {surveyOnly ? (
+              <>{kind} require the placement survey.</>
+            ) : mixed || !index ? (
               <>
-                {rows.length} shown / {all.length} entries
+                {rows.length} matching / {all.length} entries
               </>
             ) : (
               <>
-                {all.filter((r) => uses(r) > 0).length} / {all.length} {kind.toLowerCase()}{' '}
-                {assembly ? 'share parts with Main' : 'used in Main'} · {rows.length} shown
+                {all.filter((r) => r.usage && uses(r.usage) > 0).length} / {all.length}{' '}
+                {kind.toLowerCase()} {assembly ? 'share parts with Main' : 'used in Main'} ·{' '}
+                {rows.length} matching
               </>
             )}
           </p>
@@ -308,59 +419,119 @@ function UsageBrowser({ index, initial, go }: { index: UsageIndex; initial: stri
           </div>
           <div
             ref={list}
+            onScroll={(e) => {
+              position.scroll = e.currentTarget.scrollTop;
+            }}
             className="min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:thin]"
           >
-            {rows.map((r, i) => (
+            {rows.slice(offset, offset + pageSize).map((r, i) => (
               <button
                 type="button"
                 className="flex w-full cursor-pointer items-center gap-2 border-b border-[#254244] py-2 text-right tabular-nums hover:bg-[#12303b] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-pressed:bg-[#382410] aria-pressed:text-[#ffc053]"
                 key={r.key}
-                data-placements={r.direct}
-                tabIndex={r === selected ? 0 : -1}
+                data-asset-key={r.key}
+                onFocus={() => {
+                  position.focus = true;
+                }}
+                data-placements={r.usage?.direct}
+                tabIndex={r === (selected ?? rows[0]) ? 0 : -1}
                 onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    inspect();
+                    return;
+                  }
                   const next =
                     event.key === 'ArrowDown'
-                      ? i + 1
+                      ? offset + i + 1
                       : event.key === 'ArrowUp'
-                        ? i - 1
+                        ? offset + i - 1
                         : event.key === 'Home'
                           ? 0
                           : event.key === 'End'
                             ? rows.length - 1
                             : -1;
-                  const row = rows[next];
-                  if (!row) return;
+                  if (!rows[next]) return;
                   event.preventDefault();
-                  select(row.key);
-                  list.current?.querySelectorAll('button')[next]?.focus();
+                  move(next);
                 }}
                 aria-pressed={r === selected}
-                onClick={() => select(r.key)}
+                onClick={() => select(r.key, true)}
               >
                 <span className="min-w-0 flex-1 pl-1 text-left break-words">
-                  {kind === 'All assets' && <small className="mr-2 text-[#91bab5]">{r.kind}</small>}
+                  {kind !== r.kind && <small className="mr-2 text-[#91bab5]">{r.kind}</small>}
                   {r.label}
                 </span>
                 <span className="w-16">
                   {r.assembly && mixed ? '↗ ' : ''}
-                  {format(uses(r))}
+                  {r.usage ? format(uses(r.usage)) : '—'}
                 </span>
-                <span className="w-12">{r.locations}</span>
-                {library && <span className="w-12 pr-1">{r.indirect}</span>}
+                <span className="w-12">{r.usage?.locations ?? '—'}</span>
+                {library && <span className="w-12 pr-1">{r.usage?.indirect ?? '—'}</span>}
               </button>
             ))}
-            {!rows.length && (
+            {!rows.length && !surveyOnly && (
               <p role="status" className="py-4">
                 No matches
               </p>
             )}
           </div>
+          {rows.length > pageSize && (
+            <div className="flex items-center justify-between border-t border-[#426565] pt-2">
+              <button
+                type="button"
+                className={button}
+                disabled={!offset}
+                onClick={() => move(offset - pageSize)}
+              >
+                Previous
+              </button>
+              <span>
+                {offset + 1}–{Math.min(rows.length, offset + pageSize)} of {rows.length}
+              </span>
+              <button
+                type="button"
+                className={button}
+                disabled={offset + pageSize >= rows.length}
+                onClick={() => move(offset + pageSize)}
+              >
+                Next
+              </button>
+            </div>
+          )}
         </section>
         <section
           key={selected?.key}
           className="min-w-0 flex-1 overflow-y-auto overscroll-contain border-l border-[#426565] pl-4 [scrollbar-width:thin]"
         >
-          {selected && <WhereUsed row={selected} go={go} />}
+          {waiting && <p className={muted}>Placement details for {initial} require the survey.</p>}
+          {selected && (
+            <>
+              <h3 className="mb-1 text-[#ffedcc]">{selected.label}</h3>
+              <p className={`${muted} break-words`}>
+                {selected.kind} · {selected.key}
+              </p>
+              <TestInGame item={selected} />
+              <AssetActions item={selected} kind={kind} go={go} />
+              {selected.parent && (
+                <button
+                  type="button"
+                  className={`${button} mt-2`}
+                  onClick={() => selected.parent && follow(selected.parent)}
+                >
+                  Parent · {records.get(selected.parent)?.label}
+                </button>
+              )}
+              {selected.usage && (
+                <WhereUsed
+                  row={selected.usage}
+                  go={go}
+                  installations={installations}
+                  follow={follow}
+                />
+              )}
+            </>
+          )}
         </section>
       </div>
       <p className={`border-t border-[#426565] pt-2 text-[.92em] ${muted}`}>
@@ -371,23 +542,97 @@ function UsageBrowser({ index, initial, go }: { index: UsageIndex; initial: stri
   );
 }
 
-function WhereUsed({ row, go }: { row: Usage; go: Go }) {
+const actionLabels = {
+  stage: 'Inspect',
+  production: '3D Models',
+  assembly: 'Open assembly',
+  pad: 'Open landing spot',
+  site: 'Open site',
+  visit: 'Start',
+  kit: 'Open kit',
+} satisfies Record<AssetTarget['type'], string>;
+
+export function TestInGame({ item }: { item: AssetRecord | undefined }) {
+  const { choices, choose, play } = useUsage();
+  const tests = useMemo(() => (item ? gameTests(item) : []), [item]);
+
+  if (!item) return null;
+  const index = choices.get(item.key) ?? 0;
+  const test = tests[index];
+  if (!test) return null;
+  return (
+    <section className="my-2 space-y-1 border-y border-line py-2 text-xs">
+      {tests.length > 1 ? (
+        <select
+          aria-label="Test destination"
+          className={`${field} w-full`}
+          value={index}
+          onChange={(event) => choose(item.key, Number(event.target.value))}
+        >
+          {tests.map((entry, i) => (
+            <option key={entry.name + entry.subject} value={i}>
+              {entry.name} · {entry.subject}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <p>{test.name}</p>
+      )}
+      <p className="text-instrument">{test.subject} · Solo · Disposable</p>
+      <button className={`${button} text-sm`} type="button" onClick={() => play(test)}>
+        Test in Game
+      </button>
+    </section>
+  );
+}
+
+function AssetActions({ item, kind, go }: { item: AssetRecord; kind: CatalogueFilter; go: Go }) {
+  if (item.scenario) return null;
+  return item.targets.map((target) => {
+    let label: string = actionLabels[target.type];
+
+    if (item.kind === 'Variants') label = 'Open variant';
+    if (item.kind === 'Parts') label = 'Open part';
+    return (
+      <button
+        key={target.type}
+        type="button"
+        className={`${button} my-2 mr-2`}
+        onClick={() =>
+          go(
+            target.type === 'kit' && (kind === 'Interiors' || kind === 'Furniture & Props')
+              ? { ...target, catalogue: kind }
+              : target,
+          )
+        }
+      >
+        {label} ↗
+      </button>
+    );
+  });
+}
+
+type SourceLinks = {
+  installations: ReadonlyMap<string, InstalledAsset>;
+  follow: (key: string) => void;
+};
+
+function WhereUsed({ row, go, ...links }: { row: Usage; go: Go } & SourceLinks) {
   const { kit, assembly } = row;
-  const { index } = useUsage();
+  const {
+    index,
+    catalogue: { records },
+  } = useUsage();
   const scenario = row.scenario;
   if (scenario)
     return (
       <>
-        <h3 className="text-[#ffedcc]">{row.label}</h3>
         <p className={muted}>
           {row.indirect} lab roles ·{' '}
           {scenario.target.type === 'stage' ? 'Selectable actors' : 'Authored start'}
         </p>
-        <button type="button" className={`${button} my-2`} onClick={() => go(scenario.target)}>
-          Start ↗
-        </button>
         {scenario.roles.map((role) => {
-          const actor = index?.get(role.key);
+          const actor = records.get(role.key);
           const stage = actor?.stage;
           return (
             stage && (
@@ -406,30 +651,11 @@ function WhereUsed({ row, go }: { row: Usage; go: Go }) {
     );
   return (
     <>
-      <h3 className="mb-1 text-[#ffedcc]">{row.label}</h3>
       <p className="text-[#ffce85]">
         {format(uses(row))} {unit(row)} · {row.locations} {row.locations === 1 ? 'site' : 'sites'}
       </p>
-      {row.production && (
-        <button
-          type="button"
-          className={`${button} mt-2 mr-2`}
-          onClick={() => row.production && go(row.production)}
-        >
-          3D Models ↗
-        </button>
-      )}
       {(row.stage || row.production) && (
         <>
-          {row.stage && (
-            <button
-              type="button"
-              className={`${button} mt-2`}
-              onClick={() => row.stage && go(row.stage)}
-            >
-              Inspect ↗
-            </button>
-          )}
           <h4 className="mt-4 text-[#ffce85]">
             {row.direct} placements · {row.assignments?.length} gameplay assignments
           </h4>
@@ -456,44 +682,31 @@ function WhereUsed({ row, go }: { row: Usage; go: Go }) {
                 >
                   {site.name} · {p.label}
                   {start && (
-                    <button
-                      className={button}
-                      type="button"
-                      onClick={() => go({ type: 'visit', id: start.id })}
-                    >
-                      Visit ↗
-                    </button>
+                    <div className="text-right">
+                      <p className={muted}>{start.name} · Flight pilot · fixed P-8 · Disposable</p>
+                      <button
+                        className={button}
+                        type="button"
+                        onClick={() => go({ type: 'visit', id: start.id })}
+                      >
+                        Visit ↗
+                      </button>
+                    </div>
                   )}
                 </div>
               );
             })}
           {!uses(row) && <p className={muted}>No Main assignments or placements.</p>}
-          {!!row.examples?.length && (
-            <details className="mt-4">
-              <summary className="cursor-pointer text-[#ffce85]">
-                Lab examples · {row.indirect}
-              </summary>
-              {row.examples?.map((e) => (
-                <button
-                  type="button"
-                  className={`${button} mt-1`}
-                  key={e.name}
-                  onClick={() => go(e.target)}
-                >
-                  {e.name} ↗
-                </button>
-              ))}
-            </details>
-          )}
           {!!row.members?.length && (
             <h4 className="mt-4 text-[#ffce85]">
               {row.kind === 'Families' ? 'Models' : 'Rig and clips'}
             </h4>
           )}
           {row.members?.map((key) => {
-            const r = index?.get(key);
+            const r = records.get(key);
             return (
-              r?.stage && (
+              r?.stage &&
+              r.usage && (
                 <button
                   className={`${button} mt-1 flex w-full justify-between`}
                   type="button"
@@ -501,35 +714,44 @@ function WhereUsed({ row, go }: { row: Usage; go: Go }) {
                   onClick={() => r.stage && go(r.stage)}
                 >
                   {r.label}
-                  <span>×{uses(r)} ↗</span>
+                  <span>×{uses(r.usage)} ↗</span>
                 </button>
               )
             );
           })}
         </>
       )}
+      {!!row.examples?.length && (
+        <details className="mt-4">
+          <summary className="cursor-pointer text-[#ffce85]">
+            Lab examples · {row.examples.length}
+          </summary>
+          {row.examples?.map((e) => (
+            <button
+              type="button"
+              className={`${button} mt-1`}
+              key={e.name}
+              onClick={() => go(e.target)}
+            >
+              {e.name} ↗
+              {e.target.type === 'visit' && (
+                <span className="block text-xs text-instrument">
+                  Flight pilot · fixed P-8 · Disposable
+                </span>
+              )}
+              {e.target.type === 'stage' &&
+                e.target.course &&
+                e.target.course !== 'motion-review' && (
+                  <span className="block text-xs text-instrument">On foot · Disposable</span>
+                )}
+            </button>
+          ))}
+        </details>
+      )}
       {assembly && (
         <p className={muted}>
           The complete layout is lab-only. Shared counts each Main placement of its parts once.
         </p>
-      )}
-      {kit && (
-        <button
-          type="button"
-          className={`${button} mt-2`}
-          onClick={() => go({ type: 'kit', ...kit })}
-        >
-          Open {kit.part ? 'part' : row.kind === 'Variants' ? 'variant' : 'kit'} ↗
-        </button>
-      )}
-      {assembly && (
-        <button
-          type="button"
-          className={`${button} mt-2`}
-          onClick={() => go({ type: 'assembly', id: assembly, section: 0 })}
-        >
-          Open assembly ↗
-        </button>
       )}
       {row.kind === 'Kits' && kit && index && (
         <details className="mt-3">
@@ -563,14 +785,13 @@ function WhereUsed({ row, go }: { row: Usage; go: Go }) {
           {sites.map((site) => {
             const places = row.placements.filter((p) => p.site === site.id);
             if (!places.length) return null;
-            const highlight = (ids: string[]) => go({ type: 'site', site, ids, label: row.label });
             return (
               <details key={site.id} className="border-t border-[#345458] py-2">
                 <summary className="cursor-pointer hover:text-white focus-visible:outline-focus">
                   {site.name} · {format(total(places))}{' '}
                   <span className={muted}>/ {site.category}</span>
                 </summary>
-                <SiteUses places={places} site={site} highlight={highlight} go={go} />
+                <SiteUses {...links} current={row.key} places={places} site={site} go={go} />
               </details>
             );
           })}
@@ -579,7 +800,7 @@ function WhereUsed({ row, go }: { row: Usage; go: Go }) {
       {kit && (
         <>
           <h4 className="mt-4 mb-1 tracking-wider text-[#9bc7bf] uppercase">
-            Indirect · Lab assemblies · {row.indirect}
+            Indirect · Lab assemblies · {total(row.references)}
           </h4>
           {!row.indirect && <p className={muted}>No assembly references.</p>}
           {row.references.map(({ assembly, section, count }) => (
@@ -599,47 +820,61 @@ function WhereUsed({ row, go }: { row: Usage; go: Go }) {
 }
 
 function SiteUses({
+  installations,
+  follow,
+  current,
   site,
   places,
-  highlight,
   go,
 }: {
+  current: string;
   site: (typeof sites)[number];
   places: Usage['placements'];
-  highlight: (ids: string[]) => void;
   go: Go;
-}) {
+} & SourceLinks) {
   const [limit, more] = useState(30);
   return (
     <>
       <button
         type="button"
         className={`${button} my-2`}
-        onClick={() => highlight(places.map((p) => p.id))}
+        onClick={() => go({ type: 'site', site, highlight: current })}
       >
         Highlight at {site.name} ↗
       </button>
-      {places.slice(0, limit).map(({ id, label, port, count }) => (
-        <div key={id} className="flex items-center justify-between gap-2 border-t border-[#1c393d]">
-          <button
-            type="button"
-            className="min-w-0 cursor-pointer py-1.5 text-left break-words hover:text-white focus-visible:outline-focus"
-            onClick={() => highlight([id])}
+      {places.slice(0, limit).map((place) => {
+        const { id, label, port, count } = place;
+        const source = installations.get(installationKey(place))?.source;
+        return (
+          <div
+            key={id}
+            className="flex items-center justify-between gap-2 border-t border-[#1c393d]"
           >
-            {label} {count > 1 && `×${count}`}{' '}
-            <span className={muted}>{id.includes('#') ? id.split('#').at(-1) : id} ↗</span>
-          </button>
-          {port && (
             <button
               type="button"
-              className={`${button} shrink-0`}
-              onClick={() => go({ type: 'pad', site, port })}
+              className="min-w-0 cursor-pointer py-1.5 text-left break-words hover:text-white focus-visible:outline-focus"
+              onClick={() => go({ type: 'site', site, highlight: installationKey(place) })}
             >
-              Spot ↗
+              {label} {count > 1 && `×${count}`}{' '}
+              <span className={muted}>{id.includes('#') ? id.split('#').at(-1) : id} ↗</span>
             </button>
-          )}
-        </div>
-      ))}
+            {source && source !== current && (
+              <button type="button" className={button} onClick={() => follow(source)}>
+                Source
+              </button>
+            )}
+            {port && (
+              <button
+                type="button"
+                className={`${button} shrink-0`}
+                onClick={() => go({ type: 'pad', site, port })}
+              >
+                Spot ↗
+              </button>
+            )}
+          </div>
+        );
+      })}
       {places.length > limit && (
         <button type="button" className={button} onClick={() => more(limit + 30)}>
           Show more

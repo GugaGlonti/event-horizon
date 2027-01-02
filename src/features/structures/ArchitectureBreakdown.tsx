@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Box3, Vector3 } from 'three';
 import type { Scope } from '@/engine/realms/structureAreas';
 import type { Site } from '@/engine/realms/structureSites';
-import { UsageButton } from '@/features/assets/UsagePanel';
+import { UsageButton, useUsage } from '@/features/assets/UsagePanel';
 import type { Filter } from './architectureMask';
 import {
   type Metric,
@@ -13,7 +13,7 @@ import {
   shares,
 } from './architectureMetrics';
 import { kits } from './registry';
-import { sourceKey } from './structureUsage';
+import { sourceKey, type UsageTarget } from './structureUsage';
 
 const colors = ['#79ebb0', '#ffae69', '#7dc6ff', '#b3bec6', '#facc76'];
 const unit = { coverage: 'm³', instances: 'instances', triangles: 'triangles' };
@@ -59,7 +59,7 @@ function branches(rows: Placement[], depth: number): [string, Placement[]][] {
   return [];
 }
 
-export type Choice = { label: string; ids: string[]; key: string };
+export type Choice = { label: string; ids: string[]; key: string; highlight?: string };
 export function useInventory(site: Site, open: boolean, initial?: Placement[]) {
   const [cache, setCache] = useState<{ site: Site; data?: Placement[]; error?: string }>(() =>
     initial ? { site, data: initial } : { site },
@@ -100,7 +100,7 @@ type Props = {
   filter: Filter | null;
   apply: (f: Filter | null) => void;
   locate: (item: Placement) => void;
-  inspectKit: (id: string, variant: number) => void;
+  inspectKit: (target: Extract<UsageTarget, { type: 'kit' }>) => void;
   safe: boolean;
 };
 export function ArchitectureBreakdown({
@@ -132,7 +132,15 @@ export function ArchitectureBreakdown({
   }, [choice, rows]);
   const item = selection.length === 1 ? selection[0] : undefined;
   const first = selection[0];
+  const {
+    catalogue: { records },
+  } = useUsage();
   const kit = first?.kit;
+  // Adapted installations can have a different family label from their kit part.
+  const source =
+    first && selection.every((p) => sourceKey(p) === sourceKey(first))
+      ? records.get(sourceKey(first))?.kit
+      : undefined;
   const planning =
     first?.file === 'rimeApron' && first.family === 'Insulated gallery'
       ? '21'
@@ -404,7 +412,7 @@ export function ArchitectureBreakdown({
                       <button
                         className={button}
                         type="button"
-                        onClick={() => inspectKit(planning, 0)}
+                        onClick={() => inspectKit({ type: 'kit', id: planning, variant: 0 })}
                       >
                         View Kit {planning} reference
                       </button>
@@ -417,7 +425,7 @@ export function ArchitectureBreakdown({
                       <button
                         type="button"
                         className={button}
-                        onClick={() => inspectKit(kit.id, kit.variant)}
+                        onClick={() => inspectKit({ type: 'kit', ...(source ?? kit) })}
                       >
                         Open Kit {kit.id}
                       </button>

@@ -15,7 +15,6 @@ import {
   type SiteLight,
   siteLights,
   siteScenario,
-  sites,
   type Viewpoint,
 } from '@/engine/realms/structureSites';
 import { createFlightLighting, type FlightLighting } from '@/engine/rendering/flightLighting';
@@ -23,6 +22,7 @@ import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
 import { lightViews } from '@/engine/rendering/surfaceLighting';
 import { option, useAssetLink, useAssetParams } from '@/features/assets/assetLinks';
 import { resetCamera } from '@/features/assets/inspectionCamera';
+import { useUsage } from '@/features/assets/UsagePanel';
 import { BoardingHud } from '@/features/characters/BoardingHud';
 import type { NavigationMarkerView } from '@/features/exploration/components/NavigationMarkers';
 import type { CollisionGuidanceView } from '@/features/flight/components/CollisionGuidance';
@@ -47,7 +47,8 @@ import { ShipInstruments } from './ShipInstruments';
 import { SiteCamera } from './SiteCamera';
 import { SiteLayout, StreetLayout } from './SiteLayout';
 import { SiteVisibility } from './SiteVisibility';
-import { siteKey } from './structureUsage';
+import { siteHighlight } from './structureResults';
+import { siteKey, type UsageTarget } from './structureUsage';
 import { useLabSelect } from './useLabSelect';
 import type { NoclipSpeeds } from './useNoclipSpeed';
 
@@ -91,7 +92,7 @@ interface Props {
   previous: InspectionReturn | null;
   clearPrevious: () => void;
   inspectLanding: (site: Site) => void;
-  inspectKit: (id: string, variant: number, prev: InspectionReturn) => void;
+  inspectKit: (target: Extract<UsageTarget, { type: 'kit' }>, prev: InspectionReturn) => void;
   category: Site['category'];
   selected: string;
   select: (id: string) => void;
@@ -100,7 +101,28 @@ interface Props {
   onLeave: () => void;
 }
 
-export default function DestinationLaboratory({
+export default function DestinationLaboratory(props: Props) {
+  const params = useAssetParams('architecture', props.category);
+  const { index, error, retry } = useUsage();
+  if (!props.previous && params.has('highlight') && !index)
+    return (
+      <div className="m-auto" role="status">
+        {error ? (
+          <>
+            Placement survey unavailable.{' '}
+            <button type="button" className={button} onClick={retry}>
+              Retry survey
+            </button>
+          </>
+        ) : (
+          'Finding installed sources…'
+        )}
+      </div>
+    );
+  return <Destination {...props} />;
+}
+
+function Destination({
   speeds,
   speedSelector,
   category,
@@ -114,29 +136,48 @@ export default function DestinationLaboratory({
   setHidden,
   onLeave,
 }: Props) {
-  const options = sites.filter((s) => s.category === category);
-  const site = options.find((s) => s.id === selected) ?? options[0];
+  const {
+    results: {
+      structures: { sites },
+    },
+    catalogue: assets,
+    searches,
+  } = useUsage();
+  const options = sites.filter((s) => s.site.category === category);
+  const site = (options.find((s) => s.id === selected) ?? options[0])?.site;
   if (!site) throw Error('Missing lab site');
   const areas = useMemo(() => areasFor(site), [site]);
   const params = useAssetParams('architecture', category);
   const [scope, setScope] = useState(
     () => previous?.scope ?? areas.find((a) => a.id === params.get('scope'))?.id ?? 'all',
   );
-  const [catalogue, setCatalogue] = useState(previous?.choice?.key !== 'usage');
-  const [panel, setPanel] = useState(!!previous);
+  const [choice, choose] = useState<Choice | null>(() => {
+    if (previous) return previous.choice;
+    const key = params.get('highlight');
+    if (!key || params.get('asset') !== site.id || scope !== 'all') return null;
+    const match = siteHighlight(assets, site.id, key);
+    return match ? { ...match, key: 'usage', highlight: key } : null;
+  });
+  const [catalogue, setCatalogue] = useState(!choice?.highlight);
+  const [panel, setPanel] = useState(!!previous || !!choice);
   const [terrain, setTerrain] = useState(() => category === 'Cities' && params.has('layer'));
-  const [metric, setMetric] = useState<Metric>(previous?.metric ?? 'coverage');
-  const [choice, choose] = useState<Choice | null>(previous?.choice ?? null);
-  const [filter, apply] = useState<Filter | null>(previous?.filter ?? null);
+  const [metric, setMetric] = useState<Metric>(
+    previous?.metric ?? (choice ? 'instances' : 'coverage'),
+  );
+  const [filter, apply] = useState<Filter | null>(() =>
+    previous
+      ? previous.filter
+      : choice
+        ? { name: choice.label, action: 'Highlight', ids: new Set(choice.ids) }
+        : null,
+  );
   const [camera, setCamera] = useState<Viewpoint | null>(previous?.camera ?? null);
   const snapshot = useRef<(() => Viewpoint) | null>(null);
   const inventory = useInventory(site, panel && !terrain, previous?.data);
   useEffect(() => {
     if (previous) clearPrevious();
   }, [previous, clearPrevious]);
-  const pending = useRef(
-    !previous?.data && previous?.choice?.key === 'usage' ? previous.choice : null,
-  );
+  const pending = useRef(!previous && choice?.highlight ? choice : null);
   const area = areas.find((a) => a.id === scope) ?? areas[0];
   const [visibility, setVisibility] = useState<Visibility>(
     () => previous?.visibility ?? option(visibilityModes, params.get('visibility')) ?? 'In Context',
@@ -237,24 +278,24 @@ export default function DestinationLaboratory({
           asset: site.id,
           mode,
           scope: area?.id,
+          highlight: panel && filter ? choice?.highlight : undefined,
           bookmark: view?.name,
           light: light === 'Day' ? undefined : light,
           visibility: visibility === 'In Context' ? undefined : visibility,
         },
   );
-  const cameraKey = `site/${site.id}/${area?.id}/${view?.name}`;
+  const bookmarkKey = `site/${site.id}/${area?.id}/${view?.name}`;
+  const cameraKey =
+    camera && choice?.highlight ? `${bookmarkKey}/${choice.highlight}` : bookmarkKey;
   useEffect(() => {
     if (!pending.current) return;
     if (choice !== pending.current || !filter) pending.current = null;
     else if (inventory.data) {
       const first = inventory.data.find((p) => p.id === choice.ids[0]);
-      if (first) {
-        resetCamera(cameraKey);
-        setCamera(locate(first));
-      }
+      if (first && index === 0 && mode === 'Overview') setCamera(locate(first));
       pending.current = null;
     }
-  }, [choice, filter, inventory.data, cameraKey]);
+  }, [choice, filter, inventory.data, index, mode]);
   if (!area) throw Error('Missing inspection area');
   if (!view) throw Error('Missing viewpoint');
   const piloting = mode === 'Flight';
@@ -308,6 +349,7 @@ export default function DestinationLaboratory({
   if (terrain && category === 'Cities')
     return (
       <TerrainInspection
+        cities={options}
         site={site}
         hidden={hidden}
         hide={() => setHidden(true)}
@@ -466,12 +508,9 @@ export default function DestinationLaboratory({
             <CatalogueList
               label={category === 'Cities' ? 'City' : 'Station'}
               pictures
-              entries={options.map((s) => ({
-                id: s.id,
-                name: s.name,
-                detail: s.system.name,
-                usage: siteKey(s.id),
-              }))}
+              entries={options}
+              memory={searches}
+              search={category === 'Cities' ? 'Search cities' : 'Search stations'}
               value={site.id}
               select={(id) => {
                 select(id);
@@ -568,9 +607,9 @@ export default function DestinationLaboratory({
               setCamera(locate(item));
               apply({ action: 'Isolate', ids: new Set([item.id]), name: item.family });
             }}
-            inspectKit={(id, v) => {
+            inspectKit={(target) => {
               if (inventory.data)
-                inspectKit(id, v, {
+                inspectKit(target, {
                   category,
                   scope,
                   index,
@@ -708,33 +747,38 @@ export function SiteScene({
     let release: (() => void) | undefined;
     const start = requestAnimationFrame(() => {
       if (!viewport.current) return;
-      const current = prepareFlightSession(realm, scenario, scenario.systemId);
-      // A retained cockpit preference hides the parked hull under the inspection camera.
-      if (!scenario.structureFlight) useFlightStore.setState({ cameraMode: 'chase' });
-      const detach = current.attach(viewport.current);
-      if (run) {
-        const { player, stations } = current.combat.simulation;
-        const { station, port } = run;
-        const failure =
-          run.mode === 'Approach' ? stations?.request(player.id, station.id, port.id) : null;
-        const lease = stations?.leases.get(player.id);
-        if (failure || lease?.stationId !== station.id || lease.portId !== port.id) {
-          detach();
-          setError(failure || 'The selected spot could not be reserved.');
-          return;
+      try {
+        const current = prepareFlightSession(realm, scenario, scenario.systemId);
+        // A retained cockpit preference hides the parked hull under the inspection camera.
+        if (!scenario.structureFlight) useFlightStore.setState({ cameraMode: 'chase' });
+        const detach = current.attach(viewport.current);
+        release = detach;
+        if (run) {
+          const { player, stations } = current.combat.simulation;
+          const { station, port } = run;
+          const failure =
+            run.mode === 'Approach' ? stations?.request(player.id, station.id, port.id) : null;
+          const lease = stations?.leases.get(player.id);
+          if (failure || lease?.stationId !== station.id || lease.portId !== port.id) {
+            throw Error(failure || 'The selected spot could not be reserved.');
+          }
         }
+        // Nearest-body selection runs before the first camera frame.
+        inspection?.position.copy(current.viewerPosition);
+        inspection?.focus.copy(current.viewerPosition);
+        const remove = exposeLaboratoryStatus(current, inspection);
+        active.current = current;
+        setSession(current);
+        release = () => {
+          if (active.current === current) active.current = null;
+          remove?.();
+          detach();
+        };
+      } catch (reason) {
+        release?.();
+        release = undefined;
+        setError(reason instanceof Error ? reason.message : 'Could not start inspection.');
       }
-      // Nearest-body selection runs before the first camera frame.
-      inspection?.position.copy(current.viewerPosition);
-      inspection?.focus.copy(current.viewerPosition);
-      const remove = exposeLaboratoryStatus(current, inspection);
-      active.current = current;
-      setSession(current);
-      release = () => {
-        if (active.current === current) active.current = null;
-        remove?.();
-        detach();
-      };
     });
     return () => {
       cancelAnimationFrame(start);

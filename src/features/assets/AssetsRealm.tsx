@@ -1,11 +1,16 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, type RefObject, Suspense } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
-import type { Appearance } from '@/engine/characters/appearance';
+import { courseIds } from '@/engine/realms/courseIds';
 import { ASSET_LIBRARY_NAME, CHARACTER_LAB_NAME } from '@/engine/realms/realmDirectory';
-import { assetTabs, InitialAssetLink, option } from './assetLinks';
+import {
+  type AssetDestination,
+  type AssetTab,
+  assetTabs,
+} from '@/features/realms/launchDestinations';
+import { LibraryContext, option } from './assetLinks';
 import { Statistics } from './Statistics';
-import { UsageButton, UsageProvider } from './UsagePanel';
-import type { AssetTarget } from './usage';
+import { UsageBrowser, UsageButton, UsageProvider } from './UsagePanel';
+import { type LibraryReturn, useLibraryNavigation } from './useLibraryNavigation';
 
 const Structures = lazy(() =>
   import('@/features/structures/StructureLaboratory').then((m) => ({
@@ -20,42 +25,44 @@ const Characters = lazy(() =>
 const Production = lazy(() =>
   import('./AssetLaboratory').then((m) => ({ default: m.AssetLaboratory })),
 );
-const tabs = ['Architecture', CHARACTER_LAB_NAME, '3D Models', 'Usage & Statistics'] as const;
-type Tab = (typeof tabs)[number];
-
+const labels: Record<AssetTab, string> = {
+  all: 'All Assets',
+  architecture: 'Architecture',
+  characters: CHARACTER_LAB_NAME,
+  models: '3D Models',
+  statistics: 'Usage & Statistics',
+};
 export function AssetsRealm({
-  characters,
+  destination,
+  historyGuard,
+  restore,
   onLeave,
   onStart,
 }: {
-  characters: boolean;
+  destination: AssetDestination;
+  historyGuard: RefObject<(() => boolean) | null>;
   onLeave: () => void;
-  onStart: (id: string, resume?: boolean) => void;
+  restore?: LibraryReturn | undefined;
+  onStart: (id: string, resume: boolean, source: LibraryReturn) => void;
 }) {
-  const initial = useRef(true);
-  const [tab, select] = useState<Tab>(() => {
-    const linked = option(assetTabs, new URLSearchParams(globalThis.location?.search).get('tab'));
-    return (linked && tabs[assetTabs.indexOf(linked)]) ?? (characters ? tabs[1] : tabs[0]);
-  });
-  const [draft, setDraft] = useState<Appearance>();
-  const [target, setTarget] = useState<Exclude<AssetTarget, { type: 'visit' }>>();
-  const [inspection, setInspection] = useState(0);
-  function switchTo(next: Tab) {
-    if (tab === next) return;
-    setTarget(undefined);
-    select(next);
-  }
-  function navigate(next: AssetTarget) {
-    if (next.type === 'visit') return onStart(next.id);
-    if (next.type === 'production') setInspection((n) => n + 1);
-    setTarget({ ...next });
-    select(next.type === 'stage' ? tabs[1] : next.type === 'production' ? tabs[2] : tabs[0]);
-  }
+  const nav = useLibraryNavigation(destination, onLeave, onStart, historyGuard, restore);
+  const { tab, target, revision, modal, home, position, notice, params } = nav.route;
   return (
-    <UsageProvider navigate={navigate}>
+    <UsageProvider
+      survey={nav.survey}
+      navigate={nav.navigate}
+      searches={nav.searches}
+      choices={nav.choices}
+      choose={nav.choose}
+      play={nav.play}
+      modal={modal}
+      notice={notice}
+      position={position}
+      change={nav.browse}
+    >
       <div className="group/realm flex h-svh flex-col overflow-hidden bg-[#06141c] font-mono text-[clamp(12px,1vw,16px)] text-[#acf1dd] [--color-console:#0b2029] [--color-space:#06141c] [--color-line:#365b5d] [--color-phosphor:#acf1dd] [--color-phosphor-dim:#90b6b5] [--color-instrument:#ffce85]">
         <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[#598880] bg-[#0a1e27] px-[1.65vw] group-has-[[data-hide-assets],[data-walk]]/realm:hidden">
-          <h1 className="flex items-center gap-2 pl-[4.5rem] max-[1280px]:pl-0 max-[1280px]:pt-3 max-[1280px]:tracking-normal font-bold text-[#ffedcc] uppercase tracking-[.18em]">
+          <h1 className="flex items-center gap-2 max-[1150px]:sr-only max-[1280px]:tracking-normal font-bold text-[#ffedcc] uppercase tracking-[.18em]">
             <svg
               width="21"
               height="21"
@@ -70,7 +77,7 @@ export function AssetsRealm({
             {ASSET_LIBRARY_NAME}
           </h1>
           <div role="tablist" aria-label={ASSET_LIBRARY_NAME} className="flex">
-            {tabs.map((name, i) => (
+            {assetTabs.map((name, i) => (
               <button
                 key={name}
                 type="button"
@@ -79,77 +86,110 @@ export function AssetsRealm({
                 tabIndex={tab === name ? 0 : -1}
                 aria-controls="assets-content"
                 className="cursor-pointer whitespace-nowrap border-b-2 border-transparent px-[1.1vw] py-3 uppercase tracking-wider max-[1280px]:tracking-normal max-[1280px]:px-2 hover:bg-[#14333d] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-selected:border-[#ffbc55] aria-selected:bg-[#32281c] aria-selected:text-[#ffce85]"
-                onClick={() => switchTo(name)}
+                onClick={() => nav.switchTo(name)}
                 onKeyDown={(e) => {
                   const next = (
                     {
-                      ArrowLeft: (i + tabs.length - 1) % tabs.length,
-                      ArrowRight: (i + 1) % tabs.length,
+                      ArrowLeft: (i + assetTabs.length - 1) % assetTabs.length,
+                      ArrowRight: (i + 1) % assetTabs.length,
                       Home: 0,
-                      End: tabs.length - 1,
+                      End: assetTabs.length - 1,
                     } as Record<string, number>
                   )[e.key];
                   if (next === undefined) return;
                   e.preventDefault();
-                  switchTo(tabs[next] ?? tabs[0]);
+                  nav.switchTo(assetTabs[next] ?? 'all');
                   e.currentTarget.parentElement?.querySelectorAll('button')[next]?.focus();
                 }}
               >
-                {name}
+                {labels[name]}
               </button>
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <UsageButton />
+            {nav.backToRanking && (
+              <InstrumentButton variant="hud" onClick={nav.backToRanking}>
+                Back to ranking
+              </InstrumentButton>
+            )}
+            {nav.route.local ? (
+              <InstrumentButton variant="hud" onClick={nav.returnFromTest}>
+                Back to library
+              </InstrumentButton>
+            ) : (
+              tab !== 'all' && <UsageButton />
+            )}
             <InstrumentButton
               variant="hud"
-              aria-label={tab === tabs[1] ? 'Return to realm selection' : 'Exit library'}
-              onClick={onLeave}
+              aria-label={tab === 'characters' ? 'Return to realm selection' : 'Exit library'}
+              onClick={nav.exit}
             >
               Exit library
             </InstrumentButton>
           </div>
         </header>
+        {notice && !modal && (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-3 border-b border-line bg-[#382410] px-5 py-1 text-instrument"
+          >
+            <span className="truncate">{notice}</span>
+            <button
+              type="button"
+              className="cursor-pointer underline focus-visible:outline-2"
+              onClick={nav.dismiss}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
         <div
           id="assets-content"
           role="tabpanel"
-          aria-label={tab}
+          aria-label={labels[tab]}
+          data-selected-asset={nav.key}
           className="relative min-h-0 flex-1"
         >
           <Suspense
             fallback={
               <p className="p-6" role="status">
-                Opening {tab}…
+                Opening {labels[tab]}…
               </p>
             }
           >
-            <InitialAssetLink.Provider value={initial}>
-              {tab === tabs[0] && (
-                <Structures
-                  target={
-                    target?.type === 'stage' || target?.type === 'production' ? undefined : target
-                  }
-                  onLeave={onLeave}
-                />
+            <LibraryContext.Provider key={revision} value={nav.context}>
+              {tab === 'all' && !modal && (
+                <main className="mx-auto flex h-full max-w-[1640px] flex-col gap-3 px-[2.4vw] py-4">
+                  <UsageBrowser
+                    selection={home}
+                    position={position}
+                    update={nav.browse}
+                    go={nav.navigate}
+                  />
+                </main>
               )}
-              {tab === tabs[1] && (
+              {tab === 'architecture' && <Structures onLeave={nav.back} />}
+              {tab === 'characters' && (
                 <Characters
-                  draft={draft}
-                  setDraft={setDraft}
+                  initialCourse={option(Object.values(courseIds), params.get('course'))}
+                  draft={nav.draft}
+                  setDraft={nav.setDraft}
                   target={target?.type === 'stage' ? target : undefined}
-                  onStart={onStart}
-                  onLeave={onLeave}
+                  onStart={nav.launch}
+                  returnTo={
+                    nav.route.local ? (nav.route.local.stage ? 'stage' : 'library') : undefined
+                  }
+                  onLeave={nav.back}
                 />
               )}
-              {tab === tabs[2] && (
+              {tab === 'models' && (
                 <Production
-                  key={inspection}
                   target={target?.type === 'production' ? target : undefined}
-                  onLeave={onLeave}
+                  onStage={() => nav.switchTo('characters', 'stage')}
                 />
               )}
-              <Statistics active={tab === tabs[3]} onLeave={onLeave} />
-            </InitialAssetLink.Provider>
+              {tab === 'statistics' && <Statistics position={nav.ranking} />}
+            </LibraryContext.Provider>
           </Suspense>
         </div>
       </div>

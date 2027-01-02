@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { sites } from '@/engine/realms/structureSites';
 import { AssetPreview } from './AssetPreview';
 import { option, useAssetLink, useAssetParams } from './assetLinks';
 import {
+  type DistributionColumn,
+  distributionColumns,
   type Metric,
   opportunity,
   percent,
   type Ranking,
+  type RankingPosition,
   ranking,
   rankings,
   summarize,
@@ -38,6 +41,14 @@ const groups: Category[] = [
   'Production models',
   ...productionKinds,
 ];
+const rankingGroups: Category[] = [
+  ...groups,
+  'Assemblies',
+  'Environments',
+  'Areas',
+  'Sources',
+  'Walking Scenarios',
+];
 const siteName = (id: string) => sites.find((s) => s.id === id)?.name ?? id;
 const button =
   'cursor-pointer px-2.5 py-1.5 border border-[#396264] hover:bg-[#153840] hover:border-[#88cabc] focus-visible:outline-2 focus-visible:outline-focus aria-pressed:bg-[#382410] aria-pressed:text-[#ffc053] aria-pressed:border-[#ba924e]';
@@ -47,32 +58,60 @@ const dim = 'text-[#97bebb]';
 const amber = 'text-[#ffce85]';
 const format = (n: number) => n.toLocaleString('en-US');
 
-export function Statistics({ active, onLeave }: { active: boolean; onLeave: () => void }) {
+export function Statistics({ position }: { position: RefObject<RankingPosition | undefined> }) {
   const { index, error, retry } = useUsage();
   const params = useAssetParams('statistics');
   const [section, show] = useState<Section>(
     () => option(sections, params.get('section')) ?? 'Overview',
   );
-  const [category, choose] = useState<Category>(
-    () => option([...groups, 'Assemblies'] as const, params.get('category')) ?? 'Kits',
+  const [category, choose] = useState<Category>(() => {
+    const linked = params.get('category');
+    // Keep existing statistics bookmarks pointing at the same hulls.
+    if (linked === 'Spacecraft') return 'Single-seat';
+    if (linked === 'Capital Ships') return 'Capital';
+    return option(rankingGroups, linked) ?? 'Kits';
+  });
+  const [query, search] = useState(params.get('statsQuery') ?? '');
+  const orders = rankings.filter(
+    (r) =>
+      (r !== 'Variant coverage' || ['Kits', 'Characters', 'Families'].includes(category)) &&
+      (category !== 'Assemblies' || r !== 'Lab only') &&
+      (section !== 'Distribution' || !['Never used', 'Lab only'].includes(r)),
   );
-  const [query, search] = useState('');
-  const [order, sort] = useState<Ranking>(
-    () => option(rankings, params.get('order')) ?? 'Most used',
+  const [order, sort] = useState<Ranking>(() => option(orders, params.get('order')) ?? 'Most used');
+  const [systems, group] = useState(params.get('bySystem') === '1');
+  const signature = JSON.stringify([
+    section,
+    category,
+    query,
+    order,
+    section === 'Distribution' && systems,
+  ]);
+  const [saved] = useState(() =>
+    position.current?.view === signature ? position.current : undefined,
   );
-  const [systems, group] = useState(false);
-  const [limit, more] = useState(40);
-  useAssetLink('statistics', active ? { section, category, order } : null);
+  const [limit, more] = useState(saved?.limit ?? 40);
+  useAssetLink('statistics', {
+    section,
+    category,
+    order,
+    statsQuery: query,
+    bySystem: systems && section === 'Distribution' ? 1 : undefined,
+  });
   const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!active) return;
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !(event.target instanceof HTMLInputElement)) onLeave();
-    };
-    window.addEventListener('keydown', onEscape);
-    return () => window.removeEventListener('keydown', onEscape);
-  }, [active, onLeave]);
-  if (!active) return null;
+  useLayoutEffect(() => {
+    const node = list.current;
+    if (!index || !node || !saved) return;
+    const row = Array.from(node.querySelectorAll<HTMLElement>('[data-ranking-key]')).find(
+      (el) => el.dataset.rankingKey === saved.key,
+    );
+    if (!row) return;
+    node.scrollTo(saved.left, saved.top);
+    if (!params.has('usage'))
+      Array.from(row.querySelectorAll('button'))
+        .find((el) => el.dataset.action === saved.action)
+        ?.focus({ preventScroll: true });
+  }, [index, saved, params]);
   if (!index)
     return (
       <div className="p-8" role="status">
@@ -107,8 +146,13 @@ export function Statistics({ active, onLeave }: { active: boolean; onLeave: () =
   const rows = ranking(index, category, order, query).filter(
     (m) => (!reuse || opportunity(m, siteName)) && (!distribution || uses(m.row)),
   );
-  const columns = [...new Set(sites.map((s) => (systems ? s.system.name : s.name)))];
-  if (all.some((r) => r.assignments?.length)) columns.unshift('Assignments');
+  const columns = distribution
+    ? distributionColumns(
+        sites,
+        systems,
+        all.some((r) => r.assignments?.length),
+      )
+    : [];
   const max = Math.max(1, ...rows.map((m) => uses(m.row)));
   return (
     <main className="mx-auto flex h-full max-w-[1640px] flex-col gap-3 px-[2.4vw] pb-3 tabular-nums">
@@ -139,7 +183,7 @@ export function Statistics({ active, onLeave }: { active: boolean; onLeave: () =
               value={category}
               onChange={(e) => change(section, e.target.value as Category)}
             >
-              {[...groups, 'Assemblies'].map((k) => (
+              {rankingGroups.map((k) => (
                 <option key={k}>{k}</option>
               ))}
             </select>
@@ -173,16 +217,9 @@ export function Statistics({ active, onLeave }: { active: boolean; onLeave: () =
                 reset();
               }}
             >
-              {rankings
-                .filter(
-                  (r) =>
-                    (r !== 'Variant coverage' || category === 'Kits') &&
-                    (!assembly || r !== 'Lab only') &&
-                    (!distribution || !['Never used', 'Lab only'].includes(r)),
-                )
-                .map((r) => (
-                  <option key={r}>{r}</option>
-                ))}
+              {orders.map((r) => (
+                <option key={r}>{r}</option>
+              ))}
             </select>
           </div>
           <div className="flex flex-wrap justify-between gap-2">
@@ -203,7 +240,25 @@ export function Statistics({ active, onLeave }: { active: boolean; onLeave: () =
               )}
             </span>
           </div>
-          <div ref={list} className="min-h-0 flex-1 overflow-auto [scrollbar-width:thin]">
+          <div
+            ref={list}
+            onClickCapture={(event) => {
+              if (!(event.target instanceof Element)) return;
+              const button = event.target.closest('button');
+              const action = button?.dataset.action;
+              const key = button?.closest<HTMLElement>('[data-ranking-key]')?.dataset.rankingKey;
+              if (action && key)
+                position.current = {
+                  key,
+                  action,
+                  view: signature,
+                  limit,
+                  top: event.currentTarget.scrollTop,
+                  left: event.currentTarget.scrollLeft,
+                };
+            }}
+            className="min-h-0 flex-1 overflow-auto [scrollbar-width:thin]"
+          >
             <table className="w-full border-separate border-spacing-0 text-right">
               <thead
                 className={`sticky top-0 z-10 bg-[#102932] text-[.9em] tracking-wider uppercase ${dim}`}
@@ -211,12 +266,12 @@ export function Statistics({ active, onLeave }: { active: boolean; onLeave: () =
                 <tr>
                   <th className="p-2 text-left">Asset</th>
                   {distribution ? (
-                    columns.map((name) => (
+                    columns.map(({ id, label }) => (
                       <th
-                        key={name}
+                        key={id}
                         className="max-w-24 px-1 py-2 text-center text-[.85em] font-normal tracking-normal normal-case"
                       >
-                        {name}
+                        {label}
                       </th>
                     ))
                   ) : (
@@ -271,8 +326,7 @@ export function Statistics({ active, onLeave }: { active: boolean; onLeave: () =
                     max={max}
                     reuse={reuse}
                     peak={order === 'Most concentrated'}
-                    columns={distribution ? columns : []}
-                    systems={systems}
+                    columns={columns}
                     category={category}
                   />
                 ))}
@@ -314,39 +368,34 @@ function Result({
   reuse,
   peak,
   columns,
-  systems,
   category,
 }: {
   m: Metric;
   max: number;
   reuse: boolean;
   peak: boolean;
-  columns: string[];
-  systems: boolean;
+  columns: DistributionColumn[];
   category: Category;
 }) {
-  const { open, navigate } = useUsage();
+  const { open, navigate, catalogue } = useUsage();
   const { row, variants } = m;
-  const target = inspection(row, category);
+  const item = catalogue.records.get(row.key);
+  const target =
+    inspection(row, category) ?? item?.targets.find((t) => t.type === 'site' || t.type === 'pad');
   function inspect() {
     if (target) navigate(target);
     else open(row.key);
   }
-  const counts = columns.map((name) =>
-    name === 'Assignments'
-      ? (row.assignments?.length ?? 0)
-      : sites.reduce(
-          (sum, s) =>
-            sum + ((systems ? s.system.name : s.name) === name ? (m.locations.get(s.id) ?? 0) : 0),
-          0,
-        ),
-  );
   return (
-    <tr className="hover:bg-[#0d2832] [&>td]:border-b [&>td]:border-[#234348] [&>td]:px-2 [&>td]:py-2">
+    <tr
+      data-ranking-key={row.key}
+      className="hover:bg-[#0d2832] [&>td]:border-b [&>td]:border-[#234348] [&>td]:px-2 [&>td]:py-2"
+    >
       <td className="text-left">
         <button
           type="button"
           className="flex cursor-pointer items-center gap-3 text-left hover:text-white focus-visible:outline-focus"
+          data-action="label"
           onClick={inspect}
         >
           <AssetPreview row={row} />
@@ -354,10 +403,11 @@ function Result({
         </button>
       </td>
       {columns.length ? (
-        columns.map((col, i) => {
-          const count = counts[i] ?? 0;
+        columns.map((column) => {
+          const { site, label: col, id } = column;
+          const count = column.count(m);
           return (
-            <td key={col} className="!p-0.5">
+            <td key={id} className="!p-0.5">
               {count ? (
                 <button
                   type="button"
@@ -365,13 +415,12 @@ function Result({
                   style={{
                     backgroundColor: `rgba(30,145,128,${0.18 + 0.7 * Math.sqrt(count / max)})`,
                   }}
+                  data-action={id}
                   aria-label={`${row.label} · ${col} · ${count}`}
                   title={`${row.label} · ${col} · ${count}`}
                   onClick={() => {
-                    const site = sites.find((s) => s.name === col);
-                    if (systems || row.stage || !site) return open(row.key);
-                    const ids = row.placements.filter((p) => p.site === site.id).map((p) => p.id);
-                    navigate({ type: 'site', site, ids, label: row.label });
+                    if (row.stage || !site) return open(row.key);
+                    navigate({ type: 'site', site, highlight: row.key });
                   }}
                 >
                   {format(count)}
@@ -389,6 +438,7 @@ function Result({
             <button
               type="button"
               className="cursor-pointer hover:underline"
+              data-action="uses"
               aria-label={`Usage of ${row.label}`}
               onClick={() => open(row.key)}
             >
@@ -411,10 +461,17 @@ function Result({
               : percent(m.peak, row.direct)}
           </td>
           <td className="whitespace-nowrap">
-            <button type="button" className={button} onClick={inspect}>
-              Inspect
-            </button>{' '}
-            <button type="button" className={button} onClick={() => open(row.key)}>
+            {target && (
+              <button type="button" className={button} data-action="inspect" onClick={inspect}>
+                Inspect
+              </button>
+            )}{' '}
+            <button
+              type="button"
+              className={button}
+              data-action="where"
+              onClick={() => open(row.key)}
+            >
               Where used
             </button>
           </td>

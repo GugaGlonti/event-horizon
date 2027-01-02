@@ -53,10 +53,12 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
 - Inspect existing code, `package.json`, README, and relevant tests before editing.
 - Prefer extending existing patterns over introducing new ones.
 - **Prefer asset reuse.** Before creating models, structures, interiors, props, characters or
-  animations, review **Usage & Statistics → Reuse Opportunities** in the
-  [Asset Library](docs/playtesting/README.md#asset-library). Use **Search Assets** to find assets
-  you can reuse, adapt or extend. Prefer underused assets when they fit the visual style and
-  gameplay requirements. Keep usage counters accurate when adding or changing assets.
+  animations, open **Development Tools → [Asset Library](docs/playtesting/README.md#asset-library)**
+  and review **Usage & Statistics → Reuse Opportunities**. Search **All Assets** by name,
+  owner or ID, or use **Search Assets** from the active inspector. Check **Where used**
+  before editing a shared asset. Prefer underused assets that fit the style and gameplay.
+  Update the shared catalogue and usage bindings together. Count permanent placements and
+  gameplay assignments in Main. Keep lab examples separate and exclude previews and traffic.
 - Keep the change focused. Avoid large, unrelated refactors and speculative abstractions.
 - Use npm. Preserve the lockfile and install only immediately necessary dependencies.
 - Do not create empty feature directories, placeholder providers, or generic managers for future work.

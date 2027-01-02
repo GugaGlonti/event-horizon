@@ -10,6 +10,7 @@ import { InspectionControls, ScenarioControls, type ScenarioProps } from './Scen
 import { type Binding, panelInput, TestRealmPanel } from './TestRealmPanel';
 
 export type FlightTestSetup = Omit<ScenarioProps, 'session'> & {
+  libraryReturn?: boolean | undefined;
   onCharacterStage?: (() => void) | undefined;
 };
 
@@ -182,6 +183,7 @@ export function FlightTestPanel({
   onScenario,
   setup,
   onCharacterStage,
+  libraryReturn,
   destroyed = false,
 }: FlightTestSetup & { session: FlightSession; destroyed?: boolean }) {
   if (!session.developerTools || !session.scenario) return null;
@@ -205,7 +207,9 @@ export function FlightTestPanel({
       {onCharacterStage ? (
         <div className="flex gap-2 [&>button]:flex-1">
           {!destroyed && <FlightActions session={session} />}
-          <InstrumentButton onClick={onCharacterStage}>Back to stage</InstrumentButton>
+          <InstrumentButton onClick={onCharacterStage}>
+            {libraryReturn ? 'Back to library' : 'Back to stage'}
+          </InstrumentButton>
         </div>
       ) : (
         !destroyed && <FlightActions session={session} />

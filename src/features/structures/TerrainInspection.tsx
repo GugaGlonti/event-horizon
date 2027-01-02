@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { defaultGrowth, type GrowthOptions } from '@/engine/planetary/urbanGrowth';
-import { type Site, sites } from '@/engine/realms/structureSites';
+import type { Site } from '@/engine/realms/structureSites';
 import { option, useAssetLink, useAssetParams } from '@/features/assets/assetLinks';
 import { FormationPanel } from './FormationPanel';
 import { layers, SurveyStage, type ViewAction } from './TerrainViewport';
@@ -119,13 +119,14 @@ export function SurveyMetrics({ metrics: m }: { metrics: TerrainMetrics }) {
 }
 
 type Props = {
+  cities: readonly Pick<Site, 'id' | 'name'>[];
   site: Site;
   hidden: boolean;
   hide: () => void;
   select: (id: string) => void;
   close: (architecture: boolean) => void;
 };
-export default function TerrainInspection({ site, hidden, hide, select, close }: Props) {
+export default function TerrainInspection({ cities, site, hidden, hide, select, close }: Props) {
   const params = useAssetParams('architecture', 'Cities');
   const [mode, setMode] = useState<TerrainMode>(
     () => option(terrainModes, params.get('layer')) ?? 'complete',
@@ -147,13 +148,11 @@ export default function TerrainInspection({ site, hidden, hide, select, close }:
                   e.target.blur();
                 }}
               >
-                {sites
-                  .filter((s) => s.category === 'Cities')
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
+                {cities.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
               </select>
             </label>
             <h2 className="font-bold uppercase tracking-widest text-[#ffd493]">

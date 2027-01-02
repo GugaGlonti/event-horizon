@@ -46,8 +46,8 @@ function report() {
 describe('read-only performance archive', () => {
   it('ignores flight parameters and stays outside the simulation catalogue', () => {
     const fields = new URLSearchParams('realm=performance&scenario=surface&time=30&online=true');
-    expect(readTestLink(fields)).toEqual({ realmId: 'performance' });
-    expect(testFields({ realmId: 'performance', scenarioId: 'surface' })).toEqual({
+    expect(readTestLink(fields)).toEqual({ kind: 'performance' });
+    expect(testFields({ kind: 'performance' })).toEqual({
       realm: 'performance',
     });
     expect(isRealmId('performance')).toBe(false);
@@ -279,7 +279,7 @@ describe('recorded trajectories', () => {
       perfSample: 2,
     });
     expect(link.searchParams.get('perfSample')).toBe('2');
-    expect(readTestLink(link.searchParams)).toEqual({ realmId: 'performance' });
+    expect(readTestLink(link.searchParams)).toEqual({ kind: 'performance' });
     expect(testUrl(link, {}).href).toBe(original.href);
     const samples = inspectSegments(baySegments(bay, reference) ?? [], 'calls');
     vi.stubGlobal('window', {});

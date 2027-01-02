@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
-import { performanceCard, RealmArrow } from '@/features/realms/RealmCard';
+import { performanceCard } from '@/features/realms/launcherCards';
+import { RealmArrow } from '@/features/realms/RealmCard';
 import { writeTestLink } from '@/features/realms/testLinks';
 import { reports, unavailable } from './catalogue';
 import { FrameAnalysis } from './FrameAnalysis';
@@ -55,7 +56,7 @@ export function PerformanceRealm({ onLeave }: { onLeave: () => void }) {
               <path d="M1 27H14l5-8 6 18 7-25 5 15h14" strokeWidth="2.5" strokeLinejoin="round" />
             </svg>
             <div>
-              <p className={eyebrow}>Event Horizon / Test realm</p>
+              <p className={eyebrow}>Event Horizon / Development Tools</p>
               <h1 className="text-4xl leading-tight tracking-tight text-[#d9ffe1]">
                 {performanceCard.name}
               </h1>

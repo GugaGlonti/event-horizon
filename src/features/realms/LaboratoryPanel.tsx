@@ -13,7 +13,12 @@ import {
 
 const input = 'mt-1 block w-full border border-line bg-space px-3 py-2 text-phosphor outline-focus';
 
-export function LaboratoryPanel({ session, onScenario, setup }: ScenarioProps) {
+export function LaboratoryPanel({
+  session,
+  onScenario,
+  setup,
+  onReturn,
+}: ScenarioProps & { onReturn: (() => void) | undefined }) {
   const scenario = session.scenario;
   const [count, setCount] = useState<number>(3);
   const [notice, setNotice] = useState('');
@@ -61,6 +66,7 @@ export function LaboratoryPanel({ session, onScenario, setup }: ScenarioProps) {
 
   return (
     <section aria-label="Test realm developer controls" className="space-y-5 normal-case text-xs">
+      {onReturn && <InstrumentButton onClick={onReturn}>Back to library</InstrumentButton>}
       <ScenarioControls session={session} onScenario={onScenario} setup={setup} />
       {session.realm.metadata.hyperspace && (
         <fieldset className="border border-line p-4" disabled={!offline}>

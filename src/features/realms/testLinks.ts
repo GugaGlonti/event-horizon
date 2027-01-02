@@ -1,10 +1,14 @@
-import { CHARACTER_LAB_ID, realmMetadata } from '@/engine/realms/realmDirectory';
-import type { RealmSelection, ScenarioSetup } from '@/engine/realms/realmTypes';
-
-// The archive is a launcher destination only. It has no world, pilot, or network ID.
-export type LauncherSelection = Omit<RealmSelection, 'realmId'> & {
-  realmId: RealmSelection['realmId'] | 'performance';
-};
+import { chapterId } from '@/engine/fleet/story/chapterOne/chapterStarts';
+import { courseIds } from '@/engine/realms/courseIds';
+import { CHARACTER_LAB_ID, realmMetadata, STORY_LAB_ID } from '@/engine/realms/realmDirectory';
+import type { ScenarioSetup } from '@/engine/realms/realmTypes';
+import {
+  type AssetDestination,
+  type AssetTab,
+  assetTabs,
+  type LaunchDestination,
+  scenarioDestination,
+} from './launchDestinations';
 
 const setupBounds = {
   time: [0, 1000000],
@@ -35,6 +39,13 @@ const fields = [
   'scenario',
   'tab',
   'usage',
+  'item',
+  'assetQuery',
+  'assetFilter',
+  'assetOrder',
+  'assetUnused',
+  'statsQuery',
+  'bySystem',
   'category',
   'asset',
   'variant',
@@ -44,6 +55,7 @@ const fields = [
   'style',
   'light',
   'scope',
+  'highlight',
   'bookmark',
   'visibility',
   'layer',
@@ -69,14 +81,38 @@ const fields = [
 export type LinkFields = ScenarioSetup &
   Partial<Record<(typeof fields)[number], string | number | undefined | null>>;
 
-export function readTestLink(params: URLSearchParams): LauncherSelection | undefined {
+function readLibraryLink(params: URLSearchParams, fallback: AssetTab): AssetDestination {
+  const tab = assetTabs.find((value) => value === params.get('tab')) ?? fallback;
+  const courseId = Object.values(courseIds).find((id) => id === params.get('course'));
+  const category = params.get('category');
+  if (tab === 'characters') {
+    if (courseId) return { kind: 'course', courseId };
+    if (params.get('mode') === 'compare') return { kind: 'library', tab, mode: 'compare' };
+    if (category === 'Walking Scenarios' || category === 'Wardrobe')
+      return { kind: 'library', tab, category };
+  }
+  if (tab === 'architecture' && (category === 'Landing Spots' || category === 'Interiors'))
+    return { kind: 'library', tab, category };
+  if (tab === 'statistics' && params.get('section') === 'Reuse Opportunities')
+    return { kind: 'library', tab, section: 'Reuse Opportunities' };
+  return { kind: 'library', tab };
+}
+
+export function readTestLink(params: URLSearchParams): LaunchDestination | undefined {
   const name = params.get('realm');
-  if (name === 'performance') return { realmId: name };
-  const realm = realmMetadata(name === 'assets' ? 'structure-lab' : (name ?? ''));
+  if (name === 'performance') return { kind: 'performance' };
+  const scenarioId = params.get('scenario');
+  // Resolve library bookmarks here. The old studio links pass a scenario
+  // field, but have no flight start. Explicit inspector tabs still take priority.
+  if (name === 'assets') return readLibraryLink(params, scenarioId ? 'architecture' : 'all');
+  const realm = realmMetadata(name ?? '');
   if (realm?.category !== 'TEST') return;
   const realmId = realm.id;
-  const scenarioId = params.get('scenario');
-  if (realmId === 'structure-lab' || !scenarioId) return { realmId };
+  if (realmId === 'structure-lab') return readLibraryLink(params, 'architecture');
+  if (!scenarioId)
+    return realmId === CHARACTER_LAB_ID
+      ? readLibraryLink(params, 'characters')
+      : { kind: 'scenario', realmId };
   const setup: Partial<Record<NumericSetup, number>> & {
     trialShip?: string;
     opponentShip?: string;
@@ -91,35 +127,51 @@ export function readTestLink(params: URLSearchParams): LauncherSelection | undef
     const value = Number(raw);
     if (inRange(key, value)) setup[key] = value;
   }
-  return { realmId, scenarioId, ...(Object.keys(setup).length ? { setup } : {}) };
+  return scenarioDestination(realmId, scenarioId, Object.keys(setup).length ? setup : undefined);
 }
 
-export function testFields({
-  realmId,
-  scenarioId,
-  setup,
-}: LauncherSelection): LinkFields | undefined {
-  if (realmId === 'performance') return { realm: realmId };
-  if (realmMetadata(realmId)?.category !== 'TEST') return;
-  if (realmId === 'structure-lab' || (realmId === CHARACTER_LAB_ID && !scenarioId))
-    return { realm: 'assets', tab: realmId === CHARACTER_LAB_ID ? 'characters' : 'architecture' };
-  return { realm: realmId, scenario: scenarioId, ...setup };
+export function testFields(destination: LaunchDestination): LinkFields | undefined {
+  switch (destination.kind) {
+    case 'main':
+      return;
+    case 'chapter':
+      if (destination.start === 'credits') return;
+      return { realm: STORY_LAB_ID, scenario: `${chapterId}-${destination.start}` };
+    case 'performance':
+      return { realm: 'performance' };
+    case 'library': {
+      if (destination.tab === 'all') return { realm: 'assets' };
+      const { kind: _, ...fields } = destination;
+      if ('category' in fields && fields.category === 'Wardrobe')
+        return { realm: 'assets', ...fields, actor: 'crew-pilot', mode: 'Profile' };
+      return { realm: 'assets', ...fields };
+    }
+    case 'course':
+      return { realm: 'assets', tab: 'characters', course: destination.courseId };
+    case 'scenario':
+      return { realm: destination.realmId, scenario: destination.scenarioId, ...destination.setup };
+  }
+}
+
+export function testParams(next: LinkFields, params = new URLSearchParams()) {
+  for (const key of [...fields, ...setupKeys]) {
+    const value = next[key];
+    if (value == null || (value === '' && key !== 'usage')) params.delete(key);
+    else params.set(key, String(value));
+  }
+  return params;
 }
 
 export function testUrl(url: URL, next: LinkFields) {
   const result = new URL(url);
-  for (const key of [...fields, ...setupKeys]) {
-    const value = next[key];
-    if (value == null || (value === '' && key !== 'usage')) result.searchParams.delete(key);
-    else result.searchParams.set(key, String(value));
-  }
+  testParams(next, result.searchParams);
   return result;
 }
 
-export function writeTestLink(next: LinkFields, replace = false) {
+export function writeTestLink(next: LinkFields, replace = false, state: object | null = null) {
   if (!import.meta.env.DEV) return;
   const url = testUrl(new URL(location.href), next);
   if (url.href === location.href) return;
   if (replace) history.replaceState(history.state, '', url);
-  else history.pushState(null, '', url);
+  else history.pushState(state, '', url);
 }

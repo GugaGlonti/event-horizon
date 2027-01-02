@@ -4,7 +4,7 @@ import type { CrewId } from '@/engine/characters/walkingTargets';
 import type { EncounterPlan } from '@/engine/combat/Encounter';
 import type { ShipModelId } from '@/engine/fleet/definitions';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
-import type { RealmId, RealmMetadata } from './realmDirectory';
+import type { RealmMetadata } from './realmDirectory';
 
 export type ScenarioLocation =
   | { kind: 'arrival' }
@@ -64,14 +64,6 @@ export interface RealmDefinition {
   readonly systems: readonly StarSystemDefinition[];
   readonly startSystemId: string;
   readonly scenarios: readonly RealmScenario[];
-}
-
-export interface RealmSelection {
-  readonly resumeVisit?: boolean;
-  readonly realmId: RealmId;
-  readonly scenarioId?: string;
-  readonly systemId?: string;
-  readonly setup?: ScenarioSetup;
 }
 
 export interface ScenarioSetup {

@@ -17,17 +17,18 @@ import { FpsReadout } from '@/components/ui/FpsReadout';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { FrameCapture } from '@/engine/rendering/FrameCapture';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
+import { isActor, studyMotions } from '@/features/characters/motionStudy';
 import { LabSelector, panelInput, TestRealmPanel } from '@/features/realms/TestRealmPanel';
 import { LitShipAsset } from '@/features/spacecraft/components/ShipEffects';
 import { CatalogueList, CatalogueToggle } from '@/features/structures/LabCatalogue';
 import { ProductionPreview } from './AssetPreview';
-import { productionAsset, productionAssets } from './assetCatalogue';
+import { productionAsset } from './assetCatalogue';
 import { option, useAssetLink, useAssetParams } from './assetLinks';
 import { categoryButton } from './assetStyles';
 import { InspectionKey, rememberCamera, resetCamera } from './inspectionCamera';
 import { type InspectionMaterial, ProductionAsset } from './ProductionAsset';
-import { UsageButton, useUsage } from './UsagePanel';
-import { clipKey, modelKey, type ProductionTarget, productionCategories } from './usage';
+import { TestInGame, UsageButton, useUsage } from './UsagePanel';
+import { clipKey, modelKey, type ProductionTarget } from './usage';
 import { useProductionAsset } from './useProductionAsset';
 
 const fovKey = 'event-horizon:assets:fov:v1:';
@@ -154,6 +155,9 @@ function Metrics({
   return null;
 }
 
+const orbitX = 1.6;
+const orbitZ = -2.7;
+
 function CameraControl({ radius, fov, sweep }: { radius: number; fov: number; sweep: boolean }) {
   const elapsed = useRef(0);
   const camera = useThree((s) => s.camera);
@@ -161,7 +165,7 @@ function CameraControl({ radius, fov, sweep }: { radius: number; fov: number; sw
   const orbit = useRef<ComponentRef<typeof OrbitControls>>(null);
   useLayoutEffect(() => {
     if (sweep || !orbit.current) return;
-    camera.position.set(radius * 1.6, radius * 0.85, -radius * 2.7);
+    camera.position.set(radius * orbitX, radius * 0.85, radius * orbitZ);
     orbit.current.target.set(0, 0, 0);
     const release = rememberCamera(key, camera, orbit.current.target);
     orbit.current.update();
@@ -286,6 +290,10 @@ function Stage(options: StageOptions) {
   const coreCount = count - animated;
   const alternate = stress && options.alternate !== options.id ? options.alternate : '';
   const secondary = Boolean(alternate) || (stress && options.mixedLod);
+  // Put the factory sample and edited model at equal depth in the default orbit.
+  const separation = options.compare ? (radius * 1.1) / Math.hypot(orbitX, orbitZ) : 0;
+  const offsetX = -orbitZ * separation;
+  const offsetZ = orbitX * separation;
   const StageAsset =
     (entry.category === 'spacecraft' || entry.category === 'capital') &&
     !options.interior &&
@@ -319,10 +327,14 @@ function Stage(options: StageOptions) {
         intensity={2.2 * options.intensity}
       />
       <directionalLight position={[1, -3, 4]} color="#bdc8dc" intensity={0.6 * options.intensity} />
-      <CameraControl radius={radius} fov={options.fov} sweep={options.sweep} />
+      <CameraControl
+        radius={options.compare ? radius * 1.55 : radius}
+        fov={options.fov}
+        sweep={options.sweep}
+      />
       {asset.status === 'ready' && (
         <group position={centre}>
-          <group position-x={options.compare ? -radius * 0.56 : secondary ? -radius * 0.58 : 0}>
+          <group position-x={secondary ? -radius * 0.58 : -offsetX} position-z={-offsetZ}>
             <StageAsset
               asset={asset.asset}
               lod={options.lod}
@@ -336,9 +348,10 @@ function Stage(options: StageOptions) {
               playing={Boolean(options.animation)}
               interior={options.interior}
             />
+            <Markers id={options.id} sockets={options.sockets} collision={options.collision} />
           </group>
           {options.compare && (
-            <group position-x={radius * 0.56}>
+            <group position-x={offsetX} position-z={offsetZ}>
               <ComparisonAsset
                 id={entry.id}
                 lod={options.lod}
@@ -365,7 +378,6 @@ function Stage(options: StageOptions) {
               </group>
             );
           })}
-          <Markers id={options.id} sockets={options.sockets} collision={options.collision} />
         </group>
       )}
       <Metrics
@@ -378,46 +390,28 @@ function Stage(options: StageOptions) {
   );
 }
 
-const modelCategories = [
-  'spacecraft',
-  'capital',
-  'equipment',
-  'building',
-  'station',
-  'environment',
-  'character',
-] as const;
-const entries = productionAssets.map((asset) => ({
-  id: asset.id,
-  category: asset.category,
-  name: asset.name,
-  detail: productionCategories[asset.category],
-  usage: modelKey(asset),
-  marker: <ProductionPreview id={asset.id} />,
-}));
-
 export function AssetLaboratory({
-  onLeave,
   target,
+  onStage,
 }: {
-  onLeave: () => void;
   target: ProductionTarget | undefined;
+  onStage: () => void;
 }) {
-  const { index, navigate } = useUsage();
+  const {
+    catalogue: { records },
+    results,
+    searches,
+    navigate,
+  } = useUsage();
+  const { models: entries, groups: modelGroups } = results;
   const [catalogue, toggle] = useState(true);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onLeave();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onLeave]);
   const params = useAssetParams('models');
   const [id, setId] = useState(
-    () =>
-      target?.id ?? productionAssets.find((item) => item.id === params.get('asset'))?.id ?? initial,
+    () => target?.id ?? entries.find((item) => item.id === params.get('asset'))?.id ?? initial,
   );
   const entry = productionAsset(id);
+  const group = modelGroups.find(({ items }) => items.some((item) => item.id === id));
+  if (!group) throw Error(`Missing model category for ${id}`);
   const [mode, setMode] = useState<(typeof modes)[number]>(() => {
     const linked = option(modes, params.get('mode'));
     return !linked || (linked === 'Stress' && entry.category === 'character') ? 'Showroom' : linked;
@@ -438,7 +432,7 @@ export function AssetLaboratory({
   const [backdrop, setBackdrop] = useState('');
   const [lod, setLod] = useState<number | 'auto'>(() => {
     const i = Number(params.get('lod'));
-    return params.has('lod') && entry.lods[i] ? i : 'auto';
+    return params.get('lod')?.trim() && entry.lods[i] ? i : 'auto';
   });
   const [inspection, setInspection] = useState<InspectionMaterial>(
     () => option(finishes, params.get('material')) ?? 'pbr',
@@ -461,9 +455,13 @@ export function AssetLaboratory({
   const [alternate, setAlternate] = useState('');
   const [animatedCount, setAnimatedCount] = useState(0);
   const [mixedLod, setMixedLod] = useState(false);
+  const clips = results.clips.get(id) ?? [];
   const [animation, setAnimation] = useState(
-    () => target?.clip ?? entry.animations.find((a) => a.name === params.get('clip'))?.name ?? '',
+    () => clips.find((a) => a.name === (target?.clip ?? params.get('clip')))?.name ?? '',
   );
+  const stage = records.get(animation ? clipKey(id, animation) : modelKey(entry))?.stage;
+  const comparable =
+    stage && isActor(id) && (!animation || studyMotions(id).some((name) => name === animation));
   const [intensity, setIntensity] = useState(1);
   const [capture, setCapture] = useState(0);
   const [report, setReport] = useState('');
@@ -477,7 +475,11 @@ export function AssetLaboratory({
     lod: lod === 'auto' ? undefined : lod,
     count: mode === 'Stress' ? count : undefined,
   });
-  const cameraKey = mode === 'Stress' ? `stress/${id}/${count}` : `model/${id}`;
+  const cameraKey = compare
+    ? `factory/${id}`
+    : mode === 'Stress'
+      ? `stress/${id}/${count}`
+      : `model/${id}`;
   function changeFov(value: number) {
     setFov(value);
     try {
@@ -490,6 +492,7 @@ export function AssetLaboratory({
     if (productionAsset(next).category === 'character' && mode === 'Stress') chooseMode('Showroom');
     if (next === id) return;
     setId(next);
+    setRaw(false);
     setFov(modelFov(next));
     if (next === alternate) setAlternate('');
     setCapture(0);
@@ -512,19 +515,21 @@ export function AssetLaboratory({
         aria-label="Model categories"
         className="flex justify-center gap-[.6vw] border-b border-[#598880] py-1"
       >
-        {modelCategories.map((category) => (
+        {modelGroups.map(({ category, label, items }) => (
           <button
             type="button"
             className={categoryButton}
             key={category}
-            aria-pressed={entry.category === category}
+            aria-pressed={group.category === category}
+            disabled={!items.length}
+            title={items.length ? undefined : 'No models available'}
             onClick={() => {
-              const first = productionAssets.find((a) => a.category === category);
-              if (first && entry.category !== category) choose(first.id);
+              const first = items[0];
+              if (first && group.category !== category) choose(first.id);
               toggle(true);
             }}
           >
-            {productionCategories[category]}
+            {items.length ? label : `${label} (0)`}
           </button>
         ))}
       </nav>
@@ -563,15 +568,13 @@ export function AssetLaboratory({
               value={id}
               onChange={(event) => choose(event.currentTarget.value)}
             >
-              {modelCategories.map((category) => (
-                <optgroup key={category} label={productionCategories[category]}>
-                  {productionAssets
-                    .filter((asset) => asset.category === category)
-                    .map((asset) => (
-                      <option key={asset.id} value={asset.id}>
-                        {asset.name}
-                      </option>
-                    ))}
+              {modelGroups.map(({ category, label, items }) => (
+                <optgroup key={category} label={label}>
+                  {items.map((asset) => (
+                    <option key={asset.id} value={asset.id}>
+                      {asset.name}
+                    </option>
+                  ))}
                 </optgroup>
               ))}
             </select>
@@ -670,11 +673,15 @@ export function AssetLaboratory({
             className="flex min-h-0 w-[clamp(210px,21vw,340px)] shrink-0 flex-col gap-2 border-r border-line pt-2 pr-2.5"
           >
             <CatalogueList
-              key={entry.category}
-              label={productionCategories[entry.category]}
+              key={group.category}
+              label={group.label}
               search="Search models"
+              memory={searches}
               pictures
-              entries={entries.filter((e) => e.category === entry.category)}
+              entries={group.items.map((row) => ({
+                ...row,
+                marker: <ProductionPreview id={row.id} />,
+              }))}
               value={id}
               select={choose}
             />
@@ -689,21 +696,21 @@ export function AssetLaboratory({
             <UsageButton item={modelKey(entry)} compact />
           </div>
           <p className="mb-3 text-xs text-phosphor-dim">{entry.role}</p>
+          <TestInGame item={records.get(modelKey(entry))} />
           <div className="grid gap-3">
             <Field name="Category">
               <select
                 className={inputClass}
-                value={entry.category}
+                value={group.category}
                 onChange={(event) => {
-                  const first = productionAssets.find(
-                    (asset) => asset.category === event.target.value,
-                  );
+                  const first = modelGroups.find((item) => item.category === event.target.value)
+                    ?.items[0];
                   if (first) choose(first.id);
                 }}
               >
-                {modelCategories.map((category) => (
-                  <option key={category} value={category}>
-                    {productionCategories[category]}
+                {modelGroups.map(({ category, label, items }) => (
+                  <option key={category} value={category} disabled={!items.length}>
+                    {label}
                   </option>
                 ))}
               </select>
@@ -714,13 +721,11 @@ export function AssetLaboratory({
                 value={id}
                 onChange={(event) => choose(event.target.value)}
               >
-                {productionAssets
-                  .filter((asset) => asset.category === entry.category)
-                  .map((asset) => (
-                    <option key={asset.id} value={asset.id}>
-                      {asset.name}
-                    </option>
-                  ))}
+                {group.items.map((asset) => (
+                  <option key={asset.id} value={asset.id}>
+                    {asset.name}
+                  </option>
+                ))}
               </select>
             </Field>
             <Field name="Lighting">
@@ -807,7 +812,7 @@ export function AssetLaboratory({
                     onChange={(event) => setAnimation(event.target.value)}
                   >
                     <option value="">Stopped</option>
-                    {entry.animations.map((clip) => (
+                    {clips.map((clip) => (
                       <option key={clip.name}>{clip.name}</option>
                     ))}
                   </select>
@@ -815,6 +820,11 @@ export function AssetLaboratory({
               </div>
               {animation && <UsageButton item={clipKey(id, animation)} compact />}
             </div>
+            {stage && comparable && (
+              <InstrumentButton onClick={() => navigate({ ...stage, course: 'motion-review' })}>
+                Compare motion ↗
+              </InstrumentButton>
+            )}
             <label className="text-xs">
               <input
                 type="checkbox"
@@ -925,7 +935,7 @@ export function AssetLaboratory({
                     onChange={(event) => setAlternate(event.target.value)}
                   >
                     <option value="">Single asset</option>
-                    {productionAssets
+                    {entries
                       .filter((asset) => asset.id !== id)
                       .map((asset) => (
                         <option key={asset.id} value={asset.id}>
@@ -996,7 +1006,7 @@ export function AssetLaboratory({
             <SceneCanvas
               key={`${id}:${mode}:${mode === 'Stress' ? count : 1}`}
               cameraSettings={{
-                position: [extent * 1.6, extent * 0.85, -extent * 2.7],
+                position: [extent * orbitX, extent * 0.85, extent * orbitZ],
                 fov,
                 near: 0.025,
                 far: extent * 1400,
@@ -1060,19 +1070,7 @@ export function AssetLaboratory({
                 {entry.name}
               </CatalogueToggle>
             </div>
-            {entry.category === 'character' && (
-              <InstrumentButton
-                onClick={() => {
-                  const stage = index?.get(
-                    animation ? clipKey(id, animation) : modelKey(entry),
-                  )?.stage;
-                  if (stage) navigate(stage);
-                }}
-                disabled={!index}
-              >
-                Character stage ↗
-              </InstrumentButton>
-            )}
+            {stage && <InstrumentButton onClick={onStage}>Character stage ↗</InstrumentButton>}
           </div>
         </section>
       </div>

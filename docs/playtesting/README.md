@@ -5,8 +5,8 @@ See [Terrain, growth and foundations](../terrain-growth.md) for urban plans, sha
 See [Procedural cities](../procedural-cities.md) for the six comparison cameras, ride replays and Main street returns.
 
 Use a desktop browser with WebGL 2 and a keyboard. Run `npm ci` and `npm run dev`, then open the
-printed URL. Select a realm to load its flight deck. The production build offers the Main Universe.
-The Vite development build also offers the disposable Test Realms below. Press **Esc** and choose
+printed URL. Select a realm to load its flight deck. Production exposes **Play** with **Main Universe** and **Chapter I**.
+Development adds **Test Realms** and **Development Tools**. Press **Esc** and choose
 **Return to realm selection** to leave. Loading can be cancelled from the loading screen.
 Keep the default Vite mode for switching and memory tests. The optional `--mode editing`
 enables React Fast Refresh, whose runtime retains unmounted Fiber canvas roots.
@@ -17,9 +17,24 @@ on one server leaves the other server's React and Three.js bundles intact.
 
 ## Choose a realm
 
-Scroll horizontally over the cards, use the mouse wheel or drag the bar beneath them.
-Search matches all available realms, including Main. Click anywhere on a card to enter.
-With a card focused, use Left/Right or Home/End to move between realms and Enter to launch.
+Click a card or use Tab, the arrow keys, Home and End to focus it. Press Enter to open
+it. In a narrow window the Test Realms scroll together. Use the wheel, arrow buttons
+or slider. Play and Development Tools stay in place.
+
+**Search realms** accepts realm names and task names. Enter opens a single match.
+With multiple matches, Enter or Down focuses the first one. Escape in the search
+box or **Clear search** restores the full list. Leaving or cancelling a launch restores
+the search, scroll position and selected card.
+
+- **Walking** opens **Characters & Walking** with the Walking Scenarios catalogue.
+  Choose a local course, a ship or surface start, or resume a saved parked visit.
+- **Wardrobe** opens the flight pilot's fitting editor. **Save pilot** commits the
+  draft to this tab. **Compare motion** opens the side-by-side player.
+- **Interiors**, **Landing Spots** and **Reuse** open the corresponding library tools.
+  **Characters & Interiors** and **Landing** offer separate inspection and practice actions.
+- **Chapter I** under Play opens the public chapter. For an authored start, open
+  **Story & Missions → Esc → Laboratory**, pick a Chapter I sequence and choose
+  **Start scenario**.
 
 | Realm                       | Use it to test                                                                                         | Starting scenarios                                                                                  |
 | --------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
@@ -27,12 +42,13 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
 | Story & Missions            | [Start a chapter or find a contact](#story--missions), fly and inspect the journal                     | Continue the tab's trial or start fresh at Manta Pad 01                                             |
 | Flight Range                | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | [Single throttle](#flight-range), original course, braking, Pelagos and Kestrel inspection          |
 | Asset Library               | Inspect architecture, production models and usage                                                      | Construction scenes, 3D showroom and statistics                                                     |
-| Characters & Interiors      | Customize a pilot or test movement, boarding and crew interactions                                     | Open Asset Library → Characters & Interiors for the stage, walking courses and parked visits        |
+| Characters & Walking        | Test movement, boarding and crew interactions                                                          | Walking Scenarios in the shared character stage, including courses and parked visits                |
 | Shipyard & Fleet            | Buy and refit ships, trade and issue squadron orders                                                   | Shipyard approach, repairs, insurance and Daybreak                                                  |
 | Planets & Terrain           | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Eight Pelagos starts, a Lyra → Pelagos handoff, Concord, Cairn, Serein, Rime, Pyra and Nacre        |
 | Cities & Weather            | City generation, district streaming, approach and weather                                              | Port Helios high approach, low flyover and active weather, plus Serein at day, dawn, dusk and night |
 | Landing & Docking           | Assisted approach, pad reservations, geometry clearance and takeoff                                    | Solara Orbital hangar, Vesper external berth and a Pelagos surface pad                              |
 | Combat Arena                | Practice, production AI patrols, collidable asteroid traversal and combat rendering                    | [Patrol zones, practice, duel, dogfight, survival, custom and debris](#combat-arena)                |
+| Ground Combat               | Practice with the pistol, rifle and melee on Pelagos and test P-8 boarding                             | [Yard, range, movement course, parked ship and airborne approach](#ground-combat)                   |
 | Hyperspace & Multiplayer    | Masked destination handoff, failure recovery, rings, reconnect, contention, PvP and cooperative combat | Solara, Vesper and Aether with shortened chart distances, plus a Nacre ring start                   |
 | Sandbox                     | Bounded experiments with debris and existing planetary and station layouts                             | Up to eight collidable rocks, Pelagos with custom altitude and heading, or Solara Orbital           |
 | [Performance](#performance) | Compare saved rendering benchmarks, flight stages and screenshots                                      | Read-only reports from Solara Orbital, Port Helios and the Flight Range                             |
@@ -248,7 +264,7 @@ Double-tap **S** for a full stop, then hold **S** from rest to reverse. **A/D** 
 **R/V** lift or descend. Hold **Shift** with **W** or **S** for 2× acceleration or braking.
 Release **Shift** mid-run to compare rates. The fitted speed limit stays the same.
 Double-tap **W** and release to see **Auto Accel**. Tap **Shift** to toggle the amber
-**×1.5** on and off. Press **S** once to cancel, then double-tap **S** for **Auto Brake**.
+**×2** on and off. Press **S** once to cancel, then double-tap **S** for **Auto Brake**.
 Check that each maneuver starts at 1× and clears its indicator on completion.
 Flight trials stay clear of enemies. **1–4** select weapons and **Space** fires.
 Shields remain available throughout flight.
@@ -354,6 +370,7 @@ bookmark the URL or share it with another developer running the same checkout. B
 Forward revisit earlier selections. Return to realm selection to clear the parameters. The Main Universe
 keeps its normal launcher and saves. Production ignores Test Realm links.
 
+- [All Assets](http://127.0.0.1:43170/?realm=assets)
 - [3D showroom](http://127.0.0.1:43170/?realm=assets&tab=models&asset=aster-wayfarer)
 - [Eclipse approach](http://127.0.0.1:43170/?realm=assets&tab=architecture&category=Space+Stations&asset=eclipse)
 - [Pip walking in profile](http://127.0.0.1:43170/?realm=assets&tab=characters&actor=crew-pip&mode=Profile&clip=Walk)
@@ -371,7 +388,12 @@ framing. In Flight Range, **Restore flight camera** clears the hull inspection.
 If storage is blocked, the URL still restores the selection.
 
 The `links` browser suite checks refresh across the flight labs, asset history, a rotated
-and zoomed kit, invalid scenarios and Main isolation.
+and zoomed kit, invalid scenarios and Main isolation. Run
+`npm run verify:realms -- http://127.0.0.1:43170 destinations` against default Vite to
+delay a library import, cancel and retry, check tool isolation, reload a parked visit,
+return to the stage and open both public and development Chapter I starts.
+The `launcher` suite checks card navigation and search actions at 980 × 600 and
+1920 × 1080. The `smoke` suite covers scrolling and cancellation during flight import.
 
 ## Set up and fly
 
@@ -427,14 +449,14 @@ chapter menu. Normal counter timing is four seconds. Enter skips the current dir
 section and stops at the next handoff. R retries after defeat. Release controls and
 press them again at handoffs.
 
-| Section      | Controls                                                                                                                         |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Pin          | Press E once the prompt appears.                                                                                                 |
-| Forest       | Move with WASD. Aim with left/right arrows. Fire with Space. Clear both groups, cover the crew and reach the center of the ramp. |
-| Aft          | Run forward with W until the gunner station locks.                                                                               |
-| Rear guns    | Use arrows and Space. Stop three fighters, then hold until launch.                                                               |
-| First flight | Arrows turn with inverted pitch. Q/E yaw, W/S thrust or brake, A/D strafe, C changes view. Keep Space down on the array.         |
-| Break away   | Turn to the departure heading, wait for the jump prompt and press Enter.                                                         |
+| Section      | Controls                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Pin          | Press E once the prompt appears.                                                                                         |
+| Forest       | Move with WASD. Aim with arrows or hold Tab. Click or tap Space per shot. R reloads. Cover the crew and reach the ramp.  |
+| Aft          | Run forward with W until the gunner station locks.                                                                       |
+| Rear guns    | Use arrows and Space. Stop three fighters, then hold until launch.                                                       |
+| First flight | Arrows turn with inverted pitch. Q/E yaw, W/S thrust or brake, A/D strafe, C changes view. Keep Space down on the array. |
+| Break away   | Turn to the departure heading, wait for the jump prompt and press Enter.                                                 |
 
 Hold Tab for assisted targeting on foot and at the guns, or to steer toward the
 active flight objective. The prototype stops at blackout. The completion record is
@@ -662,6 +684,14 @@ or dynamic contacts. The comparison floor is a visual reference.
 ### Character stage
 
 Choose **Asset Library → Characters & Interiors** in the development launcher.
+Use **Group by type** in Characters to collapse or expand each animal family.
+Choose the [flight pilot](http://127.0.0.1:43170/?realm=assets&tab=characters&actor=crew-pilot&category=Animations&mode=Profile&clip=Fire+rifle+%C2%B7+recoil)
+and search **Animations** for `combat`. Play or scrub pistol and rifle handling,
+grenade throws, **Bite & scratch** and **Charged bite**. Latch, Inkwell, Gravel,
+Bramble, Crowbar, Cowl and Silt offer **Melee strike** and **Hit reaction** alongside
+the weapon previews. These actions run on the gameplay rigs with a disposable loadout
+and have no separate clip usage count.
+
 Choose a faction, then select **Whole lineup** to see everyone in two rows or pick a
 smaller group. Select an actor to see its available clips.
 Try **Pounce** with Miso, **Grasp** with Bramble, **Fly** with Juniper and **Hood**
@@ -1054,8 +1084,10 @@ Pelagos Survey Base and takes off again. It drives the public controls without a
 legs, browser counters and screenshots as it docks, visits charted systems, and flies local
 courses. It defaults to 30 minutes and writes progress to `endurance-live.json` after each leg.
 
-Selectors include `[data-realm-id]`, `[data-active-realm]`, `[data-scenario]` and the accessible
-control names. `window.eventHorizonLab?.status()` has a TypeScript `LaboratoryStatus` return type.
+Target a launcher action with `[data-launch-id]` or its accessible name. For example,
+`[data-launch-id="wardrobe"]` and `[data-launch-id="models"]` both carry
+`data-realm-id="structure-lab"`. Use `[data-active-realm]` and `[data-scenario]` to
+check the resulting session. `window.eventHorizonLab?.status()` has a TypeScript `LaboratoryStatus` return type.
 It reports the scenario, trajectory, system, world time, logical ship position, surface/pad/jump
 state, hostiles, room and render diagnostics. The interface appears after a development Test Realm
 renders and disappears on teardown. Actions go through the public keyboard and menu controls.
@@ -1375,14 +1407,80 @@ headers. These samples describe localhost behavior on this machine.
 
 ## Asset Library
 
-Choose **Asset Library** in the desktop development launcher. Use the top row to switch inspectors.
+### Finding a former tab or scenario
 
-| Tab                    | Sections                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------------- |
-| Architecture           | Kits, Assemblies, Interiors, Furniture & Props, Cities, Space Stations, Landing Spots |
-| Characters & Interiors | Characters, Animations, Wardrobe, Equipment, Walking Scenarios                        |
-| 3D Models              | Spacecraft, Capital Ships, Equipment, Buildings, Stations, Environment, Characters    |
-| Usage & Statistics     | Overview, Rankings, Reuse Opportunities, Distribution                                 |
+| Previous entry or task                                                          | Current path in development                                                                                                                                                                               |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Structure Lab, kits, assemblies, interiors and props                            | **Asset Library → Architecture**. Select the corresponding list.                                                                                                                                          |
+| Cities, space stations, terrain surveys and landing tools                       | **Architecture → Cities** or **Space Stations** for facilities and views. Choose **Terrain & Foundations** in Cities or **Landing Spots** for a berth or blank studio.                                    |
+| Character Lab, roster, rigs, wardrobe and suits                                 | **Asset Library → Characters & Interiors**. Equipment holds suits. Search **Wardrobe** for the flight pilot.                                                                                              |
+| Collision course, moving station, sealed chamber, parked and surface starts     | **Test Realms → Characters & Walking** or **Characters & Interiors → Walking Scenarios**. Pick a start before launching.                                                                                  |
+| Asset Lab, ships, mounted equipment, buildings, stations and environment models | **Asset Library → 3D Models**. Materials, LOD, Stress and the showroom stay with the selected model.                                                                                                      |
+| Actor animations and mechanical clips                                           | **Characters & Interiors → Animations** or **Compare motion** for actors. Open **3D Models** for embedded clips. The [character tracker](../character-tracker.html) links to the selected model and clip. |
+| Search Assets, counters, rankings and distribution                              | **All Assets** on entry, **Search Assets** in inspectors, **Usage & Statistics** for comparisons.                                                                                                         |
+| Flight, combat, armory, planet, city, fleet, story, travel and sandbox starts   | Select the [corresponding Test Realm](../milestones/milestone-16.md#destination-map), then **Esc → Laboratory**. The original scenario IDs still work.                                                    |
+| Chapter I and its development checkpoints                                       | **Play → Chapter I** for the public save. **Story & Missions** for disposable starts.                                                                                                                     |
+| Frame analysis, screenshots and recorded trajectories                           | **Development Tools → Performance**. This archive is read-only.                                                                                                                                           |
+
+### Inspecting and testing assets
+
+Choose **Asset Library** in the desktop development launcher. **All Assets** focuses
+search without loading a preview. Type a name, use ↓ to focus the results and press
+Enter to inspect the selection. Space selects a row without leaving the list.
+Back and Forward revisit selections. Esc closes Search Assets first. Outside active
+sessions, Esc returns from an inspector to its origin, then leaves the library.
+Clear a nonempty search with Esc before leaving All Assets.
+
+Use the top row to switch inspectors. Try Pip’s **Walk** in **Characters & Interiors**,
+switch to **3D Models** and return. A stage-only action such as **Trot** pauses on
+the production model and remains selected when you go back. Confirm or cancel discarding
+unsaved edits when leaving the library. Spot edits belong to the open spot, and pilot
+fittings stay local until you choose **Save pilot**.
+
+Choose **Test in Game** on a supported result, character or production model.
+Review the destination and actor or hull first. Pip, Socket and the flight pilot
+can run the three walking courses. Character flight and surface starts use the
+flight pilot and fixed P-8 Peregrine. To try another hull, use its private landing
+spot choices or **Architecture → Landing Spots** and check clearance. The private
+spot leaves the saved Manta visit alone. Starting a new Manta visit can replace
+the previous visit in this tab.
+
+Use **Back to library** from the course, architecture header or flight test controls.
+In flight you can also press Esc and open **Laboratory**. The walking chooser has
+**Back to stage**. Reset keeps the caller. Cancelling a flight load or pressing
+browser Back restores the selection and focus. **Return to realm selection** exits
+explicitly. Run `node scripts/playtestStructures.mjs "$dev" playable` against the
+development server for the return, cancellation and rejected berth checks.
+
+Bookmark the current URL to share a result and its filters. The old `?realm=structure-lab`
+and `?realm=character-lab` links still open Architecture and Characters respectively.
+An explicit tab takes precedence. Character starts keep their original scenario links.
+Refresh restores the selection without replaying edits or requesting a saved visit.
+
+| Tab                    | Sections                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| All Assets             | Search, filters, usage counts, placement details and inspector shortcuts                  |
+| Architecture           | Kits, Assemblies, Interiors, Furniture & Props, Cities, Space Stations, Landing Spots     |
+| Characters & Interiors | Characters, Rigs, Animations, Wardrobe, Equipment, Walking Scenarios                      |
+| 3D Models              | Single-seat, Multi-seat, Capital, Equipment, Buildings, Stations, Environment, Characters |
+| Usage & Statistics     | Overview, Rankings, Reuse Opportunities, Distribution                                     |
+
+In **3D Models**, select **Single-seat**, **Multi-seat** or **Capital** and search by model name or role.
+Select **Multi-seat → Foundry T-36 Tern** to inspect the cockpit, the crew station
+attachments and the independent BoardingRamp and LandingGear animations.
+**Usage & Statistics** uses the same classes for its model counts.
+
+The inspector lists use the same search terms as All Assets. Try `crew-pip dog`
+in **Characters** or **3D Models → Characters**. Use **Rigs** to find a skeleton by
+actor and open its usage counter. **Group by type** groups characters and rigs by
+species. The library remembers each inspector’s search and grouping for this visit.
+For a supported character clip, **Compare motion** in the model controls opens
+the same side-by-side review as the character stage. Selecting another actor in
+the review also changes who returns to the stage. Cowl and Torque use Slither.
+
+Run `node scripts/playtestStructures.mjs http://127.0.0.1:43170 inspectors` to check
+keyboard selection, motion playback and stepping, the rig list, fitting save and
+cancel, and the Peregrine factory comparison.
 
 **Interiors** and **Furniture & Props** open the same variants and parts as **Kits**.
 Choose **Explore on foot** to enter a supported layout or destination.
@@ -1391,15 +1489,35 @@ fittings and **Equipment** to preview suits. **Save pilot** saves the fitting fo
 **Walking Scenarios** lists courses and disposable visits. Its **Lab** counters show
 selectable actors for a course or character roles in a start. The flight baseline has none.
 
-Use **Search Assets** from any tab or click a counter to see assignments, places and
-lab examples. Character models and animations share records between the character stage
-and **3D Models**. Open either inspector from the same usage details.
+Open **Search Assets** from any tab or click a counter to start on a specific item.
+Search by name, ID, family, role, kit number or location. Try `dogs fleet commander`,
+`crew-pip happy` or `kit 08 approach lights eclipse`. The **3D Models** filter lists
+each production model once. The **Animations** search filter includes character and
+mechanical clips. Choose **Inspect** or **3D Models** on a character or clip to open
+the corresponding inspector. Use **Parent** to find the owner of a clip or part.
+Arrow keys, Home and End work across result pages.
+
+The placement survey adds districts, sources, locations and counts as it finishes.
+A dash means the count is unknown. While the survey is unavailable, you can still
+inspect assets or launch walking starts. **Retry** keeps the query, filter and selection.
+Expand a location to highlight an installation or follow **Source** to the part or
+builder that produced it. The `search` suite in `scripts/playtestStructures.mjs`
+delays and fails a survey, checks both inspectors, then retries with the real worker.
 
 In **Usage & Statistics**, choose a category in **Overview** to open its rankings.
 Use **Reuse Opportunities** to find models without NPC roles, unused clips, parts seen
 only in assemblies and assets concentrated in one place. **Where used** lists their
-references. **Inspect** opens the corresponding inspector. **Distribution** groups
-placements by destination or system and lists configuration assignments separately.
+references. **Inspect** opens the corresponding inspector. Choose **Back to ranking**
+to restore your search, sort, expanded rows, scroll and focus in the same visit.
+**Variant coverage** compares variants for kits, models for families and clips for
+characters. **Distribution** groups placements by destination or system and lists
+configuration assignments separately. Select a physical count to highlight its
+placements. Crew, system and assignment counts open usage details.
+
+Run `node scripts/playtestStructures.mjs "$dev" statistics` to check a cancelled
+survey, an obsolete reply, ranking returns, rig and lab links, a Port Helios
+highlight and a disposable flight. The replay compares the complete usage index
+before and after inspection and flight.
 
 - **Production models** includes each manifest model once. Fleet hulls, landing gear
   clips, capital vessels, mounted equipment and terrain palette slots count their
@@ -1430,15 +1548,19 @@ stations keep their existing designs.
 
 Open [Landing Spots](../structure-laboratory.md#landing-spots) to inspect a bare spot
 or select a city or orbital station, berth and fleet hull. The `landing` replay
-checks placement and reset on an empty grid, flies a Manta approach and tests
-walking, reboarding and takeoff at both Manta and Helios. It also checks canvas
-cleanup and storage isolation.
+checks placement and reset on an empty grid. At Helios Pad 03 and Manta Pad 06 it
+runs both **Test boarding** and **Test landing**, walks, reboards and takes off.
+Returning to inspection keeps the host, berth, hull and applied local edits.
+Reset removes those edits. The replay also checks canvas cleanup and storage isolation.
 
 Choose a kit in the left **Catalogue**. Search by name or kit number, then press
 Enter to load the first match. The `sidebar` replay checks keyboard browsing, filtering,
 collapsing the catalogue and keeping walkthrough controls separate from search.
 The [usage replay](../structure-laboratory.md#usage-counters) checks the unused
 filter, part search, berth links, highlighting and the return to a kit and assembly.
+The `architecture` replay in `playtestStructures.mjs` follows a framed part to a
+station, opens its source, compares the returned image and checks the highlighted
+view through reload and history. It opens every assembly and destination.
 **Layout** switches between authored arrangements.
 **Collision** shows amber supports and green solids. In **Explore on foot**, press E at a
 nearby control. **Stats** adds WebGL draws, triangles, resident geometry and textures,
@@ -1512,6 +1634,8 @@ node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/shift-sp
 node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/structure-flight flight
 node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/landing-spots landing
 node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/breakdown architecture
+node scripts/playtestStructures.mjs http://127.0.0.1:43170 architecture
+node scripts/playTerrainInspection.mjs http://127.0.0.1:43170 test-results/terrain-inspection
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 sidebar
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 assets
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 usage

@@ -108,6 +108,7 @@ export function App({
   onFailure,
   onScenario,
   onCharacterStage,
+  libraryReturn,
 }: RealmGameProps) {
   const { realm, scenario } = session;
   const vignette = useSceneStore((state) => state.graphics.effects);
@@ -127,14 +128,32 @@ export function App({
     [session, onFailure],
   );
   const handleContextLoss = useCallback(
-    () => stopRenderer('The graphics context was lost. Select a realm to start a new flight.'),
+    () => stopRenderer('The graphics context was lost. Choose a start to fly again.'),
     [stopRenderer],
   );
 
   useEffect(() => {
     if (!viewport.current) return;
-    return session.attach(viewport.current);
-  }, [session]);
+    const detach = session.attach(viewport.current);
+    if (
+      import.meta.env.DEV &&
+      realm.metadata.id === CHARACTER_LAB_ID &&
+      scenario?.parked &&
+      scenario.location.kind === 'berth'
+    ) {
+      const { player, stations } = session.combat.simulation;
+      const lease = stations?.leases.get(player.id);
+      if (
+        !player.health.destroyed &&
+        (lease?.stationId !== scenario.location.station ||
+          lease.portId !== scenario.location.port ||
+          lease.approach)
+      ) {
+        onFailure('The selected berth could not be reserved. Choose another start or try again.');
+      }
+    }
+    return detach;
+  }, [session, realm, scenario, onFailure]);
   useEffect(() => {
     if (ready && session.developerTools) return exposeLaboratoryStatus(session);
   }, [ready, session]);
@@ -198,10 +217,15 @@ export function App({
           markersRef={markersRef}
           guidanceRef={guidanceRef}
           onLeave={onLeave}
-          testSetup={{ onScenario, setup, onCharacterStage }}
+          testSetup={{ onScenario, setup, onCharacterStage, libraryReturn }}
           laboratory={
             session.developerTools ? (
-              <LaboratoryPanel session={session} onScenario={onScenario} setup={setup} />
+              <LaboratoryPanel
+                session={session}
+                onScenario={onScenario}
+                setup={setup}
+                onReturn={libraryReturn ? onCharacterStage : undefined}
+              />
             ) : undefined
           }
         />

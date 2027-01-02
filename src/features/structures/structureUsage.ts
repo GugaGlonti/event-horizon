@@ -198,5 +198,5 @@ export type UsageTarget =
       catalogue?: 'Interiors' | 'Furniture & Props';
     }
   | { type: 'assembly'; id: string; section: number }
-  | { type: 'site'; site: Site; ids: string[]; label: string }
+  | { type: 'site'; site: Site; scope?: string; highlight?: string }
   | { type: 'pad'; site: Site; port: string };

@@ -105,11 +105,29 @@ objects. Feature orchestration composes engine services and supplies browser ada
 
 ## Realm selection and ownership
 
-`main.tsx` checks for a desktop browser before mounting `RealmLauncher`. The launcher imports
-only selector metadata and UI up front. On selection it resolves the scoped catalogue, checks the
-scenario pose with shared analytical coordinates and mounts a keyed flight deck. A generation
-token guards dynamic imports, error callbacks and readiness. The flight deck releases the launch
-overlay after its first rendered frame. Loading can time out or be cancelled from the selector.
+`main.tsx` checks for a desktop browser before importing `RealmLauncher` or its chapter links.
+The picker and development links produce the same [typed destinations](../src/features/realms/launchDestinations.ts).
+`features/realms` derives groups, search terms and actions from lightweight metadata. Only
+Main and scenario destinations load the flight app. They resolve the scoped catalogue,
+check the requested scenario and its pose, then mount a keyed flight deck. The deck releases
+the loading screen after its first rendered frame.
+
+`RealmPicker` groups public play, disposable tests and tools. Search maps task labels
+to the existing inspector URL fields without loading the asset index. `RealmLauncher`
+keeps the query, focused action and test strip offset in memory across keyed launches.
+Only the picker uses these values. They stay out of Main's profile and shared links.
+Use `data-launch-id` for focus and automation. Multiple actions can share the same
+`data-realm-id`. For example, Wardrobe and 3D Models both open the library.
+[Link parsing](../src/features/realms/testLinks.ts) resolves `assets` directly and
+accepts legacy architecture and character bookmarks at the boundary. An authored
+character scenario still wins over an inspector tab.
+
+Chapter I loads its player directly. Public entry starts at credits. Only development
+builds accept authored checkpoints, local character courses, Test Realms or tools.
+The library and courses share the inspector shell. A character visit requests an explicit
+`character-lab` scenario through the launcher. Inspecting a site keeps its private
+`structure-lab` scope. Cancelling, timing out or leaving invalidates the launch token,
+so a late import or callback cannot replace the next selection.
 
 `?realm=performance` opens a development-only archive from `features/performance`.
 The launcher loads it on demand, outside the simulation and network realm catalogue.
@@ -124,9 +142,16 @@ travel and arrivals read the current realm's catalogue. Bodyless flight ranges u
 origin. The collision, combat and renderer paths consume the same fixed asteroid definitions.
 Scenario configuration produces a disposable catalogue copy for editable sandbox obstacles.
 
+Ground Combat adds a surface station to its scoped Pelagos catalogue. The pad, lane
+distances, solids and walkable surfaces live in `engine/stations/trainingFacility.ts`.
+`Concourse` builds the walking deck from that layout and `BerthAccess` renders it with
+the shared panels, signs and fixtures. The scenario supplies a berth or approach,
+an optional pilot pose and a world time. Ordinary landing, boarding and walking own
+the visit. The collision overlay reads the controller's existing support samples.
+
 In development, `RealmLauncher` sends Test Realm links and history navigation through the
-same cancellable launch path as the picker. Each lazy asset catalogue validates its own
-selection and publishes the active IDs. Inspection cameras save local poses and orbit targets
+same cancellable launch path as the picker. Each inspector validates its own
+selection against the shared catalogue and publishes the active IDs. Inspection cameras save local poses and orbit targets
 in tab storage on page hide and teardown. The URL carries no camera or pilot coordinates.
 The Main Universe and unsupported devices bypass Test Realm link handling.
 
@@ -2258,14 +2283,66 @@ capture and all-system flybys were outside its scope. No browser warnings/errors
 
 ## Asset Library and passenger gallery
 
-The desktop development launcher groups Characters & Interiors under Asset Library. Its shared shell loads
+**Characters & Walking** opens the existing Walking Scenarios chooser. The character
+inspector and local courses share the Asset Library shell. Opening the chooser does
+not mark a visit. Starting a course or entering a character scenario records
+`character-lab`, while opening an inspector records `structure-lab`. The shell loads
 one inspector at a time. The existing `structure-lab` and `character-lab` identifiers
-keep flight starts, checkpoints and replay scopes separate. Returning from a character
-start opens the character stage. The **3D Models** tab mounts the production inspector
-on demand. A worker combines the architectural survey, character bindings and production
-manifest into a shared index for **Search Assets** and **Usage & Statistics**. Model and
-clip keys are shared across inspectors. Terrain slots come from the same catalogue used by
-the scenery renderer. Interiors and furniture filter the kit inventory by variant or part.
+keep flight starts, checkpoints and replay scopes separate. The **3D Models** tab
+mounts the production inspector on demand.
+
+[Playable destinations](../src/features/assets/gameTests.ts) match the active record
+to the walking roster, authored starts, deck, site or clearance-checked spot. The
+library mounts a local test in place of its inspector. Ship and surface starts hand
+off to the launcher. Each launch pushes one test entry. Resets and changes within
+the test replace that entry. Browser Back, the return button, cancellation and flight
+startup failure traverse to the caller. The launcher checks the original URL and
+parses the destination again before restoring transient inspector searches and focus.
+The return data stays in memory and holds no live sessions, controls or renderers.
+A direct character flight link or a reload retains the stage exit. Explicit exit
+still opens the picker.
+
+[Library navigation](../src/features/assets/useLibraryNavigation.ts) owns the current
+tool, validated options, selected key, return location and catalogue filters. The
+launcher routes popstate. [Asset links](../src/features/assets/assetLinks.ts) translate
+settled inspector reports to the fields owned by [Test Realm links](../src/features/realms/testLinks.ts).
+Only the shell writes library URLs. Deliberate selections push an entry. Search edits
+and corrections replace it, retaining unrelated state. History holds a normalized
+return query and result focus and scroll. Inspection cameras use separate tab storage.
+Pilot drafts stay in the shell and spot edits stay in the landing inspector. Neither
+is part of a link. The survey survives inspector changes while superseded scenes
+unmount. A late report from an old scene cannot select another item.
+
+The [survey hook](../src/features/assets/useUsageSurvey.ts) builds one catalogue per result. [Inspector results](../src/features/assets/inspectorResults.ts)
+derive the production, crew, rig, fitting, equipment and course lists from that same
+catalogue. Model tabs, lists and both asset selectors read the same ordered groups.
+Shared keys associate each embedded clip with one model. Stage-only gaits
+retain the counters of their source clips. The stage owns motion review selection
+and publishes it through the same history writer. Review owns playback, stepping
+and guides. Its two views share a renderer-local production lease. The factory
+comparison uses separate camera memory so its wider framing stays out of the showroom.
+
+[Structure results](../src/features/structures/structureResults.ts) join the authored
+kits, assemblies, destinations and berths to those same records. The blank landing
+grid stays local. Architecture actions resolve before the scene mounts. A site link
+owns its area. A highlight carries one catalogue or site-scoped installation key.
+The destination resolves that key against the completed survey and uses the site's
+geometry inventory for framing. The return action keeps the local breakdown and
+camera snapshot in memory. The URL contains no placement lists or camera coordinates.
+The landing workbench stays mounted across inspection, approach and boarding for the
+same host and berth. Only its disposable session changes.
+
+[Search Assets](../src/features/assets/searchCatalogue.ts) and the survey worker share
+registration functions for crew, production and structure identities. Each library visit
+starts with metadata from lineups, manifest entries, walking starts, kit plans and
+locations. Only an actor or clip with a matching owner can acquire a second inspector.
+The catalogue adds survey results by key and links each installed source ID to its site
+and originating part or source. It keeps installations out of model totals and renders
+at most 60 results at once. Search builds no previews. **Usage & Statistics** uses
+the completed survey for its counts and rankings. Terrain slots come from the same
+catalogue used by the scenery renderer. Interiors and furniture filter the kit inventory
+by variant or part.
+
 Kits and Assemblies own a local construction scene. Cities and Space Stations
 lazy-load the production SpaceScene with a disposable, offline Asset Library
 FlightSession. This reuses the same systems, station components, city generation, boarding
@@ -2279,14 +2356,21 @@ walking deck directly. Visibility is local to the inspection render. The
 [construction guide](structure-laboratory.md) covers kit ownership, connection planes,
 moving solids, level selection, camera clearance, material batches and verification.
 
-The Asset Library runs one usage worker per visit. It reads the same
-source IDs as Architecture Breakdown without sampling shell coverage or loading
-landmark binaries. It joins placements to registered variants and assembly plans,
-then joins character lineups, clip bindings, fitting options, suit recommendations and
-concourse roles. It creates one Main concourse per named destination and indexes test
-starts separately. It returns a reverse index and terminates. The lab owns the index across tabs
-and cancels unfinished work on exit. Following a location asks the destination's
-existing inspector for precise bounds and a reversible highlight.
+The Asset Library starts one usage worker per visit. It reads the same source IDs as
+Architecture Breakdown without sampling shell coverage or loading landmark binaries.
+It joins placements, variants and assembly plans with crew roles, character bindings
+and production models. It builds one Main concourse per named destination. Each row
+counts placements, distinct sites and lab references separately. Main uses add
+gameplay assignments to placements. Grouping by system leaves assignments in their
+own column because they have no physical address.
+
+The worker returns a reverse index and terminates. The library shares the completed
+catalogue and inspector results across tabs and retains them in memory during a
+disposable flight with a return link. Leaving cancels pending work and invalidates
+its callbacks. A failed survey leaves metadata available with unknown counts and
+usage filters disabled. Retry starts a replacement worker. Only the ranking filters
+belong in the URL. The visit remembers expanded rows, scroll and keyboard focus.
+Following a location asks its inspector for precise bounds and a reversible highlight.
 
 In `engine/stations`, `structureKit` snaps serializable plans together and owns shared
 bulkheads and end caps. `passengerGallery` supplies the editable first kit. `structureTour`

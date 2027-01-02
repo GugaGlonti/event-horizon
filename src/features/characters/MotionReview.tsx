@@ -14,8 +14,9 @@ import {
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
 import { createShadowDepthMaterial } from '@/engine/rendering/shadowDepth';
 import { productionAsset } from '@/features/assets/assetCatalogue';
-import { option, useAssetLink } from '@/features/assets/assetLinks';
+import { option } from '@/features/assets/assetLinks';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
+import { useUsage } from '@/features/assets/UsagePanel';
 import {
   type LoadedProductionAsset,
   useProductionAsset,
@@ -252,8 +253,17 @@ function Stage({ playback, status }: { playback: Playback; status: (s: string) =
   ) : null;
 }
 
-export function MotionReview({ initial, close }: { initial: Selection; close: () => void }) {
-  const [{ actor, motion }, select] = useState(initial);
+export function MotionReview({
+  selection,
+  select,
+  close,
+}: {
+  selection: Selection;
+  select: (next: Selection) => void;
+  close: () => void;
+}) {
+  const { results } = useUsage();
+  const { actor, motion } = selection;
   const reduced = useReducedMotion();
   const [play, setPlay] = useState<boolean>();
   const playing = play ?? !reduced;
@@ -261,14 +271,13 @@ export function MotionReview({ initial, close }: { initial: Selection; close: ()
   const [match, lock] = useState(false);
   const [track, setTrack] = useState(false);
   const [bones, overlay] = useState(false);
-  const [angle, turn] = useState(() => view(initial));
+  const [angle, turn] = useState(() => view(selection));
   const [status, report] = useState('Loading…');
   const slider = useRef<HTMLInputElement>(null);
   const time = useRef(0);
   const { before, after, stride } = timing({ actor, motion });
   const once = transition(motion);
   const period = Math.max(after, match ? after : before) + 0.46;
-  useAssetLink('characters', { actor, mode: 'compare', clip: motion });
   function change(id: StudyActor, clip: StudyMotion) {
     time.current = 0;
     const selection = reviewSelection(id, clip);
@@ -299,9 +308,9 @@ export function MotionReview({ initial, close }: { initial: Selection; close: ()
             if (isActor(e.target.value)) change(e.target.value, motion);
           }}
         >
-          {motionActors.map((id) => (
+          {results.review.map(({ id, name }) => (
             <option key={id} value={id}>
-              {productionAsset(id).name}
+              {name}
             </option>
           ))}
         </select>

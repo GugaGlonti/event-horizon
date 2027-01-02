@@ -16,13 +16,21 @@ Expedition campus and Habitation wheel, production adapters and scale guidance.
 
 Open **Interiors** to browse room variants or **Furniture & Props** to inspect individual
 parts. Both lists share the kit catalogue's counts. Choose **Explore on foot** in a layout
-or supported destination. Dedicated walking starts live under **Characters & Interiors → Walking Scenarios**.
+or supported destination. For a dedicated walking start use **Test Realms → Characters & Walking**
+or **Characters & Interiors → Walking Scenarios**. Both open the same chooser.
+
+Searching the launcher for **Structure Lab** opens Architecture directly. An old
+`?realm=structure-lab` bookmark still opens this inspector. For new links, select
+the item and copy the resulting `?realm=assets&tab=architecture` URL with its options.
+A bookmarked site stores the selected area and view. A private layout or landing
+spot edit lasts only for the open inspector.
 
 Use **Catalogue** at the top left to show or hide the sidebar. In Kits and
 Assemblies, Explore on foot and Noclip start with the catalogue tucked away.
 Open it to switch models while exploring.
 
-Search kits, assemblies or landing environments by name. Kit numbers also work.
+Search kits, assemblies, cities, stations or landing environments by name, ID or
+catalogue alias. Each list remembers its search during the library visit.
 Press **Enter** in search to load the first match, or **↓** to browse the results.
 In a list, **↑** and **↓** move focus, **Home** and **End** jump to the ends,
 and **Enter** selects the focused item. **Esc** clears a search.
@@ -36,7 +44,9 @@ To refresh a preview, save a 192 × 128 WebP of the lab view in
 
 ## Usage counters
 
-Select **Search Assets** from any tab or click a counter to see where a component appears.
+Use **All Assets** on entry. From an inspector, select **Search Assets** or click a
+counter to see where a component appears. Follow an installation to highlight it.
+**Back to ranking** restores the original result when you started from statistics.
 The sidebar counts the whole kit. The header counts the selected variant or part.
 Use **Layout** to compare variants, or **Exploded** to compare individual parts.
 Search the usage list, sort by count or location, or select **Unused** to find
@@ -62,7 +72,12 @@ category even during a search. A dash means the inventory is pending or unavaila
 
 For example, find **Approach lights** in **Parts** and expand Nivalis Observatory.
 The three berths each have a light installation. Choose **Spot** to inspect one
-or follow its placement to see the lights in context.
+or follow its placement to see the lights in context. **Open Kit 08** selects
+**Approach lights** on the Port installation variant. If you started at the part,
+the kit restores its finish, lighting and framing. **Return to Space Stations**
+brings back the highlighted installation. Its orbit is independent of the station
+overview. For a district or facility, **Open site** selects that branch of the area
+tree. Use **Highlight** separately to see the matching placements across the site.
 
 ## Kit 26 · Elevators
 
@@ -90,10 +105,10 @@ Choose a station in **Layout** to load a single lift on the lab's test landings.
 door parts separately. **Explore on foot** starts with the lower doors open.
 The dimensions, exit direction and travel times are fixed to match each site.
 
-| Preset              | Cabin     | Rise     | Travel | Stop including doors | Upper exit               |
-| ------------------- | --------- | -------- | ------ | -------------------- | ------------------------ |
-| Solara Orbital      | 5.2 × 6 m | 46 m     | 8 s    | 8 s                  | Opposite, split doors    |
-| Rime Survey         | 4 × 4 m   | 12 m     | 6 s    | 8 s                  | Opposite, glass gate     |
+| Preset         | Cabin     | Rise | Travel | Stop including doors | Upper exit            |
+| -------------- | --------- | ---- | ------ | -------------------- | --------------------- |
+| Solara Orbital | 5.2 × 6 m | 46 m | 8 s    | 8 s                  | Opposite, split doors |
+| Rime Survey    | 4 × 4 m   | 12 m | 6 s    | 8 s                  | Opposite, glass gate  |
 
 Each preset defaults to **Auto**. For a return trip on demand, select
 **Top landing** and **Manual**, press **E** to call the car, walk inside and

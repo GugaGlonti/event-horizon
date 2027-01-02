@@ -1,34 +1,7 @@
-import type { KeyboardEvent } from 'react';
-import type { RealmMetadata } from '@/engine/realms/realmDirectory';
-
-export const performanceCard = {
-  id: 'performance',
-  name: 'Performance',
-  category: 'TEST',
-  purpose: 'View benchmark history, frame timing, screenshots and bottlenecks.',
-  type: 'Read-only reports',
-  multiplayer: false,
-} as const;
-
-export type LauncherCard = RealmMetadata | typeof performanceCard;
-
-export const cardDescriptions: Record<LauncherCard['id'], string> = {
-  performance: 'Compare saved benchmarks and locate slow frames across Test Realms.',
-  'event-horizon': 'Explore ten star systems. Fly solo or join other pilots online.',
-  'flight-range': 'Fly across Solara with one throttle, compare courses or inspect the Kestrel.',
-  'structure-lab':
-    'Inspect structures, characters, interiors and production models. Compare usage and reuse.',
-  'character-lab': 'Customize a dog pilot, meet the hangar crew and walk on Pelagos.',
-  'story-lab': 'Start a chapter or fly to Port Helios to meet contacts and take a job.',
-  'fleet-lab': 'Test shipyards, trade and squadron orders with other pilots.',
-  'planetary-lab': 'Start above Pelagos or compare terrain on other worlds.',
-  'capital-lab': 'Fly over the capital in changing light and weather.',
-  'docking-lab': 'Practice approaches to hangars, berths and surface pads.',
-  'combat-arena': 'Hunt patrols, survive waves or dodge asteroids.',
-  'ground-combat': 'Practice melee, pistol and sniper shots on Pelagos.',
-  'transition-range': 'Jump between Solara, Vesper and Aether with other pilots.',
-  sandbox: 'Set up experiments near Pelagos and Solara Orbital.',
-};
+import { realmMetadata } from '@/engine/realms/realmDirectory';
+import { walkingChooser } from './launchDestinations';
+import type { LauncherEntry } from './launcherCards';
+import { navigateCards } from './useRealmScroll';
 
 export function RealmArrow({ back = false }: { back?: boolean }) {
   return (
@@ -51,133 +24,114 @@ export function RealmArrow({ back = false }: { back?: boolean }) {
   );
 }
 
-function navigate(event: KeyboardEvent<HTMLButtonElement>, columns: number) {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  const card = event.currentTarget;
-  const grid = card.parentElement;
-  if (!grid) return;
-  const cards = Array.from(grid.children);
-  const index = cards.indexOf(card);
-  let next: Element | undefined;
-  switch (event.key) {
-    case 'ArrowLeft':
-      if (index % columns !== 0) next = cards[index - 1];
-      break;
-    case 'ArrowRight':
-      if ((index + 1) % columns !== 0) next = cards[index + 1];
-      break;
-    case 'ArrowUp':
-      next = cards[index - columns];
-      break;
-    case 'ArrowDown':
-      next = cards[index + columns];
-      break;
-    case 'Home':
-      grid.scrollLeft = 0;
-      next = cards[0];
-      break;
-    case 'End':
-      // The last card can be one column short of the end of the first row.
-      grid.scrollLeft = grid.scrollWidth;
-      next = cards.at(-1);
-      break;
-    default:
-      return;
-  }
-  event.preventDefault();
-  if (next instanceof HTMLButtonElement) next.focus({ preventScroll: true });
-}
-
 export function RealmCard({
-  realm,
-  columns,
-  number,
-  resume,
+  entry,
   recent,
+  compact,
   onEnter,
 }: {
-  realm: LauncherCard;
-  columns: number;
-  number: string;
-  resume: boolean;
+  entry: LauncherEntry;
   recent: boolean;
+  compact: boolean;
   onEnter: () => void;
 }) {
-  const main = realm.category === 'MAIN';
-  const archive = realm.id === 'performance';
-  const artwork = archive ? 'asset-lab' : realm.id === 'story-lab' ? 'character-lab' : realm.id;
-  const action = resume ? 'Resume' : 'Enter';
+  const { id, realmId, name, artwork, action, description, destination } = entry;
+  const main = destination.kind === 'main';
+  const multiplayer = realmId && realmMetadata(realmId)?.multiplayer;
+  const label =
+    destination.kind === 'chapter'
+      ? name
+      : id !== realmId
+        ? `${action} · ${name}`
+        : `${main ? action : 'Enter'} ${name}`;
   return (
     <button
       type="button"
-      data-realm-id={realm.id}
-      aria-label={`${action} ${realm.name}`}
-      aria-describedby={`details-${realm.id}`}
+      data-launch-id={id}
+      data-realm-id={realmId}
+      aria-label={label}
+      aria-describedby={`details-${id}`}
       onClick={onEnter}
-      onKeyDown={(event) => navigate(event, columns)}
+      onKeyDown={navigateCards}
       onFocus={(event) =>
         event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })
       }
-      className={`group @container relative flex min-w-0 cursor-pointer flex-col overflow-hidden border text-left
+      className={`group @container relative flex min-h-0 min-w-0 cursor-pointer flex-col overflow-hidden border bg-console text-left
         transition-colors hover:border-phosphor motion-reduce:transition-none
         focus-visible:outline-none focus-visible:after:absolute focus-visible:after:inset-px
         focus-visible:after:border-2 focus-visible:after:border-focus
-        ${
-          main
-            ? 'border-phosphor/75 bg-phosphor/10 hover:bg-phosphor/15'
-            : 'border-line/80 bg-console hover:bg-phosphor/5'
-        }`}
+        ${main ? 'border-phosphor' : 'border-line'}`}
     >
-      <span className="relative block w-full mask-b-from-50% bg-space" aria-hidden="true">
+      <span
+        className="realm-cover relative flex min-h-0 w-full grow items-center justify-center overflow-hidden [container-type:size]"
+        aria-hidden="true"
+      >
         <img
-          src={`/assets/realms/${artwork}.webp`}
-          width="880"
-          height="520"
+          src={`/assets/realms/covers/${artwork}.webp`}
           alt=""
           draggable={false}
-          className="h-[clamp(4rem,27svh-6.75rem,10rem)] w-full object-cover @xs:h-[clamp(11rem,25svh,14rem)]"
+          className={`size-full max-w-[260cqh] object-cover transition-transform duration-300 motion-safe:group-hover:scale-105
+            ${artwork === 'chapter' ? 'max-h-[48cqw]' : 'max-h-[72cqw]'}`}
         />
-        <span className="absolute inset-0 bg-[repeating-linear-gradient(transparent_0_2px,#0002_2px_3px)]" />
+        <span className="absolute inset-0 bg-linear-to-t from-console via-transparent to-transparent" />
+      </span>
+      {recent && (
         <span
-          className={`absolute inset-x-0 top-0 flex h-[55%] items-baseline gap-2
-            bg-linear-to-b from-console/75 via-console/60 via-[1.75rem] to-transparent px-3 pt-2.5 @xs:px-4.5 @xs:pt-3.5
-            text-xs/4 font-bold uppercase tracking-widest @xs:text-[13px] text-shadow-[0_1px_3px_black]
-            ${main ? 'text-phosphor' : 'text-phosphor-dim'}`}
+          title="Recently visited"
+          className="absolute top-1.5 left-1.5 rounded-full bg-space/90 p-1 text-phosphor"
         >
-          <span
-            className={`size-2 border ${main ? 'bg-current shadow-[0_0_8px_currentColor]' : ''}`}
-          />
-          {number} · {main ? 'Main realm' : 'Test realm'}
-          <span className="ml-auto text-base text-phosphor-dim">+</span>
+          <svg
+            aria-hidden="true"
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          >
+            <circle cx="8" cy="8" r="6.5" />
+            <path d="M8 4v4l3 2" />
+          </svg>
+          <span className="sr-only">Recently visited</span>
         </span>
+      )}
+      <span
+        className={`relative flex w-full items-center justify-between gap-2 font-sans font-bold leading-tight tracking-tight
+        ${compact ? 'px-3 pb-1 text-[clamp(1rem,8cqw,1.35rem)]' : 'px-4 pb-1.5 text-[clamp(1.25rem,8cqw,1.75rem)]'}
+        ${main ? 'text-phosphor' : 'text-copy'}`}
+      >
+        {name}
+        {compact && (
+          <span className="shrink-0 text-phosphor">
+            <RealmArrow />
+          </span>
+        )}
       </span>
       <span
-        className={`mx-2.5 mt-1 font-sans text-[clamp(1rem,8cqw,1.375rem)] font-bold leading-tight tracking-tight
-          @xs:mx-4.5 @xs:mt-2 @xs:text-[1.625rem] ${main ? 'text-phosphor' : 'text-copy'}`}
+        id={`details-${id}`}
+        className={`text-phosphor-dim ${compact ? 'px-3 pb-2.5' : 'px-4 pb-3'}`}
       >
-        {realm.name}
-      </span>
-      <span
-        id={`details-${realm.id}`}
-        className={`mx-2.5 mt-1.5 flex grow flex-col gap-2 pb-2.5 text-[13px]/4
-          @xs:mx-4.5 @xs:gap-4 @xs:pb-3 @xs:text-sm text-phosphor-dim`}
-      >
-        <span className="max-w-[38ch] font-sans text-pretty">{cardDescriptions[realm.id]}</span>
-        <span className="mt-auto text-[11px]/3.5 uppercase tracking-wide text-phosphor-dim">
-          {realm.multiplayer ? 'Offline / Multiplayer' : 'Offline'} ·{' '}
-          {main ? (resume ? 'Saved' : 'Saves system') : archive ? 'Read only' : 'Disposable'}
-          {!main && recent && ' · Recently visited'}
+        <span
+          className={`font-sans text-pretty ${compact ? 'hidden text-[13px]/4 [@media(min-height:850px)]:block' : 'block text-sm/4.5 [@media(max-height:680px)]:text-[13px]/4'}`}
+        >
+          {description}
         </span>
+        {compact && (
+          <span className="block text-[11px]/4 uppercase tracking-wider text-phosphor [@media(min-height:850px)]:mt-2">
+            {walkingChooser(destination) ? action : multiplayer ? 'Solo / Multiplayer' : 'Solo'}
+          </span>
+        )}
       </span>
-      <span
-        className={`flex min-h-9 w-full items-center justify-between border-t px-3 text-[13px] @xs:min-h-12 @xs:px-4.5
-          font-bold uppercase tracking-widest group-hover:border-phosphor group-hover:bg-phosphor
-          group-hover:text-console group-focus-visible:bg-phosphor group-focus-visible:text-console
+      {!compact && (
+        <span
+          className={`flex min-h-9 w-full items-center justify-between border-t px-4 text-xs font-bold uppercase tracking-widest [@media(min-height:800px)]:min-h-11
+          group-hover:bg-phosphor group-hover:text-console group-focus-visible:bg-phosphor group-focus-visible:text-console
           ${main ? 'border-phosphor bg-phosphor text-console group-hover:bg-focus' : 'border-line text-phosphor'}`}
-      >
-        {main ? action : 'Enter realm'}
-        <RealmArrow />
-      </span>
+        >
+          {action}
+          <RealmArrow />
+        </span>
+      )}
     </button>
   );
 }

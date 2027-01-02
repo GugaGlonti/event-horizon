@@ -3,8 +3,8 @@ import {
   Fragment,
   lazy,
   Suspense,
+  useContext,
   useEffect,
-  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useState,
@@ -25,10 +25,16 @@ import { portVariant } from '@/engine/stations/portModules';
 import { place } from '@/engine/stations/structureFrame';
 import { type Assembly, joinKits } from '@/engine/stations/structureKit';
 import { structureWalk } from '@/engine/stations/structureWalk';
-import { indexIn, option, useAssetLink, useAssetParams } from '@/features/assets/assetLinks';
+import {
+  indexIn,
+  LibraryContext,
+  option,
+  useAssetLink,
+  useAssetParams,
+  useLibraryEscape,
+} from '@/features/assets/assetLinks';
 import { InspectionKey, resetCamera } from '@/features/assets/inspectionCamera';
-import { UsageButton } from '@/features/assets/UsagePanel';
-import { interiorKits, propKits } from '@/features/assets/usage';
+import { UsageButton, useUsage } from '@/features/assets/UsagePanel';
 import { LabSelector, panelInput, TestRealmPanel } from '@/features/realms/TestRealmPanel';
 import { assemblies } from './assemblies';
 import { catalogue, type Thumbnails } from './catalogue';
@@ -49,45 +55,11 @@ import type { Models } from './passengerParts';
 import { plateFinish } from './plateFinish';
 import { variantParts } from './portVariants';
 import { kits, passenger } from './registry';
-import { assemblyKey, kitKey, type UsageTarget } from './structureUsage';
+import { assemblyKey, kitKey } from './structureUsage';
 import { type NoclipSpeeds, useNoclipSpeed } from './useNoclipSpeed';
 
 const LandingLaboratory = lazy(() => import('./LandingLaboratory'));
 const DestinationLaboratory = lazy(() => import('./DestinationLaboratory'));
-
-// Filtered views of the same kit variants and parts. Only the selected plan builds a scene.
-const interiors = kits
-  .filter((k) => interiorKits.includes(k.id))
-  .flatMap((k) =>
-    k.variants.map((name, variant) => ({
-      id: kitKey(k.id, variant),
-      usage: kitKey(k.id, variant),
-      name,
-      detail: k.name,
-      previewId: k.id,
-      variant,
-      kit: k.id,
-    })),
-  );
-const furniture = kits
-  .filter((k) => propKits.includes(k.id))
-  .flatMap((k) =>
-    k.variants.flatMap((name, variant) =>
-      variantParts(k, k.plan(variant)).map((part) => ({
-        id: kitKey(k.id, variant, part),
-        usage: kitKey(k.id, variant, part),
-        name: part,
-        detail: `${k.id} · ${name}`,
-        previewId: k.id,
-        variant,
-        kit: k.id,
-        part,
-      })),
-    ),
-  );
-function subset(tab: Category) {
-  return tab === 'Interiors' ? interiors : tab === 'Furniture & Props' ? furniture : undefined;
-}
 
 function revealSection(node: HTMLButtonElement | null) {
   node?.scrollIntoView({ block: 'nearest' });
@@ -249,13 +221,15 @@ const button =
 const field =
   'cursor-pointer bg-[#06141c] px-2 py-1.5 text-inherit uppercase tracking-wider border-b border-[#598880] focus-visible:outline-2 focus-visible:outline-focus';
 
-export function StructureLaboratory({
-  onLeave,
-  target,
-}: {
-  onLeave: () => void;
-  target: UsageTarget | undefined;
-}) {
+export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
+  const {
+    results: { structures },
+    searches,
+  } = useUsage();
+  function subset(tab: Category) {
+    return tab === 'Interiors' || tab === 'Furniture & Props' ? structures[tab] : undefined;
+  }
+  const library = useContext(LibraryContext);
   const params = useAssetParams('architecture');
   const [category, setCategory] = useState<Category>(
     () => option(tabs, params.get('category')) ?? 'Kits',
@@ -277,8 +251,6 @@ export function StructureLaboratory({
     };
   });
   const [back, setBack] = useState<InspectionReturn | null>(null);
-  const [jump, setJump] = useState(0);
-  const [initialSpot, setInitialSpot] = useState(params.get('port') ?? '');
   const [kit, setKit] = useState(initial.kit);
   const [tour, setTour] = useState(initial.tour);
   const [city, setCity] = useState((category === 'Cities' && initial.site) || 'helios');
@@ -338,7 +310,7 @@ export function StructureLaboratory({
     if (choice.kit !== kit || choice.variant !== variant) setImages({});
     setKit(choice.kit);
     setVariant(choice.variant);
-    setPart('part' in choice && typeof choice.part === 'string' ? choice.part : null);
+    setPart(choice.part ?? null);
     setStart(0);
     setMode('Exploded');
     setCatalogue(true);
@@ -346,7 +318,12 @@ export function StructureLaboratory({
   }
   function change(tab: Category) {
     if (tab === category) return;
-    setInitialSpot('');
+    if (
+      landingTab &&
+      library?.spotDirty.current &&
+      !window.confirm('Discard local spot edits and leave Landing Spots?')
+    )
+      return;
     if (tab === 'Landing Spots') {
       if (category === 'Cities') setHost(city);
       if (category === 'Space Stations') setHost(station);
@@ -360,48 +337,6 @@ export function StructureLaboratory({
     if (tab === 'Assemblies' && preview) setMode('Layout');
     inspectSubset(tab);
     setCategory(tab);
-  }
-  function navigate(target: UsageTarget) {
-    setBack(null);
-    setStart(0);
-    setPart(null);
-    setError('');
-    setJump((n) => n + 1);
-    if (target.type === 'kit') {
-      change(target.catalogue ?? 'Kits');
-      if (target.id !== kit || target.variant !== variant) setImages({});
-      setKit(target.id);
-      setVariant(target.variant);
-      if (target.id === '26') setElevator(optionsFor(target.variant));
-      setPart(target.part ?? null);
-      setMode(target.walk ? 'Walkthrough' : 'Exploded');
-    } else if (target.type === 'assembly') {
-      change('Assemblies');
-      setTour(target.id);
-      setMode('Layout');
-      setStart(target.section);
-    } else if (target.type === 'pad') {
-      change('Landing Spots');
-      setHost(target.site.id);
-      setInitialSpot(target.port);
-    } else {
-      const { site, ids, label } = target;
-      change(site.category);
-      if (site.category === 'Cities') setCity(site.id);
-      else setStation(site.id);
-      setBack({
-        category: site.category,
-        scope: 'all',
-        index: 0,
-        mode: 'Overview',
-        light: 'Day',
-        visibility: 'In Context',
-        metric: 'instances',
-        camera: null,
-        choice: { key: 'usage', label, ids },
-        filter: { name: label, action: 'Highlight', ids: new Set(ids) },
-      });
-    }
   }
   const assembly = useMemo<Assembly | null>(() => {
     if (destinationTab) return null;
@@ -441,30 +376,32 @@ export function StructureLaboratory({
         },
   );
   const available = linked ? modes.slice(2) : modes;
-  const follow = useEffectEvent(navigate);
-  useLayoutEffect(() => {
-    if (target) follow(target);
-  }, [target]);
   const show = !hidden;
+  useLibraryEscape(
+    destinationTab
+      ? null
+      : () => {
+          if (part) setPart(null);
+          else if (immersive) {
+            setMode('Layout');
+            setHidden(false);
+          } else if (mode !== 'Exploded' && !linked) setMode('Exploded');
+          else onLeave();
+        },
+  );
   useEffect(() => {
-    if (destinationTab) return;
+    if (!immersive || destinationTab) return;
     function handle(e: KeyboardEvent) {
-      if (e.defaultPrevented) return;
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.code === 'Escape') {
-        if (part) setPart(null);
-        else if (immersive) {
-          setMode('Layout');
-          setHidden(false);
-        } else if (mode !== 'Exploded' && !linked) setMode('Exploded');
-        else onLeave();
-      }
-      if (immersive && e.code === 'KeyH' && !(e.target instanceof HTMLSelectElement))
+      if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (
+        e.code === 'KeyH' &&
+        !(e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement)
+      )
         setHidden((h) => !h);
     }
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
-  }, [destinationTab, part, mode, immersive, onLeave, linked]);
+  }, [destinationTab, immersive]);
   if (!destinationTab && (!plan || !assembly)) throw Error('Missing lab plan');
   const content = (
     <main
@@ -481,8 +418,6 @@ export function StructureLaboratory({
         {landingTab ? (
           <Suspense fallback={<p className="m-auto">Preparing landing spots…</p>}>
             <LandingLaboratory
-              key={jump}
-              initialSpot={initialSpot}
               host={host}
               setHost={setHost}
               hidden={hidden}
@@ -499,7 +434,7 @@ export function StructureLaboratory({
         ) : destinationTab ? (
           <Suspense fallback={<p className="m-auto">Preparing destination…</p>}>
             <DestinationLaboratory
-              key={category + jump}
+              key={category}
               speeds={speeds}
               speedSelector={selector}
               previous={back?.category === category ? back : null}
@@ -508,12 +443,16 @@ export function StructureLaboratory({
                 setHost(site.id);
                 change('Landing Spots');
               }}
-              inspectKit={(id, v, prev) => {
+              inspectKit={(target, prev) => {
+                const saved = library?.structure(target);
                 change('Kits');
-                setKit(id);
-                setVariant(v);
-                if (id === '26') setElevator(optionsFor(v));
-                setMode('Exploded');
+                setKit(target.id);
+                setVariant(target.variant);
+                setPart(target.part ?? null);
+                if (target.id === '26') setElevator(optionsFor(target.variant));
+                setMode(saved?.mode === 'Assembled' ? 'Assembled' : 'Exploded');
+                setLight(option(lights, saved?.light ?? null) ?? 'Daylight');
+                setStyle(option(styles, saved?.style ?? null) ?? 'Signature');
                 setBack(prev);
               }}
               category={category}
@@ -707,6 +646,7 @@ export function StructureLaboratory({
                         }
                         pictures
                         entries={filter}
+                        memory={searches}
                         value={kitKey(
                           kit,
                           variant,
@@ -720,16 +660,8 @@ export function StructureLaboratory({
                         label={linked ? 'Assembly' : 'Construction kit'}
                         search={linked ? 'Search assemblies' : 'Search kits'}
                         pictures
-                        entries={
-                          linked
-                            ? assemblies.map((a) => ({ ...a, usage: assemblyKey(a.id) }))
-                            : kits.map((k) => ({
-                                id: k.id,
-                                usage: k.id,
-                                name: k.name,
-                                detail: `Kit ${k.id} · ${k.variants.length} variants`,
-                              }))
-                        }
+                        entries={linked ? structures.assemblies : structures.kits}
+                        memory={searches}
                         value={selected}
                         select={(id) => {
                           selectKit(id);
@@ -796,6 +728,7 @@ export function StructureLaboratory({
                       <div key={p} className="relative flex min-h-0 flex-col">
                         <button
                           type="button"
+                          data-inspector-key={kitKey(spec.id, variant, p)}
                           aria-pressed={part === p}
                           onClick={() => setPart(p === part ? null : p)}
                           className="flex min-h-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 border border-transparent pb-2 tracking-[.16em] uppercase hover:border-[#84c8b7]/50 hover:bg-[#14303a]/50 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-[#ffc053] aria-pressed:text-[#ffc053]"

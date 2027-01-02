@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { walkingBerth } from '@/engine/characters/walkingPorts';
-import { portFits, SHIP_MODELS, type ShipModelId, STARTER_MODEL } from '@/engine/fleet/definitions';
 import {
-  blankStation,
-  type LandingMode,
-  landingRun,
-  landingSites,
-  placeSpot,
-} from '@/engine/realms/landingLab';
+  fleetGroups,
+  portFits,
+  SHIP_MODELS,
+  type ShipModelId,
+  STARTER_MODEL,
+} from '@/engine/fleet/definitions';
+import { blankStation, type LandingMode, landingRun, placeSpot } from '@/engine/realms/landingLab';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
 import {
   type Site,
@@ -21,16 +21,22 @@ import {
 import { portVariant } from '@/engine/stations/portModules';
 import type { LandingGuide, LandingSpot } from '@/engine/stations/stationTypes';
 import type { Position3 } from '@/engine/world/worldTypes';
-import { indexIn, option, useAssetLink, useAssetParams } from '@/features/assets/assetLinks';
+import {
+  indexIn,
+  LibraryContext,
+  option,
+  useAssetLink,
+  useAssetParams,
+} from '@/features/assets/assetLinks';
 import { resetCamera } from '@/features/assets/inspectionCamera';
-import { UsageButton } from '@/features/assets/UsagePanel';
+import { UsageButton, useUsage } from '@/features/assets/UsagePanel';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { guidanceParts } from '@/features/stations/landingPaint';
 import { SiteScene } from './DestinationLaboratory';
 import { CatalogueList, CatalogueToggle, LabCatalogue } from './LabCatalogue';
 import { inbound } from './LandingOverlay';
 import { kits } from './registry';
-import { kitKey, padKey } from './structureUsage';
+import { kitKey } from './structureUsage';
 import { useLabSelect } from './useLabSelect';
 import type { NoclipSpeeds } from './useNoclipSpeed';
 
@@ -126,7 +132,6 @@ function Placement({ port, apply }: { port: LandingSpot; apply: (port: LandingSp
 }
 
 type Props = {
-  initialSpot: string;
   host: string;
   setHost: (id: string) => void;
   openSite: (site: Site) => void;
@@ -137,19 +142,28 @@ type Props = {
 };
 export default function LandingLaboratory(props: Props) {
   const params = useAssetParams('architecture', 'Landing Spots');
-  const site = landingSites.find((s) => s.id === props.host) ?? landingSites[0];
-  if (!site) throw Error('Missing landing site');
+  const {
+    results: {
+      structures: { hosts },
+    },
+  } = useUsage();
+  const host = hosts.find((s) => s.id === props.host) ?? hosts[0];
+  if (!host) throw Error('Missing landing site');
+  const { site } = host;
   const [model, setModel] = useState<ShipModelId>(
     () => option(models, params.get('hull')) ?? STARTER_MODEL,
   );
-  const [spot, setSpot] = useState(props.initialSpot);
-  const port = site.station.ports.find((p) => p.id === spot) ?? site.station.ports[0];
+  const [spot, setSpot] = useState(() =>
+    params.get('asset') === site.id ? params.get('port') : null,
+  );
+  const port = (host.spots.find((p) => p.id === spot) ?? host.spots[0])?.port;
   if (!port) throw Error('Missing landing spot');
   return (
     <Workbench
       {...props}
       key={`${site.id}/${port.id}`}
       site={site}
+      spots={host.spots}
       original={port}
       model={model}
       setModel={setModel}
@@ -160,6 +174,7 @@ export default function LandingLaboratory(props: Props) {
 
 function Workbench({
   site,
+  spots,
   original,
   model,
   setModel,
@@ -172,6 +187,7 @@ function Workbench({
   setHidden,
 }: Props & {
   site: Site;
+  spots: readonly { id: string; name: string; usage?: string; aliases?: string[] }[];
   original: LandingSpot;
   model: ShipModelId;
   setModel: (id: ShipModelId) => void;
@@ -181,6 +197,12 @@ function Workbench({
   const [linked] = useState(
     () => params.get('asset') === site.id && params.get('port') === original.id,
   );
+  const {
+    results: {
+      structures: { hosts },
+    },
+    searches,
+  } = useUsage();
   const [port, setPort] = useState(original);
   const [catalogue, setCatalogue] = useState(true);
   const [mode, setMode] = useState<LandingMode>(
@@ -203,6 +225,17 @@ function Workbench({
   // A station may number its bays independently of the stable lease IDs.
   const padNumber = defaults.number ?? Number(original.name.match(/\d+$/)?.[0] ?? selected + 1);
   const [guide, setGuide] = useState(defaults);
+  const library = useContext(LibraryContext);
+  const dirty = editing || port !== original || guide !== defaults;
+  useLayoutEffect(() => {
+    if (!library) return;
+    library.spotDirty.current = dirty;
+    return () => {
+      library.spotDirty.current = false;
+    };
+  }, [library, dirty]);
+  const switchSpot = () =>
+    !dirty || window.confirm('Discard local spot edits and change location?');
   const studio = site.station === blankStation;
   const inspect = mode === 'Inspect';
   const ship = SHIP_MODELS[model];
@@ -298,10 +331,14 @@ function Workbench({
                 setMode('Inspect');
               }}
             >
-              {models.map((id) => (
-                <option key={id} value={id}>
-                  {SHIP_MODELS[id].name}
-                </option>
+              {fleetGroups.map(({ label, models }) => (
+                <optgroup key={label} label={label}>
+                  {models.map((id) => (
+                    <option key={id} value={id}>
+                      {SHIP_MODELS[id].name}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>
@@ -331,27 +368,22 @@ function Workbench({
               label="Environment"
               search="Search environments"
               pictures
-              entries={landingSites.map((s) => ({
-                id: s.id,
-                name: s.name,
-                usage: s.station === blankStation ? undefined : padKey(s.id),
-                detail: s.station === blankStation ? 'Lab' : `${s.category} · ${s.system.name}`,
-              }))}
+              entries={hosts}
+              memory={searches}
               value={site.id}
               select={(id) => {
+                if (!switchSpot()) return;
                 setSpot('');
                 setHost(id);
               }}
             />
             <CatalogueList
               label="Landing spot"
-              entries={site.station.ports.map((p) => ({
-                id: p.id,
-                name: p.name,
-                usage: studio ? undefined : padKey(site.id, p.id),
-              }))}
+              entries={spots}
               value={port.id}
-              select={setSpot}
+              select={(id) => {
+                if (switchSpot()) setSpot(id);
+              }}
             />
           </LabCatalogue>
         )}
