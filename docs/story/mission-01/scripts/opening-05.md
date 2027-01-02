@@ -1,6 +1,6 @@
 # Chapter I
 
-*Mission 01 · Opening through the return to normal space · Screenplay draft 05*
+_Mission 01 · Opening through the return to normal space · Screenplay draft 05_
 
 **BLACK**
 
@@ -95,7 +95,7 @@ Through snow-laden branches, the whole party fits in a gap between two trunks.
 
 The leader lets go of the bear and turns on the others.
 
-> **LEADER** *(distant, shouting)*\
+> **LEADER** _(distant, shouting)_\
 > Open them again! Every one of them!\
 > You two, go back down there and start at the first one.\
 > I don't care how long it took you, I—
@@ -134,7 +134,7 @@ A spade bites into the earth below. Again. Again.
 
 The dog hasn't blinked.
 
-> **LEADER** *(off)*\
+> **LEADER** _(off)_\
 > What is it?
 
 **BACK IN THE TRENCH**
@@ -338,7 +338,7 @@ A small black fighter tears through it, rolls onto our heading.
 A second rises beyond the trees. A third comes up so close its
 exhaust wipes the whole frame white.
 
-> **KL-9** *(over the intercom)*\
+> **KL-9** _(over the intercom)_\
 > Three fighters on our tail. Man the rear cannons.
 
 **INT. CARGO BAY — PLAYER CONTROL**
@@ -400,10 +400,10 @@ Fighters pour out. One drops past the glass so close we lose sight
 of everything behind it. By the time it banks away, another pair
 is coming out of the same bay.
 
-> **PALE DOG** *(screaming)*\
+> **PALE DOG** _(screaming)_\
 > Too many!
 
-> **KL-9** *(shouting over the intercom)*\
+> **KL-9** _(shouting over the intercom)_\
 > Approaching Launch Waypoint!
 
 **PLAYER ACTION · HOLD THEM OFF**\
@@ -640,7 +640,7 @@ We scramble under his chin. His head rolls against our shoulder.
 
 We push our nose against his cheek.
 
-> **PALE DOG** *(shouting)*\
+> **PALE DOG** _(shouting)_\
 > KL! Nearest hospital!
 
 > **KL-9**\

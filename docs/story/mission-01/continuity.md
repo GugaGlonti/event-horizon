@@ -7,14 +7,14 @@
 The two dogs and two bears are old friends. The leader hired them for one night
 of digging. They expected to split the money and go home together.
 
-| Character | What the audience sees | What drives the performance |
-| --- | --- | --- |
-| Pale dog · player | Fights a friend in the snow, mans the rear guns and eventually takes the helm. | An ordinary worker trying to get their last surviving friend to a hospital. |
-| Dark dog | Looks straight at the watchers, lies to the leader and almost smiles after the execution. | He’s helping the attackers. The execution leaves him one fewer person to kill. |
-| First bear | Opens the casket and says “Only bones.” The leader shoots him. | He treats the search as routine work right up to his death. |
-| Second bear | Shuts the leader out, then admits he found the object before the execution. | He feared the leader would kill them all once the search ended. Closing the door avenges his friend. |
-| KL-9 · “KL” | Takes two hits, flies the shuttle, tends to the bear and fights to level the wreck. | Show the cost of leaving the controls through the hesitation at the handoff. |
-| Leader | Grabs the first bear’s strap, executes him and reaches the ramp last. | The search is failing. Keep the face hidden and the glove recognizable. |
+| Character         | What the audience sees                                                                    | What drives the performance                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Pale dog · player | Fights a friend in the snow, mans the rear guns and eventually takes the helm.            | An ordinary worker trying to get their last surviving friend to a hospital.                          |
+| Dark dog          | Looks straight at the watchers, lies to the leader and almost smiles after the execution. | He’s helping the attackers. The execution leaves him one fewer person to kill.                       |
+| First bear        | Opens the casket and says “Only bones.” The leader shoots him.                            | He treats the search as routine work right up to his death.                                          |
+| Second bear       | Shuts the leader out, then admits he found the object before the execution.               | He feared the leader would kill them all once the search ended. Closing the door avenges his friend. |
+| KL-9 · “KL”       | Takes two hits, flies the shuttle, tends to the bear and fights to level the wreck.       | Show the cost of leaving the controls through the hesitation at the handoff.                         |
+| Leader            | Grabs the first bear’s strap, executes him and reaches the ramp last.                     | The search is failing. Keep the face hidden and the glove recognizable.                              |
 
 ## When the audience learns the truth
 
@@ -35,27 +35,27 @@ of digging. They expected to split the money and go home together.
 
 ## Continuity across cuts
 
-| Detail | Establish | Carry forward |
-| --- | --- | --- |
-| Light and sound | The lid splits in 02. | Wood snaps under the first bear in 17. The strip of light closes under the cargo door in 46. |
-| KL-9’s chest plate | Two impacts in 26 and 28. | Show both gouges in the cockpit in 50. |
-| Sidearm | The pale dog draws it from their own harness by mouth in 35. | Keep the forepaws free for running. The dog holsters the weapon after takeoff in 51. |
-| Bear’s wound | The dressing becomes visible in 51. | Blood pools in 85. KL-9 tends the wound during the attack and secures the bear as gravity fails in 113. |
-| Linen packet | The bear takes it from his robe in 77. | The dog helps open it. The bear folds it shut again. Its last known position is on the cargo bay deck. |
-| Intercom and camera | KL-9 opens the channel in 74. | The camera lets KL examine the object from the cockpit. The player later hears KL working on the dressing. |
-| Array | Three prongs and a moving dish beneath the bridge in 95. | Scars persist between passes. The damaged dish still turns when KL orders the retreat. |
-| Cockpit and hull | One display cracks and dies in 102. Both drive gauges work in 104. | The screen stays dark. Keep left and right consistent from astern. After 108, only emergency thrusters can steady the hull. |
+| Detail              | Establish                                                          | Carry forward                                                                                                               |
+| ------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Light and sound     | The lid splits in 02.                                              | Wood snaps under the first bear in 17. The strip of light closes under the cargo door in 46.                                |
+| KL-9’s chest plate  | Two impacts in 26 and 28.                                          | Show both gouges in the cockpit in 50.                                                                                      |
+| Sidearm             | The pale dog draws it from their own harness by mouth in 35.       | Keep the forepaws free for running. The dog holsters the weapon after takeoff in 51.                                        |
+| Bear’s wound        | The dressing becomes visible in 51.                                | Blood pools in 85. KL-9 tends the wound during the attack and secures the bear as gravity fails in 113.                     |
+| Linen packet        | The bear takes it from his robe in 77.                             | The dog helps open it. The bear folds it shut again. Its last known position is on the cargo bay deck.                      |
+| Intercom and camera | KL-9 opens the channel in 74.                                      | The camera lets KL examine the object from the cockpit. The player later hears KL working on the dressing.                  |
+| Array               | Three prongs and a moving dish beneath the bridge in 95.           | Scars persist between passes. The damaged dish still turns when KL orders the retreat.                                      |
+| Cockpit and hull    | One display cracks and dies in 102. Both drive gauges work in 104. | The screen stays dark. Keep left and right consistent from astern. After 108, only emergency thrusters can steady the hull. |
 
 ## Open decisions
 
 ### Player experience
 
-| Sequence | Decisions for playtesting |
-| --- | --- |
-| [Counter and escape](storyboard/escape.md) | Which input reverses the pin? How long is the window? What happens on a miss? How does the dog aim and fire while running? |
-| [Rear cannons](storyboard/pursuit.md) | How does the dog operate the seat? What makes a damaged fighter’s withdrawal clear? How many attackers can the player track before the jump? |
-| [First flight](storyboard/descent.md) | How much time does a new pilot need for each pass? What triggers the retreat if the player misses the array or evades the volleys? |
-| [Recovery](README.md#player-control) | Where can each playable section resume after an interruption or a failed attempt? |
+| Sequence                                   | Decisions for playtesting                                                                                                                    |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Counter and escape](storyboard/escape.md) | Which input reverses the pin? How long is the window? What happens on a miss? How does the dog aim and fire while running?                   |
+| [Rear cannons](storyboard/pursuit.md)      | How does the dog operate the seat? What makes a damaged fighter’s withdrawal clear? How many attackers can the player track before the jump? |
+| [First flight](storyboard/descent.md)      | How much time does a new pilot need for each pass? What triggers the retreat if the player misses the array or evades the volleys?           |
+| [Recovery](README.md#player-control)       | Where can each playable section resume after an interruption or a failed attempt?                                                            |
 
 ### Story and staging
 
@@ -81,10 +81,10 @@ The order of events, the player’s options and the wider story are open.
 
 ## Earlier drafts
 
-| Screenplay | Last beat |
-| --- | --- |
-| [Draft 01](scripts/opening-01.md) | A footstep in the snow. |
+| Screenplay                        | Last beat                                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [Draft 01](scripts/opening-01.md) | A footstep in the snow.                                                                                 |
 | [Draft 02](scripts/opening-02.md) | A whispered “Wait.” The [archived scope sheet](storyboard/archive/04-wait.png) belongs to this version. |
-| [Draft 03](scripts/opening-03.md) | The scope cuts directly to the shot. The escape ends at takeoff. |
-| [Draft 04](scripts/opening-04.md) | The first jump and the dog’s sigh in the turret. |
-| [Draft 05](scripts/opening-05.md) | The shuttle returns to normal space on the way to the hospital. |
+| [Draft 03](scripts/opening-03.md) | The scope cuts directly to the shot. The escape ends at takeoff.                                        |
+| [Draft 04](scripts/opening-04.md) | The first jump and the dog’s sigh in the turret.                                                        |
+| [Draft 05](scripts/opening-05.md) | The shuttle returns to normal space on the way to the hospital.                                         |

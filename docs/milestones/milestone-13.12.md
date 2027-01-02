@@ -37,12 +37,12 @@ a location, route, renderer and run type, then starts a disposable session. Keep
 [Performance](../playtesting/README.md#performance) a read-only viewer for saved
 comparisons. Neither the new link nor the controls exist yet.
 
-| Run type | What the pilot sees and what gets recorded |
-| --- | --- |
-| Inspect | Fly or walk freely, switch camera, inspect the resolved settings and save a reproducible view. |
+| Run type  | What the pilot sees and what gets recorded                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| Inspect   | Fly or walk freely, switch camera, inspect the resolved settings and save a reproducible view.             |
 | Benchmark | Replay one route per fresh session. Hide diagnostic UI and record callback intervals and route milestones. |
-| Profile | Repeat the same inputs with CPU and optional GPU measurements. Label the extra overhead. |
-| Compare | Load saved frames, clips and reports side by side. Keep only one live flight renderer at a time. |
+| Profile   | Repeat the same inputs with CPU and optional GPU measurements. Label the extra overhead.                   |
+| Compare   | Load saved frames, clips and reports side by side. Keep only one live flight renderer at a time.           |
 
 Show requested and actual backend, adapter where exposed, quality, drawing buffer,
 scenario revision and support status before launch and in the result. Changing
@@ -52,12 +52,12 @@ save files and default graphics settings stay unchanged.
 
 ### Comparisons
 
-| ID | Renderer and backend | Question |
-| --- | --- | --- |
-| A | Existing `WebGLRenderer` on WebGL 2 | How does the game perform today? |
-| B | `WebGPURenderer` forced to WebGL 2 with equivalent node materials | How much does changing renderer and translating shaders cost? |
-| C | `WebGPURenderer` on confirmed WebGPU with the same materials, passes and visibility rules as B | What changes with the backend alone, as far as the two implementations allow? |
-| D | Confirmed WebGPU with one measured optimization enabled at a time | Which additional techniques justify their complexity? |
+| ID  | Renderer and backend                                                                           | Question                                                                      |
+| --- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| A   | Existing `WebGLRenderer` on WebGL 2                                                            | How does the game perform today?                                              |
+| B   | `WebGPURenderer` forced to WebGL 2 with equivalent node materials                              | How much does changing renderer and translating shaders cost?                 |
+| C   | `WebGPURenderer` on confirmed WebGPU with the same materials, passes and visibility rules as B | What changes with the backend alone, as far as the two implementations allow? |
+| D   | Confirmed WebGPU with one measured optimization enabled at a time                              | Which additional techniques justify their complexity?                         |
 
 Report **A → B**, **B → C**, **C → D** and the practical **A → C/D** result.
 Prefer C if it already meets the decision criteria. If B cannot reproduce a pass,
@@ -236,15 +236,15 @@ These are proposed thresholds for a future decision. No WebGPU gains have been
 measured. Apply the absolute goals to each decision route on the reference
 desktop. Report every miss separately from the relative comparison.
 
-| Measure | Target at unchanged visual quality |
-| --- | --- |
-| Frame delivery | Aim for 60 FPS. Each valid minute must reach at least 59.5 FPS, p95 ≤ 16.7 ms and p99 ≤ 20 ms. |
-| Hitches | Zero intervals over 33.4 ms per warm minute, including seat changes, touchdown and the first visible destination frame. |
-| Useful gain | On the expanded route and at least one of Solara visit or Helios surface docking, reduce the preselected limiting stage’s p95 by ≥ 15% versus A. Aim for ≤ 14 ms of work at p95 for that stage. |
-| Regression limits | Investigate every regression. Block a recommendation for a new target miss, a median p95 rise over 1 ms, p99 rise over 2 ms or more long frames on any route. |
-| Startup | Keep median cold readiness within 10% of A. Report pipeline preparation and first-use delays separately so stalls cannot move into loading unnoticed. |
-| Resources | Retain the 32 MiB incremental planetary budget and all shared cache limits. Report total estimated GPU allocations and JS heap separately. No sustained growth over ten cycles, missing required tiles or worker failures. |
-| Work submitted | Track the 13.11 reference goals of ≤ 180 draws and ≤ 350,000 triangles, including offscreen passes. Report indirect commands, instances and compute work separately. Reassess workload budgets for the expanded route before comparing builds. |
+| Measure           | Target at unchanged visual quality                                                                                                                                                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frame delivery    | Aim for 60 FPS. Each valid minute must reach at least 59.5 FPS, p95 ≤ 16.7 ms and p99 ≤ 20 ms.                                                                                                                                                 |
+| Hitches           | Zero intervals over 33.4 ms per warm minute, including seat changes, touchdown and the first visible destination frame.                                                                                                                        |
+| Useful gain       | On the expanded route and at least one of Solara visit or Helios surface docking, reduce the preselected limiting stage’s p95 by ≥ 15% versus A. Aim for ≤ 14 ms of work at p95 for that stage.                                                |
+| Regression limits | Investigate every regression. Block a recommendation for a new target miss, a median p95 rise over 1 ms, p99 rise over 2 ms or more long frames on any route.                                                                                  |
+| Startup           | Keep median cold readiness within 10% of A. Report pipeline preparation and first-use delays separately so stalls cannot move into loading unnoticed.                                                                                          |
+| Resources         | Retain the 32 MiB incremental planetary budget and all shared cache limits. Report total estimated GPU allocations and JS heap separately. No sustained growth over ten cycles, missing required tiles or worker failures.                     |
+| Work submitted    | Track the 13.11 reference goals of ≤ 180 draws and ≤ 350,000 triangles, including offscreen passes. Report indirect commands, instances and compute work separately. Reassess workload budgets for the expanded route before comparing builds. |
 
 Calculate the stage gain as `100 × (A p95 − candidate p95) / A p95` using
 medians from like-for-like profiles. Require the gain to exceed A/A variation
@@ -275,11 +275,11 @@ report observed frame delivery and leave the migration case inconclusive.
 
 ## Decision and records
 
-| Outcome | Action |
-| --- | --- |
+| Outcome           | Action                                                                                                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Propose migration | C or D meets the decision targets, preserves visuals and gameplay, passes recovery and fallback checks and demonstrates a repeatable benefit on the larger world. Scope a separate rollout with A available for rollback. |
-| Keep WebGL 2 | Matched evidence shows little benefit, a regression or an unacceptable portability or maintenance cost. Retain useful shared improvements only after independent verification. |
-| Revisit later | The workload, visual parity, timing evidence or hardware coverage is insufficient. Name the missing evidence and the next event that would justify another evaluation. |
+| Keep WebGL 2      | Matched evidence shows little benefit, a regression or an unacceptable portability or maintenance cost. Retain useful shared improvements only after independent verification.                                            |
+| Revisit later     | The workload, visual parity, timing evidence or hardware coverage is insufficient. Name the missing evidence and the next event that would justify another evaluation.                                                    |
 
 When executed, publish the decision and compact per-run JSON under
 `docs/benchmarks/`, paired images and clips under

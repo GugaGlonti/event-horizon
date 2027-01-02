@@ -14,12 +14,12 @@ covers. The housings pick up the sky, instrument light, ship beacons and emergen
 Keep existing canopy visibility and the aircraft's exterior, camera, fittings and boarding
 geometry intact.
 
-| Ship | What to inspect |
-| --- | --- |
-| Meridian P-8 Peregrine | Teal flight instruments flank a painted sky and ground attitude dial with a pitch ladder. |
-| Foundry M-42 Mule | Guarded toggles, amber lettering, a continuous speed needle and a separate counter share the dark work console. |
-| Cinder H-28 Harrow | The central tactical panel pairs the weapon, ammunition and heat indicators with a red scope. |
-| Aster W-17 Wayfarer | The light survey console pairs a blue scope with local weather, visibility and Sun elevation. |
+| Ship                   | What to inspect                                                                                                 |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Meridian P-8 Peregrine | Teal flight instruments flank a painted sky and ground attitude dial with a pitch ladder.                       |
+| Foundry M-42 Mule      | Guarded toggles, amber lettering, a continuous speed needle and a separate counter share the dark work console. |
+| Cinder H-28 Harrow     | The central tactical panel pairs the weapon, ammunition and heat indicators with a red scope.                   |
+| Aster W-17 Wayfarer    | The light survey console pairs a blue scope with local weather, visibility and Sun elevation.                   |
 
 ## 13.15.2 · Local flight references and role-specific instruments
 
@@ -50,16 +50,16 @@ All twelve interiors use the same material, instrument atlas, controls and fligh
 references. The cockpit no longer creates a reflective cover or a scratch texture.
 The eight additional interiors use the existing canopy and pilot eye in each ship.
 
-| Ship | Distinguishing hardware and live readings |
-| --- | --- |
-| Meridian O-12 Osprey | A left-hand attitude dial and right-hand patrol console show local weather, visibility and wind. |
-| Meridian S-19 Swift | A white needle and luminous speed arc occupy the center. Read stopping distance or closing rate on the left. |
-| Foundry G-44 Gantry | Amber service rails surround lift and clearance meters. A reserved berth brings up closing rate, alignment and approach range. |
-| Foundry N-75 Nomad | The offset cab has a freight console with separate hold and mass bars. Available tonnes account for the fitted hull’s mass limit. |
-| Cinder B-61 Bastion | Oxide cheek guards frame the weapon panel and separate shield and hull arcs. |
-| Cinder R-82 Rampart | The center scope uses broad sector marks. Separate counters track hostile ships and flak ammunition. |
-| Aster F-21 Finch | A low reconnaissance panel tracks the nearby zone and ground speed beside a right-hand attitude dial. |
-| Aster P-63 Parallax | The wide chart has fine bearing marks. The science panel switches from planetary data to lane distance and transit state. |
+| Ship                 | Distinguishing hardware and live readings                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Meridian O-12 Osprey | A left-hand attitude dial and right-hand patrol console show local weather, visibility and wind.                                  |
+| Meridian S-19 Swift  | A white needle and luminous speed arc occupy the center. Read stopping distance or closing rate on the left.                      |
+| Foundry G-44 Gantry  | Amber service rails surround lift and clearance meters. A reserved berth brings up closing rate, alignment and approach range.    |
+| Foundry N-75 Nomad   | The offset cab has a freight console with separate hold and mass bars. Available tonnes account for the fitted hull’s mass limit. |
+| Cinder B-61 Bastion  | Oxide cheek guards frame the weapon panel and separate shield and hull arcs.                                                      |
+| Cinder R-82 Rampart  | The center scope uses broad sector marks. Separate counters track hostile ships and flak ammunition.                              |
+| Aster F-21 Finch     | A low reconnaissance panel tracks the nearby zone and ground speed beside a right-hand attitude dial.                             |
+| Aster P-63 Parallax  | The wide chart has fine bearing marks. The science panel switches from planetary data to lane distance and transit state.         |
 
 ## Verification notes
 

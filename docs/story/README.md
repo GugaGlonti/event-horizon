@@ -1,8 +1,8 @@
 # Event Horizon · Story
 
-| Chapter | Mission | Material | Draft |
-| --- | --- | --- | --- |
-| I | [01 · Opening through The Descent](mission-01/README.md) | [21 sheets · 126 panels](mission-01/README.md) · [Screenplay](mission-01/scripts/opening-06.md) | 06 · Through the crash and blackout |
+| Chapter | Mission                                                  | Material                                                                                        | Draft                               |
+| ------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------- |
+| I       | [01 · Opening through The Descent](mission-01/README.md) | [21 sheets · 126 panels](mission-01/README.md) · [Screenplay](mission-01/scripts/opening-06.md) | 06 · Through the crash and blackout |
 
 The current Mission 01 draft ends at blackout. Play resumes when the dog wakes
 inside the wreck. See the [open story questions](mission-01/continuity.md#after-mission-01).
@@ -11,11 +11,11 @@ inside the wreck. See the [open story questions](mission-01/continuity.md#after-
 
 Give each mission a numbered folder with these three parts.
 
-| File or folder | Purpose |
-| --- | --- |
-| `README.md` | Link the current draft and sheets. Record shot timing, open questions and staging notes by panel number. |
-| `scripts/` | Keep numbered screenplay drafts for the action, dialogue and sequence of events. |
-| `storyboard/` | Keep generated color sheets as visual reference for mood, framing, light and pacing. |
+| File or folder | Purpose                                                                                                  |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| `README.md`    | Link the current draft and sheets. Record shot timing, open questions and staging notes by panel number. |
+| `scripts/`     | Keep numbered screenplay drafts for the action, dialogue and sequence of events.                         |
+| `storyboard/`  | Keep generated color sheets as visual reference for mood, framing, light and pacing.                     |
 
 ## Using the storyboards
 

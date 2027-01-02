@@ -17,15 +17,15 @@ and authored performances.
 
 ## Pass 2 · Adjustments
 
-| Rig | Contact and movement |
-| --- | --- |
-| Pilot | Bite bar follows the fitted head through the existing walking and aiming rig. |
-| Shepherd | Longer muzzle contact, jaw opening and chest-mounted holster. |
-| Jaguar | Feline jaw and shoulder offsets follow the stride and recoil. |
-| Grizzly | The upright gait frees both forepaws. The right paw holds the handle and the left braces the receiver. |
-| Gorilla | Grasp blends with movement. The hands reach independently for the handle and support point. |
-| Raven | The smaller crossbar fits between the beak tips. The wings remain free. |
-| Cobra | Slither follows distance travelled. Coil and Hood blend as the animal stops and engages. |
+| Rig       | Contact and movement                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------ |
+| Pilot     | Bite bar follows the fitted head through the existing walking and aiming rig.                                      |
+| Shepherd  | Longer muzzle contact, jaw opening and chest-mounted holster.                                                      |
+| Jaguar    | Feline jaw and shoulder offsets follow the stride and recoil.                                                      |
+| Grizzly   | The upright gait frees both forepaws. The right paw holds the handle and the left braces the receiver.             |
+| Gorilla   | Grasp blends with movement. The hands reach independently for the handle and support point.                        |
+| Raven     | The smaller crossbar fits between the beak tips. The wings remain free.                                            |
+| Cobra     | Slither follows distance travelled. Coil and Hood blend as the animal stops and engages.                           |
 | Crocodile | The bite point sits at the end of the snout. A low-ready limit keeps long barrels above the floor on level ground. |
 
 The side holster and longarm cradle move with the chest. Draw and stow
@@ -41,14 +41,14 @@ in a staged comparison. Each row has its own display scale. The poses
 sample handling phases with scripted timing and angle changes. They do
 not measure hit rates or show a continuous fight.
 
-| Start | Gun | Start | Gun |
-| --- | --- | --- | --- |
-| 0:00 | Viper | 0:37 | Lancer |
-| 0:06 | Spectre | 0:44 | Raptor |
-| 0:11 | Outlaw | 0:50 | Cerberus |
-| 0:17 | Wasp | 0:58 | Tempest |
-| 0:23 | Nova | 1:05 | Vulcan |
-| 0:29 | Horizon | | |
+| Start | Gun     | Start | Gun      |
+| ----- | ------- | ----- | -------- |
+| 0:00  | Viper   | 0:37  | Lancer   |
+| 0:06  | Spectre | 0:44  | Raptor   |
+| 0:11  | Outlaw  | 0:50  | Cerberus |
+| 0:17  | Wasp    | 0:58  | Tempest  |
+| 0:23  | Nova    | 1:05  | Vulcan   |
+| 0:29  | Horizon |       |          |
 
 - [Rig tests](../../../tests/weaponRig.test.ts) exercise 88 weapon combinations
   through draw, discharge, reload, switch and stow. Eight additional tests
@@ -67,14 +67,14 @@ camera follows the production raven and weapon rigs on a review deck.
 Each pass uses the shared encounter at 120 Hz, sampled at 30 fps. The
 height and shot count come from the simulated actor.
 
-| Start | Gun | Shots in flight | Start | Gun | Shots in flight |
-| --- | --- | ---: | --- | --- | ---: |
-| 0:00 | Viper | 3 | 0:36 | Lancer | 3 |
-| 0:06 | Spectre | 3 | 0:42 | Raptor | 14 |
-| 0:12 | Outlaw | 3 | 0:48 | Cerberus | 3 |
-| 0:18 | Wasp | 14 | 0:54 | Tempest | 9 |
-| 0:24 | Nova | 4 | 1:00 | Vulcan | 14 |
-| 0:30 | Horizon | 2 | | | |
+| Start | Gun     | Shots in flight | Start | Gun      | Shots in flight |
+| ----- | ------- | --------------: | ----- | -------- | --------------: |
+| 0:00  | Viper   |               3 | 0:36  | Lancer   |               3 |
+| 0:06  | Spectre |               3 | 0:42  | Raptor   |              14 |
+| 0:12  | Outlaw  |               3 | 0:48  | Cerberus |               3 |
+| 0:18  | Wasp    |              14 | 0:54  | Tempest  |               9 |
+| 0:24  | Nova    |               4 | 1:00  | Vulcan   |              14 |
+| 0:30  | Horizon |               2 |       |          |                 |
 
 The [Duel replay](bird-flight.json) separately checks takeoff, firing,
 landing and the return to ground movement through browser input. The
@@ -107,4 +107,3 @@ The original weapon fit review also reported
 seven ship foothold mismatches on Mule, Wayfarer, Bastion, Gantry,
 Parallax, Harrow and Finch. Those checks compare ship geometry with
 boarding coordinates and run independently of weapon handling.
-

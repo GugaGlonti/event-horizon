@@ -102,7 +102,7 @@ Through snow-laden branches, the whole party fits in a gap between two trunks.
 
 The leader lets go of the bear and turns on the others.
 
-> **LEADER** *(distant, shouting)*\
+> **LEADER** _(distant, shouting)_\
 > Open them again! Every one of them!\
 > You two, go back down there and start at the first one.\
 > I don't care how long it took you, I—
@@ -141,7 +141,7 @@ A spade bites into the earth below. Again. Again.
 
 The dog hasn't blinked.
 
-> **LEADER** *(off)*\
+> **LEADER** _(off)_\
 > What is it?
 
 **BACK IN THE TRENCH**
@@ -356,7 +356,7 @@ A small black fighter tears through it, rolls onto our heading.
 A second rises beyond the trees. A third comes up so close its
 exhaust wipes the whole frame white.
 
-> **KL-9** *(over the intercom)*\
+> **KL-9** _(over the intercom)_\
 > Three fighters on our tail. Man the rear cannons.
 
 **INT. CARGO BAY — PLAYER CONTROL**
@@ -418,10 +418,10 @@ Fighters pour out. One drops past the glass so close we lose sight
 of everything behind it. By the time it banks away, another pair
 is coming out of the same bay.
 
-> **PALE DOG** *(screaming)*\
+> **PALE DOG** _(screaming)_\
 > Too many!
 
-> **KL-9** *(shouting over the intercom)*\
+> **KL-9** _(shouting over the intercom)_\
 > Approaching Launch Waypoint!
 
 **PLAYER ACTION · HOLD THEM OFF**\
@@ -664,7 +664,7 @@ We scramble under his chin. His head rolls against our shoulder.
 
 We push our nose against his cheek.
 
-> **PALE DOG** *(shouting)*\
+> **PALE DOG** _(shouting)_\
 > KL! Nearest hospital!
 
 > **KL-9**\
@@ -747,7 +747,7 @@ We look at the bear. The dressing rises a little. Falls.
 A long strip of amber windows. Beneath it, three armored prongs
 cradle a silver dish. It turns with us.
 
-> **KL-9** *(over)*\
+> **KL-9** _(over)_\
 > Their tracking array is mounted directly beneath
 > the command bridge.
 
@@ -825,7 +825,7 @@ windshield we can still see the dish turning to follow us.
 > **PALE DOG**\
 > I can't get close enough!
 
-> **KL-9** *(over the intercom)*\
+> **KL-9** _(over the intercom)_\
 > Hull integrity critical. Disengage!
 
 > **PALE DOG**\
@@ -854,7 +854,7 @@ A buckle starts tapping against the empty seat.
 The left needle slips back. The right keeps climbing.
 What sounded like one note pulls apart into two.
 
-> **KL-9** *(over the intercom)*\
+> **KL-9** _(over the intercom)_\
 > Left drive is losing synchronization.
 
 The buckle beats faster. The whole seat shakes.

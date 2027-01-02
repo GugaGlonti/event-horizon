@@ -41,12 +41,12 @@ settle the script before producing the full set. An audition alone completes no 
 Separate computer and NPC volume. Keep the computer selector, per-realm preferences,
 camera-aware preview and captions. Offer four levels of computer speech.
 
-| Level | What the pilot hears |
-| --- | --- |
-| Off | No computer speech. Keep captions and independent sound effects. |
-| Essential | Immediate hazards and critical ship warnings. |
-| Standard (default) | Essential calls, combat updates and major flight transitions. |
-| Immersive | Standard calls plus routine confirmations and contextual remarks. |
+| Level              | What the pilot hears                                              |
+| ------------------ | ----------------------------------------------------------------- |
+| Off                | No computer speech. Keep captions and independent sound effects.  |
+| Essential          | Immediate hazards and critical ship warnings.                     |
+| Standard (default) | Essential calls, combat updates and major flight transitions.     |
+| Immersive          | Standard calls plus routine confirmations and contextual remarks. |
 
 Build on the shared flight mix and communications channel. Give immediate danger priority,
 suppress repeats and discard obsolete confirmations. Lower engines and music briefly for
@@ -63,14 +63,14 @@ The draft budget is **49 additional calls per computer**, or **196 recordings** 
 the four voices before alternate takes. Reuse the terrain and descent warnings
 from 18.5 and refine the remaining count after the listening review.
 
-| Area | Calls | Examples and timing |
-| --- | ---: | --- |
-| Startup and ship systems | 6 | Systems online, fuel reserves, repairs and refueling. Confirm completed actions only. |
-| Autopilot and navigation | 8 | Engagement, hold, resume, manual takeover, arrival and braking guidance. |
-| Hyperspace | 9 | Course, alignment, obstruction, charging, countdown, engagement and exit. Cancel on abort. |
-| Named arrivals | 10 | One per [catalogued system](../../src/engine/world/systems.ts). Use the destination name once, after successful arrival. |
-| Planetary flight and landing | 9 | Atmospheric boundaries, gear, unsafe descent, terrain, site suitability, touchdown and liftoff. |
-| Docking and departure | 7 | Clearance request and outcome, final approach, docking, abort and departure clearance. |
+| Area                         | Calls | Examples and timing                                                                                                      |
+| ---------------------------- | ----: | ------------------------------------------------------------------------------------------------------------------------ |
+| Startup and ship systems     |     6 | Systems online, fuel reserves, repairs and refueling. Confirm completed actions only.                                    |
+| Autopilot and navigation     |     8 | Engagement, hold, resume, manual takeover, arrival and braking guidance.                                                 |
+| Hyperspace                   |     9 | Course, alignment, obstruction, charging, countdown, engagement and exit. Cancel on abort.                               |
+| Named arrivals               |    10 | One per [catalogued system](../../src/engine/world/systems.ts). Use the destination name once, after successful arrival. |
+| Planetary flight and landing |     9 | Atmospheric boundaries, gear, unsafe descent, terrain, site suitability, touchdown and liftoff.                          |
+| Docking and departure        |     7 | Clearance request and outcome, final approach, docking, abort and departure clearance.                                   |
 
 Use the shared flight, navigation and station states. Only play a countdown when the
 remaining time is reliable. Never delay a jump to finish a line. Avoid stacking generic

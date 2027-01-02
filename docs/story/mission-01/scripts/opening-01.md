@@ -1,6 +1,6 @@
 # Chapter I
 
-*Mission 01 · Opening cinematic · Screenplay draft 01*
+_Mission 01 · Opening cinematic · Screenplay draft 01_
 
 **BLACK**
 
@@ -94,7 +94,7 @@ Through snow-laden branches, the whole party fits in a gap between two trunks.
 
 The leader lets go of the bear and turns on the others.
 
-> **LEADER** *(distant, shouting)*\
+> **LEADER** _(distant, shouting)_\
 > Open them again! Every one of them!\
 > You two, go back down there and start at the first one.\
 > I don't care how long it took you, I—

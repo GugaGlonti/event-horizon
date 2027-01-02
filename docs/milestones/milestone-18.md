@@ -409,11 +409,11 @@ pose, clock and ship. The [flight log](../verification/milestone-18/arrivals.csv
 records the leg, camera, selected berth, speed target, drift, pilot prompts and captions.
 Times below are simulated seconds from the first sampled approach cue through settling.
 
-| Approach | Berth | Solo manual | Solo auto | Two pilots manual | Two pilots auto |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Rime Survey over the ridge | Pad 1 | 37.9 | 42.8 | 38.2 | 43.0 |
-| Solara from behind | Hangar 1 | 32.6 | 35.3 | 32.9 | 35.3 |
-| Solara off axis | Hangar 9 | 20.0 | 22.6 | 20.9 | 22.5 |
+| Approach                   | Berth    | Solo manual | Solo auto | Two pilots manual | Two pilots auto |
+| -------------------------- | -------- | ----------: | --------: | ----------------: | --------------: |
+| Rime Survey over the ridge | Pad 1    |        37.9 |      42.8 |              38.2 |            43.0 |
+| Solara from behind         | Hangar 1 |        32.6 |      35.3 |              32.9 |            35.3 |
+| Solara off axis            | Hangar 9 |        20.0 |      22.6 |              20.9 |            22.5 |
 
 **Method and limits.** The [fixture](../../scripts/planetaryFixtures.ts) staged each
 arrival in Main, warmed the scene and restored the starting pose before clearance.
@@ -480,9 +480,9 @@ instruments stayed active in both passes. [Raw samples](../verification/mileston
 include renderer counters and JavaScript heap at roughly 300 ms intervals.
 
 | Synthetic vision | Frames | p50 / p95 / p99 (ms) | HUD updates | Peak draws | Peak triangles | Peak JS heap |
-| --- | ---: | --- | ---: | ---: | ---: | ---: |
-| Off | 721 | 16.7 / 16.7 / 16.8 | 121 | 135 | 430,597 | 217.4 MiB |
-| On | 721 | 16.7 / 16.7 / 16.8 | 120 | 155 | 462,597 | 220.2 MiB |
+| ---------------- | -----: | -------------------- | ----------: | ---------: | -------------: | -----------: |
+| Off              |    721 | 16.7 / 16.7 / 16.8   |         121 |        135 |        430,597 |    217.4 MiB |
+| On               |    721 | 16.7 / 16.7 / 16.8   |         120 |        155 |        462,597 |    220.2 MiB |
 
 Both peaked at 144 geometries, 35 textures, 135 terrain patches, 190 cached patches
 and nine playing buffer sources with zero worker failures. The radar checks up to 49 points along each of

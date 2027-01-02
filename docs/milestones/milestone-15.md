@@ -1565,12 +1565,12 @@ button just inside each entrance. Only a direct shot by the participating
 pilot starts the local exercise. A miss, blast, enemy shot or repeated hit
 during countdown or combat cannot start a second encounter.
 
-| Button label | Light | Behavior                                                        |
-| ------------ | ----- | --------------------------------------------------------------- |
-| Ready        | Green | Shoot to start this section’s scenario                          |
-| Countdown    | Amber | Show three seconds of preparation time                          |
-| Active       | Red   | Opponents enter and the objective is live                       |
-| Complete     | Blue  | Show the result and shoot again for a fresh attempt             |
+| Button label | Light | Behavior                                            |
+| ------------ | ----- | --------------------------------------------------- |
+| Ready        | Green | Shoot to start this section’s scenario              |
+| Countdown    | Amber | Show three seconds of preparation time              |
+| Active       | Red   | Opponents enter and the objective is live           |
+| Complete     | Blue  | Show the result and shoot again for a fresh attempt |
 
 Pair color with readable text. After the countdown, bring enemies in
 through doors, from behind cover or along marked approach routes. Check
@@ -1792,12 +1792,12 @@ Capture the existing models from the side, front and rear at the
 and on the pilot at normal camera distance. Include occupied and empty
 carriers. Use matched framing and record the dimensions before each revision.
 
-| Component | Initial reduction target | Measure |
-| --- | ---: | --- |
-| Sidearms | 25–30% | Receiver width and depth below the sight line |
-| Longarms | 15–25% | Receiver and fore-end cross sections |
-| Holsters | 35–45% | Shell thickness and projection from the harness |
-| Mounting hardware | 40–50% | Stand-off distance and clamp thickness |
+| Component         | Initial reduction target | Measure                                         |
+| ----------------- | -----------------------: | ----------------------------------------------- |
+| Sidearms          |                   25–30% | Receiver width and depth below the sight line   |
+| Longarms          |                   15–25% | Receiver and fore-end cross sections            |
+| Holsters          |                   35–45% | Shell thickness and projection from the harness |
+| Mounting hardware |                   40–50% | Stand-off distance and clamp thickness          |
 
 These are starting targets. Keep enough room for the weapon, a readable
 silhouette and the full draw path. Record exceptions where fit requires them.
@@ -1815,27 +1815,27 @@ raven’s beak before carrying the design across the arsenal.
 Finish all five sidearms. Check that each can be identified in a solid
 silhouette at gameplay distance.
 
-| Sidearm | Defining shape |
-| --- | --- |
-| Viper | Short, tapered service pistol with a low sight |
-| Spectre | Narrow laser housing and integrated suppressor |
-| Outlaw | Exposed six-chamber cylinder and curved frame |
-| Wasp | Lightweight automatic pistol with a compact upper assembly and extended cell |
-| Nova | Heavy plasma chamber with exposed coils and vented guards |
+| Sidearm | Defining shape                                                               |
+| ------- | ---------------------------------------------------------------------------- |
+| Viper   | Short, tapered service pistol with a low sight                               |
+| Spectre | Narrow laser housing and integrated suppressor                               |
+| Outlaw  | Exposed six-chamber cylinder and curved frame                                |
+| Wasp    | Lightweight automatic pistol with a compact upper assembly and extended cell |
+| Nova    | Heavy plasma chamber with exposed coils and vented guards                    |
 
 ### 15.10.4 — Longarm silhouettes
 
 Carry the same design language through all six longarms. Keep heavy
 weapons visually distinct from precision rifles when viewed from behind.
 
-| Longarm | Defining shape |
-| --- | --- |
-| Horizon | Long, slender barrel and deployable telescopic sight |
-| Lancer | Twin energy rails with a visible gap and compact optic |
-| Raptor | Modular receiver with a short, segmented fore-end |
-| Cerberus | Wide multi-emitter muzzle and sliding pump |
-| Tempest | Streamlined split housing around the pulse emitters |
-| Vulcan | Reinforced carry handle, high-capacity cell and exposed cooling fins |
+| Longarm  | Defining shape                                                       |
+| -------- | -------------------------------------------------------------------- |
+| Horizon  | Long, slender barrel and deployable telescopic sight                 |
+| Lancer   | Twin energy rails with a visible gap and compact optic               |
+| Raptor   | Modular receiver with a short, segmented fore-end                    |
+| Cerberus | Wide multi-emitter muzzle and sliding pump                           |
+| Tempest  | Streamlined split housing around the pulse emitters                  |
+| Vulcan   | Reinforced carry handle, high-capacity cell and exposed cooling fins |
 
 ### 15.10.5 — Open-frame sidearm holsters
 
@@ -1955,12 +1955,12 @@ The fixed review scene gave the following Chrome WebGL counts with the same
 camera and framing before and after the change. More triangles go into the
 bevels and mechanisms. Batching keeps each rigid assembly together.
 
-| Ready pose | Draw calls before → after | Triangles before → after |
-| --- | ---: | ---: |
-| Viper | 6 → 6 | 450 → 1,542 |
-| Horizon | 8 → 7 | 550 → 2,714 |
-| Pilot with Horizon | 26 → 19 | 21,686 → 26,314 |
-| Eight rigs with Horizon | 240 → 170 | 260,602 → 308,624 |
+| Ready pose              | Draw calls before → after | Triangles before → after |
+| ----------------------- | ------------------------: | -----------------------: |
+| Viper                   |                     6 → 6 |              450 → 1,542 |
+| Horizon                 |                     8 → 7 |              550 → 2,714 |
+| Pilot with Horizon      |                   26 → 19 |          21,686 → 26,314 |
+| Eight rigs with Horizon |                 240 → 170 |        260,602 → 308,624 |
 
 Five cycles through all eleven weapons returned to 184 geometries and 26
 textures each time in the eight-rig scene at 1200 × 1200.

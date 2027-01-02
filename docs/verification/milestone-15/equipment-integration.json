@@ -1,9 +1,6 @@
 {
   "browser": "Chrome, Metal, Vite development server",
-  "viewport": [
-    1366,
-    768
-  ],
+  "viewport": [1366, 768],
   "dpr": 1,
   "comparison": "Previous and current EnergyModel and ArmoryDisplay with the same current rigs and carriers. Frame intervals from requestAnimationFrame, draw calls from WebGL2.",
   "samples": [
@@ -98,19 +95,8 @@
     "session": "Solara Orbital, two loopback clients",
     "receivedWalkingSnapshots": 452,
     "replayed": 80,
-    "models": [
-      "nova",
-      "pistol",
-      "rifle",
-      "scout",
-      "wasp"
-    ],
-    "states": [
-      "drawing",
-      "holstering",
-      "ready",
-      "reloading"
-    ],
+    "models": ["nova", "pistol", "rifle", "scout", "wasp"],
+    "states": ["drawing", "holstering", "ready", "reloading"],
     "maxHeldOrSeatedErrorMetres": 1.2719202621569003e-16
   }
 }

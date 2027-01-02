@@ -1,6 +1,6 @@
 # Chapter I
 
-*Mission 01 · Opening and playable escape · Screenplay draft 03*
+_Mission 01 · Opening and playable escape · Screenplay draft 03_
 
 **BLACK**
 
@@ -95,7 +95,7 @@ Through snow-laden branches, the whole party fits in a gap between two trunks.
 
 The leader lets go of the bear and turns on the others.
 
-> **LEADER** *(distant, shouting)*\
+> **LEADER** _(distant, shouting)_\
 > Open them again! Every one of them!\
 > You two, go back down there and start at the first one.\
 > I don't care how long it took you, I—
@@ -134,7 +134,7 @@ A spade bites into the earth below. Again. Again.
 
 The dog hasn't blinked.
 
-> **LEADER** *(off)*\
+> **LEADER** _(off)_\
 > What is it?
 
 **BACK IN THE TRENCH**
