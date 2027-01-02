@@ -1,4 +1,5 @@
 import { bankFrame, landingFrame } from '@/engine/characters/fieldWalk';
+import { PRACTICE_TARGET } from '@/engine/combat/config';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import type { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
@@ -452,6 +453,15 @@ export function placeWalkingPilots(world: MultiplayerWorld) {
     });
     ship.sync();
   }
+}
+
+/** A stationary contact on the starter's nose. All subsequent motion is pilot input. */
+export function placeSightContact(
+  simulation: import('../src/engine/combat/CombatSimulation').CombatSimulation,
+) {
+  const { position, orientation } = simulation.player;
+  const point = new Vector3(0, 0, -260).applyQuaternion(orientation).add(position);
+  return simulation.spawn(PRACTICE_TARGET, point, orientation, true)?.id;
 }
 
 /** One initial condition per route for solo Main and the loopback authority. */

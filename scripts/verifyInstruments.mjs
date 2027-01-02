@@ -269,10 +269,7 @@ async function pair(systemId) {
   return { room, id, observer };
 }
 
-async function arrival(route, auto, world) {
-  const systemId = route === 'ridge' ? 'vesper' : 'solara',
-    time = route === 'ridge' ? 76280 : 30;
-  const name = [world ? 'two' : 'solo', route, auto ? 'auto' : 'manual'].join('-');
+async function mainFlight(systemId) {
   if (page.isClosed() || page.url() !== 'about:blank') {
     if (!page.isClosed()) await page.close();
     page = await fresh();
@@ -293,6 +290,67 @@ async function arrival(route, auto, world) {
   }, systemId);
   await page.locator('[data-realm-id="event-horizon"]').click();
   await page.getByText('Flight active', { exact: true }).waitFor();
+}
+
+async function priorities() {
+  await mainFlight('solara');
+  await primary().waitFor();
+  const target = await page.evaluate(async () => {
+    const { placeSightContact } = await import('/scripts/planetaryFixtures.ts');
+    return placeSightContact(window.session.combat.simulation);
+  });
+  assert(target);
+  const check = async (name, priority) => {
+    const hud = page.locator(`[data-priority="${priority}"]`);
+    await hud.waitFor({ timeout: 5000 });
+    const state = await hud.evaluate(async (el) => {
+      const { useFlightStore } = await import('/src/stores/flightStore.ts');
+      const { usePlanetaryStore } = await import('/src/stores/planetaryStore.ts');
+      const flight = useFlightStore.getState();
+      const { combat, exploration } = window.session;
+      return {
+        target: combat.simulation.targetId,
+        route: exploration.navigation.targetId,
+        pinned: usePlanetaryStore.getState().display.manual,
+        view: flight.cameraMode,
+        action: flight.collisionAdvisory?.maneuver?.action,
+        aim: getComputedStyle(el.querySelector('[data-sight] [data-aim]')).visibility,
+      };
+    });
+    assert.equal(state.target, target);
+    assert.equal(state.route, 'pelagos');
+    assert(state.pinned);
+    assert.equal(state.aim, priority === 'danger' ? 'hidden' : 'visible');
+    if (priority === 'danger') assert.equal(state.action, 'brake');
+    results.push({ name, priority, ...state });
+    await shot(name);
+  };
+  await page.locator('[data-priority="combat"]').waitFor();
+  await press('n');
+  await press('z');
+  await wait(350);
+  await check('engaged-chase', 'combat');
+  await page.keyboard.down('w');
+  await page.locator('[data-priority="danger"]').waitFor({ timeout: 5000 });
+  await page.keyboard.up('w');
+  await wait(200);
+  await check('interrupted-chase', 'danger');
+  await press('c');
+  await page.locator('[data-flight-deck]').waitFor();
+  await wait(450);
+  await check('interrupted-cockpit', 'danger');
+  await press('s');
+  await press('s');
+  await page.locator('[data-priority="combat"]').waitFor({ timeout: 5000 });
+  await wait(550);
+  await check('restored-cockpit', 'combat');
+}
+
+async function arrival(route, auto, world) {
+  const systemId = route === 'ridge' ? 'vesper' : 'solara',
+    time = route === 'ridge' ? 76280 : 30;
+  const name = [world ? 'two' : 'solo', route, auto ? 'auto' : 'manual'].join('-');
+  await mainFlight(systemId);
   let authority;
   if (world) {
     await press('Escape');
@@ -433,6 +491,7 @@ async function arrival(route, auto, world) {
 
 try {
   if (suite === 'decks') await decks();
+  else if (suite === 'priorities') await priorities();
   else if (suite === 'bench') await bench();
   else if (suite === 'weather') await weather();
   else if (suite === 'solo' || suite === 'two') {
