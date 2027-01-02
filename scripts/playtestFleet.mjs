@@ -124,6 +124,8 @@ async function buyAndRefit(page, { name, color, mountUpgrade = false }) {
   await previewReady(page);
   await image(page, `${suite}-comparison`);
   await select(page, 'Compare spacecraft', 'mule');
+  await page.getByText('Single-seat · Freighter · Industrial hauling', { exact: true }).waitFor();
+  assert.equal(await page.locator('optgroup[label="Single-seat"] option[value="mule"]').count(), 1);
   await button(page, 'Purchase · 8,100 CR').click();
   await result(page, 'purchased and stored');
   await button(page, 'Hangar').click();
