@@ -289,7 +289,302 @@ async function mainFlight(systemId) {
     };
   }, systemId);
   await page.locator('[data-realm-id="event-horizon"]').click();
-  await page.getByText('Flight active', { exact: true }).waitFor();
+  await page
+    .getByText(/^Flight active/i)
+    .first()
+    .waitFor();
+}
+
+// Each crop comes from a running Main camera. Only the starting pose and drone are fixtures.
+async function sight() {
+  async function start(system) {
+    await mainFlight(system);
+    await page.evaluate(async () => {
+      const { FlightCamera } = await import('/src/features/flight/camera/FlightCamera.ts');
+      const update = FlightCamera.prototype.update;
+      FlightCamera.prototype.update = function (camera, ...args) {
+        update.call(this, camera, ...args);
+        window.sightCamera = camera;
+      };
+    });
+    await page.waitForFunction(() => !!window.sightCamera);
+  }
+  async function crop(scene, view) {
+    const row = await page.evaluate(() => {
+      const s = window.session;
+      const camera = window.sightCamera;
+      const forecast = s.collisionForecast;
+      const element = (selector) => document.querySelector(selector);
+      const screen = (position) => {
+        const point = camera.position.clone().copy(position).sub(s.origin.position).project(camera);
+        return new DOMPoint(((1 + point.x) * innerWidth) / 2, ((1 - point.y) * innerHeight) / 2);
+      };
+      const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      const center = (node) => {
+        const rect = node.getBoundingClientRect();
+        return new DOMPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      };
+      const nose = center(element('[data-flight-reticle]'));
+      const impact = element('[data-impact]');
+      const hit =
+        impact.checkVisibility() && impact.getAttribute('visibility') === 'visible'
+          ? new DOMPoint().matrixTransform(impact.getScreenCTM())
+          : null;
+      const velocity = element('[data-velocity]');
+      const lock = element('[data-combat-lock]');
+      const sim = s.combat.simulation;
+      const gates = [
+        ...document.querySelectorAll(
+          '[data-trajectory][visibility="visible"], [data-held] > g[visibility="visible"]',
+        ),
+      ];
+      return {
+        noseError: distance(nose, new DOMPoint(innerWidth / 2, innerHeight / 2)),
+        velocity: velocity?.dataset.velocity,
+        edge: velocity?.hasAttribute('data-edge'),
+        bearing: element('[data-hazard-bearing]').getAttribute('visibility') === 'visible',
+        drift:
+          velocity && velocity.getAttribute('display') !== 'none'
+            ? distance(nose, new DOMPoint().matrixTransform(velocity.getScreenCTM()))
+            : null,
+        wind: s.planetaryReadout.wind?.cross,
+        warning: forecast?.warning?.name,
+        impactError: hit && distance(hit, screen(forecast.end)),
+        gatesClear:
+          !hit ||
+          gates.every((g) => {
+            const box = g.getBoundingClientRect();
+            return (
+              hit.x < box.left - 10 ||
+              hit.x > box.right + 10 ||
+              hit.y < box.top - 10 ||
+              hit.y > box.bottom + 10
+            );
+          }),
+        locked: sim.targetId,
+        lockError: lock && distance(center(lock), screen(sim.ships.get(sim.targetId).position)),
+      };
+    });
+    results.push({ scene, view, ...row });
+    console.log(scene, view, JSON.stringify(row));
+    await page.screenshot({
+      path: join(out, `${scene}-${view}.png`),
+      clip: { x: 555, y: 286, width: 256, height: 196 },
+      style:
+        '.slipstream * { -webkit-text-fill-color:transparent!important; text-shadow:none!important } .slipstream text, .slipstream kbd { visibility:hidden!important }',
+    });
+    assert(row.noseError < 0.1 && row.gatesClear);
+    assert.equal(row.bearing, scene === 'outside');
+    if (scene === 'ridge')
+      assert(
+        row.locked &&
+          row.warning &&
+          row.impactError !== null &&
+          row.impactError < 0.1 &&
+          row.lockError === null,
+      );
+    if (scene === 'outside')
+      assert(row.warning && row.impactError === null && row.bearing && row.edge);
+    if (scene === 'aligned')
+      assert(row.velocity === 'split' && row.drift !== null && row.drift < 3);
+    if (scene === 'offset') assert(row.velocity === 'split' && row.drift > 1);
+    if (scene === 'drift' || scene === 'bank')
+      assert(Math.abs(row.wind) > 1 && row.drift > 25 && row.velocity === 'full');
+    if (scene === 'lock') assert(row.lockError !== null && row.lockError < 1);
+  }
+  await start('vesper');
+  const place = (scene) =>
+    page.evaluate(async (scene) => {
+      const { placeSightFlight } = await import('/scripts/planetaryFixtures.ts');
+      window.session.exploration.synchronizeTime(242);
+      placeSightFlight(window.session.combat.simulation, scene);
+    }, scene);
+  await place('aligned');
+  await wait(2600);
+  await press('z');
+  for (const view of ['chase', 'cockpit']) {
+    if (view === 'cockpit') {
+      await press('c');
+      await page.locator('[data-flight-deck]').waitFor();
+    }
+    for (const scene of ['aligned', 'offset', 'drift', 'bank', 'outside']) {
+      await place(scene);
+      await wait(850);
+      await place(scene);
+      await wait(150);
+      await crop(scene, view);
+    }
+  }
+  await place('ridge');
+  await wait(800);
+  await place('ridge');
+  await page.evaluate(async () => {
+    const { placeSightContact } = await import('/scripts/planetaryFixtures.ts');
+    placeSightContact(window.session.combat.simulation, true);
+  });
+  await press('n');
+  await wait(350);
+  await crop('ridge', 'cockpit');
+  for (let i = 0; i < 3; i++) await press('c');
+  await wait(370);
+  await crop('ridge', 'chase');
+
+  for (const view of ['chase', 'cockpit']) {
+    await start('solara');
+    if (view === 'cockpit') {
+      await press('c');
+      await page.locator('[data-flight-deck]').waitFor();
+    }
+    await page.evaluate(async () => {
+      const { turnSightFlight } = await import('/scripts/planetaryFixtures.ts');
+      turnSightFlight(window.session.combat.simulation);
+    });
+    await wait(1000);
+    const id = await page.evaluate(async () => {
+      const { placeSightContact } = await import('/scripts/planetaryFixtures.ts');
+      return placeSightContact(window.session.combat.simulation);
+    });
+    assert(id);
+    await page
+      .locator(`[data-contact="${id}"][data-role="suggested"]`)
+      .waitFor({ state: 'attached', timeout: 5000 });
+    await crop('offer', view);
+    await press('Tab');
+    await page.locator('[data-combat-lock]').waitFor({ timeout: 4000 });
+    await wait(300);
+    await crop('lock', view);
+    assert.equal(results.at(-1).locked, id);
+    const shields = await page.evaluate(
+      (id) => window.session.combat.simulation.ships.get(id).health.shields,
+      id,
+    );
+    await page.keyboard.down('Space');
+    try {
+      await page.waitForFunction(
+        (id) => {
+          const health = window.session.combat.simulation.ships.get(id)?.health;
+          return health && health.shields < health.config.shields;
+        },
+        id,
+        { timeout: 3500 },
+      );
+    } finally {
+      await page.keyboard.up('Space');
+    }
+    const remaining = await page.evaluate(
+      (id) => window.session.combat.simulation.ships.get(id).health.shields,
+      id,
+    );
+    assert(remaining < shields);
+    results.push({ scene: 'fire', view, id, shields, remaining });
+  }
+}
+
+async function warnings() {
+  await mainFlight('vesper');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await press('Escape');
+  await page.getByRole('tab', { name: 'Audio', exact: true }).click();
+  if (only) await button(only).click();
+  else await button('Collision & fuel audio on').click();
+  await press('Escape');
+  if (only)
+    await page.waitForFunction(
+      (voice) =>
+        window.session.comms.voice === voice &&
+        window.session.comms.clips.has('terrain') &&
+        window.session.comms.clips.has('pullUp'),
+      only,
+      { timeout: 5000 },
+    );
+  await page.evaluate(async () => {
+    const { placeSightFlight } = await import('/scripts/planetaryFixtures.ts');
+    const { useFlightStore } = await import('/src/stores/flightStore.ts');
+    window.session.exploration.synchronizeTime(242);
+    placeSightFlight(window.session.combat.simulation, 'ridge');
+    window.warningSample = () => {
+      const session = window.session;
+      const flight = useFlightStore.getState();
+      const warning = flight.collisionWarning;
+      const cue = document.querySelector('[aria-label="Collision guidance"]');
+      const profile = document.querySelector('[data-profile]');
+      if (!warning?.recovery || !cue) return null;
+      const distance = warning.recovery.distance;
+      const range =
+        distance >= 1000 ? `${(distance / 1000).toFixed(1)} km` : `${Math.round(distance)} m`;
+      return {
+        range,
+        seconds: warning.seconds,
+        view: flight.cameraMode,
+        action: flight.collisionAdvisory?.maneuver?.action,
+        title: cue.querySelector('strong')?.textContent,
+        key: cue.querySelector('kbd')?.textContent,
+        call: session.comms.impactCall,
+        voice: flight.computerVoice,
+        muted: !flight.collisionSound,
+        playing: session.comms.speakingAlert,
+        aligned:
+          flight.terrainProfile?.impact?.distance === distance &&
+          cue.textContent.includes(range) &&
+          cue.textContent.includes(`${warning.seconds.toFixed(1)} s`) &&
+          (!profile || profile.textContent.includes(range)),
+        owner: profile?.dataset.profile,
+        warnings: document.querySelectorAll('[data-severity],[data-comms="warning"]').length,
+        map: cue.textContent.includes('Esc →'),
+      };
+    };
+  });
+  const capture = async (name, owner) => {
+    const handle = await page.waitForFunction(
+      (owner) => {
+        const row = window.warningSample();
+        return row?.aligned && (!owner || row.owner === owner) && row;
+      },
+      owner,
+      { timeout: 3000 },
+    );
+    const row = await handle.jsonValue();
+    results.push({ name, ...row });
+    assert.equal(row.warnings, 1);
+    assert.equal(row.muted, !only);
+    if (!only) assert(!row.playing);
+    else {
+      assert.equal(row.voice, only);
+      if (name === 'pull-up' || name === 'ridge-chase') assert(row.playing);
+    }
+    assert.equal(row.map, name === 'map');
+    if (row.action === 'climb') {
+      assert.equal(row.key, 'R');
+      assert.equal(row.title, row.call === 'pullUp' ? 'Pull up' : 'Climb');
+    }
+    await shot(name);
+  };
+  await capture('ridge-chase', 'chase');
+  await press('c');
+  await capture('ridge-cockpit', 'panel');
+  await page.waitForFunction(() => window.warningSample()?.key === 'R', null, { timeout: 9500 });
+  await press('m');
+  await page.getByRole('button', { name: 'Close map' }).waitFor();
+  await capture('map', null);
+  await press('m');
+  await page.getByRole('listbox', { name: 'Destinations' }).waitFor({ timeout: 1500 });
+  await page.getByText('Esc ×2 →').waitFor({ timeout: 1500 });
+  await shot('search');
+  await press('Escape');
+  await press('Escape');
+  await page.waitForFunction(() => window.warningSample()?.call === 'pullUp', null, {
+    timeout: 7500,
+  });
+  await capture('pull-up', 'panel');
+  await page.keyboard.down('r');
+  await page.waitForFunction(() => !window.session.collisionForecast?.hazard, null, {
+    timeout: 5000,
+  });
+  await page.keyboard.up('r');
+  await wait(300);
+  assert.equal(await page.locator('[data-severity],[data-comms="warning"]').count(), 0);
+  assert.equal(await page.evaluate(() => window.session.comms.impactCall), null);
+  await shot('recovery');
 }
 
 async function priorities() {
@@ -491,6 +786,8 @@ async function arrival(route, auto, world) {
 
 try {
   if (suite === 'decks') await decks();
+  else if (suite === 'warnings') await warnings();
+  else if (suite === 'sight') await sight();
   else if (suite === 'priorities') await priorities();
   else if (suite === 'bench') await bench();
   else if (suite === 'weather') await weather();
