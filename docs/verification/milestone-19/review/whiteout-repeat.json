@@ -1,0 +1,18 @@
+{
+  "browser": "159.0.8154.113",
+  "errors": [],
+  "results": [
+    {
+      "name": "solo-ridge-manual",
+      "seconds": 37.88333332451293,
+      "port": "pad-1",
+      "frames": 462
+    },
+    {
+      "name": "solo-ridge-auto",
+      "seconds": 42.63333332340699,
+      "port": "pad-1",
+      "frames": 518
+    }
+  ]
+}

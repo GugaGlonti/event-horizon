@@ -1,0 +1,5570 @@
+{
+  "browser": "159.0.8154.113",
+  "errors": [],
+  "results": [
+    {
+      "id": "peregrine",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.1, 15.59]
+    },
+    {
+      "id": "peregrine",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-peregrine",
+      "contrast": [14.97, 15.72]
+    },
+    {
+      "id": "peregrine",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-peregrine",
+      "contrast": [14.97, 15.71]
+    },
+    {
+      "id": "peregrine",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "peregrine",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-peregrine",
+      "contrast": [15.19, 15.63]
+    },
+    {
+      "id": "peregrine",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-peregrine",
+      "contrast": [15.19, 15.63]
+    },
+    {
+      "id": "peregrine",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.12, 15.49]
+    },
+    {
+      "id": "peregrine",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-peregrine",
+      "contrast": [14.97, 15.6]
+    },
+    {
+      "id": "peregrine",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-peregrine",
+      "contrast": [14.97, 15.6]
+    },
+    {
+      "id": "peregrine",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.26, 15.63]
+    },
+    {
+      "id": "peregrine",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-peregrine",
+      "contrast": [15.12, 15.56]
+    },
+    {
+      "id": "peregrine",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-peregrine",
+      "contrast": [15.12, 15.56]
+    },
+    {
+      "id": "tern",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.1, 15.6]
+    },
+    {
+      "id": "tern",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 202.265625,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-tern",
+      "contrast": [14.97, 15.71]
+    },
+    {
+      "id": "tern",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 202.265625,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-tern",
+      "contrast": [14.97, 15.7]
+    },
+    {
+      "id": "tern",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.61]
+    },
+    {
+      "id": "tern",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-tern",
+      "contrast": [15.19, 15.63]
+    },
+    {
+      "id": "tern",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-tern",
+      "contrast": [15.19, 15.63]
+    },
+    {
+      "id": "tern",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.12, 15.48]
+    },
+    {
+      "id": "tern",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 202.265625,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-tern",
+      "contrast": [14.97, 15.49]
+    },
+    {
+      "id": "tern",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 202.265625,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-tern",
+      "contrast": [14.97, 15.49]
+    },
+    {
+      "id": "tern",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.26, 15.63]
+    },
+    {
+      "id": "tern",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-tern",
+      "contrast": [15.12, 15.56]
+    },
+    {
+      "id": "tern",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-tern",
+      "contrast": [15.12, 15.56]
+    },
+    {
+      "id": "mule",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.1, 15.6]
+    },
+    {
+      "id": "mule",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 202.265625,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-mule",
+      "contrast": [14.97, 15.71]
+    },
+    {
+      "id": "mule",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 202.265625,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-mule",
+      "contrast": [14.97, 15.71]
+    },
+    {
+      "id": "mule",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.61]
+    },
+    {
+      "id": "mule",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-mule",
+      "contrast": [15.19, 15.63]
+    },
+    {
+      "id": "mule",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-mule",
+      "contrast": [15.19, 15.56]
+    },
+    {
+      "id": "mule",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.12, 15.48]
+    },
+    {
+      "id": "mule",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 202.265625,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-mule",
+      "contrast": [14.97, 15.58]
+    },
+    {
+      "id": "mule",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 202.265625,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-mule",
+      "contrast": [14.97, 15.58]
+    },
+    {
+      "id": "mule",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "mule",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-mule",
+      "contrast": [15.19, 15.56]
+    },
+    {
+      "id": "mule",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-mule",
+      "contrast": [15.19, 15.56]
+    },
+    {
+      "id": "wayfarer",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.1, 15.61]
+    },
+    {
+      "id": "wayfarer",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "aster-wayfarer",
+      "contrast": [15.12, 15.72]
+    },
+    {
+      "id": "wayfarer",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "aster-wayfarer",
+      "contrast": [15.12, 15.72]
+    },
+    {
+      "id": "wayfarer",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "wayfarer",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "aster-wayfarer",
+      "contrast": [15.19, 15.63]
+    },
+    {
+      "id": "wayfarer",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "aster-wayfarer",
+      "contrast": [15.19, 15.63]
+    },
+    {
+      "id": "wayfarer",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.12, 15.63]
+    },
+    {
+      "id": "wayfarer",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "aster-wayfarer",
+      "contrast": [14.97, 15.73]
+    },
+    {
+      "id": "wayfarer",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "aster-wayfarer",
+      "contrast": [14.97, 15.73]
+    },
+    {
+      "id": "wayfarer",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.26, 15.68]
+    },
+    {
+      "id": "wayfarer",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "aster-wayfarer",
+      "contrast": [15.12, 15.56]
+    },
+    {
+      "id": "wayfarer",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "aster-wayfarer",
+      "contrast": [15.12, 15.56]
+    },
+    {
+      "id": "bastion",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.1, 15.58]
+    },
+    {
+      "id": "bastion",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 300.796875,
+          "bottom": 387.796875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 300.796875,
+          "bottom": 409.046875
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 248.171875,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "cinder-bastion",
+      "contrast": [15.12, 15.41]
+    },
+    {
+      "id": "bastion",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 300.796875,
+          "bottom": 387.796875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 300.796875,
+          "bottom": 409.046875
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 248.171875,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "cinder-bastion",
+      "contrast": [15.12, 15.41]
+    },
+    {
+      "id": "bastion",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "bastion",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 422.87811279296875,
+          "bottom": 537.5656127929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 422.87811279296875,
+          "bottom": 568.0656127929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "cinder-bastion",
+      "contrast": [15.17, 15.76]
+    },
+    {
+      "id": "bastion",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 422.87811279296875,
+          "bottom": 537.5656127929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 422.87811279296875,
+          "bottom": 568.0656127929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "cinder-bastion",
+      "contrast": [15.17, 15.63]
+    },
+    {
+      "id": "bastion",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.12, 15.46]
+    },
+    {
+      "id": "bastion",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 300.796875,
+          "bottom": 387.796875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 300.796875,
+          "bottom": 409.046875
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 248.171875,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "cinder-bastion",
+      "contrast": [15.1, 15.54]
+    },
+    {
+      "id": "bastion",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 300.796875,
+          "bottom": 387.796875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 300.796875,
+          "bottom": 409.046875
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 248.171875,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "cinder-bastion",
+      "contrast": [15.1, 15.54]
+    },
+    {
+      "id": "bastion",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.26, 15.63]
+    },
+    {
+      "id": "bastion",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 422.87811279296875,
+          "bottom": 537.5656127929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 422.87811279296875,
+          "bottom": 568.0656127929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "cinder-bastion",
+      "contrast": [15.17, 15.63]
+    },
+    {
+      "id": "bastion",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 422.87811279296875,
+          "bottom": 537.5656127929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 422.87811279296875,
+          "bottom": 568.0656127929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "cinder-bastion",
+      "contrast": [15.17, 15.63]
+    },
+    {
+      "id": "osprey",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.1, 15.59]
+    },
+    {
+      "id": "osprey",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 322.390625,
+          "bottom": 409.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 322.390625,
+          "bottom": 430.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-osprey",
+      "contrast": [14.95, 15.85]
+    },
+    {
+      "id": "osprey",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 322.390625,
+          "bottom": 409.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 322.390625,
+          "bottom": 430.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-osprey",
+      "contrast": [14.95, 15.85]
+    },
+    {
+      "id": "osprey",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "osprey",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-osprey",
+      "contrast": [15.19, 15.63]
+    },
+    {
+      "id": "osprey",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-osprey",
+      "contrast": [15.19, 15.63]
+    },
+    {
+      "id": "osprey",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.12, 15.63]
+    },
+    {
+      "id": "osprey",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 322.390625,
+          "bottom": 409.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 322.390625,
+          "bottom": 430.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-osprey",
+      "contrast": [14.95, 15.68]
+    },
+    {
+      "id": "osprey",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 322.390625,
+          "bottom": 409.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 322.390625,
+          "bottom": 430.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-osprey",
+      "contrast": [14.95, 15.68]
+    },
+    {
+      "id": "osprey",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.26, 15.56]
+    },
+    {
+      "id": "osprey",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-osprey",
+      "contrast": [15.12, 15.63]
+    },
+    {
+      "id": "osprey",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-osprey",
+      "contrast": [15.12, 15.56]
+    },
+    {
+      "id": "gantry",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.1, 15.6]
+    },
+    {
+      "id": "gantry",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 316,
+          "bottom": 403
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 316,
+          "bottom": 424.25
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 180.5,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-gantry",
+      "contrast": [15.12, 15.54]
+    },
+    {
+      "id": "gantry",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 316,
+          "bottom": 403
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 316,
+          "bottom": 424.25
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 180.5,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-gantry",
+      "contrast": [15.12, 15.49]
+    },
+    {
+      "id": "gantry",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "gantry",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 443.39373779296875,
+          "bottom": 558.0812377929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 443.39373779296875,
+          "bottom": 588.5812377929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-gantry",
+      "contrast": [15.24, 15.65]
+    },
+    {
+      "id": "gantry",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 443.39373779296875,
+          "bottom": 558.0812377929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 443.39373779296875,
+          "bottom": 588.5812377929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-gantry",
+      "contrast": [15.24, 15.65]
+    },
+    {
+      "id": "gantry",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.12, 15.48]
+    },
+    {
+      "id": "gantry",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 316,
+          "bottom": 403
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 316,
+          "bottom": 424.25
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 180.5,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-gantry",
+      "contrast": [15.26, 15.4]
+    },
+    {
+      "id": "gantry",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 316,
+          "bottom": 403
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 316,
+          "bottom": 424.25
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 180.5,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-gantry",
+      "contrast": [15.26, 15.4]
+    },
+    {
+      "id": "gantry",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.26, 15.68]
+    },
+    {
+      "id": "gantry",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 443.39373779296875,
+          "bottom": 558.0812377929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 443.39373779296875,
+          "bottom": 588.5812377929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-gantry",
+      "contrast": [15.24, 15.56]
+    },
+    {
+      "id": "gantry",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 443.39373779296875,
+          "bottom": 558.0812377929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 443.39373779296875,
+          "bottom": 588.5812377929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-gantry",
+      "contrast": [15.24, 15.56]
+    },
+    {
+      "id": "parallax",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.1, 15.61]
+    },
+    {
+      "id": "parallax",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 310.390625,
+          "bottom": 397.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 310.390625,
+          "bottom": 418.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "aster-parallax",
+      "contrast": [14.97, 15.78]
+    },
+    {
+      "id": "parallax",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 310.390625,
+          "bottom": 397.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 310.390625,
+          "bottom": 418.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "aster-parallax",
+      "contrast": [14.97, 15.78]
+    },
+    {
+      "id": "parallax",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.61]
+    },
+    {
+      "id": "parallax",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 435.83123779296875,
+          "bottom": 550.5187377929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 435.83123779296875,
+          "bottom": 581.0187377929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "aster-parallax",
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "parallax",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 435.83123779296875,
+          "bottom": 550.5187377929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 435.83123779296875,
+          "bottom": 581.0187377929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "aster-parallax",
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "parallax",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.12, 15.61]
+    },
+    {
+      "id": "parallax",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 310.390625,
+          "bottom": 397.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 310.390625,
+          "bottom": 418.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "aster-parallax",
+      "contrast": [15.1, 15.73]
+    },
+    {
+      "id": "parallax",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 310.390625,
+          "bottom": 397.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 310.390625,
+          "bottom": 418.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "aster-parallax",
+      "contrast": [15.1, 15.67]
+    },
+    {
+      "id": "parallax",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.26, 15.63]
+    },
+    {
+      "id": "parallax",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 435.83123779296875,
+          "bottom": 550.5187377929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 435.83123779296875,
+          "bottom": 581.0187377929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "aster-parallax",
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "parallax",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 435.83123779296875,
+          "bottom": 550.5187377929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 435.83123779296875,
+          "bottom": 581.0187377929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "aster-parallax",
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "harrow",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.1, 15.58]
+    },
+    {
+      "id": "harrow",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 314.390625,
+          "bottom": 401.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 314.390625,
+          "bottom": 422.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 249.703125,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "cinder-harrow",
+      "contrast": [15.1, 15.83]
+    },
+    {
+      "id": "harrow",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 314.390625,
+          "bottom": 401.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 314.390625,
+          "bottom": 422.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 249.703125,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "cinder-harrow",
+      "contrast": [15.1, 15.71]
+    },
+    {
+      "id": "harrow",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "harrow",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 441.23748779296875,
+          "bottom": 555.9249877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 441.23748779296875,
+          "bottom": 586.4249877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "cinder-harrow",
+      "contrast": [15.34, 15.66]
+    },
+    {
+      "id": "harrow",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 441.23748779296875,
+          "bottom": 555.9249877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 441.23748779296875,
+          "bottom": 586.4249877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "cinder-harrow",
+      "contrast": [15.34, 15.56]
+    },
+    {
+      "id": "harrow",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.12, 15.46]
+    },
+    {
+      "id": "harrow",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 314.390625,
+          "bottom": 401.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 314.390625,
+          "bottom": 422.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 249.703125,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "cinder-harrow",
+      "contrast": [14.99, 15.55]
+    },
+    {
+      "id": "harrow",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 314.390625,
+          "bottom": 401.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 314.390625,
+          "bottom": 422.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 249.703125,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "cinder-harrow",
+      "contrast": [14.97, 15.55]
+    },
+    {
+      "id": "harrow",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.68]
+    },
+    {
+      "id": "harrow",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 441.23748779296875,
+          "bottom": 555.9249877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 441.23748779296875,
+          "bottom": 586.4249877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "cinder-harrow",
+      "contrast": [15.34, 15.56]
+    },
+    {
+      "id": "harrow",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 441.23748779296875,
+          "bottom": 555.9249877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 441.23748779296875,
+          "bottom": 586.4249877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "cinder-harrow",
+      "contrast": [15.34, 15.56]
+    },
+    {
+      "id": "rampart",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.1, 15.61]
+    },
+    {
+      "id": "rampart",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 318.390625,
+          "bottom": 405.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 318.390625,
+          "bottom": 426.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 181.78125,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "cinder-rampart",
+      "contrast": [15.1, 15.72]
+    },
+    {
+      "id": "rampart",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 318.390625,
+          "bottom": 405.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 318.390625,
+          "bottom": 426.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 181.78125,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "cinder-rampart",
+      "contrast": [15.1, 15.75]
+    },
+    {
+      "id": "rampart",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "rampart",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 446.62811279296875,
+          "bottom": 561.3156127929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 446.62811279296875,
+          "bottom": 591.8156127929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "cinder-rampart",
+      "contrast": [15.34, 15.56]
+    },
+    {
+      "id": "rampart",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 446.62811279296875,
+          "bottom": 561.3156127929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 446.62811279296875,
+          "bottom": 591.8156127929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "cinder-rampart",
+      "contrast": [15.34, 15.56]
+    },
+    {
+      "id": "rampart",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.12, 15.46]
+    },
+    {
+      "id": "rampart",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 318.390625,
+          "bottom": 405.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 318.390625,
+          "bottom": 426.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 181.78125,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "cinder-rampart",
+      "contrast": [15.12, 15.54]
+    },
+    {
+      "id": "rampart",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 318.390625,
+          "bottom": 405.390625
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 318.390625,
+          "bottom": 426.640625
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 181.78125,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "cinder-rampart",
+      "contrast": [15.12, 15.54]
+    },
+    {
+      "id": "rampart",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "rampart",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 446.62811279296875,
+          "bottom": 561.3156127929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 446.62811279296875,
+          "bottom": 591.8156127929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "cinder-rampart",
+      "contrast": [15.3, 15.56]
+    },
+    {
+      "id": "rampart",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 446.62811279296875,
+          "bottom": 561.3156127929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 446.62811279296875,
+          "bottom": 591.8156127929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "cinder-rampart",
+      "contrast": [15.3, 15.56]
+    },
+    {
+      "id": "swift",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.1, 15.59]
+    },
+    {
+      "id": "swift",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 201.625,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-swift",
+      "contrast": [14.97, 15.73]
+    },
+    {
+      "id": "swift",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 201.625,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-swift",
+      "contrast": [14.97, 15.71]
+    },
+    {
+      "id": "swift",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "swift",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-swift",
+      "contrast": [15.19, 15.63]
+    },
+    {
+      "id": "swift",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-swift",
+      "contrast": [15.19, 15.63]
+    },
+    {
+      "id": "swift",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.12, 15.63]
+    },
+    {
+      "id": "swift",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 201.625,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-swift",
+      "contrast": [14.97, 15.49]
+    },
+    {
+      "id": "swift",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 201.625,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-swift",
+      "contrast": [14.97, 15.49]
+    },
+    {
+      "id": "swift",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.26, 15.63]
+    },
+    {
+      "id": "swift",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-swift",
+      "contrast": [15.12, 15.56]
+    },
+    {
+      "id": "swift",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-swift",
+      "contrast": [15.12, 15.56]
+    },
+    {
+      "id": "nomad",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.1, 15.6]
+    },
+    {
+      "id": "nomad",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 317.59375,
+          "bottom": 404.59375
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 317.59375,
+          "bottom": 425.84375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 212.5,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-nomad",
+      "contrast": [15.26, 15.69]
+    },
+    {
+      "id": "nomad",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 317.59375,
+          "bottom": 404.59375
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 317.59375,
+          "bottom": 425.84375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 212.5,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-nomad",
+      "contrast": [15.26, 15.54]
+    },
+    {
+      "id": "nomad",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "nomad",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 445.54998779296875,
+          "bottom": 560.2374877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 445.54998779296875,
+          "bottom": 590.7374877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-nomad",
+      "contrast": [15.26, 15.68]
+    },
+    {
+      "id": "nomad",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 445.54998779296875,
+          "bottom": 560.2374877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 445.54998779296875,
+          "bottom": 590.7374877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-nomad",
+      "contrast": [15.26, 15.63]
+    },
+    {
+      "id": "nomad",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.12, 15.48]
+    },
+    {
+      "id": "nomad",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 317.59375,
+          "bottom": 404.59375
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 317.59375,
+          "bottom": 425.84375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 212.5,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-nomad",
+      "contrast": [15.12, 15.54]
+    },
+    {
+      "id": "nomad",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 317.59375,
+          "bottom": 404.59375
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 317.59375,
+          "bottom": 425.84375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 212.5,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "foundry-nomad",
+      "contrast": [15.12, 15.54]
+    },
+    {
+      "id": "nomad",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.26, 15.68]
+    },
+    {
+      "id": "nomad",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 445.54998779296875,
+          "bottom": 560.2374877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 445.54998779296875,
+          "bottom": 590.7374877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-nomad",
+      "contrast": [15.26, 15.68]
+    },
+    {
+      "id": "nomad",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 445.54998779296875,
+          "bottom": 560.2374877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 445.54998779296875,
+          "bottom": 590.7374877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "foundry-nomad",
+      "contrast": [15.26, 15.68]
+    },
+    {
+      "id": "finch",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.1, 15.61]
+    },
+    {
+      "id": "finch",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "aster-finch",
+      "contrast": [14.97, 15.72]
+    },
+    {
+      "id": "finch",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "aster-finch",
+      "contrast": [14.97, 15.7]
+    },
+    {
+      "id": "finch",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.24, 15.63]
+    },
+    {
+      "id": "finch",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "aster-finch",
+      "contrast": [15.19, 15.63]
+    },
+    {
+      "id": "finch",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "aster-finch",
+      "contrast": [15.19, 15.63]
+    },
+    {
+      "id": "finch",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 270,
+          "right": 410,
+          "top": 306,
+          "bottom": 429
+        },
+        {
+          "left": 614,
+          "right": 754,
+          "top": 306,
+          "bottom": 470
+        },
+        {
+          "left": 336,
+          "right": 688,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "contrast": [15.12, 15.63]
+    },
+    {
+      "id": "finch",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "aster-finch",
+      "contrast": [14.97, 15.73]
+    },
+    {
+      "id": "finch",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 256.734375,
+          "right": 398.734375,
+          "top": 331.1875,
+          "bottom": 418.1875
+        },
+        {
+          "left": 625.265625,
+          "right": 767.265625,
+          "top": 331.1875,
+          "bottom": 439.4375
+        },
+        {
+          "left": 399.3671875,
+          "right": 624.6328125,
+          "top": 208.796875,
+          "bottom": 248.796875
+        },
+        {
+          "left": 159.375,
+          "right": 389.375,
+          "top": 208.796875,
+          "bottom": 289.796875
+        }
+      ],
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "aster-finch",
+      "contrast": [14.97, 15.73]
+    },
+    {
+      "id": "finch",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "chase",
+      "owner": "chase",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 432,
+          "bottom": 557.5
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 432,
+          "bottom": 596
+        },
+        {
+          "left": 688,
+          "right": 1040,
+          "top": 24,
+          "bottom": 64
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "contrast": [15.26, 15.56]
+    },
+    {
+      "id": "finch",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "cockpit",
+      "owner": "panel",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "aster-finch",
+      "contrast": [15.12, 15.63]
+    },
+    {
+      "id": "finch",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "drive",
+      "owner": "glass",
+      "outside": 0,
+      "projected": [
+        {
+          "left": 493.375,
+          "right": 639.375,
+          "top": 447.11248779296875,
+          "bottom": 561.7999877929688
+        },
+        {
+          "left": 1088.625,
+          "right": 1234.625,
+          "top": 447.11248779296875,
+          "bottom": 592.2999877929688
+        },
+        {
+          "left": 708.484375,
+          "right": 1019.515625,
+          "top": 281.875,
+          "bottom": 321.875
+        },
+        {
+          "left": 468.484375,
+          "right": 698.484375,
+          "top": 281.875,
+          "bottom": 374.875
+        }
+      ],
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "aster-finch",
+      "contrast": [15.12, 15.63]
+    }
+  ]
+}

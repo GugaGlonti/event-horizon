@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { SHIP_MODELS } from '../src/engine/fleet/definitions';
+import { windshield } from '../src/features/flight/cockpit/deck';
 
 const [url, out, suite = 'decks', only] = process.argv.slice(2);
 assert(out && new URL(url).hostname === '127.0.0.1');
@@ -67,6 +68,74 @@ async function weather() {
     await shot(`${name}-cockpit`);
   }
 }
+// Exercise the fitted glass over a bright surface and check that held input is released on blur.
+async function daylight() {
+  await mainFlight('vesper');
+  await page.evaluate(async () => {
+    const { placeBlindArrival } = await import('/scripts/planetaryFixtures.ts');
+    const { combat, exploration } = window.session;
+    exploration.synchronizeTime(985800);
+    placeBlindArrival(combat.simulation, 'player', 'ridge');
+  });
+  await wait(3400);
+  const surface = await page.evaluate(() => {
+    const { solarElevation, weather } = window.session.planetaryReadout;
+    return { solarElevation, weather: weather.kind, visibility: weather.visibility };
+  });
+  assert(
+    surface.solarElevation > 0 && surface.weather === 'snow' && surface.visibility > 10000,
+    JSON.stringify(surface),
+  );
+  const chase = await tapeContrast(await shot('sunlit-chase'));
+  await press('c');
+  await page.locator('[data-flight-deck]').waitFor();
+  await wait(650);
+  const cockpit = await tapeContrast(await shot('sunlit-cockpit'));
+  const views = [];
+  for (const [width, height] of [
+    [1366, 768],
+    [1024, 720],
+    [1728, 972],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await wait(350);
+    const clearance = page.getByRole('button', { name: /Manual clearance/i });
+    const column = page.locator('.glass-navigation');
+    assert(await column.getByRole('button', { name: /Manual clearance/i }).isVisible());
+    const prompt = await clearance.boundingBox();
+    const guidance = await column.getByRole('region', { name: 'Landing guidance' }).boundingBox();
+    const rail = await page.locator('[data-rail]').last().boundingBox();
+    const heading = await page.getByLabel('Surface heading').boundingBox();
+    assert(prompt && guidance && rail && heading);
+    assert(prompt.x >= heading.x + heading.width && prompt.y + prompt.height <= guidance.y);
+    assert(guidance.y + guidance.height <= rail.y, JSON.stringify({ width, guidance, rail }));
+    views.push({ width, height, prompt, guidance, rail, heading });
+    if (width === 1024) await shot('sunlit-small');
+  }
+  await press('5');
+  await page.locator('[data-instrument-page="Drive"]').waitFor();
+  const throttle = () => page.evaluate(() => window.session.controller.throttleSetting);
+  await page.keyboard.down('w');
+  await wait(250);
+  const selected = await page.evaluate(() => {
+    window.dispatchEvent(new Event('blur'));
+    return window.session.controller.throttleSetting;
+  });
+  assert(selected > 0);
+  await wait(350);
+  assert.equal(await throttle(), selected);
+  await page.keyboard.up('w');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await press('0');
+  await page.locator('[data-instrument-page]').waitFor({ state: 'detached' });
+  await page.keyboard.down('w');
+  await wait(200);
+  await page.keyboard.up('w');
+  const resumed = await throttle();
+  assert(resumed > selected);
+  results.push({ ...surface, selected, resumed, chase, cockpit, views });
+}
+
 async function bench() {
   assert(!process.env.RECORD, 'Keep video capture off while measuring');
   await page.addInitScript(() => {
@@ -78,9 +147,17 @@ async function bench() {
       this.addEventListener('ended', () => window.playing--, { once: true });
     };
   });
-  for (const vision of [false, true]) {
+  const cockpit = only === 'cockpit';
+  async function start() {
     await page.goto(`${url}/?realm=character-lab&scenario=rime-survey-approach-snow&time=76280`);
     await primary().waitFor();
+    if (cockpit) {
+      await press('c');
+      await page.locator('[data-flight-deck]').waitFor();
+    }
+  }
+  for (const vision of [false, true]) {
+    await start();
     await wait(4500);
     await page.requestGC();
     const sv = button('Synthetic vision');
@@ -169,8 +246,7 @@ async function bench() {
   }
   // Toggle visibility without unloading any terrain. Repeated on/off cycles must
   // not grow the geometry or texture pools after the pads and city are resident.
-  await page.goto(`${url}/?realm=character-lab&scenario=rime-survey-approach-snow&time=76280`);
-  await primary().waitFor();
+  await start();
   await wait(8000);
   const resources = () =>
     page.evaluate(() => {
@@ -191,6 +267,41 @@ async function bench() {
   results.push({ before, after });
 }
 
+// Inspect pixels in the recorded digits, including their outline. This is a relative
+// check for washed-out captures. It cannot certify glyph recognition or WCAG contrast.
+async function tapeContrast(jpeg) {
+  return page.evaluate(async (encoded) => {
+    const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }));
+    try {
+      const linear = (channel) => {
+        const c = channel / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      };
+      return [...document.querySelectorAll('[data-scale] span')].map((digits) => {
+        const { x, y, width, height } = digits.getBoundingClientRect();
+        const c = new OffscreenCanvas(Math.ceil(width), Math.ceil(height)).getContext('2d');
+        c.drawImage(image, -Math.floor(x), -Math.floor(y));
+        const pixels = c.getImageData(0, 0, width, height).data;
+        const light = [];
+        for (let i = 0; i < pixels.length; i += 4)
+          light.push(
+            0.2126 * linear(pixels[i]) +
+              0.7152 * linear(pixels[i + 1]) +
+              0.0722 * linear(pixels[i + 2]),
+          );
+        light.sort((a, b) => a - b);
+        const ratio =
+          (light[Math.floor(light.length * 0.95)] + 0.05) /
+          (light[Math.floor(light.length * 0.05)] + 0.05);
+        return Math.round(100 * ratio) / 100;
+      });
+    } finally {
+      image.close();
+    }
+  }, jpeg.toString('base64'));
+}
+
 async function decks() {
   for (const [id, model] of Object.entries(SHIP_MODELS)) {
     if (only && id !== only) continue;
@@ -199,6 +310,11 @@ async function decks() {
     await wait(600);
     for (const level of ['high', 'low']) {
       if (level === 'low') await detail(level);
+      const actual = await page.evaluate(async () => {
+        const { useSceneStore } = await import('/src/stores/sceneStore.ts');
+        return useSceneStore.getState().celestialQuality;
+      });
+      assert.equal(actual, level);
       for (const [width, height] of [
         [1024, 720],
         [1728, 972],
@@ -206,6 +322,16 @@ async function decks() {
         await page.setViewportSize({ width, height });
         const check = async (camera) => {
           await wait(400);
+          const owner =
+            camera === 'chase' ? 'chase' : camera === 'drive' || width === 1024 ? 'glass' : 'panel';
+          await page
+            .locator(`[data-profile="${owner}"]`)
+            .waitFor({ state: 'attached', timeout: 5000 });
+          assert.equal(await page.locator('[data-profile]').count(), 1);
+          assert.equal(
+            await page.locator('[data-profile] canvas').count(),
+            owner === 'panel' ? 0 : 1,
+          );
           const data = await primary().evaluate((el) => {
             const box = el.getBoundingClientRect();
             const outside = [...el.querySelectorAll('*')].filter((e) => {
@@ -220,25 +346,60 @@ async function decks() {
             }).length;
             return {
               outside,
+              projected: [
+                ...document.querySelectorAll(
+                  '[data-rail],.glass-profile,[aria-label="Surface heading"]',
+                ),
+              ].map((e) => {
+                const { left, right, top, bottom } = e.getBoundingClientRect();
+                return { left, right, top, bottom };
+              }),
               panelWidth: box.width,
               agl: el.textContent.toUpperCase().includes('AGL'),
               deck: document.querySelector('[data-flight-deck]')?.dataset.flightDeck,
             };
           });
           assert(data.agl && data.panelWidth && !data.outside, JSON.stringify(data));
+          assert.equal(data.projected.length, owner === 'glass' ? 4 : 3);
+          for (const [i, a] of data.projected.entries()) {
+            for (const b of data.projected.slice(i + 1)) {
+              assert(
+                a.left >= b.right || a.right <= b.left || a.top >= b.bottom || a.bottom <= b.top,
+                JSON.stringify({ id, width, level, camera, a, b }),
+              );
+            }
+          }
           if (camera === 'cockpit') assert.equal(data.deck, model.asset);
-          results.push({ id, width, height, level, camera, ...data });
-          await shot([id, width, level, camera].join('-'));
+          if (camera !== 'chase') {
+            const [, side, mid, upper, top, sill] = windshield[model.asset];
+            for (const r of data.projected) {
+              const rise = (0.5 - r.top / height) * 900;
+              const edge = side + (upper - side) * Math.max(0, (rise - mid) / (top - mid));
+              assert(
+                rise <= top &&
+                  r.bottom <= height * (0.5 + sill / 900) + 1 &&
+                  Math.max(width / 2 - r.left, r.right - width / 2) <=
+                    edge * Math.min(width / 1600, height / 900) + 1,
+                JSON.stringify({ id, owner, width, height, r }),
+              );
+            }
+          }
+          const contrast = await tapeContrast(await shot([id, width, level, camera].join('-')));
+          assert.equal(contrast.length, 2);
+          results.push({ id, width, height, level, camera, owner, ...data, contrast });
         };
         await check('chase');
         await press('c');
         await page.locator('[data-flight-deck]').waitFor();
         await check('cockpit');
-        await button('Instrument details').focus();
+        await button('Drive page').focus();
         await press('Enter');
-        await button('Full HUD').click();
-        await check('full');
-        await button('Instrument details').click();
+        await page.locator('[data-instrument-page="Drive"]').waitFor();
+        await press('PageDown');
+        assert.match(await button('Next instrument readings').textContent(), /2\/2/);
+        await check('drive');
+        await button('Return to flight').click();
+        assert.equal(await page.locator('[data-instrument-page]').count(), 0);
         for (let i = 0; i < 3; i++) await press('c');
         await page.locator('[data-flight-deck]').waitFor({ state: 'detached' });
         console.log(id, level, width, results.length);
@@ -1103,6 +1264,7 @@ try {
   else if (suite === 'sight') await sight();
   else if (suite === 'priorities') await priorities();
   else if (suite === 'bench') await bench();
+  else if (suite === 'daylight') await daylight();
   else if (suite === 'weather') await weather();
   else if (suite === 'solo' || suite === 'two') {
     if (suite === 'two') {
