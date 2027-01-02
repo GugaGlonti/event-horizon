@@ -33,7 +33,10 @@
 | Shift + Tab   | Request manual clearance or hand over a cleared approach |
 | L             | Cycle the lane display during a jump                     |
 | C             | Cycle Chase → Cockpit → Rear → Cinematic → Chase         |
-| Left drag     | Orbit the ship in Chase view                             |
+| Z             | Pin instrument flight or return to automatic selection   |
+| T             | Toggle synthetic vision independently of warnings        |
+| Click / Alt   | Capture the mouse in Chase / release the cursor          |
+| Home          | Recenter the Chase camera                                |
 | M             | Open the navigation map or close it outside search       |
 | /             | Focus destination search in the map                      |
 | Enter         | Select a search result or start the displayed route      |
@@ -62,11 +65,15 @@ menus and clipboard controls. Scroll over a 3D preview to adjust its camera.
 
 ### Chase camera
 
-Hold the left mouse button and drag across the flight view to look around your ship.
-Drag vertically to look from above or below. You can keep flying with the keyboard.
-After you release the button, the view holds for two seconds and then glides back behind
-the ship. Drag again to interrupt the return. With reduced motion enabled, the camera
-cuts back after the same delay.
+Click the view once, then move the mouse to look around your ship. Keep flying
+with the keyboard. **Home** recenters the camera. After two seconds without
+movement the view glides back behind the ship. Move the mouse to interrupt the
+return. With reduced motion enabled the camera cuts back after the same delay.
+Turn off automatic return or Chase mouse look in **Esc → Controls → Mouse**.
+
+Press **Alt** to release the cursor for HUD buttons. Maps, menus, conversations,
+camera changes and loss of focus release it too. Click the view again to resume
+mouse look. If the browser declines capture, the keyboard stays available.
 
 ### Cinematic camera
 
@@ -918,12 +925,115 @@ optional flight cap with your offline fleet. The radio portrait stays independen
 | WASD, Shift | Walk relative to the camera, hold Shift to run                  |
 | Space       | Jump once from the ground, carrying your current momentum       |
 | Arrows, C   | Look around, recenter behind the pilot                          |
+| Click, Alt  | Capture the mouse for free look, release it for HUD controls    |
+| Tab         | Tap to equip or stow, hold for the weapon wheel                 |
+| 1           | Draw or holster the equipped sidearm                            |
+| Right mouse | Aim, scope Horizon or guard in melee                            |
+| Left mouse  | Fire, charge or attack in melee after mouse capture             |
+| Scroll      | Zoom Horizon’s scope or cycle within a wheel sector             |
+| R           | Reload the equipped firearm                                     |
+| Q           | Switch shoulders while aiming                                   |
 | E           | Talk, examine an object, open a pressure door or use a terminal |
 | M, Esc      | Open the map, close a conversation or pause                     |
 
 Indoors and outdoors, the camera follows at 3.4 m and eases back to 3.8 m as you run.
 It moves closer when obstacles block the view. With reduced motion enabled,
 running keeps the walking distance.
+
+While aiming, **A/D** strafe and **S** backs up. Your pilot turns toward the
+crosshair. Hold the right mouse button during a sprint to aim immediately.
+Keep **Shift** held to resume running when you release aim. A jump interrupts
+aim until landing.
+
+The first click captures the mouse. Hold **Tab** for 200 ms, move left for
+the pistol, right for the rifle or up for melee, then release Tab. The
+equipped sector stays amber. A brighter fill and thicker outline show
+which sector you’re previewing. Return to center or press **Esc** to
+cancel. The wheel slows
+solo time to 20%. Multiplayer continues at normal speed. The wheel is available
+only on foot. Chapter I keeps its own Tab assist.
+
+With melee equipped, click for a bite, click again after recovery for a scratch,
+hold for a charged bite or click while running forward to leap. Hold the right
+button to guard. With Horizon, scroll through **2×, 4× and 8×** while aiming.
+Use the range readout and graduations to compensate for gravity.
+
+Release aim to carry the pistol at **READY**.
+In Ready, shots follow the pilot’s facing even if you orbit the camera. Sprinting
+lowers the pistol and prevents firing. Boarding holsters it automatically.
+
+**BLOCKED** means cover interrupts the shot. If the barrel touches cover, the
+pistol cannot fire. If a wall lies ahead of a clear barrel, the round hits the
+wall. Switch shoulders or strafe until the path clears.
+
+Viper starts with 12/48 shots and Horizon with 5/25. Spectre and Lancer
+hit instantly. Lead moving targets with pulse weapons and allow extra time
+and drop for plasma. Hold fire with Wasp, Raptor or Vulcan. Hold Nova for
+at least 0.42 seconds and release to shoot. Tempest fires up to three pulses
+per click. Cerberus fires ten fragments for one charge. The other models
+fire one shot per click.
+
+**R** replaces a partial cell. The last shot starts a reload if reserve
+charge remains. Switching before the transfer cancels it. Solo Main saves each weapon’s count
+and your last selection. Under **Esc → Controls → Ground Combat**, adjust
+auto-reload, wheel timing and sensitivity, solo slow motion, scope sensitivity,
+toggle scope, sway and switching volume.
+
+**Pelagos Survey patrol.** If you land on dry ground near the center of
+Pelagos Survey Base, a hostile shepherd can patrol the clearing. Gunfire
+and nearby footsteps attract attention. Break sight behind cover or in
+smoke, then change direction while out of sight. Training restarts and
+resupply are available only at the [Ground Combat facility](playtesting/README.md#ground-combat).
+
+**Throwables.** Hold **Tab** and point straight down between the injectors.
+Scroll either way to choose high explosive, fire, EMP, smoke, gravity or
+flash. The count and rim marks show your position among stocked types.
+The center shows the selected grenade’s icon, quantity, effect, trigger,
+radius and duration. You carry all six types in the field.
+Release Tab to ready one. Tap Tab to put it away without spending it.
+
+Hold **right mouse** to see a dotted arc from the mouth. Aim down for a
+short toss or farther out for a stronger throw. The marker shows where
+the grenade will activate, including bounces. An amber warning means
+you are inside its radius. Click **left mouse** once. Holding the button
+does not change strength or repeat the throw. Your previous stance returns.
+
+High explosive, smoke and flash have timed fuses. Fire, EMP and gravity
+activate on impact. EMP interrupts energy weapons and sights for six
+seconds. You can still use melee and injectors. In **Esc → Controls →
+Ground Combat**, adjust blast shake or reduce flash intensity.
+
+Press **E** beside a side display in a gun shop or at a training armory
+supply point to refill all six types. The shop counter only gives directions.
+
+**Injectors.** Point lower left for **MedShot** (up to 50 HP after 1 s)
+or lower right for **Adrenaline** (15 s of faster sprinting and handling
+and stronger melee after 0.6 s). Release **Tab** to use one dose. You can
+walk during application. Your previous weapon or holstered stance returns
+automatically. Press the trigger again to attack. Both injectors hold three
+doses. They cool down independently for 10 and 30 s respectively. Press
+**E** at clinic reception at Port Helios or Pelagos Haven to refill both.
+Boarding restores health and leaves the dose counts alone.
+
+**Changing the loadout.** Choose **Gun shop counter** in walking directions
+at either port. The counter provides information only. Inside the shop or
+at your own exterior boarding point, hold **Tab** and scroll over either
+firearm sector. The arrows, position count and highlighted rim mark show
+where you are in the list. The last choice is **None**. Scroll up once
+from the first weapon to reach it, then release **Tab** to remove the
+firearm and its holster or mount. You can leave both slots empty.
+To equip a weapon again, scroll to its name and release **Tab**. Each
+keeps its own cell. Reserves are shared within each class. Away from the shop or
+ship, **1** only draws or stows the carried sidearm.
+
+In the [training realm](playtesting/README.md#ground-combat), the armory
+provides collection access. Press **E** at a rack to draw that class, at an
+ammunition dispenser to refill both reserves or at First Aid to refill doses.
+Other pilots, friendly crew and public facilities are protected.
+
+Use **Esc → Controls → Mouse** for look sensitivity, relative aim sensitivity,
+vertical inversion, smoothing, hold or toggle aim, preferred shoulder and
+crosshair visibility. These preferences carry across visits and realms.
 
 Release Space and press it again after landing for another jump. You can steer a little
 in the air. Land before boarding, opening a door or talking to crew. Space still activates

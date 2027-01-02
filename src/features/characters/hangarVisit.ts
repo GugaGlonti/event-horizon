@@ -5,6 +5,7 @@ import { Concourse } from '@/engine/characters/concourse';
 import { type DialogueId, localDialogue } from '@/engine/characters/crewDialogue';
 import { eclipseAnchor } from '@/engine/characters/eclipseApron';
 import { BankWalk, portWalk } from '@/engine/characters/fieldWalk';
+import { GroundAim } from '@/engine/characters/groundAim';
 import { InteractionLog, type InteractionResult } from '@/engine/characters/interactionLog';
 import { type InteractionOffer, InteractionSelection } from '@/engine/characters/interactions';
 import { type DeckAnchor, ShipBoarding } from '@/engine/characters/peregrineBoarding';
@@ -18,14 +19,16 @@ import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import { type FleetProfile, fleetProfileSchema } from '@/engine/fleet/fleetTypes';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { WalkingKeyboard } from '@/engine/input/WalkingKeyboard';
+import { WeaponWheel } from '@/engine/input/weaponWheel';
 import { Vector3 } from '@/engine/math/linear';
 import type { WalkSite } from '@/engine/network/SharedWalk';
-import { readPose, type WalkState } from '@/engine/network/walking';
+import { readPatrol, readPistol, readPose, type WalkState } from '@/engine/network/walking';
 import type { Box } from '@/engine/physics/capsule';
 import type { RealmScenario } from '@/engine/realms/realmTypes';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { ParkedPilot } from '@/features/fleet/PilotFleet';
+import { useMouseStore } from '@/stores/mouseStore';
 import { populations } from './crewBindings';
 
 // One disposable, tab-local visit. Never mix the lab's fleet with Main's private profile.
@@ -107,7 +110,49 @@ export class HangarVisit {
   result: InteractionResult | null = null;
 
   readonly keys = new WalkingKeyboard();
-  readonly sampleKeys = () => this.keys.sample();
+  get shoulder() {
+    return this.keys.leftShoulder ? -1 : 1;
+  }
+  set shoulder(value: number) {
+    this.keys.leftShoulder = value < 0;
+  }
+  walkingFov = 51;
+  readonly sight: GroundAim;
+  readonly wheel = new WeaponWheel();
+  zoom = 2;
+  inspecting = false;
+  get atTurntable() {
+    const a = this.deck.range?.armory;
+    const p = this.access.walker?.pose.position;
+    return (
+      !!a &&
+      !!p &&
+      this.access.mode === 'walking' &&
+      Math.abs(p.y - a.y) < 0.2 &&
+      p.x < 3.36 &&
+      Math.hypot(p.x - 3.96, p.z + 23.65) < 1.86
+    );
+  }
+  reducedMotion = false;
+  get steady() {
+    return this.reducedMotion || useMouseStore.getState().settings.steady;
+  }
+  readonly sampleKeys = () => {
+    const input = this.keys.sample();
+    if (
+      this.inspecting &&
+      (!this.atTurntable ||
+        input.forward ||
+        input.right ||
+        input.jump ||
+        input.aim ||
+        input.weapon === 'fire')
+    )
+      this.inspecting = false;
+    input.autoReload = useMouseStore.getState().settings.autoReload;
+    input.steady = this.steady || undefined;
+    return input;
+  };
   private readonly obstacles: Box[] = [];
   access: ShipBoarding;
   rig: 'loading' | 'ready' | 'failed' = 'loading';
@@ -140,7 +185,11 @@ export class HangarVisit {
     saved: ReturnType<typeof readVisit>,
     scenario: RealmScenario | undefined,
     body: CelestialDefinition | undefined,
-    main?: { saved: ParkedPilot | null; suit?: SuitId | undefined } & (
+    main?: {
+      loadout?: ShipBoarding['arsenal']['loadout'];
+      saved: ParkedPilot | null;
+      suit?: SuitId | undefined;
+    } & (
       | {
           location: NonNullable<ReturnType<typeof walkingBerth>>;
           field?: never;
@@ -201,6 +250,24 @@ export class HangarVisit {
       this.deck,
       rehearsal && rehearsal !== 'socket' ? compactPilot : undefined,
     );
+    if (scenario?.combatSetup && this.access.encounter?.boards.length)
+      Object.assign(this.access.encounter.options, scenario.combatSetup);
+    const start = scenario?.patrol?.[0];
+    const encounter = this.access.encounter;
+    if (start && scenario?.patrol && encounter) {
+      const { family = 'bear', weapon = 'rifle', difficulty = 1 } = encounter.options;
+      encounter.spawn({
+        ...start,
+        yaw: 0,
+        patrol: scenario.patrol,
+        seed: 1,
+        difficulty,
+        family,
+        weapon,
+      });
+    }
+    this.sight = new GroundAim(deck, this.access.arsenal.contacts);
+    if (main?.loadout) this.access.arsenal.loadout = main.loadout;
     this.selection = new InteractionSelection(
       this.station,
       this.outdoors,
@@ -225,7 +292,7 @@ export class HangarVisit {
             ...parked,
             anchor: eclipseAnchor(this.station.entrance, parked.anchor, parked.walkingY),
           }
-        : (parked ?? saved ?? (anchor ? { anchor } : null));
+        : (parked ?? saved ?? (anchor ? { anchor, pilotHealth: scenario?.pilotHealth } : null));
     this.walkingFrame = main?.saved?.walkingFrame;
     this.walkingY =
       this.walkingFrame || this.station?.site === 'foundry' || this.station?.mantaLifts
@@ -249,6 +316,22 @@ export class HangarVisit {
         !!actor?.rotation.some((n, i) => n !== previous?.actor?.rotation[i]);
       access.mirror(state.mode, state.progress, state.returning, actor?.anchor);
       access.blocked = state.blocked;
+      readPistol(access.arsenal, state.pistol);
+      const patrol = access.encounter?.actors[0];
+      if (patrol && state.patrol && access.encounter) {
+        readPatrol(patrol, state.patrol);
+        if (
+          patrol.gun.lastHit?.target === 'pilot' &&
+          patrol.gun.time - patrol.gun.hitTime < 0.2 &&
+          actor
+        ) {
+          access.encounter.hurt = access.arsenal.time;
+          access.encounter.incoming
+            .copy(patrol.pose.position)
+            .sub(access.walker?.pose.position ?? patrol.pose.position);
+        }
+      } else if (patrol && access.encounter && state.mode === 'walking')
+        access.encounter.clear(access.arsenal);
       this.blend = changed || previous?.mode !== state.mode ? 1 : Math.min(1, dt * 20);
       if (outdoors) {
         outdoors.pilot.suit = state.suit;
@@ -267,7 +350,7 @@ export class HangarVisit {
         this.destination = undefined;
         this.dismiss(true);
       }
-      this.message = state.recovered ? 'Exposure incapacitated you. Recovered aboard ship.' : '';
+      this.message = state.recovered ? 'Incapacitated. Recovered aboard ship.' : '';
     }
     const p = access.walker?.pose.position;
     outdoors?.current().city?.transit?.sync(time);
@@ -409,13 +492,15 @@ export class HangarVisit {
       pilot.expose(conditions, dt);
       if (!pilot.health) return;
     }
-    if (!active) this.access.tick(dt, this.keys.sample());
-    else if (walker && this.outdoors) {
+    if (!active) this.access.tick(dt, this.sampleKeys());
+    else this.access.arsenal.advance(dt, walker?.pose, this.access.pilot.scale);
+    if (active && walker && this.outdoors) {
       // A conversation suspends ordinary input, but not the station clock.
       const transit = this.outdoors.current().city?.transit;
       if (transit) {
         transit.carry(walker, time);
-        this.outdoors.followWalker(walker);
+        const change = this.outdoors.followWalker(walker);
+        if (change) this.access.arsenal.reframe(change.rotation, change.offset);
       }
     }
     this.residents.step(
@@ -510,7 +595,9 @@ export class HangarVisit {
     this.obstacles.length = 0;
     this.outdoors?.resetGround();
     if (this.outdoors) this.outdoors.pilot.health = fullHealth;
+    const loadout = this.access.arsenal.loadout;
     this.access = new ShipBoarding(profile.activeId, this.obstacles, this.deck, this.access.pilot);
+    this.access.arsenal.loadout = loadout;
     this.message = reason;
   }
 

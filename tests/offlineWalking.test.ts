@@ -57,6 +57,162 @@ describe('Solo Main pilot', () => {
     detach = () => {};
     vi.unstubAllGlobals();
   });
+  it('migrates a pistol-only save once and leaves the next reader’s record unchanged', () => {
+    const ammo = { loaded: 3, reserve: 17 };
+    record = JSON.stringify({ ...createFleet(() => crypto.randomUUID()), ammo });
+    const first = new PilotFleet(true, true);
+    expect(first.loadout).toMatchObject({
+      selected: 'pistol',
+      pistol: ammo,
+      rifle: { loaded: 5, reserve: 25 },
+    });
+    const migrated = record;
+    expect(JSON.parse(migrated)).not.toHaveProperty('ammo');
+    const second = new PilotFleet(true, true);
+    expect(second.loadout).toEqual(first.loadout);
+    expect(record).toBe(migrated);
+    first.checkpoint(() => {});
+    expect(first.storageAvailable).toBe(true);
+  });
+
+  it('keeps both 15.4 magazines and the last selection when issuing the harness', () => {
+    const loadout = {
+      selected: 'rifle',
+      pistol: { loaded: 4, reserve: 12 },
+      rifle: { loaded: 1, reserve: 9 },
+    };
+    record = JSON.stringify({ ...createFleet(() => crypto.randomUUID()), loadout });
+    const first = new PilotFleet(true, true);
+    expect(first.loadout).toMatchObject({
+      ...loadout,
+      inventory: {
+        carried: { pistol: 'pistol', rifle: 'rifle' },
+        scout: 12,
+        patrol: 16,
+        medshot: { doses: 3 },
+        adrenaline: { doses: 3 },
+      },
+    });
+    const migrated = record;
+    expect(new PilotFleet(true, true).loadout).toEqual(first.loadout);
+    expect(record).toBe(migrated);
+  });
+
+  it('15.7 restores a partial Spectre and Lancer from a 15.6 pilot exactly once', () => {
+    const inventory = {
+      carried: { pistol: 'patrol', rifle: 'scout' },
+      patrol: 9,
+      scout: 3,
+      cooldowns: { pistol: 0, rifle: 0, patrol: 0.14, scout: 0.87, melee: 0 },
+      medshot: { doses: 2, remaining: 8 },
+      adrenaline: { doses: 1, remaining: 20 },
+      boost: 5,
+    };
+    const loadout = {
+      selected: 'rifle',
+      inventory,
+      pistol: { loaded: 1, reserve: 2 },
+      rifle: { loaded: 4, reserve: 8 },
+    };
+    record = JSON.stringify({ ...createFleet(() => crypto.randomUUID()), loadout });
+    const fleet = new PilotFleet(true, true);
+    expect(fleet.loadout).toMatchObject(loadout);
+    expect(fleet.loadout.inventory.grenades).toEqual({
+      he: 5,
+      fire: 3,
+      emp: 3,
+      smoke: 3,
+      gravity: 2,
+      flash: 3,
+    });
+    fleet.loadout.inventory.grenades.smoke = 0;
+    fleet.loadout.inventory.throwable = 'smoke';
+    fleet.loadout.inventory.vulcan = 31;
+    fleet.checkpoint(() => {});
+    expect(new PilotFleet(true, true).loadout).toEqual(fleet.loadout);
+  });
+
+  function visitSurvey() {
+    launch();
+    const world = session.exploration.world;
+    const body = world.definition.bodies.find((b) => b.id === 'pelagos');
+    const zone = body?.landingZones?.find((z) => z.id === 'pelagos-survey');
+    if (!body || !zone) throw Error('Missing survey site');
+    const up = surfaceDirection(zone.latitude, zone.longitude);
+    const frame = landingFrame(body, up.toArray(), tangentFrame(terrainNormal(body, up)).toArray());
+    if (!frame) throw Error('Missing landing');
+    expect(new BankWalk(body, frame, world).place(world, session.combat.simulation)).toBe(true);
+    advance(0.2);
+    const visit = session.visit;
+    const actor = visit?.access.encounter?.actors[0];
+    if (!actor || !visit) throw Error('Missing Main patrol');
+    visit.rig = 'ready';
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(visit.access.mode).toBe('walking');
+    return { visit, actor };
+  }
+  it('walks an armed patrol over Main survey terrain in the live walking frame', () => {
+    const { visit } = visitSurvey();
+    const encounter = visit.access.encounter;
+    if (!encounter) throw Error('Missing Main survey encounter');
+    encounter.clear(visit.access.arsenal);
+    const patrol = [
+      { x: 12, z: -8 },
+      { x: 12, z: -19 },
+    ];
+    const guard = encounter.spawn({
+      family: 'reptile',
+      weapon: 'vulcan',
+      x: 12,
+      z: -8,
+      yaw: 0,
+      difficulty: 1,
+      seed: 1,
+      patrol,
+    });
+    advance(7);
+    expect(guard.z).toBeLessThan(-11);
+    expect(guard.gun.drawn).toBe(true);
+    expect(guard.walker.grounded && guard.walker.canStand()).toBe(true);
+    expect(Number.isFinite(guard.pose.incline + guard.pose.bank + guard.pose.barrelFloor)).toBe(
+      true,
+    );
+  });
+  it('runs a raven attack pass through the normal Main survey encounter', () => {
+    const { visit } = visitSurvey();
+    const encounter = visit.access.encounter;
+    const player = visit.access.walker?.pose.position;
+    if (!encounter || !player) throw Error('Missing Main walker');
+    encounter.clear(visit.access.arsenal);
+    encounter.victim.hp = 100;
+    const bird = encounter.spawn({
+      x: player.x + 17,
+      z: player.z + 6,
+      yaw: Math.atan2(17, 6),
+      seed: 1,
+      difficulty: 0.6,
+      family: 'bird',
+      weapon: 'pistol',
+    });
+    advance(3);
+    expect(bird.flight?.phase).toBe('Fly');
+    expect(bird.flight?.airShots).toBeGreaterThan(0);
+    advance(4);
+    expect(bird.flight?.phase).toBe('Grounded');
+    expect(bird.walker.canStand()).toBe(true);
+  });
+  it('encounters the Pelagos Survey patrol on a normal Main field visit without a chapter', () => {
+    const { visit, actor } = visitSurvey();
+    expect(actor.orders.family).toBe('dog');
+    expect(visit.access.encounter?.boards).toEqual([]);
+    visit.keys.setAim(true);
+    advance(0.7);
+    visit.keys.trigger();
+    advance(0.25);
+    expect(actor.gun.time).toBeGreaterThan(0.9);
+    expect(actor.state).not.toBe('Patrol');
+  });
   function landInField() {
     launch();
     const world = session.exploration.world;
@@ -72,6 +228,52 @@ describe('Solo Main pilot', () => {
     visit.rig = 'ready';
     return { visit, frame, body };
   }
+
+  it('carries both magazines and the last weapon from dry terrain to a second landing and a restored visit', () => {
+    const { visit, body } = landInField();
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    visit.keys.setAim(true);
+    advance(0.7);
+    visit.keys.trigger();
+    advance(0.4);
+    expect(visit.access.arsenal.ammo.loaded).toBe(11);
+    visit.keys.releaseTrigger(false);
+    visit.keys.select('rifle');
+    advance(1.6);
+    visit.keys.setAim(true);
+    advance(0.5);
+    visit.keys.trigger();
+    advance(0.2);
+    const expected = {
+      inventory: visit.access.arsenal.loadout.inventory,
+      selected: 'rifle',
+      pistol: { loaded: 11, reserve: 48 },
+      rifle: { loaded: 4, reserve: 25 },
+    };
+    expect(visit.access.arsenal.loadout).toEqual(expected);
+    expect(session.requestAccess()).toBe(true);
+    expect(visit.access.arsenal.state).toBe('holstered');
+    advance(8);
+    session.contextAction();
+    advance(1);
+    const world = session.exploration.world;
+    const up = surfaceDirection(bank.latitude, bank.longitude + 35 / body.radius);
+    const site = landingFrame(body, up.toArray(), tangentFrame(terrainNormal(body, up)).toArray());
+    if (!site) throw Error('missing second landing site');
+    expect(new BankWalk(body, site, world).place(world, session.combat.simulation)).toBe(true);
+    advance(0.3);
+    const next = session.visit;
+    if (!next) throw Error('missing second visit');
+    expect(next).not.toBe(visit);
+    next.rig = 'ready';
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(next.access.arsenal.loadout).toEqual(expected);
+    const restored = launch();
+    expect(restored?.access.arsenal.loadout).toEqual(expected);
+    expect(restored?.access.arsenal.state).toBe('holstered');
+  });
 
   describe.each(Object.values(boardingLayouts))('$name boarding', (layout) => {
     function systemFor(berth?: string) {
@@ -214,19 +416,39 @@ describe('Solo Main pilot', () => {
     if (!visit) throw new Error('Lost berth after retrieval');
     expect(visit.access.layout).toBe(boardingLayouts.nomad);
     expect(session.fleet.parked?.shipId).toBe(ship.id);
+    const prior = record;
     expect(new PilotFleet(true, true).parked).toMatchObject({
       model: 'nomad',
       shipId: ship.id,
       anchor: null,
     });
+    expect(record).toBe(prior);
     visit.rig = 'ready';
     expect(session.requestAccess()).toBe(true);
     advance(8);
     expect(session.fleetCommand({ kind: 'retrieve', ship: fleet.activeId })).toBe(false);
     expect(visit.access.mode).toBe('walking');
+    visit.keys.select('carry-patrol');
+    advance(0.7);
+    visit.keys.trigger();
+    advance(0.3);
+    visit.keys.releaseTrigger(false);
+    visit.keys.select('store-rifle');
+    advance(0.2);
+    visit.keys.select('adrenaline');
+    advance(1);
+    expect(visit.access.arsenal.loaded).toBe(15);
     expect(session.requestAccess()).toBe(true);
     advance(8);
     expect(session.fleetCommand({ kind: 'retrieve', ship: fleet.activeId })).toBe(true);
+    const expected = {
+      carried: { pistol: 'patrol', rifle: null },
+      patrol: 15,
+      adrenaline: { doses: 2 },
+    };
+    expect(session.visit?.access.arsenal.bag).toMatchObject(expected);
+    expect(session.fleet.storageAvailable).toBe(true);
+    expect(new PilotFleet(true, true).loadout.inventory).toMatchObject(expected);
     expect(session.visit?.access.layout).toBe(boardingLayouts.peregrine);
     expect(session.visit?.access.mode).toBe('seated');
   });
@@ -850,7 +1072,15 @@ describe('Solo Main pilot', () => {
     expect(visit?.access.mode).toBe('walking');
     expect(visit?.access.shipId).toBe(profile.activeId);
     expect(visit?.destination).toBeUndefined();
-    expect(visit?.entries).toEqual(['pip', 'socket', 'juniper', 'clinic', 'power', 'apron']);
+    expect(visit?.entries).toEqual([
+      'pip',
+      'socket',
+      'juniper',
+      'clinic',
+      'power',
+      'gun-shop',
+      'apron',
+    ]);
   });
 
   it.each([

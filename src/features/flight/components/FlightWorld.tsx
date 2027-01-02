@@ -35,7 +35,7 @@ import { HyperspaceTunnel } from '@/features/exploration/rendering/HyperspaceTun
 import { SystemScene } from '@/features/exploration/rendering/SystemScene';
 import { shipColors } from '@/features/fleet/shipColors';
 import { FlightCamera } from '@/features/flight/camera/FlightCamera';
-import { useChaseOrbit } from '@/features/flight/camera/useChaseOrbit';
+import { useMouseLook } from '@/features/flight/camera/useMouseLook';
 import { flightDeck } from '@/features/flight/cockpit/deck';
 import { FlightDeck } from '@/features/flight/cockpit/FlightDeck';
 import { CockpitFrame } from '@/features/flight/components/CockpitFrame';
@@ -68,8 +68,8 @@ import { useSceneStore } from '@/stores/sceneStore';
 import { visibilityOverlay } from '../visibilityOverlay';
 
 // Map and pointer state should only rebind input, never rebuild the system scene.
-function ChaseInput({ session, controller }: { session: FlightSession; controller: FlightCamera }) {
-  useChaseOrbit(session, controller.orbit);
+function MouseInput({ session, controller }: { session: FlightSession; controller: FlightCamera }) {
+  useMouseLook(session, controller.orbit);
   return null;
 }
 
@@ -613,7 +613,11 @@ export function FlightWorld({
           if (barrel) barrel.rotation.x = -pitch;
         }
       } else if (walking) {
-        const lens = session.direction?.directing ? session.direction.view.fov : 51;
+        const lens = session.direction?.directing
+          ? session.direction.view.fov
+          : session.visit?.access.mode === 'walking' && !session.visit.focus
+            ? session.visit.walkingFov
+            : 51;
         if (camera.fov !== lens) {
           camera.fov = lens;
           camera.updateProjectionMatrix();
@@ -694,7 +698,7 @@ export function FlightWorld({
 
   return (
     <>
-      <ChaseInput session={session} controller={cameraController} />
+      <MouseInput session={session} controller={cameraController} />
       <ActiveSystem session={session} />
       <ReferenceCourse session={session} />
       {session.renderWorld.definition.kind !== 'range' && (

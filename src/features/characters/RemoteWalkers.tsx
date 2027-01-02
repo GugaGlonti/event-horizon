@@ -5,11 +5,14 @@ import { standard } from '@/engine/characters/appearance';
 import { boardingLayouts } from '@/engine/characters/boardingLayout';
 import { WalkingPose } from '@/engine/characters/CharacterController';
 import { Concourse } from '@/engine/characters/concourse';
+import { GroundArsenal } from '@/engine/characters/groundArsenal';
+import { opponents } from '@/engine/characters/groundEnemy';
 import { AccessPose, surveyDeckY } from '@/engine/characters/peregrineBoarding';
 import { walkingBerth } from '@/engine/characters/walkingPorts';
 import { STARTER_MODEL } from '@/engine/fleet/definitions';
+import { Vector3 } from '@/engine/math/linear';
 import type { ShipState } from '@/engine/network/protocol';
-import { readPose, type WalkActor } from '@/engine/network/walking';
+import { readPatrol, readPistol, readPose, type WalkActor } from '@/engine/network/walking';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import {
   type LoadedProductionAsset,
@@ -18,7 +21,9 @@ import {
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { RemoteFrame } from '@/features/multiplayer/remoteFrame';
 import { canopyPanel, prepareCanopy } from './boardingCanopy';
+import { type EnemyView, Opponent } from './CombatSection';
 import { ConcourseScene } from './ConcourseScene';
+import { Sidearm } from './Sidearm';
 import { surfaceSuit } from './surfaceSuit';
 import { walkingRig } from './walkingRig';
 
@@ -99,6 +104,12 @@ function RemotePilot({
       ),
     [asset, site, layout],
   );
+  const gun = useMemo(
+    () => new GroundArsenal(site ?? { id: 'remote', floor: [], obstacles: [] }, ship.id),
+    [site, ship.id],
+  );
+  const [patrol, setPatrol] = useState<EnemyView>();
+  const patrolClock = useRef(0);
   const canopy = useRef<ReturnType<typeof prepareCanopy>>(null);
   useEffect(
     () => () => {
@@ -152,6 +163,32 @@ function RemotePilot({
       view.walking = walking;
       view.from.interpolate(view.to, view.to, 0);
       readPose(view.to, sample.pose);
+      readPistol(gun, walk.pistol);
+      if (walk.patrol) {
+        const view = patrol ?? {
+          profile: opponents.dog,
+          pose: new WalkingPose(),
+          hp: 100,
+          hit: -10,
+          downAt: -1,
+          body: { center: new Vector3(), half: new Vector3(0.27, 0.51, 0.56) },
+          state: 'Patrol',
+          gun: new GroundArsenal(
+            { id: 'remote', floor: [], obstacles: [] },
+            'hostile',
+            undefined,
+            [],
+            opponents.dog.rig,
+          ),
+        };
+        readPatrol(view, walk.patrol);
+        patrolClock.current = sample.pose.time;
+        if (!patrol) setPatrol(view);
+      } else if (patrol) setPatrol(undefined);
+      if (!walk.pistol) {
+        gun.bag.carried.pistol = 'pistol';
+        gun.bag.carried.rifle = 'rifle';
+      }
       view.t = smooth ? 0 : 1;
       view.last = sample;
     }
@@ -162,7 +199,7 @@ function RemotePilot({
     suit.current?.update(sample.rotating ? walk.suit : undefined);
     if (walk.mode === 'walking') {
       canopy.current?.open(0);
-      rig.update(p, pilot.quaternion, reduced);
+      rig.update(p, pilot.quaternion, reduced, undefined, false, false, undefined, gun);
     } else {
       // The server sends elapsed route seconds in the transfer pose. Use
       // the same interpolated clock for the paws, actor and canopy.
@@ -188,6 +225,23 @@ function RemotePilot({
   }, -0.4);
   return (
     <group userData-profileGroup={import.meta.env.DEV && 'characters'} ref={root}>
+      {patrol && (
+        <Opponent
+          enemy={patrol}
+          session={session}
+          reduced={reduced}
+          clockTime={() => patrolClock.current}
+        />
+      )}
+      <Sidearm
+        session={session}
+        distance={() => view.frame.worldPoint.distanceTo(session.viewerPosition)}
+        scene={rig.scene}
+        gun={gun}
+        pose={view.pose}
+        visible={() => view.walking}
+        reduced={reduced}
+      />
       <group ref={actor} dispose={null}>
         <primitive object={rig.scene} />
       </group>

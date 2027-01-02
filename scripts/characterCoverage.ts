@@ -56,6 +56,8 @@ export function movementPlan(faction: string, id: string) {
 }
 
 // Authored visual notes from the Blender recipes. A baked uniform is not an equippable item.
+export const pilotGear =
+  'Chest harness, side holster and longarm sling. All eleven firearms follow the jaw through aiming, recoil and cell replacement. The walking rig also handles drawing, stowing and canine attacks.';
 export const gear: Partial<Record<Face, string>> = {
   pip: 'Headset, plum saddlebags',
   socket: 'Goggles, orange tool pouches',

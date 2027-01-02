@@ -12,7 +12,7 @@ import { board, faces, factions, partners, roster } from '../src/engine/fleet/ca
 import { lines as chapterLines } from '../src/engine/fleet/story/chapterOne/lines';
 import { type Line, dialogue as missions } from '../src/engine/fleet/story/dialogue';
 import { productionAssets } from '../src/features/assets/assetCatalogue';
-import { gear, movementPlan } from './characterCoverage';
+import { gear, movementPlan, pilotGear } from './characterCoverage';
 
 const io = new NodeIO();
 const assets = productionAssets.filter((a) => a.category === 'character');
@@ -113,6 +113,7 @@ const records = await Promise.all(
 const pilot = {
   id: 'pilot',
   name: 'Flight pilot',
+  gear: pilotGear,
   species: 'Border collie',
   faction: 'dogs',
   model: await model('pilot'),

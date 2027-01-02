@@ -1,7 +1,10 @@
 import { Box3, Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import { surveyDeckY } from '@/engine/characters/deck';
+import { longarms, sidearms } from '@/engine/characters/groundWeapons';
 import { trainingPadY } from '@/engine/stations/trainingFacility';
+import { rackPanels } from '@/features/characters/ArmoryDisplay';
+import { weaponBodies } from '@/features/characters/EnergyModel';
 import { trainingLights, trainingPanels } from '@/features/stations/trainingPanels';
 
 const cube = new Box3(new Vector3(-0.5, -0.5, -0.5), new Vector3(0.5, 0.5, 0.5));
@@ -44,5 +47,16 @@ it('keeps armory light cutoffs beyond both interior surfaces', () => {
   for (const lamp of lamps) {
     expect(lamp.bounds?.[0][1]).toBeLessThan(floor);
     expect(lamp.bounds?.[1][1]).toBeGreaterThan(floor + 4);
+  }
+});
+
+it('keeps every distant display in its own rack slot without moving the carried model', () => {
+  for (const rack of [sidearms, longarms]) {
+    const original = rack.flatMap((id) => weaponBodies.get(id) ?? []);
+    const before = original.map((part) => part.matrix.clone());
+    const panels = rackPanels(rack);
+    expect(original.map((part) => part.matrix)).toEqual(before);
+    const slots = new Set(panels.map(({ matrix }) => Math.round(matrix.elements[14] + 2.5)));
+    expect([...slots]).toEqual(rack.map((_, i) => i));
   }
 });

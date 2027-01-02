@@ -124,8 +124,9 @@ to reveal the panel controls. **Details** restores the full instrument overlay.
 | <kbd>R</kbd> / <kbd>V</kbd> | Rise / descend                     | <kbd>1</kbd>–<kbd>4</kbd> | Select a weapon              |
 | <kbd>C</kbd>                | Chase → Cockpit → Rear → Cinematic | <kbd>Space</kbd>          | Hold to fire                 |
 
-In **Chase**, hold the left mouse button and drag to orbit your ship. The camera returns
-behind the ship two seconds after you release the button.
+Click the game view to capture the mouse in **Chase** or on foot. Move the mouse to
+look around. Press **Alt** to use the cursor or **Esc** to pause. **Home** recenters
+Chase. Configure sensitivity, aim behavior and automatic return in **Esc → Controls → Mouse**.
 
 In chase view the [Slipstream HUD](docs/flight-manual.md#instruments-and-collision-warnings) puts throttle
 and speed on the left, radar in the centre and navigation on the right. Select a planet to

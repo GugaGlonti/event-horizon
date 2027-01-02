@@ -25,16 +25,22 @@ import type { FlightSession } from '@/features/flight/FlightSession';
 import { SceneEffects } from '@/features/story/SceneEffects';
 import { bindRig } from '@/features/story/sceneView';
 import { useFlightStore } from '@/stores/flightStore';
+import { useMouseStore } from '@/stores/mouseStore';
+import { ArmoryDisplay } from './ArmoryDisplay';
 import { SeatCradle, TestBarrier } from './BoardingEquipment';
 import { canopyPanel, prepareCanopy } from './boardingCanopy';
+import { CombatSection } from './CombatSection';
 import { ConcourseScene } from './ConcourseScene';
 import type { HangarVisit } from './hangarVisit';
 import { Pedestrians } from './Pedestrians';
 import { PublicWingScene } from './PublicWingScene';
 import { cockpitMask } from './pilotAppearance';
+import { RangeTargets } from './RangeTargets';
 import { StationRounds, StreetResidents } from './ResidentRounds';
+import { Sidearm } from './Sidearm';
 import { StationCrew } from './StationCrew';
 import { surfaceSuit } from './surfaceSuit';
+import { WalkingCollision } from './WalkingCollision';
 import { WalkingCamera } from './walkingCamera';
 import { walkingRig } from './walkingRig';
 
@@ -282,6 +288,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         false,
         false,
         direction?.directing ? direction.time / 120 : undefined,
+        access.arsenal,
       );
     if (!access.away) return;
     const { walkingCamera, point } = view;
@@ -336,7 +343,32 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         visit.outdoors?.roaming &&
         visit.outdoors.current().city?.transit?.aboard(view.walk.position);
       const inLift = visit.station?.mantaLifts?.aboard(view.walk.position);
-      walkingCamera.track(view.walk, reduced, dt, view.walk.position.y, scale, aboard || inLift);
+      const weapon = access.arsenal;
+      visit.reducedMotion = reduced;
+      const scope = weapon.drawn && weapon.scoped && view.walk.aiming;
+      walkingCamera.track(
+        view.walk,
+        reduced,
+        dt,
+        view.walk.position.y,
+        scale,
+        aboard || inLift,
+        visit.sight,
+        visit.shoulder,
+        weapon.barrel > 0,
+        weapon.barrel,
+        weapon.spec.range,
+        scope && !visit.steady ? weapon.time : 0,
+      );
+      visit.walkingFov = scope
+        ? (Math.atan(Math.tan((21 * Math.PI) / 180) / visit.zoom) * 360) / Math.PI
+        : walkingCamera.fov;
+      if (visit.inspecting && visit.atTurntable && visit.deck.range?.armory) {
+        const y = visit.deck.range.armory.y + 1.41;
+        target.set(3.96, y, -23.65);
+        eye.set(2.84, y + 0.31, -23.64);
+        visit.walkingFov = 32;
+      }
     } else if (layout.model === 'tern') {
       // Trail the pilot through the open doorway, keeping the camera under the lintel.
       const outside = Math.min(1, Math.max(0, (p.position.z - 1.6) / 2.8));
@@ -399,6 +431,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
       session.developerTools &&
       walker &&
       !subject &&
+      !view.walk.aiming &&
       session.scenario?.walkingStart &&
       Math.abs(p.orbit - session.scenario.walkingStart.orbit) < 0.01 &&
       Math.abs(p.pitch - session.scenario.walkingStart.pitch) < 0.01 &&
@@ -420,6 +453,12 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
       }
     }
     const group = root.current;
+    if (walker && !reduced && access.arsenal.throws.shake) {
+      const shake =
+        access.arsenal.throws.shake * useMouseStore.getState().settings.blastShake * 0.001;
+      eye.y += shake * Math.sin(access.arsenal.time * 83);
+      eye.x += shake * Math.cos(access.arsenal.time * 59);
+    }
     camera.position.copy(eye).applyQuaternion(group.quaternion).add(group.position);
     camera.up.set(0, 1, 0).applyQuaternion(group.quaternion);
     camera.lookAt(point.copy(target).applyQuaternion(group.quaternion).add(group.position));
@@ -432,6 +471,26 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
           <StreetResidents asset={state.asset} session={session} visit={visit} reduced={reduced} />
         )}
         {layout.model !== 'tern' && !visit.outdoors && <SeatCradle seat={seat} layout={layout} />}
+        {import.meta.env.DEV && session.developerTools && visit.station?.design === 'training' && (
+          <WalkingCollision visit={visit} />
+        )}
+        <Sidearm
+          session={session}
+          visit={visit}
+          reduced={reduced}
+          scene={pilot?.scene}
+          gun={visit.access.arsenal}
+          pose={view.walk}
+          scale={visit.access.pilot.scale}
+          visible={() => visit.access.mode === 'walking'}
+        />
+        {visit.access.encounter && (
+          <CombatSection encounter={visit.access.encounter} session={session} reduced={reduced} />
+        )}
+        {visit.deck.range?.armory && <ArmoryDisplay visit={visit} reduced={reduced} />}
+        {visit.deck.range && (
+          <RangeTargets range={visit.deck.range} time={() => visit.access.arsenal.time} />
+        )}
         <group ref={rig} dispose={null}>
           {pilot && <primitive object={pilot.scene} />}
         </group>

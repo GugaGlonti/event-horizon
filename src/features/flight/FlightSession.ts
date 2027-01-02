@@ -4,6 +4,7 @@ import { boardingLayouts } from '@/engine/characters/boardingLayout';
 import { localDialogue } from '@/engine/characters/crewDialogue';
 import { CrewRadio, type RadioView } from '@/engine/characters/crewRadio';
 import { BankWalk, landingFrame } from '@/engine/characters/fieldWalk';
+import { elapseInventory } from '@/engine/characters/groundWeapons';
 import { InteractionLog } from '@/engine/characters/interactionLog';
 import type { InteractionOffer } from '@/engine/characters/interactions';
 import { type SuitId, suitIds } from '@/engine/characters/surfacePilot';
@@ -138,6 +139,7 @@ import { MissionRadio } from '@/features/story/MissionRadio';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { type ContextFeedback, useFlightStore } from '@/stores/flightStore';
+import { useMouseStore } from '@/stores/mouseStore';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { usePlanetaryStore } from '@/stores/planetaryStore';
 import { useSceneStore } from '@/stores/sceneStore';
@@ -600,6 +602,35 @@ export class FlightSession {
   get destruction(): Readonly<CombatEffect> | null {
     return this.wreck;
   }
+  get mouseOwner() {
+    if (
+      !this.pilotActive ||
+      this.direction?.owns ||
+      this.conversation ||
+      this.radioView ||
+      this.deckTerminal ||
+      this.visit?.focus ||
+      this.inspection ||
+      this.destruction ||
+      this.exploration.jump.busy ||
+      this.combat.simulation.player.health.destroyed
+    )
+      return null;
+    if (this.visit?.access.mode === 'walking') return this.visit;
+    return this.canOrbitCamera && useFlightStore.getState().cameraMode === 'chase'
+      ? ('chase' as const)
+      : null;
+  }
+
+  releaseMouseFlight() {
+    this.manager?.releaseHeld();
+    this.combat.cancelWeaponCharge();
+  }
+
+  pauseFromPointerLoss() {
+    if (this.pilotActive) this.togglePauseMenu();
+  }
+
   get canOrbitCamera() {
     if (this.cabinActive || this.visit?.access.away) return false;
     return !this.inspection && !this.destruction && !this.exploration.jump.busy;
@@ -863,6 +894,10 @@ export class FlightSession {
   private collisionManeuverElapsed = 0;
 
   visit: HangarVisit | undefined;
+  private rangeBoards: import('@/engine/characters/groundEncounter').SectionBoard[] | undefined;
+  get rangeResults() {
+    return this.visit?.access.encounter?.boards ?? this.rangeBoards;
+  }
   readonly realm: RealmDefinition;
   readonly scenario?: RealmScenario;
   readonly scenarioTime?: number;
@@ -1345,6 +1380,7 @@ export class FlightSession {
             field,
             saved,
             suit: this.fleet.surfaceSuit,
+            loadout: this.fleet.loadout,
           },
           this.interactionLog,
         );
@@ -1368,12 +1404,13 @@ export class FlightSession {
     this.visit = new HangarVisit(
       profile,
       null,
-      undefined,
+      restore && this.developerTools && this.scenario?.walkingStart ? this.scenario : undefined,
       undefined,
       {
         location,
         saved,
         world,
+        loadout: this.fleet.loadout,
         suit: this.fleet.surfaceSuit,
       },
       this.interactionLog,
@@ -1387,6 +1424,14 @@ export class FlightSession {
           }
         : undefined,
     );
+    const boards = this.visit.access.encounter?.boards;
+    if (boards?.length) {
+      for (const saved of this.rangeBoards ?? []) {
+        const b = boards.find((item) => item.section.id === saved.section.id);
+        if (b && saved.phase === 'Complete') Object.assign(b, saved);
+      }
+      this.rangeBoards = boards;
+    }
   }
 
   private restoreOfflineFleet(setup = false) {
@@ -2133,6 +2178,10 @@ export class FlightSession {
     if (target.verb === 'open') return visit.consume(offer) && this.transfer(visit, 'door');
     const opened = visit.open(offer);
     if (opened) {
+      if (target.id === 'clinic') {
+        if (visit.shared) this.multiplayer.network.action({ kind: 'pilot', op: 'refill' });
+        else if (visit.access.refill()) this.checkpointFleet();
+      }
       this.endSpeech(true);
       if (visit.focus) this.replayCrew(visit.focus);
       if (target.verb === 'talk' && this.storyMissions.length) {
@@ -2345,14 +2394,17 @@ export class FlightSession {
       if (visit.outdoors?.pilot.health === 0) {
         visit.recover(
           profile,
-          `Exposure incapacitated you. Recovered aboard the ${visit.access.layout.code}.`,
+          `${visit.access.encounter && visit.access.arsenal.time - visit.access.encounter.hurt < 0.1 ? 'Defeated' : 'Exposure incapacitated you'}. Recovered aboard the ${visit.access.layout.code}.`,
         );
       }
       if (hadFocus && !visit.focus) this.syncPilotKeys();
     }
     if (mode !== visit.access.mode) {
       if (visit.access.mode === 'walking') this.guideToLead();
-      if (!visit.access.away) this.resetVersion++;
+      if (!visit.access.away) {
+        this.resetVersion++;
+        if (visit.access.encounter?.current) visit.access.encounter.boarded = true;
+      }
       this.syncPilotKeys();
       this.checkpointFleet();
     }
@@ -2526,6 +2578,15 @@ export class FlightSession {
             // key press to a new target while the old prompt is still visible.
             const offer = this.visit.presented ?? this.visit.resolve();
             if (offer) this.activate(offer);
+            else if (access.walker) {
+              const p = access.walker.pose.position;
+              const rack = access.arsenal.rackNear(p);
+              if (access.atDispenser) this.visit.keys.select('medical-supply');
+              else if (this.visit.atTurntable) this.visit.inspecting = !this.visit.inspecting;
+              else if (rack) this.visit.keys.select(rack);
+              else if (access.arsenal.supplyNear(p)) this.visit.keys.supply();
+              else if (access.atGrenadeSupply) this.visit.keys.select('restock');
+            }
           }
         }
         return;
@@ -2975,6 +3036,16 @@ export class FlightSession {
     if (this.multiplayer.enabled) this.multiplayer.network.action(encodeShipAction(action));
     else {
       error = performGameplayAction(this.combat.simulation, 'player', action);
+      if (!error && action.kind === 'takeoff' && this.controller.surface.phase === 'taking-off') {
+        const access = this.visit?.access;
+        const result = access?.encounter?.depart(access.arsenal);
+        if (result)
+          useFlightStore
+            .getState()
+            .setNotice(
+              `Extraction complete · ${result.stats.time.toFixed(1)} s · ${result.stats.kills} eliminated`,
+            );
+      }
       if (error) reportFailure(error);
     }
     this.publishPlanetary();
@@ -3552,6 +3623,7 @@ export class FlightSession {
     this.exploration.advanceWorld(dt);
     const input = this.sampleFlight();
     const parked = this.visit?.access.away;
+    if (!parked) elapseInventory(this.fleet.loadout.inventory, dt);
     const guidance = parked ? undefined : this.guideAutopilot(input);
     if (this.cabinActive) this.cabin.step(this.combat.simulation, dt);
     this.combat.step(guidance ?? input, !parked && !this.cabinActive && !!this.manager?.firing, dt);
@@ -3664,7 +3736,11 @@ export class FlightSession {
       }
     } else if (flying && (!this.conversation || this.conversation.focus)) {
       const start = perf ? performance.now() : 0;
-      const alpha = this.loop.advance(delta, this.step);
+      const wheelSlow =
+        this.visit?.wheel.open &&
+        this.mouseOwner === this.visit &&
+        useMouseStore.getState().settings.wheelSlow;
+      const alpha = this.loop.advance(wheelSlow ? delta * 0.2 : delta, this.step);
       perf?.time('simulation', performance.now() - start);
       this.combat.simulation.alpha = alpha;
       this.presentation.interpolate(this.exploration.world.time, alpha);

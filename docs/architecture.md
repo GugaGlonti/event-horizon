@@ -2137,9 +2137,87 @@ gap. Reset still snaps; turn damping, camera sweeps, hyperspace impulses and vie
 retain their existing ownership. Rear view places the camera ahead of and above the ship, facing aft
 with a slight downward tilt. The ship stays visible and the HUD hides forward aiming cues.
 
-`useChaseOrbit` captures left-button drags on the flight canvas in Chase view. `ChaseOrbit`
-rotates the offset and view together in ship space before camera clearance checks. The return
-interpolates angles so the camera follows an arc around the hull. Flight inputs stay independent.
+`useMouseLook` owns pointer lock for the active flight canvas. `FlightSession`
+selects one owner, either the walking visit or Chase. Control changes release
+capture and clear pending deltas. `ChaseOrbit` rotates the offset and view in ship
+space before camera clearance checks. Its optional return follows an arc.
+
+`WalkingKeyboard` consumes accumulated mouse displacement once at the next input
+sample. `CharacterController` resolves movement and facing separately during aim.
+The rig redirects each paw swing along actual travel after collision response.
+`WalkingCamera` converges both shoulders on a common sight point. `GroundAim`
+uses the walking deck’s boxes, slabs and terrain to check camera visibility
+and clearance from the jaw to the end of the barrel. These read-only queries
+drive the shared `FlightReticle` and cover warning. The camera never writes back
+to the walker.
+
+`useMouseLook` sends Tab to the walking visit’s `WeaponWheel` only when that
+visit owns input. The hold threshold uses elapsed real time. An open wheel
+suppresses movement, look deltas and attacks, preserving the aim orientation.
+The solo fixed loop receives one fifth of elapsed time while the wheel is open
+and the preference is enabled. The multiplayer clock always uses real time.
+
+`ShipBoarding` advances the [ground arsenal](../src/engine/characters/groundArsenal.ts)
+after movement on the same fixed tick. Each round keeps the weapon that fired
+it, including through a switch. Melee sweeps a short volume during its active
+window and uses the same first contact and damage path. The arsenal reconstructs the sight from
+the pilot pose and shoulder and checks barrel clearance against `DeckTrace`.
+Lasers sweep on the firing tick. Up to 24 pulse shots and plasma fragments
+travel under local gravity and move with the walking frame. Cerberus tests
+cover separately for each fragment. The room consumes each weapon action
+once and sends confirmed state to walking clients.
+
+[AnimalTraversal](../src/engine/characters/animalTraversal.ts) gives each
+ground opponent a support footprint, collision volumes, travel speed and
+minimum posture. A walking-frame sweep checks the approach to a doorway.
+If a straight path meets a raised platform, steering checks the connected
+treads before picking a detour. The shared controller resolves every step.
+Crouching updates headroom, target height and grip position together.
+The arsenal samples the tread beneath the barrel before firing.
+
+The [foot placement pass](../src/features/characters/animalFooting.ts)
+runs after the animation mixer and before the hand or jaw grip. It preserves
+swing height and corrects for local changes in the tread. It restores the
+authored rotations and positions before the next sample. The cobra follows
+the floor with independent coils and the crocodile uses a linked tail.
+
+For a mobile raven, `GroundEnemy` checks wing clearance and landing support
+before handing movement to [BirdFlight](../src/engine/characters/birdFlight.ts).
+It advances the same walking pose in place of a walking step until touchdown.
+Sight, damage and the arsenal continue to use that pose. Only the cruise
+interval permits a new shot. The rig samples Takeoff, Fly and Land from the
+same clock and keeps the beak aligned independently of body roll. Animated
+bones never drive the shot or collision queries.
+
+Stable model keys preserve the four original weapons across the energy
+conversion. A pilot who left a slot empty keeps it empty. The same loadout
+carries per-model cell charge and cooldowns, two class
+reserves, equipped slots and medical supplies. An injector applies its
+effect and debits one dose at the same fixed tick. Boarding cancels a
+pending dose. Active timers continue in flight. Wheel scrolling only changes
+a preview. ShipBoarding checks the owner’s boarding area or shop interior
+when consuming the command. A clinic refill follows the existing visible
+terminal check. The shop and clinic reuse the service suite and intake desk
+through serviceFit, with their own collision fixtures and directory entries.
+
+The sixth wheel sector previews a carried throwable anywhere on foot.
+A confirmed selection enters a temporary stance, leaving the equipped
+slots intact. [Throwables](../src/engine/characters/throwables.ts) uses
+the same jaw socket, deck sweeps, local gravity and pilot motion for
+prediction and release. The 120 Hz owner feeds a bounded 30 Hz arc and
+field step. A scratch body produces the preview. Only an accepted press
+allocates a live slot and spends stock. Pilot impulses enter the normal
+walking sweep. Fields expire without changing ambient gravity. Fuses and
+effects live in the current visit. Stock and the last type belong to the
+loadout. The simulation owns up to eight live bodies per pilot.
+
+The training concourse attaches plates to existing solids and adds moving
+contacts to the walking deck. The graphics follow their collision boxes.
+Health, marks, impact time and score come from confirmed impacts. Resetting the visit discards the drill.
+Chapter I supplies guard colliders and commands to the same weapon. Incoming
+enemy fire and companion progress still belong to the prototype. `Sidearm`
+uses the shared jaw socket for the model, plays bounded effects from shot and
+impact times and routes local cues through the session’s weapons bus.
 
 `CinematicCamera` times eight cuts over 72 seconds of ordinary flight. At each cut,
 `CinematicDirector` selects a view using the live hull, presentation world, surface

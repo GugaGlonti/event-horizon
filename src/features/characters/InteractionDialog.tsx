@@ -116,6 +116,12 @@ export function InteractionDialog({
               }[terminal.id]
             }
           </p>
+          {terminal.id === 'clinic' && (
+            <p role="status">
+              Injector refill · MedShot {session.visit?.access.arsenal.bag.medshot.doses}/3 ·
+              Adrenaline {session.visit?.access.arsenal.bag.adrenaline.doses}/3
+            </p>
+          )}
           {terminal.id === 'power' &&
             (focus.feedback ? (
               <p role="status">{focus.feedback}</p>

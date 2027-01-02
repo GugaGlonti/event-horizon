@@ -25,6 +25,7 @@ import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { FlightOverview } from './FlightOverview';
+import { GroundSettings, MouseSettings } from './MouseSettings';
 import { PlanetaryGraphicsSettings } from './PlanetaryGraphicsSettings';
 
 const OperationsPanel = lazy(async () => ({
@@ -68,7 +69,8 @@ const controls = {
   ],
   'Camera & display': [
     ['C', 'Cycle Chase, Cockpit, Rear and Cinematic. Press C again to exit Cinematic.'],
-    ['Left drag', 'Orbit the ship in Chase. Release to return after 2 seconds.'],
+    ['Z', 'Pin instrument flight near a planet or moon. Press again for automatic selection.'],
+    ['Click', 'Capture mouse look in Chase or on foot. Alt releases the cursor.'],
     ['ALT+ENTER', 'Enter or exit fullscreen'],
     ['ESC', 'Open / close flight menu'],
   ],
@@ -206,6 +208,8 @@ function OpenFlightMenu({
     ),
     controls: (
       <>
+        <MouseSettings />
+        <GroundSettings />
         <div className="grid max-w-6xl gap-7 xl:grid-cols-2">
           {Object.entries(controls).map(([group, bindings]) => (
             <section key={group}>

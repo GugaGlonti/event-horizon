@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { type Appearance, appearance, standard } from '@/engine/characters/appearance';
+import { issueInventory, issueLoadout, pistol, rifle } from '@/engine/characters/groundWeapons';
+import { inventorySchema } from '@/engine/characters/inventorySchema';
 import { fullHealth, type SuitId, suitIds } from '@/engine/characters/surfacePilot';
 import { walkingBerth } from '@/engine/characters/walkingPorts';
 import type { CrewId } from '@/engine/characters/walkingTargets';
@@ -116,8 +118,14 @@ function matches(profile: FleetProfile, point: ParkedPilot) {
 }
 
 export const storyLabKey = 'event-horizon:story-lab:checkpoint:v1';
+function counts(spec: typeof pistol | typeof rifle) {
+  return z.strictObject({
+    loaded: z.number().int().min(0).max(spec.capacity),
+    reserve: z.number().int().min(0).max(spec.reserve),
+  });
+}
 function offlineProfile(record: string, missions: readonly Mission[], lab: boolean) {
-  const { fitting, parked, surfaceSuit, story, ...raw } = JSON.parse(record);
+  const { fitting, parked, surfaceSuit, story, ammo, loadout, ...raw } = JSON.parse(record);
   const labCast = lab
     ? z.enum(['pip', 'socket', 'juniper', 'relay', 'recorder']).safeParse(raw.labCast).data
     : undefined;
@@ -128,6 +136,15 @@ function offlineProfile(record: string, missions: readonly Mission[], lab: boole
     profile,
     labCast,
     progress: readProgress(story, profile, missions),
+    ammo: counts(pistol).safeParse(ammo).data,
+    loadout: z
+      .strictObject({
+        selected: z.enum(['pistol', 'rifle', 'melee']),
+        pistol: counts(pistol),
+        rifle: counts(rifle),
+        inventory: inventorySchema.default(issueInventory),
+      })
+      .safeParse(loadout).data,
     suit: z.enum(suitIds).safeParse(surfaceSuit).data,
     look: appearance.safeParse(fitting).data ?? standard,
     parked: point.success && matches(profile, point.data) ? point.data : null,
@@ -147,6 +164,7 @@ export function recorderCheckpoint() {
 export class PilotFleet {
   private view: FleetView;
   private local: FleetProfile | null;
+  private readonly disposableLook: Appearance | undefined;
   private readonly persist: boolean;
   private storage: Storage | undefined;
   private storageKey = offlineFleetKey;
@@ -188,12 +206,13 @@ export class PilotFleet {
   }
   parked: ParkedPilot | null;
   surfaceSuit: SuitId | undefined;
+  readonly loadout;
   private fitting: Appearance;
   readonly restored: boolean;
   readonly labCast: CrewId | 'relay' | 'recorder' | undefined;
   storageAvailable = true;
   get offlineLook() {
-    return (this.persist || this.missions.length > 0) && !this.view.online
+    return (this.persist || this.missions.length > 0 || this.disposableLook) && !this.view.online
       ? this.fitting
       : undefined;
   }
@@ -219,7 +238,9 @@ export class PilotFleet {
       lab?: 'fresh' | 'resume' | 'preview';
       castStart?: CrewId | 'relay' | 'recorder' | undefined;
     },
+    disposableLook?: Appearance,
   ) {
+    this.disposableLook = disposableLook;
     this.persist = persist;
     this.missions = story?.missions ?? [];
     let saved: ReturnType<typeof offlineProfile> | undefined;
@@ -248,7 +269,14 @@ export class PilotFleet {
         : undefined;
     this.parked = saved?.parked ?? null;
     this.surfaceSuit = saved?.suit;
-    this.fitting = saved?.look ?? standard;
+    this.loadout = saved?.loadout ?? issueLoadout();
+    // Normalize newly issued and migrated cells to the reader's field order.
+    // The concurrent-writer guard compares the complete serialized record.
+    this.loadout.inventory = inventorySchema.parse(this.loadout.inventory);
+    if (saved?.ammo && !saved.loadout) this.loadout.pistol = saved.ammo;
+    const { selected, inventory } = this.loadout;
+    if (selected !== 'melee' && !inventory.carried[selected]) this.loadout.selected = 'melee';
+    this.fitting = saved?.look ?? disposableLook ?? standard;
     this.local = enable
       ? (saved?.profile ??
         (persist ? undefined : disposable) ??
@@ -298,8 +326,11 @@ export class PilotFleet {
       const record = JSON.stringify({
         ...this.local,
         fitting: this.fitting,
-        parked: this.parked,
+        // Match the reader's field order so merely opening a parked save
+        // in another tab cannot trigger the concurrent writer guard.
+        parked: this.parked && endpoint.parse(this.parked),
         surfaceSuit: this.surfaceSuit,
+        loadout: this.loadout,
         story: this.progress,
         labCast: this.labCast,
       });

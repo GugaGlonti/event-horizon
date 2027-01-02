@@ -83,7 +83,7 @@ function shortcuts(session: FlightSession): Binding[] {
     case 'flight-range':
       if (scenario?.inspection)
         return [
-          ['Drag', 'Orbit in chase view'],
+          ['Click', 'Mouse look in Chase'],
           ['C', 'Cycle flight cameras'],
         ];
       return [

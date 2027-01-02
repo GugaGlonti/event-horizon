@@ -1,6 +1,6 @@
 import { type RefObject, useEffect } from 'react';
 
-/** Only the scene inherits the hidden cursor. HUD controls and the chase drag keep their own. */
+/** Only the scene inherits the hidden cursor. HUD controls keep their own. */
 export function useFlightCursor(view: RefObject<HTMLElement | null>, enabled: boolean) {
   useEffect(() => {
     const scene = view.current;
