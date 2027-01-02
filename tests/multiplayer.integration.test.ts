@@ -1,5 +1,5 @@
 import { Client, type Room } from '@colyseus/sdk';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { neutralWalk } from '@/engine/characters/CharacterController';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { HYPERSPACE_MOTION } from '@/engine/navigation/HyperspaceController';
@@ -102,6 +102,32 @@ afterAll(async () => {
   await game.close();
 });
 describe('real authoritative room protocol', () => {
+  it('counts the binary snapshot frames queued for a guest', async () => {
+    const client = await join('Telemetry', 'vesper');
+    try {
+      const first = await until<WorldSnapshot>(client, 'snapshot');
+      const room = [...game.rooms].find((r) => r.roomId === client.roomId);
+      const peer = room?.clients[0];
+      if (!room || !peer) throw Error('Missing guest');
+      const { snapshots, bytes } = room.metrics;
+      const queued = vi.spyOn(peer, 'enqueueRaw');
+      try {
+        const next = await until<WorldSnapshot>(client, 'snapshot', (s) => s.tick > first.tick + 3);
+        expect(snapshotSchema.parse(next).playerId).toBe(first.playerId);
+        const frames = queued.mock.calls;
+        expect(frames.length).toBeGreaterThan(0);
+        expect(room.metrics.snapshots - snapshots).toBe(frames.length);
+        expect(room.metrics.bytes - bytes).toBe(
+          frames.reduce((total, [frame]) => total + frame.byteLength, 0),
+        );
+      } finally {
+        queued.mockRestore();
+      }
+    } finally {
+      await client.leave();
+    }
+  });
+
   it('shares an occupied hangar, blocks takeoff and restores its walking owner on reconnect', async () => {
     const owner = await join('Walker', 'solara', undefined, MAIN_REALM_ID, 'public', true);
     const other = await join('Observer', 'solara', undefined, MAIN_REALM_ID, 'public', true);

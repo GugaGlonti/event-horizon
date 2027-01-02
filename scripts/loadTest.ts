@@ -199,6 +199,11 @@ try {
           : 0,
       maxTickMs: authority?.metrics.maxMs,
       overruns: authority && before ? authority.metrics.overruns - before.overruns : 0,
+      maxTickThreadMs: authority?.metrics.maxThreadMs,
+      threadOverruns:
+        authority && authority.metrics.threadOverruns !== null
+          ? authority.metrics.threadOverruns - (before?.threadOverruns ?? 0)
+          : null,
       cpuPercentOneCore: Number((((used.user + used.system) / 1e6 / elapsed) * 100).toFixed(1)),
       rssMiB: Number((memory.rss / 1048576).toFixed(1)),
       rssDeltaMiB: Number(((memory.rss - initialRss) / 1048576).toFixed(1)),

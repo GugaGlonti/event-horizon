@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer as createHttpServer } from 'node:http';
 import { performance } from 'node:perf_hooks';
-import { type Client, Room, Server, ServerError } from '@colyseus/core';
+import { type Client, getMessageBytes, Protocol, Room, Server, ServerError } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { raid } from '@/engine/combat/capital';
 import { battleCredit, recordBalance, visit } from '@/engine/fleet/commerce';
@@ -23,7 +23,7 @@ import {
 import { FLEET_LAB_ID, MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { performGameplayAction } from '@/engine/simulation/shipActions';
-import type { ServerConfig } from './config';
+import { type ServerConfig, snapshotScope } from './config';
 import { FleetRepository, type FleetSeat } from './FleetRepository';
 
 interface Ticket {
@@ -35,6 +35,7 @@ interface Ticket {
   expires: number;
 }
 interface Peer {
+  snapshotOffset: number;
   walking: boolean;
   orbitalTraffic: boolean;
   id: string;
@@ -53,19 +54,30 @@ export interface RoomMetrics {
   totalMs: number;
   maxMs: number;
   overruns: number;
+  maxThreadMs: number | null;
+  threadOverruns: number | null;
   bytes: number;
   snapshots: number;
 }
 export class StarSystemRoom extends Room {
   world!: MultiplayerWorld;
-  metrics: RoomMetrics = { ticks: 0, totalMs: 0, maxMs: 0, overruns: 0, bytes: 0, snapshots: 0 };
+  metrics: RoomMetrics = {
+    ticks: 0,
+    totalMs: 0,
+    maxMs: 0,
+    overruns: 0,
+    maxThreadMs: null,
+    threadOverruns: null,
+    bytes: 0,
+    snapshots: 0,
+  };
   config!: ServerConfig;
   tickets!: Map<string, Ticket>;
   rooms!: Set<StarSystemRoom>;
   private fleetRepository!: FleetRepository;
   private rewardEvent = 0;
   private peers = new Map<string, Peer>();
-  private snapshotClock = 0;
+  private nextSnapshotOffset = 0;
   private latestTickMs = 0;
   initialize(
     options: unknown,
@@ -220,6 +232,7 @@ export class StarSystemRoom extends Room {
       this.tickets.delete(join.ticket);
     }
     this.peers.set(client.sessionId, {
+      snapshotOffset: this.nextSnapshotOffset,
       walking: pilot.walkingEnabled,
       orbitalTraffic: join.orbitalTraffic === true,
       id,
@@ -231,6 +244,7 @@ export class StarSystemRoom extends Room {
       destroyed: pilot.ship.health.destroyed,
       onPad: this.world.simulation.stations?.state(id).phase === 'landed',
     });
+    this.nextSnapshotOffset = (this.nextSnapshotOffset + 1) % this.config.tickRate;
     this.sendWelcome(client, id);
   }
   private sendWelcome(client: Client, id: string) {
@@ -509,6 +523,7 @@ export class StarSystemRoom extends Room {
   }
   private tick() {
     const start = performance.now();
+    const cpu = process.threadCpuUsage?.();
     this.world.step();
     if ([...this.peers.values()].some((peer) => peer.fleet)) {
       for (const event of this.world.simulation.events) {
@@ -562,29 +577,17 @@ export class StarSystemRoom extends Room {
               );
         }
       }
-    this.snapshotClock += this.config.snapshotRate;
-    if (this.snapshotClock >= this.config.tickRate) {
-      this.snapshotClock -= this.config.tickRate;
-      for (const client of this.clients) {
-        const peer = this.peers.get(client.sessionId);
-        if (!peer || !this.world.pilots.has(peer.id)) continue;
-        const snapshot = this.world.snapshot(
-          peer.id,
-          this.config.relevance,
-          this.world.tick % this.config.tickRate === 0,
-          peer.event,
-          peer.walking,
-          peer.orbitalTraffic,
-        );
-        snapshot.tickMs = this.latestTickMs;
-        snapshot.overruns = this.metrics.overruns;
-        peer.event = this.world.simulation.events.at(-1)?.id ?? peer.event;
-        client.send('snapshot', snapshot);
-        this.metrics.bytes += Buffer.byteLength(JSON.stringify(snapshot));
-        this.metrics.snapshots++;
-      }
-    }
+    this.sendSnapshots();
     this.latestTickMs = performance.now() - start;
+    const budget = 1000 / this.config.tickRate;
+    // Keep elapsed overruns intact. Thread time excludes descheduling and
+    // CPU spent by other threads, including other workers in this process.
+    if (cpu) {
+      const { user, system } = process.threadCpuUsage(cpu);
+      const ms = (user + system) / 1000;
+      this.metrics.maxThreadMs = Math.max(this.metrics.maxThreadMs ?? 0, ms);
+      this.metrics.threadOverruns = (this.metrics.threadOverruns ?? 0) + Number(ms > budget);
+    }
     if (this.config.debug && this.world.tick % (this.config.tickRate * 5) === 0)
       console.info(
         JSON.stringify({
@@ -597,7 +600,35 @@ export class StarSystemRoom extends Room {
     this.metrics.ticks++;
     this.metrics.totalMs += this.latestTickMs;
     this.metrics.maxMs = Math.max(this.metrics.maxMs, this.latestTickMs);
-    if (this.latestTickMs > 1000 / this.config.tickRate) this.metrics.overruns++;
+    if (this.latestTickMs > budget) this.metrics.overruns++;
+  }
+  private sendSnapshots() {
+    let shared: ReturnType<MultiplayerWorld['snapshotFrame']> | undefined;
+    for (const client of this.clients) {
+      const peer = this.peers.get(client.sessionId);
+      if (!peer || !this.world.pilots.has(peer.id)) continue;
+      const scope = snapshotScope(this.world.tick, peer.snapshotOffset, this.config);
+      if (!scope) continue;
+      shared ??= this.world.snapshotFrame();
+      const snapshot = this.world.snapshot(
+        peer.id,
+        this.config.relevance,
+        scope === 'all',
+        peer.event,
+        peer.walking,
+        peer.orbitalTraffic,
+        shared,
+      );
+      snapshot.tickMs = this.latestTickMs;
+      snapshot.overruns = this.metrics.overruns;
+      peer.event = this.world.simulation.events.at(-1)?.id ?? peer.event;
+      // Use the same Colyseus frame and join queue as Client.send. Count the
+      // actual payload without serializing every recipient's snapshot twice.
+      const frame = getMessageBytes.raw(Protocol.ROOM_DATA, 'snapshot', snapshot);
+      client.enqueueRaw(frame);
+      this.metrics.bytes += frame.byteLength;
+      this.metrics.snapshots++;
+    }
   }
   async onDrop(client: Client) {
     const peer = this.peers.get(client.sessionId),

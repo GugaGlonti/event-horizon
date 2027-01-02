@@ -524,6 +524,41 @@ export class MultiplayerWorld {
     if (this.encounter.mode !== 'waiting' || hasActive)
       this.encounter.advance(dt, this.simulation.ships, this.spawn);
   }
+  /** Shared only within one synchronous send pass. Keep visibility and pilot data per recipient. */
+  snapshotFrame(): Pick<
+    WorldSnapshot,
+    'players' | 'roster' | 'ports' | 'projectiles' | 'effects' | 'tracers'
+  > {
+    return {
+      players: [...this.pilots.values()].filter((pilot) => pilot.connected).length,
+      roster: [...this.simulation.ships.keys()],
+      ports: (this.system.definition.stations ?? []).flatMap((station) =>
+        station.ports.map((port) => ({
+          stationId: station.id,
+          portId: port.id,
+          occupant: this.simulation.stations?.occupancy.get(`${station.id}/${port.id}`) ?? null,
+        })),
+      ),
+      projectiles: this.simulation.projectiles.map((shot) => ({
+        id: shot.id,
+        owner: shot.owner,
+        team: shot.team,
+        kind: shot.kind,
+        position: shot.position.toArray(),
+        velocity: shot.velocity.toArray(),
+        life: shot.life,
+      })),
+      effects: this.simulation.effects.map((effect) => ({
+        ...effect,
+        position: effect.position.toArray(),
+      })),
+      tracers: this.simulation.tracers.map((trace) => ({
+        ...trace,
+        start: trace.start.toArray(),
+        end: trace.end.toArray(),
+      })),
+    };
+  }
   snapshot(
     id: string,
     relevance: number,
@@ -531,6 +566,7 @@ export class MultiplayerWorld {
     afterEvent = 0,
     walking = true,
     orbitalTraffic = true,
+    frame = this.snapshotFrame(),
   ): WorldSnapshot {
     const pilot = this.pilots.get(id);
     if (!pilot) throw new Error('Player is not in this room.');
@@ -582,10 +618,11 @@ export class MultiplayerWorld {
         shieldHit: ship.shieldHit,
       });
     }
-    const nearby = (position: Vector3) =>
-      position.distanceToSquared(pilot.ship.position) <= relevance ** 2;
+    const center = pilot.ship.position;
+    const nearby = (point: readonly [number, number, number]) =>
+      (point[0] - center.x) ** 2 + (point[1] - center.y) ** 2 + (point[2] - center.z) ** 2 <=
+      relevance ** 2;
     const autopilot = pilot.autopilot.readout;
-    const ports = this.system.definition.stations ?? [];
     const gateClocks = orbitalTraffic && this.simulation.stations?.traffic.snapshot();
     return {
       v: PROTOCOL_VERSION,
@@ -600,34 +637,16 @@ export class MultiplayerWorld {
       playerId: id,
       ack: pilot.inputs.ack,
       tickRate: this.tickRate,
-      players: [...this.pilots.values()].filter((pilot) => pilot.connected).length,
+      players: frame.players,
       kills: pilot.kills,
       deaths: pilot.deaths,
       tickMs: 0,
       overruns: 0,
-      roster: [...this.simulation.ships.keys()],
-      ports: ports.flatMap((station) =>
-        station.ports.map((port) => ({
-          stationId: station.id,
-          portId: port.id,
-          occupant: this.simulation.stations?.occupancy.get(`${station.id}/${port.id}`) ?? null,
-        })),
-      ),
+      roster: frame.roster,
+      ports: frame.ports,
       ships,
-      projectiles: this.simulation.projectiles
-        .filter((shot) => nearby(shot.position))
-        .map((shot) => ({
-          id: shot.id,
-          owner: shot.owner,
-          team: shot.team,
-          kind: shot.kind,
-          position: shot.position.toArray(),
-          velocity: shot.velocity.toArray(),
-          life: shot.life,
-        })),
-      effects: this.simulation.effects
-        .filter((effect) => nearby(effect.position))
-        .map((effect) => ({ ...effect, position: effect.position.toArray() })),
+      projectiles: frame.projectiles.filter((shot) => nearby(shot.position)),
+      effects: frame.effects.filter((effect) => nearby(effect.position)),
       events: this.simulation.events.filter((event) => {
         if (event.id <= afterEvent) return false;
         if (
@@ -636,16 +655,9 @@ export class MultiplayerWorld {
           ('targetId' in event && event.targetId === id)
         )
           return true;
-        const point = event.position,
-          center = pilot.ship.position;
-        return (
-          (point[0] - center.x) ** 2 + (point[1] - center.y) ** 2 + (point[2] - center.z) ** 2 <=
-          relevance ** 2
-        );
+        return nearby(event.position);
       }),
-      tracers: this.simulation.tracers
-        .filter((trace) => nearby(trace.start))
-        .map((trace) => ({ ...trace, start: trace.start.toArray(), end: trace.end.toArray() })),
+      tracers: frame.tracers.filter((trace) => nearby(trace.start)),
     };
   }
 }

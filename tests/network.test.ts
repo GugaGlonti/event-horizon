@@ -20,6 +20,7 @@ import { FLIGHT_CONFIG, MAX_SUBLIGHT_THROTTLE, SUBLIGHT_CONFIG } from '@/engine/
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { SYSTEMS } from '@/engine/world/systems';
+import { serverConfig, snapshotScope } from '../server/config';
 
 const moving = (seq: number) => ({
   ...neutralInput(seq),
@@ -28,6 +29,28 @@ const moving = (seq: number) => ({
   flight: { ...neutralInput().flight, throttleAdjust: 1 },
 });
 describe('shared multiplayer rules', () => {
+  it('spreads sixteen guests across ticks while preserving per-guest snapshot rates', () => {
+    const config = serverConfig({});
+    const ticks = Array.from({ length: config.tickRate }, (_, i) => i + 1);
+    const guests = Array.from({ length: 16 }, (_, i) => i);
+    const counts = ticks.map(
+      (tick) => guests.filter((offset) => snapshotScope(tick, offset, config)).length,
+    );
+    expect(Math.min(...counts)).toBe(10);
+    expect(Math.max(...counts)).toBe(11);
+    for (const tickRate of [10, 30, 37, 60]) {
+      for (const snapshotRate of [1, Math.floor((tickRate * 2) / 3), tickRate]) {
+        const rates = { ...config, tickRate, snapshotRate };
+        for (const offset of guests) {
+          const scopes = Array.from({ length: tickRate }, (_, i) =>
+            snapshotScope(17 + i, offset, rates),
+          );
+          expect(scopes.filter(Boolean)).toHaveLength(snapshotRate);
+          expect(scopes.filter((s) => s === 'all')).toHaveLength(1);
+        }
+      }
+    }
+  });
   it('carries exact shield depletion and missile contacts through validated Main snapshots', () => {
     const world = new MultiplayerWorld('solara');
     const { ship } = world.addPlayer('one', 'One');
@@ -331,6 +354,31 @@ describe('authority and delayed prediction regressions', () => {
     expect([...world.simulation.ships.values()].filter((s) => s.team === 'hostile')).toHaveLength(
       5,
     );
+  });
+  it('shares one snapshot frame without leaking distant shots, effects or acknowledgements', () => {
+    const world = new MultiplayerWorld('solara');
+    const a = world.addPlayer('a', 'A');
+    const b = world.addPlayer('b', 'B');
+    b.ship.controller.relocate(
+      a.ship.position.clone().add({ x: 20000, y: 0, z: 0 }),
+      b.ship.orientation,
+    );
+    b.ship.sync();
+    expect(a.inputs.accept({ ...neutralInput(1), paused: false, fire: true })).toBe(true);
+    world.step();
+    const shared = world.snapshotFrame();
+    const local = world.snapshot('a', 6000, false, 0, true, true, shared);
+    const remote = world.snapshot('b', 6000, false, 0, true, true, shared);
+    expect(local).toEqual(world.snapshot('a', 6000));
+    expect(remote).toEqual(world.snapshot('b', 6000));
+    expect(local.ack).toBe(1);
+    expect(local.projectiles.length).toBeGreaterThan(0);
+    expect(local.effects.length).toBeGreaterThan(0);
+    expect(remote).toMatchObject({ ack: 0, projectiles: [], effects: [] });
+    const previous = structuredClone(local.projectiles);
+    world.step();
+    expect(world.snapshot('a', 6000).projectiles).not.toEqual(previous);
+    expect(local.projectiles).toEqual(previous);
   });
   it('reduces distant state frequency while retaining combat targets and a removal roster', () => {
     const world = new MultiplayerWorld('solara'),

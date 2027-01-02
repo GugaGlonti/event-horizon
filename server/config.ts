@@ -38,3 +38,15 @@ export function serverConfig(env: Record<string, string | undefined> = process.e
   };
 }
 export type ServerConfig = ReturnType<typeof serverConfig>;
+
+/** Shift each guest's send schedule without changing the authoritative tick or snapshot time. */
+export function snapshotScope(
+  tick: number,
+  offset: number,
+  { tickRate, snapshotRate }: ServerConfig,
+) {
+  const phase = (tick + offset) % tickRate;
+  if (phase === 0) return 'all';
+  // The fractional accumulator wraps exactly snapshotRate times per second.
+  return (phase * snapshotRate) % tickRate < snapshotRate ? 'nearby' : null;
+}

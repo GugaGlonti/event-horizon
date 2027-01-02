@@ -176,10 +176,16 @@ Fresh input with the same revision resumes guidance at up to normal cruise. Paus
 and disconnect revoke the route immediately. The server owns movement,
 weapons, targets, collisions, damage and death. There is no client position/hit/damage message.
 
-Snapshots include all near ships and combat targets at the configured rate, with distant ship states
-once per second and a bounded membership roster for reliable removals. Projectiles, effects and combat events are
-relevance-filtered, retaining the recipient’s own combat outcomes; static world definitions remain bundled. This is a distance filter, not a complex
-spatial database. PvP shots and AI are shared. Confirmed effects have stable per-room IDs; audio
+Each guest receives nearby ships and combat targets at the configured snapshot rate, distant
+ships once per second and a bounded roster for removals. A stable offset spreads sends over
+the second. At 30 Hz with 20 updates per second, the room sends to 10 or 11 of sixteen
+consecutive guests per tick. Each snapshot carries the real tick and simulation time.
+The offset stays with the guest through reconnect. The room prepares common projectile,
+effect, tracer and berth data once per send pass. Distance filters, walking permissions,
+acknowledgements and attributed combat events remain specific to each recipient.
+The room counts the bytes of queued Colyseus snapshot frames, including the message
+header. Earlier room counters estimated the size by encoding each snapshot again as JSON.
+PvP shots and AI are shared. Confirmed effects have stable per-room IDs. Audio
 consumes each once, and resets its cursor on a new room. Prediction replays only flight inputs,
 never weapon simulation or one-shot effects.
 
@@ -304,6 +310,21 @@ validate them in the room and test authoritative behavior with real clients. Add
 the client adapter. Never implement a browser-only authoritative weapon, AI spawn, travel pose or
 health mutation. Extend archetypes through shared configuration and compact IDs/flags, not per-tick
 configuration objects. Retain prediction state whenever adding flight-affecting properties.
+### Station tick timing
+
+Run `LOAD_SCENARIO=station LOAD_SECONDS=6 npm run test:load -- 2 8 16` for the
+[station comparison](milestones/milestone-17.md#station-tick-timing). The server and
+bots share a process. Keep builds and test runners separate during measurement.
+
+- `overruns` counts elapsed ticks over budget, including time off CPU. At 30 Hz
+  the budget is 33.33 ms. Snapshots carry the cumulative elapsed overrun count.
+- `threadOverruns` counts ticks whose server thread used more than that budget in
+  user and system CPU time. A large gap between elapsed and thread time can include
+  scheduling delays, garbage collection pauses and blocking work.
+- `maxTickMs` and `maxTickThreadMs` are room lifetime maxima including joins.
+  The two overrun counts and mean elapsed time cover the measurement window.
+  Thread metrics are null on Node versions without `process.threadCpuUsage`.
+
 
 This milestone targets small guest sessions. Public deployment needs TLS/origin policy, operational
 monitoring, connection/admission limits and application identity appropriate to its use. Guests are
