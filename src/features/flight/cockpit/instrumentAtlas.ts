@@ -21,6 +21,7 @@ import {
   formatBrakeTime,
   formatRouteTime,
   throttleFraction,
+  SHIFT_RATE_LABEL,
   throttleLabel,
 } from '@/features/flight/flightInstruments';
 import { formatVerticalSpeed } from '@/features/planets/descentTape';
@@ -847,7 +848,7 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
         if (changing) {
           const color = trend.faster || !trend.accelerating ? gold : ink;
           text(
-            `${trend.accelerating ? '»' : '«'} ${trend.label}${trend.faster ? ' ×1.5' : ''}`,
+            `${trend.accelerating ? '»' : '«'} ${trend.label}${trend.faster ? ` ${SHIFT_RATE_LABEL}` : ''}`,
             94,
             182,
             19,
