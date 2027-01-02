@@ -1,15 +1,16 @@
 import { type Appearance, options, standard } from '@/engine/characters/appearance';
 import { Concourse } from '@/engine/characters/concourse';
+import { opponents } from '@/engine/characters/groundEnemy';
 import { roamingResidentsEnabled } from '@/engine/characters/residentConfig';
-import { recommendedSuit, suitIds, suits } from '@/engine/characters/surfacePilot';
+import { recommendedSuit, suitIds } from '@/engine/characters/surfacePilot';
 import { type PortSite, walkingBerth, walkingPorts } from '@/engine/characters/walkingPorts';
 import { SHIP_MODELS } from '@/engine/fleet/definitions';
 import { productions } from '@/engine/fleet/story/productions';
 import { characterStarts } from '@/engine/realms/characterLab';
 import { stationStarts } from '@/engine/realms/stationVisits';
 import { sites } from '@/engine/realms/structureSites';
-import { movingCourse, sealedChamber, walkingCourse } from '@/engine/realms/walkingCourse';
-import { crewIds, families, lineups } from '@/features/characters/characterLineups';
+import { crewIds } from '@/features/characters/characterLineups';
+import { combatClips } from '@/features/characters/combatMotion';
 import {
   castClips,
   pilotClips,
@@ -19,90 +20,38 @@ import {
 } from '@/features/characters/crewBindings';
 import { motionActors, originalMotion, studyMotions } from '@/features/characters/motionStudy';
 import { productionAsset } from './assetCatalogue';
+import { courses, crewMetadata, fields, pilot } from './crewMetadata';
 import {
-  type AssetTarget,
   actorKey,
   clipKey,
-  type Fitting,
   familyId,
   fittingKey,
   type Installation,
+  registerUsage,
   rigKey,
-  type StageTarget,
   scenarioKey,
   suitKey,
-  total,
-  type Usage,
+  tallyUsage,
   type UsageIndex,
-  type UsageKind,
 } from './usage';
 
-const fields = Object.keys(options) as Fitting[];
-const pilot = { type: 'stage', family: 'dogs', actor: 'crew-pilot' } as const;
-
 export function addCrewUsage(index: UsageIndex) {
-  function add(key: string, kind: UsageKind, label: string, stage: StageTarget): Usage {
-    const row: Usage = {
-      key,
-      kind,
-      label,
-      stage,
-      direct: 0,
-      locations: 0,
-      indirect: 0,
-      placements: [],
-      references: [],
-      assignments: [],
-      examples: [],
-    };
-    index.set(key, row);
-    return row;
-  }
+  crewMetadata(registerUsage(index));
   function bind(key: string, use: string | Installation) {
     const row = index.get(key);
     if (!row) throw Error(`Missing crew asset ${key}`);
     if (typeof use === 'string') row.assignments?.push(use);
     else row.placements.push(use);
   }
-  for (const family of families) {
-    const { pages, label } = lineups[family];
-    const models = pages.flat();
-    const first = models[0];
-    if (!first) continue;
-    const group = add(familyId(family), 'Families', `${label}s`, {
-      type: 'stage',
-      family,
-      actor: first.id,
-    });
-    group.members = models.map((m) => actorKey(m.id));
-    for (const model of models) {
-      const stage = { type: 'stage', family, actor: model.id } as const;
-      const actor = add(actorKey(model.id), 'Characters', model.name, stage);
-      actor.members = [rigKey(model.id), ...model.animations.map((c) => clipKey(model.id, c.name))];
-      add(rigKey(model.id), 'Rigs', `${model.name} · skeleton`, stage);
-      for (const { name } of model.animations) {
-        add(clipKey(model.id, name), 'Animations', `${model.name} / ${name}`, {
-          ...stage,
-          clip: name,
-        });
-      }
-    }
-  }
   for (const field of fields)
-    for (const value of options[field]) {
-      const entry = add(fittingKey(field, value), 'Wardrobe', `${field} / ${value}`, {
-        ...pilot,
-        fitting: { field, value },
-      });
-      entry.assignments?.push(`Pilot fitting · selectable ${field}`);
-    }
+    for (const value of options[field])
+      bind(fittingKey(field, value), `Pilot fitting · selectable ${field}`);
   for (const id of suitIds) {
-    const entry = add(suitKey(id), 'Suits', suits[id].name, { ...pilot, suit: id });
-    entry.assignments?.push('Surface equipment selector');
+    bind(suitKey(id), 'Surface equipment selector');
     for (const air of ['clear', 'thin', 'toxic', 'dust', 'vacuum'] as const) {
       for (const thermal of ['cold', 'mild', 'heat'] as const) {
         if (recommendedSuit({ air, thermal, celsius: 0, gravity: 0, density: 0 }) === id)
-          entry.assignments?.push(`Recommended · ${air} / ${thermal}`);
+          bind(suitKey(id), `Recommended · ${air} / ${thermal}`);
       }
     }
   }
@@ -117,6 +66,15 @@ export function addCrewUsage(index: UsageIndex) {
       ...clips.map((name) => clipKey(id, name)),
       ...(look ? fields.map((field) => fittingKey(field, look[field])) : []),
     ];
+  }
+  for (const profile of Object.values(opponents)) {
+    const actor = `crew-${profile.rig}`;
+    for (const key of keys(actor, combatClips(profile.rig))) {
+      const row = index.get(key);
+      if (!row?.stage) continue;
+      row.examples?.push({ target: row.stage, name: `Ground Combat · ${profile.name}` });
+      if (profile === opponents.dog) bind(key, 'Pelagos Survey Base · hostile patrol');
+    }
   }
   // The comparison borrows existing clips. It creates no production roles or new GLBs.
   for (const id of motionActors) {
@@ -170,36 +128,22 @@ export function addCrewUsage(index: UsageIndex) {
       for (const key of assets) bind(key, { site, id, label, count: 1 });
   }
   // These are static scenario bindings. A running visit can change pilot and suit.
-  function scenario(id: string, name: string, target: AssetTarget) {
-    const roles: { key: string; name: string }[] = [];
-    const row: Usage = {
-      key: scenarioKey(id),
-      kind: 'Walking Scenarios',
-      label: name,
-      scenario: { target, roles },
-      direct: 0,
-      locations: 0,
-      indirect: 0,
-      placements: [],
-      references: [],
-    };
-    index.set(row.key, row);
+  function scenario(id: string) {
+    const row = index.get(scenarioKey(id));
+    if (!row?.scenario) throw Error(`Unknown walking start ${id}`);
+    const { roles, target } = row.scenario;
+    const name = row.label;
     return (label: string, assets: string[], start = target) => {
       const actor = assets[0];
       if (!actor) return;
       roles.push({ key: actor, name: label });
-      row.indirect++;
       for (const key of assets)
         index.get(key)?.examples?.push({ target: start, name: `${name} · ${label}` });
     };
   }
-  for (const [deck, name] of [
-    [walkingCourse, 'Collision course'],
-    [movingCourse, 'Moving station'],
-    [sealedChamber, 'Sealed chamber'],
-  ] as const) {
-    const start = { ...pilot, course: deck.id };
-    const role = scenario(deck.id, name, start);
+  for (const { id } of courses) {
+    const start = { ...pilot, course: id };
+    const role = scenario(id);
     for (const actor of crewIds)
       role(index.get(actorKey(actor))?.label ?? actor, keys(actor, pilotClips.slice(0, -1)), {
         ...start,
@@ -207,7 +151,7 @@ export function addCrewUsage(index: UsageIndex) {
       });
   }
   for (const start of characterStarts) {
-    const role = scenario(start.id, start.name, { type: 'visit', id: start.id });
+    const role = scenario(start.id);
     if (start.id === 'flight-baseline') continue;
     role('Pilot', keys(pilot.actor, pilotClips));
     const loc = start.location;
@@ -266,10 +210,5 @@ export function addCrewUsage(index: UsageIndex) {
       if (target) item?.examples?.push({ target, name: `Chapter I · ${actor.slice(5)}` });
     }
   }
-  for (const row of index.values()) {
-    if (!row.stage) continue;
-    row.direct = total(row.placements);
-    row.locations = new Set(row.placements.map((p) => p.site)).size;
-    row.indirect = row.examples?.length ?? 0;
-  }
+  for (const row of index.values()) if (row.stage || row.scenario) tallyUsage(row);
 }

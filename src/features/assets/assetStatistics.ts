@@ -1,3 +1,4 @@
+import type { Site } from '@/engine/realms/structureSites';
 import { type Category, matches, matchesSearch, type Usage, type UsageIndex, uses } from './usage';
 
 export const rankings = [
@@ -12,6 +13,15 @@ export const rankings = [
   'Name',
 ] as const;
 export type Ranking = (typeof rankings)[number];
+export type RankingPosition = {
+  view: string;
+  key: string;
+  action: string;
+  top: number;
+  left: number;
+  limit: number;
+};
+
 export const percent = (n: number, d: number) => (d ? `${Math.round((n * 100) / d)}%` : '—');
 
 export function coverage(row: Usage, index: UsageIndex) {
@@ -47,6 +57,49 @@ export function metrics(row: Usage, index: UsageIndex) {
   return { row, locations, concentration, peak, variants };
 }
 export type Metric = ReturnType<typeof metrics>;
+
+export type DistributionColumn = {
+  id: string;
+  label: string;
+  site?: Site;
+  count: (metric: Metric) => number;
+};
+
+// Group by stable IDs, so similarly named facilities don't share a highlight.
+// Configuration assignments have no physical address.
+export function distributionColumns(
+  sites: readonly Site[],
+  bySystem: boolean,
+  assignments: boolean,
+) {
+  const columns: DistributionColumn[] = [];
+  if (assignments)
+    columns.push({
+      id: 'assignments',
+      label: 'Assignments',
+      count: ({ row }) => row.assignments?.length ?? 0,
+    });
+  if (bySystem) {
+    const systems = new Map(sites.map((site) => [site.system.id, site.system.name]));
+    for (const [id, label] of systems) {
+      const members = sites.filter((site) => site.system.id === id);
+      columns.push({
+        id,
+        label,
+        count: ({ locations }) => members.reduce((n, site) => n + (locations.get(site.id) ?? 0), 0),
+      });
+    }
+  } else {
+    for (const site of sites)
+      columns.push({
+        id: site.id,
+        label: site.name,
+        site,
+        count: ({ locations }) => locations.get(site.id) ?? 0,
+      });
+  }
+  return columns;
+}
 
 export function ranking(index: UsageIndex, category: Category, order: Ranking, query: string) {
   const term = query.trim().toLowerCase();

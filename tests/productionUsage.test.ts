@@ -27,6 +27,20 @@ function model(id: string) {
 }
 
 describe('Production usage', () => {
+  it('separates playable and capital hulls without counting extra model assignments', () => {
+    const singles = ranking(index, 'Single-seat', 'Name', '');
+    expect(singles).toHaveLength(12);
+    expect(singles.every(({ row }) => uses(row) === 1)).toBe(true);
+    expect(ranking(index, 'Multi-seat', 'Name', '').map(({ row }) => row.production?.id)).toEqual([
+      'foundry-tern',
+    ]);
+    const capitals = ranking(index, 'Capital', 'Name', '');
+    expect(capitals.map(({ row }) => row.production?.id).sort()).toEqual([
+      'cinder-halberd',
+      'meridian-daybreak',
+    ]);
+  });
+
   it('shares each model and clip across inspectors, including the character stage', () => {
     const models = ranking(index, 'Production models', 'Name', '');
     expect(models).toHaveLength(productionAssets.length);

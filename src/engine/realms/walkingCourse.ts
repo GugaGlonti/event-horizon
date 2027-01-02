@@ -1,6 +1,7 @@
 import type { Deck, DeckFrame, Tread } from '@/engine/characters/deck';
 import { Vector3 } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
+import { courseIds } from './courseIds';
 
 function tread(
   x: number,
@@ -45,11 +46,11 @@ const obstacles = [
   block(3, 0.93, -6.8, 0.8, 0.96, 1.1),
 ];
 
-export const walkingCourse: Deck = { id: 'survey-course', floor, obstacles };
-export const movingCourse: Deck = { id: 'rotating-deck', floor, obstacles };
+export const walkingCourse: Deck = { id: courseIds.survey, floor, obstacles };
+export const movingCourse: Deck = { id: courseIds.moving, floor, obstacles };
 
 export const sealedChamber: Deck = {
-  id: 'sealed-chamber',
+  id: courseIds.sealed,
   floor: [tread(0, 0, 14, 18, 0)],
   obstacles: [
     ...[-1, 1].flatMap((s) => [

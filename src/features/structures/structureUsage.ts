@@ -3,10 +3,10 @@ import { areasFor, selectedAreas } from '@/engine/realms/structureAreas';
 import { type Site, sites } from '@/engine/realms/structureSites';
 import {
   type Installation,
-  total,
-  type Usage,
+  type RegisterAsset,
+  registerUsage,
+  tallyUsage,
   type UsageIndex,
-  type UsageKind,
 } from '@/features/assets/usage';
 import { guidanceParts } from '@/features/stations/landingPaint';
 import type { Source } from './architectureMetrics';
@@ -36,33 +36,23 @@ export function sourceKey(source: Source) {
 }
 
 const guideModels = new Set<string>(Object.values(guidanceParts));
-export function buildUsage(surveys: ReadonlyMap<string, readonly Source[]>) {
-  const index: UsageIndex = new Map();
-  function add(key: string, kind: UsageKind, label: string) {
-    const row: Usage = {
-      key,
-      kind,
-      label,
-      direct: 0,
-      locations: 0,
-      indirect: 0,
-      placements: [],
-      references: [],
-    };
-    index.set(key, row);
-    return row;
-  }
-  const signatures = new Map<string, number>();
+export function structureMetadata(add: RegisterAsset, signatures?: Map<string, number>) {
   for (const spec of kits) {
     const { id } = spec;
-    add(id, 'Kits', `${id} · ${spec.name}`).kit = { id, variant: 0 };
+    add({ key: id, kind: 'Kits', label: `${id} · ${spec.name}`, kit: { id, variant: 0 } });
     for (const [variant, name] of spec.variants.entries()) {
       const plan = spec.plan(variant);
       const label = `${id} · ${name}`;
-      add(kitKey(id, variant), 'Variants', label).kit = { id, variant };
+      add({ key: kitKey(id, variant), kind: 'Variants', label, kit: { id, variant } });
       for (const part of variantParts(spec, plan)) {
-        add(kitKey(id, variant, part), 'Parts', `${label} / ${part}`).kit = { id, variant, part };
+        add({
+          key: kitKey(id, variant, part),
+          kind: 'Parts',
+          label: `${label} / ${part}`,
+          kit: { id, variant, part },
+        });
       }
+      if (!signatures) continue;
       const signature = id + JSON.stringify(plan.pieces);
       if (!signatures.has(signature)) signatures.set(signature, variant);
     }
@@ -70,20 +60,47 @@ export function buildUsage(surveys: ReadonlyMap<string, readonly Source[]>) {
 
   for (const site of landingSites) {
     if (site.station === blankStation) continue;
-    add(padKey(site.id), 'Environments', site.name);
+    add({ key: padKey(site.id), kind: 'Environments', label: site.name });
     for (const port of site.station.ports)
-      add(padKey(site.id, port.id), 'Landing Spots', `${site.name} / ${port.name}`);
+      add({
+        key: padKey(site.id, port.id),
+        kind: 'Landing Spots',
+        label: `${site.name} / ${port.name}`,
+      });
+  }
+  for (const site of sites) add({ key: siteKey(site.id), kind: site.category, label: site.name });
+  for (const example of assemblies)
+    add({
+      key: assemblyKey(example.id),
+      kind: 'Assemblies',
+      label: example.name,
+      assembly: example.id,
+    });
+}
+
+export function buildUsage(surveys: ReadonlyMap<string, readonly Source[]>) {
+  const index: UsageIndex = new Map();
+  const add = registerUsage(index);
+  const signatures = new Map<string, number>();
+  structureMetadata(add, signatures);
+  function get(key: string) {
+    const row = index.get(key);
+    if (!row) throw Error(`Missing structure ${key}`);
+    return row;
   }
   for (const site of sites) {
     const sources = surveys.get(site.id);
     if (!sources) throw Error(`Missing inventory for ${site.name}`);
     const areas = areasFor(site);
+    for (const area of areas)
+      if (area.id !== 'all')
+        add({
+          key: siteKey(site.id, area.id),
+          kind: 'Areas',
+          label: `${site.name} / ${area.name}`,
+        });
     const scopes = areas.map((area) => ({
-      row: add(
-        siteKey(site.id, area.id),
-        area.id === 'all' ? site.category : 'Areas',
-        area.id === 'all' ? site.name : `${site.name} / ${area.name}`,
-      ),
+      row: get(siteKey(site.id, area.id)),
       members: selectedAreas(areas, area.id),
     }));
     const seen = new Set<string>();
@@ -114,8 +131,8 @@ export function buildUsage(surveys: ReadonlyMap<string, readonly Source[]>) {
         index.get(kitKey(kit.id, kit.variant))?.placements.push(place);
       } else {
         const key = familyKey(source);
-        const row = index.get(key) ?? add(key, 'Sources', `${family} · ${source.file}`);
-        row.placements.push(place);
+        if (!index.has(key)) add({ key, kind: 'Sources', label: `${family} · ${source.file}` });
+        get(key).placements.push(place);
       }
     }
   }
@@ -123,8 +140,7 @@ export function buildUsage(surveys: ReadonlyMap<string, readonly Source[]>) {
   // Through routes are lab layouts. Keep their references out of Main and
   // report the union of matching installed parts once, even in a repeated sector.
   for (const example of assemblies) {
-    const row = add(assemblyKey(example.id), 'Assemblies', example.name);
-    row.assembly = example.id;
+    const row = get(assemblyKey(example.id));
     const shared = new Set<Installation>();
     for (const [section, { plan }] of example.build().sections.entries()) {
       const spec = kits.find((k) => k.id === plan.id);
@@ -168,11 +184,7 @@ export function buildUsage(surveys: ReadonlyMap<string, readonly Source[]>) {
       }));
     }
   }
-  for (const row of index.values()) {
-    row.direct = total(row.placements);
-    row.locations = new Set(row.placements.map((p) => p.site)).size;
-    row.indirect = total(row.references) + (row.examples?.length ?? 0);
-  }
+  for (const row of index.values()) tallyUsage(row);
   return index;
 }
 

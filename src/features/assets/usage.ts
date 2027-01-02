@@ -1,6 +1,7 @@
 import type { AssetEntry } from '@/engine/assets/assetManifest';
 import type { options } from '@/engine/characters/appearance';
 import type { SuitId } from '@/engine/characters/surfacePilot';
+import { SHIP_CLASSES } from '@/engine/fleet/definitions';
 import type { Family } from '@/features/characters/characterLineups';
 import type { UsageTarget } from '@/features/structures/structureUsage';
 
@@ -17,6 +18,7 @@ export type StageTarget = {
   type: 'stage';
   family: Family;
   actor: string;
+  rig?: true;
   clip?: string;
   course?: string;
   view?: 'Cockpit';
@@ -24,17 +26,17 @@ export type StageTarget = {
   suit?: SuitId;
 };
 export const productionCategories = {
-  spacecraft: 'Spacecraft',
-  capital: 'Capital Ships',
+  spacecraft: 'Single-seat',
+  'multi-seat': 'Multi-seat',
+  capital: 'Capital',
   equipment: 'Equipment',
   building: 'Buildings',
   station: 'Stations',
   environment: 'Environment',
   character: 'Characters',
-} as const satisfies Record<AssetEntry['category'], string>;
+} as const satisfies Record<AssetEntry['category'] | 'multi-seat', string>;
 export const productionKinds = [
-  'Spacecraft',
-  'Capital Ships',
+  ...SHIP_CLASSES,
   'Equipment',
   'Buildings',
   'Stations',
@@ -70,7 +72,7 @@ export type Installation = {
   count: number;
 };
 export type Reference = { assembly: string; section: number; count: number };
-export type Usage = {
+export type AssetIdentity = {
   key: string;
   kind: UsageKind;
   label: string;
@@ -78,10 +80,12 @@ export type Usage = {
   assembly?: string;
   stage?: StageTarget;
   production?: ProductionTarget;
-  assignments?: string[];
-  examples?: { name: string; target: AssetTarget }[];
   scenario?: { target: AssetTarget; roles: { key: string; name: string }[] };
   members?: string[];
+};
+export type Usage = AssetIdentity & {
+  assignments?: string[];
+  examples?: { name: string; target: AssetTarget }[];
   direct: number;
   locations: number;
   indirect: number;
@@ -89,7 +93,52 @@ export type Usage = {
   references: Reference[];
 };
 export type UsageIndex = Map<string, Usage>;
+export type RegisterAsset = (identity: AssetIdentity) => void;
+
+// Only a stage actor or its own clip may also be a production entry.
+export function registerAsset<T extends AssetIdentity>(
+  index: Map<string, T>,
+  create: (identity: AssetIdentity) => T,
+): RegisterAsset {
+  return (identity) => {
+    const { key, production } = identity;
+    const existing = index.get(key);
+    if (!existing) {
+      index.set(key, create(identity));
+    } else if (
+      production &&
+      !existing.production &&
+      existing.stage?.actor === production.id &&
+      existing.stage.clip === production.clip &&
+      existing.kind === (production.clip ? 'Animations' : 'Characters')
+    ) {
+      existing.production = production;
+    } else throw Error(`Duplicate asset key ${key}`);
+  };
+}
+
+export function registerUsage(index: UsageIndex) {
+  return registerAsset(index, (identity) => ({
+    ...identity,
+    direct: 0,
+    locations: 0,
+    indirect: 0,
+    placements: [],
+    references: [],
+    ...(identity.stage || identity.production ? { assignments: [], examples: [] } : {}),
+  }));
+}
+
 export const total = (rows: readonly { count: number }[]) => rows.reduce((n, r) => n + r.count, 0);
+
+// Finalize only the rows owned by a binding pass. Configuration assignments
+// contribute to Main uses but never to the number of physical sites.
+export function tallyUsage(row: Usage) {
+  row.direct = total(row.placements);
+  row.locations = new Set(row.placements.map((p) => p.site)).size;
+  row.indirect =
+    total(row.references) + (row.examples?.length ?? 0) + (row.scenario?.roles.length ?? 0);
+}
 
 export const scenarioKey = (id: string) => `scenario/${id}`;
 export const actorKey = (id: string) => `actor/${id}`;
@@ -128,7 +177,7 @@ export function matchesSearch(row: Usage, term: string) {
     !!row.production?.id.toLowerCase().includes(term)
   );
 }
-export function matches(row: Usage, kind: Category) {
+export function matches(row: AssetIdentity, kind: Category) {
   if (kind === 'Production models') return !!row.production && !row.production.clip;
   if (kind === 'Interiors')
     return row.kind === 'Variants' && !!row.kit && interiorKits.includes(row.kit.id);
@@ -137,11 +186,11 @@ export function matches(row: Usage, kind: Category) {
   return row.kind === kind;
 }
 
-export function inspection(row: Usage, category?: Category): AssetTarget | undefined {
+export function inspection(row: AssetIdentity, category?: Category): AssetTarget | undefined {
   if (category === 'Production models') return row.production;
   if (row.kit && (category === 'Interiors' || category === 'Furniture & Props'))
     return { type: 'kit', ...row.kit, catalogue: category };
-  if (row.stage) return row.stage;
+  if (row.stage) return row.kind === 'Rigs' ? { ...row.stage, rig: true } : row.stage;
   if (row.production) return row.production;
   if (row.kit) return { type: 'kit', ...row.kit };
   if (row.assembly) return { type: 'assembly', id: row.assembly, section: 0 };
