@@ -297,6 +297,13 @@ async function exportVisit(page, name) {
   report.checks.push({ metrics });
 }
 
+async function returnFromCockpit(page) {
+  for (const mode of ['rear view', 'cinematic', 'chase']) {
+    await page.keyboard.press('c');
+    await button(page, `Switch camera (${mode})`).waitFor();
+  }
+}
+
 async function selectRimeSurvey(page) {
   await page
     .getByRole('complementary', { name: 'Planetary destinations' })
@@ -970,6 +977,7 @@ try {
     await page.keyboard.press('x');
     await guide.waitFor({ state: 'hidden' });
     report.checks.push({ turnBand, cameraParity: true, cleared: true });
+    await returnFromCockpit(page);
     await scenario(page, arena, 'survival');
     assert.equal((await from(page)).hostiles, 2);
     await scenario(page, arena, 'debris');
@@ -988,10 +996,7 @@ try {
     await scenario(page, arena, 'patrol');
     await hold(page, 'w', () => window.eventHorizonLab.status().position[2] < -3900, null, 16000);
     await page.keyboard.press('n');
-    await page
-      .getByText(/Corsair [12]$/)
-      .first()
-      .waitFor();
+    await target.getByText(/Corsair [12]$/).waitFor();
     await page.screenshot({ path: join(output, 'scouts.jpg') });
     await leave(page);
   } else if (suite === 'controls') {
@@ -3518,6 +3523,9 @@ try {
     try {
       await cue.waitFor({ timeout: 70000 });
       await page.screenshot({ path: join(output, 'pelagos-attitude-cue.png') });
+      // The recessed cockpit presents parked actions on the in-world panel.
+      // Return to the chase HUD for its keyboard cues and Take off button.
+      await returnFromCockpit(page);
       for (let turn = 0; turn < 24 && !(await takeoff.isVisible()); turn++) {
         await cue.or(takeoff).waitFor();
         if (await takeoff.isVisible()) break;

@@ -75,15 +75,19 @@ async function dock(page) {
   await page.bringToFront();
   await engageDocking(page);
   try {
-    await page.getByText(/^LANDED /).waitFor({ timeout: 95_000 });
+    if (suite === 'local') {
+      // The physical cockpit shows the secured berth on an in-world display.
+      await expectLab(
+        page,
+        () => window.eventHorizonLab?.status().padStatus === 'landed',
+        null,
+        95_000,
+      );
+    } else await page.getByText(/^LANDED /).waitFor({ timeout: 95_000 });
   } catch (error) {
     report.checks.push({
       failedDock: await observe(page),
-      guidance: await page
-        .getByRole('region', {
-          name: 'Landing guidance',
-        })
-        .textContent(),
+      guidance: await page.getByRole('region', { name: 'Landing guidance' }).allTextContents(),
     });
     await image(page, 'failed-dock');
     throw error;
