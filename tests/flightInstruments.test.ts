@@ -5,8 +5,8 @@ import { FLIGHT_CONFIG, MAX_SUBLIGHT_THROTTLE } from '@/engine/simulation/config
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import {
-  brakePlot,
   cockpitBrakePlot,
+  flightPathScale,
   formatRouteTime,
   fuelRangeAtSetting,
   getFuelRange,
@@ -36,23 +36,49 @@ describe('Slipstream instruments', () => {
     expect(throttleFraction(0, 0, 0)).toBe(0);
   });
 
-  it('separates the last brake point from the stopping point on one path', () => {
-    expect(brakePlot(800000, 600000, false)).toEqual({
-      phase: 'coasting',
-      margin: 200000,
-      fraction: 0.25,
+  it('keeps the stop and first impact next to the ship on a 124 m terrain scan', () => {
+    const plot = flightPathScale(124, 0, 2);
+    expect(plot.impact).toBe(plot.x(0));
+    expect(plot.stop).toBe(plot.x(2));
+    expect(plot.margin).toBe(-2);
+    expect(plot.brakePoint).toBeNull();
+    expect(plot.scanEnd).toBe(plot.x(124));
+    expect(plot.x(2) - plot.x(0)).toBeCloseTo(((plot.scanEnd - plot.x(0)) * 2) / 124);
+  });
+
+  it('projects clearance, impact, brake onset and stopping distance onto the same ruler', () => {
+    const plot = flightPathScale(2000, 1500, 300);
+    expect(plot.impact).toBe(plot.x(1500));
+    expect(plot.brakePoint).toBe(plot.x(1200));
+    expect(plot.stop).toBe(plot.x(300));
+    expect(plot.margin).toBe(1200);
+    expect(plot.x(1500) - plot.x(1200)).toBeCloseTo(plot.x(300) - plot.x(0));
+  });
+
+  it('includes overshoot without stretching measured terrain over unknown ground', () => {
+    const plot = flightPathScale(6000, 9000, 12000);
+    expect(plot.range).toBe(12000);
+    expect(plot.scanEnd).toBeLessThan(plot.impact ?? 0);
+    expect(plot.impact).toBeLessThan(plot.stop ?? 0);
+    expect(plot.stop).toBe(plot.x(12000));
+    expect(plot.margin).toBe(-3000);
+    expect(plot.brakePoint).toBeNull();
+    const orbital = flightPathScale(0, 800000, 600000);
+    expect(orbital.brakePoint).toBe(orbital.x(200000));
+    expect(orbital.stop).toBe(orbital.x(600000));
+    expect(orbital.impact).toBe(orbital.x(800000));
+  });
+
+  it('keeps missing returns distinct from zero range and unavailable thrust', () => {
+    expect(flightPathScale(0, null, null)).toMatchObject({
+      impact: null,
+      stop: null,
+      margin: null,
+      brakePoint: null,
     });
-    expect(brakePlot(800000, 600000, true)).toEqual({
-      phase: 'stopping',
-      margin: 200000,
-      fraction: 0.75,
-    });
-    expect(brakePlot(250000, 600000, true)).toEqual({
-      phase: 'late',
-      margin: -350000,
-      fraction: null,
-    });
-    expect(brakePlot(0, 0, false).fraction).toBeNull();
+    expect(Number.isFinite(flightPathScale(0, 0, 0).x(0))).toBe(true);
+    expect(flightPathScale(500, 25, null).stop).toBeNull();
+    expect(flightPathScale(500, null, 20).impact).toBeNull();
   });
 });
 

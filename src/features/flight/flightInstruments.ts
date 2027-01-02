@@ -96,15 +96,21 @@ export function throttleLabel(setting: number, fraction: number) {
   return `${setting < 0 ? 'REV' : 'THR'} ${value}%`;
 }
 
-/** Before brake application plot the latest start. Under load plot the projected stop. */
-export function brakePlot(contact: number, stop: number, braking: boolean) {
-  const margin = contact - stop;
-  if (margin <= 0) return { phase: 'late', margin, fraction: null } as const;
+/** One linear axis from the pilot to the furthest measured or projected point.
+ * Keep metres until the final projection, including a stop beyond the impact. */
+export function flightPathScale(scanRange: number, impact: number | null, stop: number | null) {
+  const range = Math.max(scanRange, impact ?? 0, stop ?? 0);
+  const margin = impact !== null && stop !== null ? impact - stop : null;
+  const x = (distance: number) => 12 + (range > 0 ? (232 * distance) / range : 0);
   return {
-    phase: braking ? 'stopping' : 'coasting',
+    range,
     margin,
-    fraction: (braking ? stop : margin) / contact,
-  } as const;
+    x,
+    scanEnd: x(scanRange),
+    impact: impact === null ? null : x(impact),
+    stop: stop === null ? null : x(stop),
+    brakePoint: margin !== null && margin > 0 ? x(margin) : null,
+  };
 }
 
 export function formatBrakeTime(seconds: number) {

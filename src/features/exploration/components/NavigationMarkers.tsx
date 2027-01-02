@@ -15,9 +15,9 @@ import {
   type NavigationMarker,
   PLANET_MARKER_SIZE,
 } from '@/features/exploration/planetMarkers';
-import { RETICLE_RADIUS } from '@/features/flight/camera/ContactReticle';
 import type { Deck } from '@/features/flight/cockpit/deck';
 import type { CollisionGuidanceView } from '@/features/flight/components/CollisionGuidance';
+import { FlightReticle } from '@/features/flight/components/FlightReticle';
 import { GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useFlightStore } from '@/stores/flightStore';
@@ -45,17 +45,21 @@ const labelPlacement =
 
 export const NavigationMarkers = memo(function NavigationMarkers({
   session,
+  routeMarkers,
   deck,
   ref,
   instruments,
   rightInstruments,
+  gauges,
   guidanceRef,
 }: {
   session: FlightSession;
+  routeMarkers: boolean;
   deck: Deck | null;
   ref: Ref<NavigationMarkerView>;
   instruments: RefObject<HTMLDivElement | null>;
   rightInstruments: RefObject<HTMLDivElement | null>;
+  gauges: RefObject<HTMLElement | null> | null;
   guidanceRef: RefObject<CollisionGuidanceView | null>;
 }) {
   const combat = useFlightStore((state) => state.contextAction?.kind === 'combat-target');
@@ -69,6 +73,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
   const scope = useRef<HTMLDivElement>(null);
   const dots = useRef<SVGPathElement>(null);
   const instrumentInset = useRef(0);
+  const obstacles = useRef<DOMRect[]>([]);
   const rightPanel = useRef({ left: Infinity, bottom: 0 });
   useLayoutEffect(() => {
     const panel = instruments.current;
@@ -76,6 +81,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
     // Absolutely positioned instruments use the flight deck, not their zero-height wrapper.
     const boundsParent = panel?.offsetParent;
     if (!panel || !boundsParent || !wing) return;
+    const readouts = Array.from(gauges?.current?.children ?? []);
     const measure = () => {
       // Preserve the reticle corridor when a radio message fills the lower deck.
       instrumentInset.current = Math.min(
@@ -84,6 +90,12 @@ export const NavigationMarkers = memo(function NavigationMarkers({
       );
       const bounds = wing.getBoundingClientRect();
       const viewport = boundsParent.getBoundingClientRect();
+      obstacles.current = readouts.map((gauge) => {
+        const rect = gauge.getBoundingClientRect();
+        rect.x -= viewport.left;
+        rect.y -= viewport.top;
+        return rect;
+      });
       rightPanel.current.left = bounds.left - viewport.left;
       // In a fitted cockpit the navigation plot sits on the same side of the glass.
       rightPanel.current.bottom =
@@ -95,9 +107,10 @@ export const NavigationMarkers = memo(function NavigationMarkers({
     const observer = new ResizeObserver(measure);
     observer.observe(panel);
     observer.observe(wing);
+    for (const gauge of readouts) observer.observe(gauge);
     observer.observe(boundsParent);
     return () => observer.disconnect();
-  }, [instruments, rightInstruments, deck]);
+  }, [instruments, rightInstruments, deck, gauges]);
   const [slots] = useState(() =>
     Array.from({ length: GAME_CONFIG.planetMarkers.limit + 2 }, (_, index) => ({
       index,
@@ -135,8 +148,9 @@ export const NavigationMarkers = memo(function NavigationMarkers({
           const element = node.current;
           if (!element) continue;
           const marker = markers[index];
-          element.toggleAttribute('hidden', !marker);
-          if (!marker) {
+          if (!marker || (!routeMarkers && marker.role !== 'suggested' &&
+            marker.id !== LAUNCH_WAYPOINT_MARKER_ID && marker.id !== session.storyPin?.site.station)) {
+            element.toggleAttribute('hidden', true);
             element.removeAttribute('data-contact');
             continue;
           }
@@ -148,18 +162,44 @@ export const NavigationMarkers = memo(function NavigationMarkers({
           const rightEdge = insetRight ? rightPanel.current.left - 34 : viewport.width;
           const covered = marker.x > rightEdge;
           const edge = covered ? 'right' : (marker.edge ?? 'none');
-          element.style.transform = `translate3d(${Math.min(marker.x, rightEdge)}px, ${marker.y}px, 0)`;
+          let x = Math.min(marker.x, rightEdge);
+          if (edge === 'bottom') {
+            // The aft arrow and its label share the lower boundary with the weather strip.
+            const margin = PLANET_MARKER_SIZE.width / 2 + 8;
+            // Clear the central strip first, then the speed and altitude rails on either side.
+            const bounds = obstacles.current;
+            for (let i = bounds.length - 1; i >= 0; i--) {
+              const rect = bounds[i];
+              if (!rect) continue;
+              if (marker.y < rect.top || marker.y - PLANET_MARKER_SIZE.height > rect.bottom)
+                continue;
+              if (x + margin > rect.left && x - margin < rect.right)
+                x = x < viewport.width / 2 ? rect.left - margin : rect.right + margin;
+            }
+            x = Math.max(margin, Math.min(viewport.width - margin, x));
+          }
+          element.style.transform = `translate3d(${x}px, ${marker.y}px, 0)`;
           if (edge !== 'none' && arrow.current)
             arrow.current.style.transform = `rotate(${marker.angle}deg)`;
-          // Keep the contact label and lock. Give the projected impact cross the sight.
+          // Give impact the sight without changing the lock, range or Tab candidate.
           const overlapsImpact =
             edge === 'none' &&
             impact &&
             Math.abs(marker.x - impact.x) < 40 &&
             Math.abs(marker.y - impact.y) < 40;
-          symbol.current?.toggleAttribute('hidden', !!overlapsImpact);
+          element.toggleAttribute('hidden', !!overlapsImpact);
           if (element.dataset.edge !== edge) element.dataset.edge = edge;
-          if (edge === 'none') {
+          if (edge === 'right' || edge === 'left') {
+            // A side label extends inward from the arrow. Lift the text clear of the
+            // speed/height rails while keeping the arrow on its measured bearing.
+            const left = edge === 'right' ? x - 16 - PLANET_MARKER_SIZE.width : x + 16;
+            let top = marker.y - 16;
+            for (const rect of obstacles.current) {
+              if (rect.left > left + PLANET_MARKER_SIZE.width || rect.right < left) continue;
+              if (top + 32 > rect.top && top < rect.bottom) top = rect.top - 38;
+            }
+            element.style.setProperty('--marker-label-y', `${top + 16 - marker.y}px`);
+          } else if (edge === 'none') {
             const labelMargin = PLANET_MARKER_SIZE.width / 2 + 8;
             const labelX = Math.max(labelMargin, Math.min(rightEdge - labelMargin, marker.x));
             const overlapsLock =
@@ -169,16 +209,24 @@ export const NavigationMarkers = memo(function NavigationMarkers({
               Math.abs(marker.x - locked.x) < PLANET_MARKER_SIZE.width &&
               Math.abs(marker.y - locked.y) < PLANET_MARKER_SIZE.height;
             const abovePanel = viewport.height - instrumentInset.current;
-            const showAbove = overlapsLock || marker.y + 72 > abovePanel;
+            let showAbove = overlapsLock || marker.y + 72 > abovePanel;
             const missionLabel =
               session.storyPin?.site.station === marker.id && marker.role === 'selected';
             element.style.setProperty('--marker-label-shift', `${labelX - marker.x}px`);
-            const labelOffset =
-              marker.role === 'suggested'
-                ? '22px'
-                : missionLabel && showAbove
-                  ? `${Math.max(40, marker.y - abovePanel + 12)}px`
-                  : '40px';
+            let offset = marker.role === 'suggested' ? 22 : 40;
+            // Keep the true bearing. Move only the two-line label clear of the flight gauges.
+            for (const rect of obstacles.current) {
+              if (labelX + labelMargin < rect.left || labelX - labelMargin > rect.right) continue;
+              const top = marker.y + (showAbove ? -offset - 32 : offset);
+              if (top + 32 < rect.top || top > rect.bottom) continue;
+              if (!showAbove && rect.bottom + 44 > abovePanel) showAbove = true;
+              offset = Math.max(
+                offset,
+                (showAbove ? marker.y - rect.top : rect.bottom - marker.y) + 6,
+              );
+            }
+            if (missionLabel && showAbove) offset = Math.max(offset, marker.y - abovePanel + 12);
+            const labelOffset = `${offset}px`;
             element.style.setProperty('--marker-label-top', showAbove ? 'auto' : labelOffset);
             element.style.setProperty('--marker-label-bottom', showAbove ? labelOffset : 'auto');
           }
@@ -233,7 +281,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
         lastAutopilotId = autopilotId;
       },
     };
-  }, [slots, session, guidanceRef]);
+  }, [slots, session, guidanceRef, routeMarkers]);
 
   return (
     <>
@@ -274,30 +322,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
             strokeLinecap="round"
           />
         </svg>
-        <svg
-          aria-hidden="true"
-          data-flight-reticle
-          viewBox="-38 -38 76 76"
-          className={`absolute top-1/2 left-1/2 size-[76px] -translate-1/2 text-copy [filter:drop-shadow(0_0_2px_var(--color-space))] ${reticleCandidateColor}`}
-        >
-          <g data-aim="">
-            <circle
-              r={RETICLE_RADIUS}
-              stroke="currentColor"
-              strokeWidth="1"
-              opacity="0.22"
-              fill="none"
-            />
-            <path
-              d="M-36 0h20M16 0h20M0-18v7"
-              strokeWidth="1.6"
-              fill="none"
-              stroke="currentColor"
-            />
-            <circle r="6" stroke="currentColor" strokeWidth="1.6" fill="none" />
-          </g>
-          <circle r={deck ? 2 : 1.25} fill="currentColor" />
-        </svg>
+        <FlightReticle deck={!!deck} candidateColor={reticleCandidateColor} />
       </div>
       <ul
         ref={layer}

@@ -18,7 +18,7 @@ export function surfaceInstruments(planet: PlanetaryReadout, passing: boolean, d
     : 'hidden';
 }
 
-/** Routine altitude and descent rate live on the dash until intervention or flare. */
+/** Supplemental surface and landing guidance beside the primary instruments. */
 export function cockpitSurfaceCue(planet: PlanetaryReadout, passing: boolean) {
   return (
     planet.phase !== 'flying' ||
@@ -34,6 +34,14 @@ export function cockpitSurfaceCue(planet: PlanetaryReadout, passing: boolean) {
 export function formatVerticalSpeed(speed: number) {
   const value = Math.abs(speed) < 0.05 ? 0 : speed;
   return value.toFixed(Math.abs(value) >= 100 ? 0 : 1);
+}
+
+export function signedRate(speed: number) {
+  return (speed >= 0.05 ? '+' : '') + formatVerticalSpeed(speed);
+}
+
+export function instrumentHeight(metres: number) {
+  return (Math.abs(metres) < 0.05 ? 0 : metres).toFixed(Math.abs(metres) < 10 ? 1 : 0);
 }
 
 export function landingAttitudeCue({ roll, pitch }: { roll: number; pitch: number }) {

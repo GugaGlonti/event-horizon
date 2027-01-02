@@ -273,6 +273,10 @@ vec3 microNormal(vec3 normal, float height, vec3 dx, vec3 dy) {
 
 void main(){
   #include <logdepthbuf_fragment>
+  #ifdef SYNTHETIC_VISION
+    gl_FragColor=visionGrid(vPosition,false);
+    return;
+  #endif
   if (behindPlanetCover(vPosition-cameraPosition)) discard;
   // Test actual interpolated positions, including morph and edge stitching.
   // The analytical ocean is opaque. Leave the shoreline and submerged eyes

@@ -3,6 +3,7 @@ import { useContext, useEffect, useMemo, useRef } from 'react';
 import { Color, type Group, type Material, type Object3D, Vector4 } from 'three';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { FlightLightingContext, shadeFlightHull } from '@/engine/rendering/flightLighting';
+import { collisionSeverity } from '@/engine/simulation/collisionForecast';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { type AssetSurfaceEffect, ProductionAsset } from '@/features/assets/ProductionAsset';
 import {
@@ -202,14 +203,20 @@ export function FlightDeck({
     );
     // The screens keep publishing real telemetry through the brief power dip.
     faces.emissiveIntensity = reduced ? 1 : 1 - motion.impact.dim;
+    const caution =
+      flight.collisionWarning && collisionSeverity(flight.collisionWarning) === 'caution';
     lighting.warning.value = emergency
       ? reduced
         ? 1
         : 1.15 + 0.42 * Math.sin(sim.time * 6)
-      : Number(!!flight.collisionWarning || useCombatStore.getState().readout.damage > 0);
-    const brakeIn = flight.planetBraking?.brakeIn ?? Infinity;
+      : Number(
+          (!!flight.collisionWarning && !caution) || useCombatStore.getState().readout.damage > 0,
+        );
+    const brakeIn = flight.collisionWarning
+      ? Infinity
+      : (flight.planetBraking?.brakeIn ?? Infinity);
     if (lighting.warning.value || brakeIn <= BRAKE_NOW_SECONDS) lighting.indicator.setHex(0xff2914);
-    else if (brakeIn <= PREPARE_BRAKE_SECONDS) lighting.indicator.setHex(0xffb52b);
+    else if (caution || brakeIn <= PREPARE_BRAKE_SECONDS) lighting.indicator.setHex(0xffb52b);
     else if (session.automaticGear) lighting.indicator.setHex(0x54ff79);
     else lighting.indicator.copy(lighting.ink);
     // Paint on the HUD publication itself. Travel owns the clock in hyperspace.

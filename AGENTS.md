@@ -262,7 +262,7 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   targets and X clears navigation and combat targets. Tab confirms the displayed action, including
   takeoff, engaging autopilot or cancelling a landing. Autopilot handles departure
   and landing on a selected route. R/V command manual lift and descent. Double-tap S to hold position
-  on autopilot. Tab or W resumes the route. T/K/U/P/I/J are unbound.
+  on autopilot. Tab or W resumes the route. T toggles synthetic vision. K/U/P/I/J are unbound.
   Space fires during unlocked flight. Escape works even with a
   button focused, and Tab retains normal focus navigation inside maps and from focused controls.
 - Navigation shortcuts are separate discrete listeners owned by FlightSession, including while maps

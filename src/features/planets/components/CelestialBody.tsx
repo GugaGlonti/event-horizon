@@ -86,6 +86,7 @@ import {
 } from '@/features/planets/rendering/waterfallMaterial';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
+import { SyntheticSurface } from '../rendering/SyntheticVision';
 import { oceanOcclusion } from '../rendering/terrainHorizon';
 
 export function CelestialBody({
@@ -480,6 +481,7 @@ export function CelestialBody({
               fragmentShader={oceanFragment}
               uniforms={uniforms}
             />
+            <SyntheticSurface />
           </mesh>
         ))}
         {rivers.map(({ id, position, bank, uv, index, length }, i) => (
@@ -500,6 +502,7 @@ export function CelestialBody({
               fragmentShader={riverFragment}
               uniforms={{ ...uniforms, uRiverLength: { value: length } }}
             />
+            <SyntheticSurface />
           </mesh>
         ))}
         {lakes.map(
@@ -589,6 +592,7 @@ export function CelestialBody({
             fragmentShader={oceanFragment}
             side={BackSide}
           />
+          <SyntheticSurface key={covered ? 'sea-covered' : 'sea'} />
         </mesh>
       )}
       {covered && air.uAirHeight.value > 0 && !isStar && (

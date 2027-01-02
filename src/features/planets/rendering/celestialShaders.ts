@@ -143,7 +143,9 @@ export const oceanFragment = /* glsl */ `
       // Match the r182 camera-depth branch used by the terrain shader.
       gl_FragDepth = log2(1. + vViewDepth * t / length(delta)) * logDepthBufFC * .5;
     #endif
-    #ifdef WATER_DEPTH
+    #ifdef SYNTHETIC_VISION
+      gl_FragColor=visionGrid(cameraPosition+ray*(t*uRadius),true);
+    #elif defined(WATER_DEPTH)
       gl_FragColor = vec4(0.);
     #else
     vec3 point = uAirEye + t*ray;

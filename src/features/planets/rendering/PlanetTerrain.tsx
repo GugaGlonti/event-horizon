@@ -62,6 +62,7 @@ import { CityGlow, cityUniforms } from './cityGlow';
 import { frontThreshold, publishStorms, stormUniforms, weatherBands } from './cloudPolicy';
 import type { PlanetGeneration } from './PlanetGeneration';
 import { surfacePatterns } from './regionalSurface';
+import { SyntheticSurface } from './SyntheticVision';
 import { snowCover } from './snowCover';
 import { sampleStarlight, stellarUniforms } from './stellarLighting';
 import { type TerrainLeaf, terrainBatch, terrainCells } from './terrainBatch';
@@ -106,6 +107,11 @@ const TerrainCell = memo(function TerrainCell({
     () => terrainBatch([a, b, c, d].filter((leaf) => leaf !== undefined)),
     [a, b, c, d],
   );
+  // The opaque shader is shared. Retain the exact morph and offsets for this cell's overlay.
+  const patch = useMemo(
+    () => ({ uMorph: { value: 0 }, uPatchOrigins: { value: batch.origins } }),
+    [batch],
+  );
   const materials = useMemo(() => [material], [material]);
   useLayoutEffect(() => {
     const node = mesh.current;
@@ -136,14 +142,12 @@ const TerrainCell = memo(function TerrainCell({
         if (!a || !material.uniforms.uPatchOrigins) return;
         material.uniforms.uPatchOrigins.value = batch.origins;
         material.uniformsNeedUpdate = true;
-        setTerrainDraw(
-          material,
-          coverage.morph(a.patch, performance.now()),
-          weight.current,
-          a.patch.level,
-        );
+        patch.uMorph.value = coverage.morph(a.patch, performance.now());
+        setTerrainDraw(material, patch.uMorph.value, weight.current, a.patch.level);
       }}
-    />
+    >
+      <SyntheticSurface patch={patch} />
+    </mesh>
   );
 });
 

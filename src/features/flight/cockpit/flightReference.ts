@@ -1,8 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
 import type { VectorLike } from '@/engine/math/linear';
-import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
-import type { PlanetaryReadout } from '@/engine/planetary/telemetry';
-import type { StationReadout } from '@/engine/stations/telemetry';
 import type { FlightSession } from '../FlightSession';
 import type { Deck } from './deck';
 
@@ -39,21 +36,9 @@ export class LocalHorizon {
     return true;
   }
 
-  update(session: FlightSession, planet: PlanetaryReadout | null, station: StationReadout | null) {
-    if (
-      !planet?.bodyId ||
-      session.exploration.jump.busy ||
-      (planet.altitude >= SURFACE_FLIGHT_CONFIG.liftMaxAltitude && planet.density <= 0.001)
-    )
-      return false;
-    const world = session.renderWorld;
-    if (
-      station &&
-      station.phase !== 'none' &&
-      !world.definition.stations?.find((s) => s.id === station.stationId)?.surfaceAnchor
-    )
-      return false;
-    const centre = world.positions.get(planet.bodyId);
+  update(session: FlightSession, bodyId: string | null) {
+    if (!bodyId || session.exploration.jump.busy) return false;
+    const centre = session.renderWorld.positions.get(bodyId);
     return !!centre && this.sample(session.position, centre, session.orientation);
   }
 }

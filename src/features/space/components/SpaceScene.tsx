@@ -11,6 +11,7 @@ import { PlanetMarkersProjection } from '@/features/exploration/rendering/Planet
 import { CollisionGuidanceProjection } from '@/features/flight/camera/CollisionGuidanceProjection';
 import { AutopilotPath } from '@/features/flight/components/AutopilotPath';
 import type { CollisionGuidanceView } from '@/features/flight/components/CollisionGuidance';
+import type { FlightPathView } from '@/features/flight/components/FlightPath';
 import { FlightWorld } from '@/features/flight/components/FlightWorld';
 import { GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -22,6 +23,7 @@ export default function SpaceScene({
   session,
   children,
   study,
+  pathRef,
   markersRef,
   guidanceRef,
   onReady,
@@ -30,6 +32,7 @@ export default function SpaceScene({
   children?: ReactNode;
   study?: FlightLighting;
   session: FlightSession;
+  pathRef?: RefObject<FlightPathView | null>;
   markersRef: RefObject<NavigationMarkerView | null>;
   guidanceRef: RefObject<CollisionGuidanceView | null>;
   onReady: () => void;
@@ -46,7 +49,7 @@ export default function SpaceScene({
     import.meta.env.DEV &&
     session.developerTools &&
     new URLSearchParams(location.search).has('renderProfile');
-  const world = <FlightWorld session={session} onReady={onReady} />;
+  const world = <FlightWorld pathRef={pathRef} session={session} onReady={onReady} />;
   const pixelRatio = useSceneStore((state) => state.graphics.dpr);
   return (
     <SceneCanvas

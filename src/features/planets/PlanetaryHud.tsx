@@ -3,6 +3,7 @@ import type { PlanetaryReadout } from '@/engine/planetary/telemetry';
 import { freeBerthApproach, type StationReadout } from '@/engine/stations/telemetry';
 import { formatDistance } from '@/features/exploration/components/LocalSystemMap';
 import { RepairShip } from '@/features/fleet/RepairShip';
+import type { DisplayPriorities } from '@/features/flight/displayPriorities';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { cockpitSurfaceCue, surfaceInstruments } from '@/features/planets/descentTape';
 import { PlanetaryInstruments } from '@/features/planets/PlanetaryInstruments';
@@ -12,18 +13,20 @@ export function PlanetaryHud({
   session,
   planet,
   station,
-  combatPriority,
+  priority,
   details,
   passing,
   recessed,
+  primary,
 }: {
   session: FlightSession;
   planet: PlanetaryReadout | null;
   station: StationReadout | null;
-  combatPriority: boolean;
+  priority: DisplayPriorities['priority'];
   details: boolean;
   passing: boolean;
   recessed: boolean;
+  primary: boolean;
 }) {
   const debug = useMultiplayerStore((s) => s.debug);
   const surface = planet
@@ -45,7 +48,7 @@ export function PlanetaryHud({
       {showSurface && (
         <>
           <p className="font-mono text-xs uppercase tracking-widest text-phosphor">
-            {session.automaticGear && (
+            {session.automaticGear && !(primary && priority === 'landing') && (
               <span
                 role="img"
                 className={recessed ? 'sr-only' : 'float-left text-phosphor'}
@@ -75,11 +78,12 @@ export function PlanetaryHud({
           {(details || surface !== 'parked') && (
             <PlanetaryInstruments
               planet={planet}
+              primary={primary}
               passing={passing}
               recessed={recessed}
               details={details}
               nearSurface={surface === 'landing'}
-              combatPriority={combatPriority}
+              priority={priority}
             />
           )}
           {planet.restricted && (
@@ -88,7 +92,8 @@ export function PlanetaryHud({
               {formatDistance(planet.restricted.ceiling)} AGL
             </p>
           )}
-          {planet.zoneId &&
+          {priority !== 'danger' &&
+            planet.zoneId &&
             (details ||
               (surface === 'landing' && (!recessed || planet.altitude < 250)) ||
               surface === 'parked') && (
@@ -111,7 +116,7 @@ export function PlanetaryHud({
           </p>
         </>
       )}
-      {station && (
+      {station && !station.approach && (
         <div className={showSurface ? 'mt-2 border-t border-phosphor/30 pt-2' : ''}>
           {(details || (!recessed && station.phase !== 'none')) && (
             <p className="font-mono text-xs uppercase tracking-wider text-phosphor">
@@ -149,7 +154,7 @@ export function PlanetaryHud({
               </p>
               {manualApproach && details && (
                 <p className="mt-1 text-instrument">
-                  Select this port and engage autopilot to land
+                  Shift+Tab for manual clearance or select this port for autopilot
                 </p>
               )}
             </div>
@@ -177,33 +182,11 @@ export function PlanetaryHud({
               </div>
             </>
           ) : (
-            <>
-              <p className={recessed ? 'sr-only' : 'mt-2'}>
-                Approach {formatDistance(station.approachDistance)} / Berth{' '}
-                {formatDistance(station.captureDistance)}
-              </p>
-              <p className={recessed && station.alignment < 0.1 ? 'sr-only' : undefined}>
-                ALIGN {station.alignment.toFixed(1)}°
-                {!recessed && <> / REL {station.speed.toFixed(1)} m/s</>}
-              </p>
-              {station.phase !== 'taking-off' && (
-                <p className="sr-only">
-                  {station.closingSpeed <= -0.05 ? 'Opening' : 'Closing'}{' '}
-                  {Math.abs(station.closingSpeed).toFixed(1)} m/s
-                </p>
-              )}
-              <p
-                className={
-                  recessed && station.phase !== 'taking-off' ? 'sr-only' : 'mt-1 text-phosphor-dim'
-                }
-              >
-                {station.phase === 'taking-off'
-                  ? 'Clearing berth / controls return when clear'
-                  : station.phase === 'landing'
-                    ? 'Touchdown'
-                    : 'Automatic landing / Tab or steering cancels'}
-              </p>
-            </>
+            <p className="mt-1 text-phosphor-dim">
+              {station.phase === 'taking-off'
+                ? 'Clearing berth / controls return when clear'
+                : 'Touchdown'}
+            </p>
           )}
         </div>
       )}

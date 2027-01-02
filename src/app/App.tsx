@@ -11,6 +11,7 @@ import { ExplorationOverlay } from '@/features/exploration/components/Exploratio
 import type { NavigationMarkerView } from '@/features/exploration/components/NavigationMarkers';
 import type { CollisionGuidanceView } from '@/features/flight/components/CollisionGuidance';
 import { FlightHud } from '@/features/flight/components/FlightHud';
+import type { FlightPathView } from '@/features/flight/components/FlightPath';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { useFlightFocus } from '@/features/flight/useFlightFocus';
 import { MultiplayerHud } from '@/features/multiplayer/MultiplayerPanel';
@@ -113,6 +114,7 @@ export function App({
   const viewport = useRef<HTMLElement>(null);
   const flightView = useRef<HTMLDivElement>(null);
   useFlightFocus(viewport);
+  const pathRef = useRef<FlightPathView>(null);
   const markersRef = useRef<NavigationMarkerView>(null);
   const guidanceRef = useRef<CollisionGuidanceView>(null);
   const ready = useFlightStore((state) => state.rendererReady);
@@ -171,6 +173,7 @@ export function App({
           >
             <SpaceScene
               session={session}
+              pathRef={pathRef}
               markersRef={markersRef}
               guidanceRef={guidanceRef}
               onContextLost={handleContextLoss}
@@ -190,6 +193,7 @@ export function App({
         <FlightHud
           flightView={flightView}
           session={session}
+          pathRef={pathRef}
           markersRef={markersRef}
           guidanceRef={guidanceRef}
           onLeave={onLeave}

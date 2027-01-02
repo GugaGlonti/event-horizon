@@ -29,6 +29,7 @@ import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiag
 import { advanceBlend, smoothLod } from '@/engine/rendering/renderLod';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { syntheticVision } from '@/features/flight/instrumentModes';
 import { CelestialBody } from '@/features/planets/components/CelestialBody';
 import { CityScene } from '@/features/planets/rendering/CityScene';
 import { CityGlow, citySources, citySpill } from '@/features/planets/rendering/cityGlow';
@@ -43,6 +44,7 @@ import { SurfaceFacilities } from '@/features/planets/rendering/SurfaceFacilitie
 import { SurfaceInfrastructure } from '@/features/planets/rendering/SurfaceInfrastructure';
 import { SurfaceScenery } from '@/features/planets/rendering/SurfaceScenery';
 import { SurfaceWash } from '@/features/planets/rendering/SurfaceWash';
+import { VisionContext, VisionFrame } from '@/features/planets/rendering/SyntheticVision';
 import {
   adaptExposure,
   exposureDarkness,
@@ -59,9 +61,10 @@ import { WeatherEffects } from '@/features/planets/rendering/WeatherEffects';
 import { FlightEnvironment } from '@/features/space/components/FlightEnvironment';
 import { SpaceBackdrop } from '@/features/space/components/SpaceBackdrop';
 import { StationScene } from '@/features/stations/StationScene';
-
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
+import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
+import { usePlanetaryStore } from '@/stores/planetaryStore';
 import { useSceneStore } from '@/stores/sceneStore';
 import { ArrivalVisualGate } from './arrivalVisualGate';
 import { useSurvey } from './surveyAtlas';
@@ -591,6 +594,16 @@ function SystemBody({
   const inspection = useContext(SurfaceInspectionContext);
   const onSurfaceReady = useContext(SurfaceReadyContext);
   const { coarse, fine } = useChartedSurface(body, detailed, generation);
+  const selected = usePlanetaryStore(
+    ({ display, readout }) =>
+      detailed &&
+      !inspection &&
+      display.bodyId === body.id &&
+      readout?.phase === 'flying' &&
+      syntheticVision(display),
+  );
+  const frame = useMemo(() => (detailed ? new VisionFrame() : null), [detailed]);
+  const vision = selected ? frame : null;
   const weight = useRef(0);
   const aerial = useRef(0);
   useFrame((_, dt) => {
@@ -612,6 +625,37 @@ function SystemBody({
           ? session.planetaryReadout.altitude
           : distance - body.radius;
     aerial.current = advanceBlend(aerial.current, aerialWeight(clearance, body.radius), dt, 0.34);
+    if (vision) {
+      const world = session.renderWorld;
+      const centre = world.positions.get(body.id);
+      const { display } = usePlanetaryStore.getState();
+      const { phase, cameraMode } = useFlightStore.getState();
+      const { overlay, departure } = useExplorationStore.getState();
+      vision.visible =
+        phase === 'flying' &&
+        (cameraMode === 'cockpit' || (cameraMode === 'chase' && !session.travelView)) &&
+        !overlay &&
+        !departure &&
+        !!centre &&
+        !retiring &&
+        !session.exploration.jump.busy &&
+        !session.inspection &&
+        !session.visit?.access.away &&
+        !session.combat.simulation.player.health.destroyed &&
+        display.bodyId === body.id &&
+        session.controller.surface.phase === 'flying';
+      if (centre && vision.visible)
+        vision.update(
+          body,
+          world.time,
+          centre,
+          session.origin.position,
+          session.position,
+          display.approach && !session.collisionForecast?.warning && !session.autopilotPath?.length
+            ? display.course
+            : null,
+        );
+    }
     const previousWeight = weight.current;
     weight.current = advanceBlend(
       weight.current,
@@ -624,7 +668,7 @@ function SystemBody({
     if (retiring && weight.current === 0) onHandoff(body.id);
   }, -0.75);
   return (
-    <>
+    <VisionContext.Provider value={vision}>
       <CelestialBody
         body={body}
         world={session.renderWorld}
@@ -660,6 +704,6 @@ function SystemBody({
           />
         </>
       )}
-    </>
+    </VisionContext.Provider>
   );
 }

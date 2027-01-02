@@ -9,6 +9,7 @@ import {
 } from 'three';
 import { board, roster } from '@/engine/fleet/career';
 import { navigationContacts } from '@/engine/navigation/contacts';
+import { collisionSeverity } from '@/engine/simulation/collisionForecast';
 import { freeBerthApproach } from '@/engine/stations/telemetry';
 import type { StarSystemDefinition } from '@/engine/world/worldTypes';
 import { weaponReadout } from '@/features/combat/weaponReadout';
@@ -20,16 +21,18 @@ import {
   driveIndication,
   formatBrakeTime,
   formatRouteTime,
-  throttleFraction,
   SHIFT_RATE_LABEL,
+  throttleFraction,
   throttleLabel,
 } from '@/features/flight/flightInstruments';
-import { formatVerticalSpeed } from '@/features/planets/descentTape';
+import { formatVerticalSpeed, instrumentHeight, signedRate } from '@/features/planets/descentTape';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { usePlanetaryStore } from '@/stores/planetaryStore';
 import { useStationStore } from '@/stores/stationStore';
+import { combatContact, displayPriorities } from '../displayPriorities';
+import { instrumentEmphasis, instrumentMode } from '../instrumentModes';
 import { computerScreen, targetScreen, weaponLine } from './computer';
 import { type Deck, decks } from './deck';
 import { deckChart } from './deckChart';
@@ -259,8 +262,9 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
     const combat = useCombatStore.getState().readout;
     const exploration = useExplorationStore.getState();
     const { navigation, departure, jump } = exploration;
-    const planet = usePlanetaryStore.getState().readout;
+    const { readout: planet, display } = usePlanetaryStore.getState();
     const station = useStationStore.getState().readout;
+    const cues = displayPriorities(display, station, combatContact(combat), !!collisionWarning);
     const transit = jump.phase !== 'IDLE' && jump.phase !== 'COOLDOWN';
     printed = transit ? null : session.deckTerminal;
     dock = transit ? null : dockLabel(session);
@@ -270,14 +274,15 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
     const chart =
       transit ||
       (!pad &&
-        !collisionWarning &&
+        cues.priority === 'cruise' &&
         !departure &&
         !session.shipLock &&
-        !combat.hostiles &&
-        !combat.target &&
         combat.radar.contacts.length === 0 &&
         catalogue.bodies.length > 0);
-    const speed = pad?.speed ?? (planet?.phase === 'landed' ? planet.groundSpeed : t.speed);
+    const speed =
+      station?.approach?.speed ??
+      pad?.speed ??
+      (planet?.phase === 'landed' ? planet.groundSpeed : t.speed);
     const max = session.controller.travelMaxSpeed;
     const fit = session.combat.simulation.player.config.fit;
     const fraction = throttleFraction(
@@ -290,14 +295,19 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
         ? 'HOLD'
         : session.autopilotActive
           ? 'AUTO'
-          : 'MANUAL';
+          : station?.approach && !station.approach.manual
+            ? 'AUTO LAND'
+            : 'MANUAL';
     const target = transit
       ? session.exploration.systems.find((s) => s.id === jump.destinationId)?.name
       : pad?.portName || contacts.find((n) => n.id === navigation.targetId)?.name;
     const shield = combat.shieldsEnabled ? combat.shields : null;
+    const local = planet && horizon.update(session, display.bodyId);
+    const primary = local && planet.phase !== 'landed' && !transit ? planet : null;
     const range =
       pad?.captureDistance ??
-      surface?.clearance ??
+      primary?.altitude ??
+      surface?.altitude ??
       (planetBraking?.bodyId === navigation.targetId
         ? planetBraking.surfaceDistance
         : navigation.targetId
@@ -305,7 +315,6 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
           : null);
     const speedDial =
       deck === 'foundry-mule' || deck === 'foundry-tern' || deck === 'meridian-swift';
-    const local = planet && horizon.update(session, planet, station);
     const heading = formatBearing(local ? planet.heading : t.heading);
     const pitch = local ? horizon.pitch : t.pitch;
     const route = session.autopilotRoute;
@@ -338,7 +347,7 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
             track,
             suggested: suggestion,
           })
-        : combat.target && !pad
+        : cues.targetScreen && combat.target && !pad
           ? targetScreen(combat.target, weaponStatus, combat.hostiles)
           : null;
     const trend = driveIndication(
@@ -354,11 +363,16 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
     // panel below retains the selected route, even when a warning takes priority.
     function annunciator() {
       if (transit) return 'L / Lane display';
+      if (station?.approach) return `${station.approach.leg} / ${station.alignment.toFixed(1)}°`;
       if (pad && pad.phase !== 'landed') {
         if (pad.phase === 'taking-off') return 'Clearing berth';
         const stage = pad.phase === 'final' ? 'Landing' : pad.phase;
         return `${stage} / ${pad.alignment.toFixed(1)}°`;
       }
+      if (cues.priority === 'landing')
+        return session.automaticGear ? 'Landing / Gear down' : 'Landing / Gear up';
+      if (cues.priority === 'combat' && combat.hostiles)
+        return `Hostile ×${combat.hostiles} / W${combat.weapon}`;
       const message = session.comms.notice();
       if (message?.kind === 'confirmation') return message.text;
       if (session.radioView || printed?.caption) return `${Math.round(speed)} M/S  ${thrust}`;
@@ -374,18 +388,20 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
         return count ? `${count} free ${count === 1 ? 'berth' : 'berths'}` : 'No free berths';
       }
       if (session.automaticGear) return 'Gear down';
-      if (combat.hostiles) return `Hostile ×${combat.hostiles} / W${combat.weapon}`;
       if (route?.stage === 'Cruising' && route.brakeIn != null && route.brakeIn > 0)
         return `AP brake ${formatDistance(route.brakeIn)}`;
       if (route) return route.stage;
       if (pad) return pad.stationName;
       if (combat.target || combat.weapon !== 1 || systems?.heat)
         return `${combat.weapon} / ${weapon}`;
+      if (primary && (display.landing || display.approach || instrumentEmphasis(display)))
+        return instrumentMode(display);
       if (surface?.travelMode === 'surface') return 'Surface coast';
       if (surface && deck === 'foundry-gantry') return surface.approachStage;
       if (surface && deck === 'aster-finch') {
         return surface.weather ? `Vis ${formatDistance(surface.weather.visibility)}` : 'Recon';
       }
+      if (primary && !pad && !speedDial) return `SPD ${Math.round(t.speed)} M/S`;
       if (surface) return `GND ${surface.groundSpeed.toFixed(1)} M/S`;
       if (forecast?.path === 'approach' && !cockpitBrakePlot(forecast) && !speedDial)
         return `Stop ${formatDistance(forecast.stopDistance)}`;
@@ -407,6 +423,7 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
     }
     function flightCaption() {
       if (transit) return 'Hyperdrive';
+      if (primary) return `V/S ${signedRate(primary.verticalSpeed)} M/S`;
       if (eta && mode === 'AUTO') return `ETA ${eta}`;
       if (pad) return 'Docking';
       if (
@@ -417,7 +434,7 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
         return `V/S ${formatVerticalSpeed(planet.verticalSpeed)} M/S`;
       if (forecast?.path === 'approach' && forecast.brakeIn !== null && !cockpitBrakePlot(forecast))
         return `Brake in ${formatBrakeTime(forecast.brakeIn)}`;
-      return surface ? 'Approach' : 'Flight';
+      return surface ? 'Approach' : instrumentMode(display);
     }
     function radar(x: number, y: number, r: number) {
       c.save();
@@ -659,13 +676,26 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
         return workstation(sciencePanel(planet, combat));
       }
       if (name === 'ident') {
-        const alert = collisionWarning ? 'COLLISION' : combat.damage > 0 ? 'DAMAGE' : null;
+        const alert =
+          cues.priority === 'danger' && collisionWarning
+            ? collisionWarning.critical
+              ? 'BRACE FOR IMPACT'
+              : collisionWarning.name
+            : combat.damage > 0
+              ? 'DAMAGE'
+              : null;
         text(
           alert ?? annunciator(),
           180,
           29,
           36,
-          alert ? red : session.automaticGear ? '#85ff98' : ink,
+          collisionWarning && collisionSeverity(collisionWarning) === 'caution'
+            ? gold
+            : alert
+              ? red
+              : session.automaticGear
+                ? '#85ff98'
+                : ink,
           'center',
           320,
         );
@@ -728,7 +758,9 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
                     ? 'Recon'
                     : 'Survey'
                 : 'Systems';
-      text(caption, 14, 21, 21, ink, 'left', 193);
+      const fastDescent =
+        name === 'nav' && primary && primary.verticalSpeed < -primary.descentLimit;
+      text(caption, 14, 21, 21, fastDescent ? gold : ink, 'left', 193);
       text(
         name === 'nav'
           ? range !== null && !transit
@@ -750,9 +782,9 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
       );
       if (name === 'nav') {
         // The Gantry has a dedicated clearance meter in the lift console.
-        const lifting = deck === 'foundry-gantry' && surface && !pad && !transit && fit;
+        const lifting = !primary && deck === 'foundry-gantry' && surface && !pad && !transit && fit;
         const closing = speedDial && pad && !transit;
-        const stopping = speedDial && !pad && !transit;
+        const stopping = !primary && speedDial && !pad && !transit;
         const value = transit
           ? jump.waiting || jump.suspended
             ? 'Hold'
@@ -761,7 +793,9 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
             ? pad.closingSpeed.toFixed(1)
             : stopping
               ? formatDistance(planetBraking?.stopDistance ?? t.brakingDistance)
-              : Math.round(speed).toString();
+              : primary && !pad
+                ? formatVerticalSpeed(primary.groundSpeed)
+                : Math.round(speed).toString();
         if (/^[-0-9:.]+$/.test(value)) {
           counter(c, value, 180, 79, 161, 49, ink, transit ? 5 : 6);
         } else if (stopping) {
@@ -780,7 +814,9 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
                 ? 'Stop distance'
                 : pad
                   ? 'M/S REL'
-                  : 'M/S',
+                  : primary
+                    ? 'Ground m/s'
+                    : 'M/S',
           15,
           125,
           17,
@@ -793,7 +829,7 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
               ? 'Berth'
               : lifting
                 ? 'Stop'
-                : surface
+                : primary || surface
                   ? 'AGL'
                   : range === null
                     ? 'Pitch'
@@ -806,11 +842,13 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
         text(
           transit
             ? jump.phase
-            : lifting
-              ? formatDistance(planetBraking?.stopDistance ?? t.brakingDistance)
-              : range === null
-                ? `${Math.round(pitch)}°`
-                : formatDistance(range),
+            : primary && !pad
+              ? `${instrumentHeight(Math.max(0, primary.altitude))} m`
+              : lifting
+                ? formatDistance(planetBraking?.stopDistance ?? t.brakingDistance)
+                : range === null
+                  ? `${Math.round(pitch)}°`
+                  : formatDistance(range),
           204,
           99,
           34,
@@ -820,12 +858,18 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
         );
         if (!transit) {
           const armed =
-            systems && (combat.hostiles || combat.target || combat.weapon !== 1 || systems.heat);
+            systems &&
+            (cues.priority === 'combat' ||
+              systems.heatLimited ||
+              systems.ammunitionEmpty ||
+              (cues.priority === 'cruise' && (combat.weapon !== 1 || systems.heat)));
           const indication = armed
             ? weaponStatus
             : track
               ? `${formatDistance(track.range)} / ${formatBearing(track.bearing)}`
-              : '';
+              : primary && !pad && !departure && navigation.targetId
+                ? formatDistance(navigation.surfaceDistance)
+                : '';
           text(
             indication,
             346,
@@ -837,7 +881,15 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
           );
         }
         text(target || surface?.bodyName || 'Free flight', 14, 151, 19, gold, 'left', 207);
-        text(transit ? 'Transit' : mode, 346, 151, 18, ink, 'right');
+        text(
+          transit ? 'Transit' : primary && eta && mode === 'AUTO' ? `ETA ${eta}` : mode,
+          346,
+          151,
+          18,
+          ink,
+          'right',
+          120,
+        );
         const fill = transit
           ? hyperspaceLaneProgress(jump.distanceTraveled, jump.distance)
           : fraction;

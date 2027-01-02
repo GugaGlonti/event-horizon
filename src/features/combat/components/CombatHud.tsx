@@ -13,7 +13,7 @@ import { WEAPON_CHOICES } from '../config';
 import { weaponReadout } from '../weaponReadout';
 import { DestructionScreen } from './DestructionScreen';
 
-export function CombatHud({ session }: { session: FlightSession }) {
+export function CombatHud({ session, weaponSight = true }: { session: FlightSession; weaponSight?: boolean }) {
   const fleet = useSyncExternalStore(
     session.fleet.subscribe,
     session.fleet.getSnapshot,
@@ -52,7 +52,7 @@ export function CombatHud({ session }: { session: FlightSession }) {
   if (phase !== 'flying') return null;
   return (
     <>
-      {!rearView && readout.weapon === 3 && readout.weaponsEnabled && (
+      {weaponSight && !rearView && readout.weapon === 3 && readout.weaponsEnabled && (
         <svg
           role="img"
           aria-label={
@@ -87,7 +87,7 @@ export function CombatHud({ session }: { session: FlightSession }) {
         className="pointer-events-none absolute inset-0 border-4 border-instrument"
         style={{ opacity: readout.damage * 0.6 }}
       />
-      {marker && (
+      {weaponSight && marker && (
         <>
           <div
             aria-hidden="true"

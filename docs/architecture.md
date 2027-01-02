@@ -659,9 +659,28 @@ stationary asteroids the brake hint also requires room for a full stop. Clearing
 navigation target removes its braking cue and leaves independent impact warnings
 active. No advisory writes controls.
 
-Slipstream draws the brake point from the same forecast's along-path contact distance.
-The remaining coasting fraction and the stopping fraction use that distance as their
-denominator. Radial altitude stays a separate readout. The dial normalizes signed selected
+Chase and cockpit mount one `FlightPathInstrument`. Its linear distance axis spans
+the farthest terrain sample, projected impact or fitted stop. The local profile
+uses ground-relative speed for all three. For a longer approach to the same body,
+contact time translates the navigation estimate onto that axis. Hatching marks the
+unsampled interval. In space the selected planet supplies inertial distances.
+The stop bar stays at the fitted stop distance. A separate triangle marks the
+remaining coasting distance. Radial altitude stays a separate readout.
+Synthetic vision draws the active body's terrain cells, ocean, lakes and rivers
+again after precipitation and before the route. Each pass borrows the original
+geometry, vertex shader and logarithmic depth. Each terrain cell retains its
+own morph value and patch origins for the second draw. Equal depth keeps the grid
+behind the hull, deck, buildings and pads. The tangent grid rotates with the body.
+A double-precision transform removes the render origin before uploading uniforms.
+The renderer owns only the overlay materials. Retiring a cell releases its material
+and keeps the base geometry under its original owner.
+
+The local instrument decision supplies the visibility override and surface course.
+The approach uses the ground range for the track and slant range for the readout.
+The existing camera projection places the assigned waypoint and collision bracket.
+Only the forecast decides impact, severity and recovery.
+
+The dial normalizes signed selected
 speed against the fitted forward or reverse ceiling. Engine power keeps its own spool.
 `CombatSession.publish` samples the existing ship set within sensor range, rotates offsets
 into the pilot's frame and publishes normalized radar coordinates alongside combat telemetry.

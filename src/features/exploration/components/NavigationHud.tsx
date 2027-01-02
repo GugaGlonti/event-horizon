@@ -2,11 +2,10 @@ import { navigationContacts } from '@/engine/navigation/contacts';
 import { formatBearing, formatDistance } from '@/features/exploration/components/LocalSystemMap';
 import { isNavigationContextAction } from '@/features/flight/contextAction';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import { cockpitBrakePlot, formatRouteTime } from '@/features/flight/flightInstruments';
+import { formatRouteTime } from '@/features/flight/flightInstruments';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { bodyLabel } from '../mapContacts';
-import { BrakingTrajectory } from './BrakingTrajectory';
 import { LandingWeather, StormWarning } from './ApproachForecast';
 import { FlightRadar } from './FlightRadar';
 
@@ -119,7 +118,6 @@ export function NavigationHud({
     ? status.reason
     : ((action?.kind === 'release-autopilot' ? action.detail : null) ??
       (feedback?.message === action?.label ? null : feedback?.message));
-  const showPlot = approach && (!recessed || cockpitBrakePlot(approach));
   const showCourse = !recessed || waypoint || followed;
   const radar = !parked && (
     <FlightRadar bearing={target || waypoint ? bearing : null} auto={!!status} compact={radio} />
@@ -199,22 +197,11 @@ export function NavigationHud({
           <LandingWeather recessed={recessed} session={session} system={system} id={target.id} />
         )}
         {!planRoute &&
-          (approach
-            ? showPlot && (
-                <>
-                  {recessed && !showCourse && (
-                    <p className="sr-only">
-                      <span>{approach.name} / Surface</span>
-                      <strong>{formatDistance(approach.surfaceDistance)}</strong>
-                    </p>
-                  )}
-                  <BrakingTrajectory cue={approach} contactClass={contactClass} details={details} />
-                </>
-              )
-            : (details ||
-                ((!status || waypoint) && (navigation.behind || !!waypoint || !!followed))) && (
-                <p className="mt-2 text-xs leading-4 text-phosphor-dim">{contactClass}</p>
-              ))}
+          !approach &&
+          (details ||
+            ((!status || waypoint) && (navigation.behind || !!waypoint || !!followed))) && (
+            <p className="mt-2 text-xs leading-4 text-phosphor-dim">{contactClass}</p>
+          )}
         {action && (
           <div
             className={

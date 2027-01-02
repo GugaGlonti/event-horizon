@@ -80,6 +80,10 @@ export const riverFragment = /* glsl */ `
   ${lodDither}
   void main(){
     #include <logdepthbuf_fragment>
+    #ifdef SYNTHETIC_VISION
+      gl_FragColor=visionGrid(cameraPosition+(vBody-uAirEye)*uRadius,true);
+      return;
+    #endif
     float width = abs(2.*vFlow.x-1.);
     float coverage = (1.-smoothstep(.985,1.,width))
       * smoothstep(0.,2.8,vFlow.y)

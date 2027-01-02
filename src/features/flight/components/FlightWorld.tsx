@@ -1,5 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import {
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -37,6 +38,7 @@ import { useChaseOrbit } from '@/features/flight/camera/useChaseOrbit';
 import { flightDeck } from '@/features/flight/cockpit/deck';
 import { FlightDeck } from '@/features/flight/cockpit/FlightDeck';
 import { CockpitFrame } from '@/features/flight/components/CockpitFrame';
+import type { FlightPathView } from '@/features/flight/components/FlightPath';
 import { GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import {
@@ -77,7 +79,15 @@ function ActiveSystem({ session }: { session: FlightSession }) {
   return <SystemScene key={systemId} session={session} />;
 }
 
-export function FlightWorld({ session, onReady }: { session: FlightSession; onReady: () => void }) {
+export function FlightWorld({
+  session,
+  onReady,
+  pathRef,
+}: {
+  pathRef: RefObject<FlightPathView | null> | undefined;
+  session: FlightSession;
+  onReady: () => void;
+}) {
   const firstFrame = useRef(false);
   const inspectionOffset = useRef(new Vector3());
   const adaptiveStreak = useRef(0);
@@ -627,6 +637,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         const mode = cameraMode === 'chase' ? (session.travelView ?? cameraMode) : cameraMode;
         cameraController.update(camera, session, mode, dt, reducedMotion);
       }
+      pathRef?.current?.project(camera);
       if (cockpit.current) {
         cockpit.current.visible =
           cameraMode === 'cockpit' && !walking && !session.inspection && !player.health.destroyed;

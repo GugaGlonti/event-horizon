@@ -12,7 +12,7 @@ import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { MANUFACTURERS } from '@/engine/fleet/definitions';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { smoothRamp } from '@/engine/navigation/HyperspaceController';
-import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
+import { freeBerthApproach } from '@/engine/stations/telemetry';
 import { BoardingHud } from '@/features/characters/BoardingHud';
 import { CrewRadioHud } from '@/features/characters/CrewRadioHud';
 import { SpokenCaption } from '@/features/characters/SpokenCaption';
@@ -47,6 +47,7 @@ import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { useFlightCursor } from '@/features/flight/useFlightCursor';
 import { PlanetaryHud } from '@/features/planets/PlanetaryHud';
 import { FlightTestPanel, type FlightTestSetup } from '@/features/realms/FlightTestPanel';
+import { ApproachInstrument } from '@/features/stations/ApproachInstrument';
 import { DirectionHud, useDirection } from '@/features/story/DirectionHud';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useCombatStore } from '@/stores/combatStore';
@@ -58,6 +59,10 @@ import { useStationStore } from '@/stores/stationStore';
 import { DeckBerth, DeckRadio } from '../cockpit/DeckTerminal';
 import { dockingSwitch } from '../cockpit/terminal';
 import { combatContact, displayPriorities } from '../displayPriorities';
+import { instrumentEmphasis, instrumentMode } from '../instrumentModes';
+import { FlightPath, type FlightPathView } from './FlightPath';
+import { FlightPathInstrument } from './FlightPathInstrument';
+import { PrimaryInstruments } from './PrimaryInstruments';
 import { RenderingDiagnostics } from './RenderingDiagnostics';
 import { ShipSchematic } from './ShipSchematic';
 import { ThrottleGauge } from './ThrottleGauge';
@@ -81,7 +86,45 @@ function FuelWarning() {
   );
 }
 
-const Orientation = memo(function Orientation({ heading }: { heading: number }) {
+const Orientation = memo(function Orientation({
+  heading,
+  surface,
+}: {
+  heading: number;
+  surface: boolean;
+}) {
+  if (surface) {
+    const start = Math.ceil(heading / 10) * 10;
+    return (
+      <section
+        aria-label="Surface heading"
+        className="relative w-full max-w-[22rem] overflow-hidden text-center font-mono"
+      >
+        <div
+          aria-hidden="true"
+          className="flex h-8 text-xs text-phosphor-dim"
+          style={{ transform: `translateX(${-20 + (heading - start) * 2}%)` }}
+        >
+          {[-30, -20, -10, 0, 10, 20, 30].map((offset) => (
+            <div key={offset} className="relative w-1/5 shrink-0">
+              {String((start - offset + 360) % 360).padStart(3, '0')}
+              <div className="absolute left-1/2 top-5 flex w-full items-start justify-between">
+                {compassTicks.slice(0, 11)}
+              </div>
+            </div>
+          ))}
+        </div>
+        <output
+          aria-label="Heading"
+          aria-live="off"
+          className="absolute top-0 left-1/2 -translate-x-1/2 border-x border-phosphor/70 bg-space/95 px-2 text-lg leading-tight"
+        >
+          {String(heading).padStart(3, '0')}°
+        </output>
+        <div className="mx-auto size-0 border-x-[5px] border-b-[6px] border-x-transparent border-b-phosphor" />
+      </section>
+    );
+  }
   return (
     <section aria-label="Orientation" className="w-full max-w-[22rem] text-center font-mono">
       <div className="grid grid-cols-5 items-baseline text-xs text-phosphor-dim">
@@ -143,6 +186,7 @@ function DefenseWarnings() {
 interface FlightHudProps {
   flightView: RefObject<HTMLDivElement | null>;
   session: FlightSession;
+  pathRef: RefObject<FlightPathView | null>;
   markersRef: Ref<NavigationMarkerView>;
   guidanceRef: RefObject<CollisionGuidanceView | null>;
   onLeave: () => void;
@@ -178,6 +222,7 @@ export function FlightHud(props: FlightHudProps) {
 function FlightInstruments({
   flightView,
   session,
+  pathRef,
   markersRef,
   guidanceRef,
   onLeave,
@@ -192,6 +237,7 @@ function FlightInstruments({
   const holding = useFlightStore((state) => state.contextAction?.kind === 'resume-autopilot');
   const impactWarning = useFlightStore((state) => !!state.collisionWarning);
   const instruments = useRef<HTMLDivElement>(null);
+  const gauges = useRef<HTMLElement>(null);
   const rightInstruments = useRef<HTMLDivElement>(null);
   const scanlines = useSceneStore((state) => state.scanlines);
   const combatLighting = useCombatLighting();
@@ -410,7 +456,7 @@ function FlightInstruments({
   else if (session.autopilotActive) speedMode = holding ? 'Holding' : 'En route';
   else if (drive?.reversing)
     speedMode = telemetry.selectedThrottle < 0 ? 'Reverse' : 'Drifting aft';
-  else if (planet && planet.altitude < SURFACE_FLIGHT_CONFIG.liftMaxAltitude) {
+  else if (planet && display.bodyId) {
     if (planet.clearance < 500) speedMode = 'Low altitude';
     else if (
       details ||
@@ -453,17 +499,24 @@ function FlightInstruments({
   const terminal = physical && showGuidance && !pauseMenuOpen && ready;
   const berth = dockedConsole && !radio && !page;
   const surfaceGuidance =
-    showGuidance &&
-    planet &&
-    planet.altitude < SURFACE_FLIGHT_CONFIG.liftMaxAltitude &&
-    (!nearbyStation || nearbyStation.phase === 'none')
+    showGuidance && planet && display.bodyId && (!nearbyStation || nearbyStation.phase === 'none')
       ? planet
       : null;
 
   const { x, y, z, w } = session.orientation;
   // Switching cameras must not switch from local north to system north.
-  const horizon = panelFamily && planet ? new LocalHorizon() : null;
-  const local = horizon?.update(session, planet, station);
+  const horizon = planet ? new LocalHorizon() : null;
+  const local = horizon?.update(session, display.bodyId);
+  const primary =
+    local &&
+    planet &&
+    showGuidance &&
+    !landed &&
+    !away &&
+    (cameraMode === 'cockpit' || (cameraMode === 'chase' && !session.travelView)) &&
+    !session.inspection
+      ? planet
+      : null;
   const heading =
     Math.round(
       local && planet
@@ -491,10 +544,14 @@ function FlightInstruments({
       style={{
         opacity:
           !busy && !combatLighting && planet && (planet.solarElevation ?? 90) < -6 ? 0.88 : 1,
+        ...(primary && !onGlass
+          ? { '--wing': 'clamp(222px, min(26vw, 47vw - 246px), 360px)' }
+          : {}),
         ...(panelFamily && !combatLighting ? { '--color-phosphor': decks[panelFamily].ink } : {}),
         transition: reduced ? 'none' : 'opacity 1.4s',
       }}
       data-combat-lighting={combatLighting || undefined}
+      data-priority={cues.priority}
       data-parked={parked || undefined}
       data-flight-deck={deck ?? undefined}
       data-instrument-page={pageOpen ? page : undefined}
@@ -505,6 +562,36 @@ function FlightInstruments({
         className="slipstream-shade absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none"
         style={{ opacity: busy ? 0 : 1 }}
       />
+      <span className="sr-only" role="status" aria-atomic="true">
+        {showGuidance &&
+          !away &&
+          !dead &&
+          `Flight display ${instrumentMode(display)}, ${display.manual ? 'pilot selected' : 'automatic'}`}
+      </span>
+      {primary && (
+        <>
+          <FlightPath
+            session={session}
+            ref={pathRef}
+            emphasized={instrumentEmphasis(display)}
+            guide={!!cues.course}
+          />
+          <PrimaryInstruments
+            ref={gauges}
+            planet={primary}
+            pad={station?.surfacePad ?? null}
+            display={display}
+            cues={cues}
+            gear={session.automaticGear}
+            toggleVision={session.toggleSyntheticVision}
+            toggle={
+              primary.phase === 'flying' && !departure && station?.phase !== 'taking-off'
+                ? session.toggleInstrumentFlight
+                : undefined
+            }
+          />
+        </>
+      )}
       {terminal &&
         (radio ? (
           <DeckRadio session={session} />
@@ -635,7 +722,10 @@ function FlightInstruments({
             {details && (
               <div className="text-xs text-phosphor-dim">
                 <p>
-                  {registration} · {deployedModel?.class || 'Event Horizon'}
+                  {registration} ·{' '}
+                  {deployedModel
+                    ? `${deployedModel.class} · ${deployedModel.role}`
+                    : 'Event Horizon'}
                 </p>
                 <p>{airframe}</p>
                 <p>Stabilizer {telemetry.assistance ? 'engaged' : 'off'}</p>
@@ -666,12 +756,19 @@ function FlightInstruments({
         </section>
         <div
           className={
-            parked ? 'invisible' : onGlass ? 'sr-only' : 'flex flex-col items-center gap-1'
+            parked
+              ? 'invisible'
+              : onGlass
+                ? primary
+                  ? 'flight-projection absolute top-[calc(30vh-1.5rem)] left-1/2 flex w-[22vw] -translate-x-1/2 flex-col items-center'
+                  : 'sr-only'
+                : 'flex flex-col items-center gap-1'
           }
         >
-          <Orientation heading={heading} />
+          <Orientation heading={heading} surface={!!primary} />
           <div className="mt-1 flex items-center justify-center gap-3 font-mono uppercase tracking-widest">
-            {(details || Math.abs(pitch) >= 1) && (
+            {!display.bodyId && showGuidance && !nearbyStation && !landed && <span>Space</span>}
+            {(primary || details || Math.abs(pitch) >= 1) && (
               <span>
                 Pitch {pitch >= 0 ? '+' : ''}
                 {Math.round(pitch)}°
@@ -690,7 +787,13 @@ function FlightInstruments({
               >
                 <path d="M0 -9 8 7 0 3 -8 7ZM-11 -7H-6M6 -7H11" />
               </svg>
-              {session.autopilotActive ? 'Autopilot' : landed ? 'Landed' : 'Manual'}
+              {session.autopilotActive
+                ? 'Autopilot'
+                : landed
+                  ? 'Landed'
+                  : station?.approach && !station.approach.manual
+                    ? 'Auto land'
+                    : 'Manual'}
             </span>
           </div>
           <div
@@ -762,15 +865,59 @@ function FlightInstruments({
             )}
             {active && details && <span className="text-[11px] text-phosphor-dim">Esc Pause</span>}
           </nav>
+          {showGuidance && !away && !parked && !departure && !session.inspection && (
+            <FlightPathInstrument recessed={onGlass} details={details} />
+          )}
+          {showGuidance &&
+            !away &&
+            !parked &&
+            !departure &&
+            station &&
+            (station.approach ? (
+              <>
+                <ApproachInstrument
+                  station={station}
+                  warning={danger}
+                  gear={session.automaticGear}
+                  crosswind={planet?.wind?.cross}
+                />
+                {station.approach.cleared && (
+                  <InstrumentButton
+                    variant="hud"
+                    aria-keyshortcuts="Shift+Tab"
+                    className="pointer-events-auto w-full text-xs"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={session.changeApproachControl}
+                  >
+                    Shift+Tab · {station.approach.manual ? 'Auto land' : 'Take control'}
+                  </InstrumentButton>
+                )}
+              </>
+            ) : (
+              !session.autopilotActive &&
+              station.phase === 'none' &&
+              freeBerthApproach(station.ports).ready && (
+                <InstrumentButton
+                  variant="hud"
+                  aria-keyshortcuts="Shift+Tab"
+                  className="pointer-events-auto mt-1 w-full text-xs"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={session.changeApproachControl}
+                >
+                  Shift+Tab · Manual clearance
+                </InstrumentButton>
+              )
+            ))}
           {showGuidance && !dockedConsole && (
             <PlanetaryHud
               session={session}
               details={details}
               recessed={onGlass}
+              primary={!!primary}
               planet={surfaceGuidance}
               passing={passing}
               station={onGlass ? null : nearbyStation}
-              combatPriority={combatLighting && engaged}
+              priority={cues.priority}
             />
           )}
         </div>
@@ -869,16 +1016,18 @@ function FlightInstruments({
             />
           </div>
           <NavigationMarkers
+            routeMarkers={cues.routeMarkers}
             deck={onGlass ? deck : null}
             session={session}
             ref={markersRef}
             instruments={instruments}
+            gauges={primary ? gauges : null}
             rightInstruments={rightInstruments}
             guidanceRef={guidanceRef}
           />
         </div>
       </Activity>
-      {!dead && session.combat.combatEnabled && <CombatHud session={session} />}
+      {!dead && session.combat.combatEnabled && <CombatHud session={session} weaponSight={cues.weaponSight} />}
       <RenderingDiagnostics />
       <HyperspaceStatus exploration={session.exploration} />
       {jumpCamera}
@@ -886,10 +1035,11 @@ function FlightInstruments({
         Up arrow pitches the nose down and Down arrow pitches the nose up. Left and Right arrows
         roll left and right. Q and E yaw left and right. W accelerates and S brakes. Release to hold
         speed. Double-tap S to stop. Hold S from rest to reverse. A and D strafe. R and V lift and
-        descend. Space fires. C changes camera. Escape opens the flight menu. Tab confirms the
-        displayed action, including takeoff, target lock, autopilot or landing. Double-tap S to hold
-        position on autopilot. Press Tab or W to resume. M opens or closes the navigation map. L
-        cycles jump displays.
+        descend. Space fires. C changes camera. Z switches between automatic and pinned instrument
+        flight near a planet or moon. Escape opens the flight menu. Tab confirms the displayed
+        action, including takeoff, target lock, autopilot or landing. Double-tap S to hold position
+        on autopilot. Press Tab or W to resume. M opens or closes the navigation map. L cycles jump
+        displays.
       </p>
     </div>
   );

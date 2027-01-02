@@ -19,21 +19,17 @@ export function displayPriorities(
   impact: boolean,
 ) {
   const director = station?.approach;
-  const final = station?.phase === 'final' || station?.phase === 'landing';
-  // A missed approach still owns the escape route, even with no active lease.
-  const priority = impact
-    ? 'danger'
-    : director && !director.cleared
-      ? 'approach'
-      : final || display.landing
-        ? 'landing'
-        : director
-          ? 'approach'
-          : engaged
-            ? 'combat'
-            : display.approach
-              ? 'approach'
-              : 'cruise';
+  function focus() {
+    if (impact) return 'danger';
+    // A missed approach still owns the escape route, even with no active lease.
+    if (director && !director.cleared) return 'approach';
+    if (station?.phase === 'final' || station?.phase === 'landing' || display.landing)
+      return 'landing';
+    if (director) return 'approach';
+    if (engaged) return 'combat';
+    return display.approach ? 'approach' : 'cruise';
+  }
+  const priority = focus();
 
   return {
     priority,
@@ -43,6 +39,9 @@ export function displayPriorities(
         : null,
     // Keep an active lock on radar even while the nav screen returns to flight data.
     targetScreen: priority === 'combat',
+    // Unrelated destinations stay on the radar and in navigation during a clearance.
+    routeMarkers: !impact && !director,
+    weaponSight: !impact && (engaged || priority === 'cruise'),
     // Project the wind correction during recovery as well as normal final.
     wind:
       display.approach ||
