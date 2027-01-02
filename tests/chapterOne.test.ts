@@ -25,8 +25,12 @@ function press(m: Chapter, code: string) {
 }
 function play(m: Chapter, ...keys: string[]) {
   const p = m.phase;
-  for (const key of keys) m.down(key);
-  for (let i = 0; i < 120 * 90 && m.phase === p && !m.failed; i++) m.step();
+  for (const key of keys) if (p !== 'forest' || key !== 'Space') m.down(key);
+  for (let i = 0; i < 120 * 90 && m.phase === p && !m.failed; i++) {
+    if (p === 'forest' && keys.includes('Space') && i % 36 === 0 && m.run.wave < 3)
+      press(m, m.run.pistol.ammo.loaded ? 'Space' : 'KeyR');
+    m.step();
+  }
   for (const key of keys) m.up(key);
   expect(m.failed).toBe('');
   expect(m.phase).not.toBe(p);

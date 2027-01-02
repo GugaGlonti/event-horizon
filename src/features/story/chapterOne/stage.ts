@@ -1,4 +1,8 @@
 import * as T from 'three';
+import { surveyDeckY } from '@/engine/characters/deck';
+import { handlingWeight } from '@/engine/characters/groundArsenal';
+import { floorY, rampAngle, rise, stations } from '@/engine/characters/ternDeck';
+import { rampHeight, shuttleZ } from '@/engine/fleet/story/chapterOne/combat';
 import { type Chapter, openingCuts, receipt } from '@/engine/fleet/story/chapterOne/mission';
 import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
 import { ice, lamp, pi, place, SetPieces, unit } from './set';
@@ -46,7 +50,7 @@ export class Stage extends SetPieces {
     const t = m.time;
     this.motion = m.reduced ? 0.12 : 1;
     this.forest.visible =
-      this.cabin.visible =
+      this.insideShuttle =
       this.grave.visible =
       this.sky.visible =
       this.stars.visible =
@@ -61,8 +65,13 @@ export class Stage extends SetPieces {
     this.key.intensity = 14;
     this.key.color.setHex(lamp);
     this.key.position.set(1, 1, 0.97);
-    this.door.position.y = 0;
-    this.chair.position.set(0, 0, -8.9);
+    const landed = m.phase === 'forest' || m.phase === 'boarding';
+    this.gear.time =
+      this.gear.getClip().duration *
+      (landed ? (m.phase === 'forest' ? 1 : unit((13 - t) / 1.1)) : 0);
+    this.gear.getMixer().update(0);
+    this.ramp.rotation.x =
+      rampAngle * (m.phase === 'forest' ? 1 : m.phase === 'boarding' ? unit((8.1 - t) / 1.1) : 0);
     this.planet.position.set(0, -1530, -2430);
     this.moon.position.set(1000, 530, -2180);
     this.marks.forEach((mark, i) => {
@@ -108,7 +117,7 @@ export class Stage extends SetPieces {
         break;
     }
     for (const { source, shadow } of this.shadows) {
-      shadow.visible = source.visible && (this.forest.visible || this.cabin.visible);
+      shadow.visible = source.visible && (this.forest.visible || this.insideShuttle);
       if (shadow.visible) shadow.position.set(source.position.x, 0.019, source.position.z);
     }
     if (this.forest.visible) {
@@ -122,7 +131,7 @@ export class Stage extends SetPieces {
       this.snow.position.y += 4 - ((t * 2) % 4);
       this.snow.rotation.y = 0.035 * t;
     }
-    if (this.dog.body.visible && this.cabin.visible && !this.stain.visible) {
+    if (this.dog.body.visible && this.insideShuttle && !this.stain.visible) {
       this.armed(this.dog.body.rotation.y);
       this.pistol.visible = false;
     }
@@ -130,6 +139,7 @@ export class Stage extends SetPieces {
   }
   private outdoors(wreck = false) {
     this.forest.visible = true;
+    this.forest.position.y = 0;
     this.setCrashSite(wreck);
     this.fog.color.setHex(wreck ? 0x586776 : 0x7291a5);
     this.fog.density = wreck ? 0.018 : 0.034;
@@ -270,9 +280,9 @@ export class Stage extends SetPieces {
     const harness = this.dog.body.position;
     place(
       this.pistol,
-      harness.x + (jaw.x - harness.x - 0.206 * sin(yaw)) * draw,
+      harness.x + (jaw.x - harness.x - 0.055 * sin(yaw)) * draw,
       harness.y + 0.42 + (jaw.y - harness.y - 0.42) * draw,
-      harness.z + 0.2 + (jaw.z - harness.z - 0.2 - 0.206 * cos(yaw)) * draw,
+      harness.z + 0.2 + (jaw.z - harness.z - 0.2 - 0.055 * cos(yaw)) * draw,
       yaw,
     );
   }
@@ -302,12 +312,17 @@ export class Stage extends SetPieces {
     const a = m.run,
       p = a.dog.pose.position,
       t = m.time;
-    place(this.dog.play(t, a.dog.pose.speed > 0.2 ? 'Run' : 'Idle'), p.x, 0, p.z, -a.aim);
-    this.armed(-a.aim);
-    place(this.bear.play(t, 'Run'), -1.19, 0, -a.companion);
-    place(this.kl, 1.23, 0.04 * sin(t * 9), -a.companion - 1.6);
-    place(this.mule, 0, 3, -58);
-    place(this.ramp, 0, 0.67, -47, 0, 0, 0.3);
+    place(this.dog.play(t, a.dog.pose.speed > 0.2 ? 'Run' : 'Idle'), p.x, p.y, p.z, -a.aim);
+    this.armed(-a.aim, handlingWeight(a.pistol.state, a.pistol.remaining));
+    const lane = 1 - unit((a.companion - 40) / 4);
+    place(this.bear.play(t, 'Run'), -1.19 * lane, rampHeight(-a.companion), -a.companion);
+    place(
+      this.kl,
+      1.23 * lane,
+      rampHeight(-a.companion - 1.6) + 0.04 * sin(t * 9),
+      -a.companion - 1.6,
+    );
+    place(this.shuttle, 0, -surveyDeckY, shuttleZ);
     this.key.position.set(0.5, 2, -47);
     this.key.intensity = 63;
     a.foes.forEach((f, i) => {
@@ -316,59 +331,63 @@ export class Stage extends SetPieces {
       const fall = f.hp ? 0 : unit((t - f.hit) * 2);
       place(g, f.x, 0.29 * fall, f.z, pi, fall * 1.56);
       if (t - f.hit < 0.12) this.spark(f.x, 1.08, f.z + 0.2, 0.21);
-      if (!fall && a.hurt > 0) {
-        place(this.fire, f.x, 1.12, f.z + 0.8, pi).lookAt(p.x, 0.49, p.z);
+      if (!fall && f.gun.time - f.gun.lastShot < 0.075) {
+        const muzzle = f.gun.muzzle;
+        place(this.fire, muzzle.x, muzzle.y, muzzle.z, pi).lookAt(
+          muzzle.x + f.gun.direction.x,
+          muzzle.y + f.gun.direction.y,
+          muzzle.z + f.gun.direction.z,
+        );
         this.fire.scale.z = 6;
       }
     });
+    const pulse = a.pistol.rounds.find((r) => r.id === a.fired && r.id !== 0);
+    if (pulse) place(this.pulse, pulse.point.x, pulse.point.y, pulse.point.z, -a.aim);
     if (a.flash) {
-      const theta = a.aim;
-      place(this.beam, p.x + sin(theta) * 6, 0.8, p.z - cos(theta) * 6, -theta, 0, 0.024);
-      this.beam.scale.set(0.026, 0.026, 10);
-      this.spark(p.x + sin(theta) * 0.82, 0.64, p.z - cos(theta) * 0.82, 0.102);
+      const muzzle = a.pistol.muzzle;
+      this.spark(muzzle.x, muzzle.y, muzzle.z, 0.102);
     }
     place(this.sight, p.x + sin(a.aim) * 9, 0.96, p.z - cos(a.aim) * 9).scale.setScalar(6);
-    this.lens(p.x + 0.42, 1.41, p.z + 2.35, p.x, 0.92, p.z - 8, 56);
+    this.lens(p.x + 0.42, p.y + 1.41, p.z + 2.35, p.x, p.y + 0.92, p.z - 8, 56);
   }
   private inside(t: number, alert = false) {
-    this.cabin.visible = true;
+    this.insideShuttle = true;
+    place(this.shuttle, 0, -floorY, 0);
     this.stars.visible = true;
     this.ambient.intensity = 0.87;
     this.sun.intensity = 0.7;
-    this.key.position.set(-0.7, 2.45, -0.5);
+    this.key.position.set(-0.23, 1.72, -0.5);
     this.key.color.setHex(alert ? 0xff481b : 0x98d9ff);
-    this.key.intensity = alert ? 14 + sin(t * 5) * 3 : 15;
-    this.cargo.forEach((g, i) => {
-      place(g, -1.7, 0.25, -2 - i * 0.78);
-    });
+    this.key.intensity = alert ? 4 + sin(t * 5) : 5;
   }
   private board(t: number) {
     if (t > 11) {
       this.outdoors();
       const h = (t - 11) ** 2;
-      place(this.mule, 0, 3 + h, -58 - h * 0.3, 0, 0, 0.12);
+      place(this.shuttle, 0, -surveyDeckY + h, shuttleZ - h * 0.3, 0, 0, 0.12 * unit(h));
       place(this.boss, 0, 0, -45);
-      this.lens(3, 2, -39, 0, 2 + h, -55, 58);
+      this.lens(3, 2, -41, 0, 1.6 + h, shuttleZ, 58);
       return;
     }
     this.inside(t);
     this.outdoors();
+    this.forest.position.y = -rise;
     this.key.position.set(1.63, 2.1, 2.23);
     this.bg.setHex(0xa6c8df);
-    this.door.position.y = 3.1 * (1 - unit((t - 7) / 1.1));
-    place(this.bear.play(t, 'Angry'), 1.4, 0, 2.92, -pi / 2);
-    place(this.boss, 0.1, 0, 7.5 - 0.32 * Math.min(7, t));
-    place(this.kl, -1.49, 0, -1);
+
+    place(this.bear.play(t, 'Angry'), 0.59, 0, 0.6, pi);
+    place(this.boss, 0.1, -rise, 7.5 - 0.32 * Math.min(7, t));
+    place(this.kl, -0.85, -0.32, -1.904);
     place(this.dog.play(t, 'Stressed'), -0.64, 0, 1, pi);
-    if (t > 4 && t < 7) this.lens(1.91, 1.43, 1.14, 1.7, 1.4, 3, 44);
-    else this.lens(-1.33, 1.28, -0.48, 0.46, 1.17, 4.3, 51);
+    if (t > 4 && t < 7) this.lens(0.17, 1.51, 1.72, 0.12, 1, 4.8, 63);
+    else this.lens(-0.35, 1.54, -1.32, 0.11, 0.8, 2.2, 67);
   }
   private climb(m: Chapter) {
     const t = m.time;
     if (m.phase === 'climb' && t >= 3 && t < 8) {
       this.outdoors();
       this.fog.density = 0.007;
-      place(this.mule, 0, 27 + t * 3, -45, 0, 0, 0.26);
+      place(this.shuttle, 0, 27 + t * 3, -45, 0, 0, 0.26);
       this.fighters.slice(0, 3).forEach((g, i) => {
         place(g, (i - 1) * 13, 3 + (t - 3) * (4 + i), -30 + i * 3, 0, 0, 0.42);
       });
@@ -376,19 +395,19 @@ export class Stage extends SetPieces {
       return;
     }
     this.inside(t);
-    place(this.bear.play(t, 'Sit'), 1.33, 0, 2.55, 0.61);
-    place(this.kl, -0.84, -0.43, 3.38, pi);
-    place(this.cockpit, -0.84, 0, 3.38, pi);
-    place(this.bandage, 1.08, 1.06, 2.4);
-    const p = m.run.dog.pose.position;
-    if (m.phase === 'aft') {
-      place(this.dog.play(t, m.run.dog.pose.speed > 0.2 ? 'Run' : 'Idle'), p.x, 0, p.z);
-      this.lens(p.x + 0.22, 1.31, p.z + 2.07, p.x, 0.68, p.z - 4, 56);
+    place(this.bear.play(t, 'Sit'), -0.95, 0, -0.24, -0.62);
+    place(this.kl, stations.pilot.x, -0.32, stations.pilot.z);
+    place(this.bandage, -0.73, 1.05, -0.35);
+    const walker = m.crew.walker('player');
+    if (m.phase === 'aft' && walker) {
+      const { position: p, yaw, speed } = walker.pose;
+      place(this.dog.play(t, speed > 0.2 ? 'Walk' : 'Idle'), p.x, 0, p.z, yaw);
+      this.lens(p.x * 0.62, 1.48, Math.max(-2.28, p.z - 1.6), p.x, 0.58, p.z + 0.92, 71);
       return;
     }
-    place(this.dog.play(t, 'Idle'), 0, 0, 1, pi);
-    if (t < 3) this.lens(-1.17, 1.03, -0.12, 1, 1.05, 2.43);
-    else this.lens(0.09, 1.4, 4.55, -0.84, 1.41, 3.38, 41);
+    place(this.dog.play(t, 'Controls'), stations.copilot.x, 0.32, stations.copilot.z);
+    if (t < 3) this.lens(0.45, 1.21, 1.23, -0.76, 0.91, -0.76, 58);
+    else this.lens(0.04, 1.21, -0.35, -0.1, 1, -1.89, 78);
   }
 
   private orbit() {
@@ -412,15 +431,7 @@ export class Stage extends SetPieces {
       if (!ship) continue;
       const age = t - f.hit;
       if (f.hp > 0) {
-        const pass = a.wave === 2 && f.slot < 4 ? unit(1 - a.elapsed / 1.94) : 0;
-        place(
-          ship,
-          f.x * f.d,
-          0.8 * pass * f.d + f.y * f.d,
-          -f.d + pass * 93,
-          pi * (1 - pass),
-          0.45 * sin(t + f.slot),
-        );
+        place(ship, f.x * f.d, f.y * f.d, -f.d, pi, 0.12 * sin(t + f.slot));
         if (age < 0.15) this.spark(ship.position.x, ship.position.y, ship.position.z + 2, 1.9);
       } else if (age < 1.6) {
         if (f.withdraw)
@@ -450,14 +461,14 @@ export class Stage extends SetPieces {
     const t = m.time;
     this.inside(t);
     const fall = unit((t - 126.7) * 1.44);
-    const dogZ = -8.9 + unit((t - 4) / 5) * 9.4;
+    const dogZ = 1.6 - unit((t - 4) / 5) * 1.1;
     place(
       this.dog.play(
         t,
         t < 4 ? 'Stressed' : t < 9 ? 'Walk' : m.line?.speaker === 'PALE DOG' ? 'Talk' : 'Listen',
       ),
-      -0.35,
-      0,
+      -0.35 + 1.71 * (1 - unit((t - 4) / 3)),
+      0.32 * (1 - unit((t - 4) / 2)),
       dogZ,
       t < 9 ? pi : -1.84,
     );
@@ -479,8 +490,8 @@ export class Stage extends SetPieces {
       const r = unit((t - 88) / 35);
       place(this.pool, 1.36, 0.018, 1.04).scale.set(1.43 * r, 0.016, 0.92 * r);
     }
-    if (t < 4) this.lens(0.09, 0.85, -7.42, -0.35, 0.67, -8.93, 31);
-    else if (t < 9) this.lens(0.8, 1.12, dogZ + 2, -0.35, 0.6, dogZ, 42);
+    if (t < 4) this.lens(-0.06, 1.03, 0.14, 1.36, 0.86, 1.64, 42);
+    else if (t < 9) this.lens(-0.28, 1.29, -1.08, 0.27, 0.61, dogZ, 54);
     else if (t >= 98 && t < 106) this.lens(0.26, 0.46, 0.91, 0.73, 0.11, 1.02, 36);
     else if (t >= 119 && t < 123) this.lens(-0.14, 0.42, -0.17, 0.64, 0.04, 0.89, 41);
     else if (t > 126) this.lens(-1.6, 1.01, -1.45, 0.62, 0.61, 1.09, 45);
@@ -503,19 +514,17 @@ export class Stage extends SetPieces {
     if ((t >= 5 && t < 11) || (t > 28 && t < 33)) {
       place(this.capital, 310, 130, 1100 + 1600 * (1 - unit((t - 5) * 2)), pi);
       place(this.dish, 310, 55, 690);
-      place(this.mule, 0, 0, 0);
+      place(this.shuttle, 0, 0, 0);
       this.lens(20, 6, -36, 120, 48, 660, t < 11 ? 53 : 13);
       return;
     }
     this.inside(t);
-    place(this.cockpit, -0.84, 0, -8.93);
-    this.key.position.z = -9;
+    this.key.position.z = -1.1;
     const move = unit((t - 39) / 3);
-    place(this.kl, -0.84, -0.43 + 0.43 * move, -8.93 + move * 4, move * pi);
-    place(this.dog.play(t, 'Controls'), 0.75, 0.34, -8.7);
-    this.chair.position.x = 0.75;
-    if (t < 5) this.lens(0.28, 1.73, -7, 0, 1.22, -11, 60);
-    else this.lens(0.13, 1.23, -10.07, -0.12, 1.18, -8.83, 71);
+    place(this.kl, -0.84, -0.43 + 0.43 * move, -1.904 + move * 1.3, move * pi);
+    place(this.dog.play(t, 'Controls'), 0.85, 0.32, -1.904);
+    if (t < 5) this.lens(0.1, 1.51, 0.15, 0, 1, -2.31, 65);
+    else this.lens(0, 1.2, -2.87, -0.1, 1, -1.71, 84);
   }
   private sortie(m: Chapter) {
     this.orbit();
@@ -539,7 +548,7 @@ export class Stage extends SetPieces {
       );
     });
     this.q.set(q.x, q.y, q.z, q.w);
-    if (!f.cockpit) place(this.mule, p.x, p.y, p.z).quaternion.copy(this.q);
+    if (!f.cockpit) place(this.shuttle, p.x, p.y, p.z).quaternion.copy(this.q);
     const cam = this.camera;
     this.lens(0, 0, 0, 0, 0, -1, f.cockpit ? 61 : 54);
     cam.quaternion.copy(this.q);
@@ -567,33 +576,31 @@ export class Stage extends SetPieces {
   private crash(t: number) {
     if (t < 8 || (t >= 17 && t < 35)) {
       this.inside(t, true);
-      place(this.cockpit, -0.81, 0, -9);
       const move = unit((t - 17) / 7);
       place(
         this.kl,
         -0.81,
-        t < 8 ? 0 : 2.9 - 3.24 * move,
-        t < 8 ? -4 : -1 - 8 * move,
+        t < 8 ? 0 : 0.54 - 0.86 * move,
+        t < 8 ? -0.3 : 0.14 - 2.044 * move,
         0,
         t < 8 ? 0 : pi * (1 - move),
       );
       place(this.bear.play(127, 'Sit'), 1.19, 0.33 + 1.6 * sin(move * pi), 1.9 - 2 * move, 0, 1.5);
-      place(this.dog.play(t, 'Stressed'), 0.72, 0.35, -8.7);
-      this.chair.position.x = 0.75;
+      place(this.dog.play(t, 'Stressed'), 0.85, 0.32, -1.904);
       if (t >= 17) {
         this.cargo.forEach((g, i) => {
           place(
             g,
             1.36 * sin(t + i),
             0.29 + 2.36 * Math.abs(sin((t - 17) * 1.14 + i)) * (1 - move),
-            -1 - i * 1.35,
+            1.51 - i * 0.57,
             t * 2,
             t + i,
           );
         });
-        if (t < 23) this.lens(-0.41, 1.41, -9.6, 0, 1.7, -2, 66, (t - 17) * 1.74);
-        else this.lens(0.16, 1.4, -10.14, -0.59, 1.34, -8.83, 47, 0.27 * (1 - unit((t - 23) / 6)));
-      } else this.lens(0.4, 1.48, -7.49, 0, 1, -11, 62, ((0.045 * t) / 8) * sin(t * 24));
+        if (t < 23) this.lens(-0.41, 1.41, -2.34, 0, 1.1, 0.9, 66, (t - 17) * 1.74);
+        else this.lens(0.16, 1.21, -2.89, -0.59, 1.04, -1.9, 47, 0.27 * (1 - unit((t - 23) / 6)));
+      } else this.lens(0.4, 1.48, -0.12, 0, 1, -2.22, 62, ((0.045 * t) / 8) * sin(t * 24));
       return;
     }
     if (t < 17) {
@@ -613,7 +620,7 @@ export class Stage extends SetPieces {
           age * 3,
         );
       });
-      if (d < 1) place(this.drive, 6.69 + 118 * d, d * 23 - 0.09, 4.11 - d * 254, 0, d * 6);
+      if (d < 1) place(this.drive, 2.86 + 118 * d, d * 23 + 0.04, 0.31 - d * 254, 0, d * 6);
       if (d > 0 && age < 3.4) {
         place(this.beam, 65, 11, -125).lookAt(125, 23, -250);
         this.beam.scale.set(0.55, 0.55, 277);
@@ -653,8 +660,9 @@ export class Stage extends SetPieces {
     else if (t < 47) this.lens(31, 59, -12, 0, 0, -29, 56);
     else {
       this.damaged.visible = false;
-      this.cabin.visible = true;
-      this.door.position.y = 3.1;
+      this.insideShuttle = true;
+      place(this.shuttle, 0, -floorY, 0);
+      this.ramp.rotation.x = rampAngle;
       place(this.bear.play(127, 'Stressed'), -0.96, 0.54, 1.6, 0, -1.55);
       place(this.packet, -0.39, 0.12, 0.87);
       this.key.position.set(0.66, 2, 0.81);

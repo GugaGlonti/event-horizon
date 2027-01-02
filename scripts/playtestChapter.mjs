@@ -51,7 +51,7 @@ export async function playtestChapter(
         for (const key of keys) await page.keyboard.up(key);
         keys =
           {
-            forest: ['w', 'Tab', 'Space'],
+            forest: ['w', 'Tab'],
             aft: ['w'],
             turret: ['Tab', 'Space'],
             attack: ['Tab', 'Space'],
@@ -73,6 +73,10 @@ export async function playtestChapter(
         )
           await press('Enter');
         last = p;
+      }
+      if (p === 'forest' && task !== 'Cover the boarding crew' && task !== 'Board the shuttle') {
+        if (body.includes('cell 0 /')) await press('r');
+        else await press('Space');
       }
       if (p === 'pin' && t >= 0.25) await press('e');
       if (p === 'retreat' && t >= 11.2) await press('Enter');

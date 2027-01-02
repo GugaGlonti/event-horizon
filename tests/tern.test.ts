@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { floorY, hingeZ, TernDeck } from '@/engine/characters/ternDeck';
+import { floorY, hingeZ, stations, TernDeck } from '@/engine/characters/ternDeck';
 import { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import { AI_CONFIG } from '@/engine/combat/config';
 import { deriveShip, factoryFit } from '@/engine/fleet/shipFit';
+import { vehicles } from '@/engine/fleet/story/chapterOne/bindings';
+import { Chapter } from '@/engine/fleet/story/chapterOne/mission';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
+import { productionAsset } from '@/features/assets/assetCatalogue';
+import { ShuttleControls } from '@/features/flight/shuttleControls';
 
 const dt = 1 / 120;
 const command = { flight: createFlightInput(), fire: false };
@@ -15,6 +19,20 @@ function flight() {
   return sim;
 }
 describe('Tern crew', () => {
+  it('uses the same physical station and hatch sockets in Mission 01 and flight', () => {
+    const ship = productionAsset(vehicles.shuttle);
+    expect(ship.id).toBe('foundry-tern');
+    expect(ship.animations.map((a) => a.name)).toContain('BoardingRamp');
+    expect(ship.attachments.filter((a) => a.kind === 'cockpit').map((a) => a.translation)).toEqual(
+      expect.arrayContaining(Object.values(stations).map(({ x, y, z }) => [x, y, z])),
+    );
+    expect(ship.attachments.find((a) => a.kind === 'dock')?.translation).toEqual([
+      0,
+      floorY,
+      hingeZ,
+    ]);
+    expect(ship.attachments.find((a) => a.kind === 'turret')?.translation).toEqual([0, 2.17, 1.49]);
+  });
   it('assigns unique stations to three characters and keeps the closed door solid', () => {
     const deck = new TernDeck();
     expect(deck.board('kl-9', 'pilot')).toBe(true);
@@ -30,6 +48,42 @@ describe('Tern crew', () => {
     expect(p?.z).toBeLessThan(hingeZ);
     expect(p?.y).toBeCloseTo(floorY);
     expect(deck.sit('player')).toBe(false);
+  });
+  it('walks on the moving deck and transfers control at the same tick in solo and Chapter I', () => {
+    const chapter = new Chapter('aft');
+    chapter.paused = false;
+    chapter.down('KeyW');
+    const controls = new ShuttleControls('copilot');
+    const sim = flight();
+    controls.press('KeyB', false);
+    controls.press('KeyW', false);
+    for (let i = 0; i < 500 && chapter.phase === 'aft'; i++) {
+      chapter.step();
+      controls.step(sim, dt);
+      sim.step(command, dt);
+      if (controls.crew.nearest('player') === 'gunner') controls.press('KeyE', false);
+      expect(controls.station).toBe(chapter.crew.station('player'));
+    }
+    expect(chapter.phase).toBe('turret');
+    expect(chapter.chase.sim.player.position.z).toBeLessThan(-5);
+    expect(chapter.crew.station('kl-9')).toBe('pilot');
+    chapter.down('ArrowLeft');
+    chapter.down('Space');
+    controls.press('ArrowLeft', false);
+    controls.press('Space', false);
+    for (let i = 0; i < 48; i++) {
+      controls.step(sim, dt);
+      sim.step(command, dt);
+      chapter.step();
+    }
+    expect(controls.gun.x).toBe(chapter.chase.x);
+    expect(sim.projectiles.length).toBe(chapter.chase.fired);
+    expect(sim.player.orientation).toEqual(new Quaternion());
+    controls.press('KeyB', false);
+    controls.press('KeyW', false);
+    for (let i = 0; i < 160; i++) controls.step(sim, dt);
+    expect(controls.press('KeyE', false)).toBe(true);
+    expect(controls.station).toBe('copilot');
   });
   it('uses real hull-relative projectiles, independent cooldown and the normal damage path', () => {
     const sim = flight();

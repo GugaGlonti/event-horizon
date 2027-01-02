@@ -1,6 +1,8 @@
 import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
 import type { Chapter, Phase } from '@/engine/fleet/story/chapterOne/mission';
 
+import { PistolAudio } from '@/features/characters/pistolAudio';
+
 const hits: Partial<Record<Phase, number[]>> = {
   clearing: [2.8, 5.1, 7.23, 9.95, 10.36, 12, 67.1, 85.21, 86.9, 115, 116, 120, 124.4],
   counter: [0.35, 1.52, 4.29],
@@ -14,6 +16,7 @@ export class ChapterSound {
   private phase: Phase | undefined;
   private time = 0;
   private shot = 0;
+  private weapon = new PistolAudio();
   private noise: AudioBuffer | undefined;
   private voices = new Set<AudioScheduledSourceNode>();
   private cue(hz: number, duration: number, level: number, rough = false) {
@@ -61,6 +64,8 @@ export class ChapterSound {
     const changed = this.prev !== m || this.phase !== m.phase || m.time < this.time;
     const muted = m.paused || m.failed || m.quiet || m.phase === 'black';
     if (muted || changed) this.stop();
+    if (changed && m.phase === 'forest') this.weapon = new PistolAudio();
+    if (m.phase === 'forest') this.weapon.sync(m.run.pistol, this.mix, !muted && !changed, false);
     const shot = m.run.fired + m.chase.fired + m.flight.fired;
     if (!muted) {
       if (changed || Math.floor(m.time / 2) > Math.floor(this.time / 2)) {
@@ -73,7 +78,7 @@ export class ChapterSound {
         this.cue(m.time < 12 ? 1400 : 2700, 0.84, 0.48, true);
         this.cue(124, 1.2, 0.26);
       }
-      if (!changed && shot > this.shot) {
+      if (m.phase !== 'forest' && !changed && shot > this.shot) {
         this.cue(255, 0.22, 0.11);
         this.cue(2600, 0.17, 0.22, true);
       }
@@ -84,6 +89,7 @@ export class ChapterSound {
     this.phase = m.phase;
   }
   stop() {
+    this.weapon.stop();
     for (const source of this.voices) source.stop();
     this.voices.clear();
   }

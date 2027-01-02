@@ -1,9 +1,14 @@
 import { CharacterController, dogs, neutralWalk } from '@/engine/characters/CharacterController';
-import type { Deck } from '@/engine/characters/deck';
+import { type Deck, DeckTrace } from '@/engine/characters/deck';
+import { GroundArsenal, type WeaponAction } from '@/engine/characters/groundArsenal';
+import { GroundEncounter } from '@/engine/characters/groundEncounter';
+import { injectors } from '@/engine/characters/groundWeapons';
+import { SurfacePilot } from '@/engine/characters/surfacePilot';
+import { hingeZ, rampEnd, rampRun, rise } from '@/engine/characters/ternDeck';
 import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
-import { FLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
+import { deriveShip, factoryFit } from '../../shipFit';
 
 const clamp = MathUtils.clamp;
 export const dt = 1 / 120;
@@ -32,30 +37,92 @@ function deck(width: number, length: number): Deck {
     ],
   };
 }
-const snowPath = deck(9, 49);
-const woods = {
-  ...snowPath,
-  obstacles: [...snowPath.obstacles, ...trunks.map(([x, z]) => box(x, z, 0.34, 0.34))],
+export const shuttleZ = -50;
+const trail = deck(9, 49);
+const snowPath: Deck = {
+  ...trail,
+  floor: [
+    ...trail.floor,
+    {
+      x: 0,
+      z: shuttleZ + hingeZ + rampRun / 2,
+      width: 1.96,
+      depth: rampRun,
+      height: rise / 2,
+      grade: rise / rampRun,
+    },
+    { x: 0, z: shuttleZ, width: 3.7, depth: hingeZ * 2, height: rise, grade: 0 },
+  ],
 };
+export const rampHeight = (z: number) => rise * clamp((shuttleZ + rampEnd - z) / rampRun, 0, 1);
+const trees = trunks.map(([x, z]) => box(x, z, 0.34, 0.34));
+const cover = new DeckTrace({ ...snowPath, obstacles: trees });
+
 export class Run {
   readonly dog: CharacterController;
-  readonly foes = [
-    [-1.4, -19],
-    [1.6, -21],
-    [-1.6, -41],
-    [1.75, -43],
-  ].map(([x = 0, z = 0]) => ({ x, z, hp: 2, hit: -10 }));
+  readonly encounter: GroundEncounter;
+  get foes() {
+    return this.encounter.actors;
+  }
   readonly input = { ...neutralWalk, run: true };
-  health = 100;
-  cooldown = 0;
+  readonly pistol: GroundArsenal;
+  private readonly pilot = new SurfacePilot();
+  get health() {
+    return this.pilot.health;
+  }
+  set health(n: number) {
+    this.pilot.health = n;
+  }
   aim = 0;
-  flash = 0;
-  fired = 0;
   hurt = 0;
   time = 0;
   companion = 0;
-  constructor(aft = false) {
-    this.dog = new CharacterController(aft ? deck(3.2, 10) : woods, dogs['crew-pilot']);
+  private readonly start = new Vector3();
+  private readonly delta = new Vector3();
+  private readonly solids = [
+    ...snowPath.obstacles,
+    ...trees,
+    box(-2.87, -48, 1.9, 2.77),
+    box(2.87, -48, 1.9, 2.77),
+  ];
+  pending: WeaponAction | undefined;
+  constructor() {
+    const path = { ...snowPath, obstacles: this.solids };
+    const shared = { ...path, pilot: this.pilot };
+    this.dog = new CharacterController(shared, dogs['crew-pilot']);
+    this.encounter = new GroundEncounter({ ...shared, obstacles: [...shared.obstacles] });
+    this.pistol = new GroundArsenal(shared, 'pilot', undefined, this.encounter.contacts);
+    for (const [i, [x, z]] of (
+      [
+        [-1.4, -19],
+        [1.6, -21],
+        [-1.6, -41],
+        [1.75, -43],
+      ] as const
+    ).entries()) {
+      const sentry = this.encounter.spawn({
+        family: 'primate',
+        weapon: 'pistol',
+        x,
+        z,
+        yaw: Math.PI,
+        seed: i + 1,
+        difficulty: 0.62,
+        sentry: true,
+      });
+      sentry.hp = 50;
+      sentry.gun.bag.medshot.doses = 0;
+      sentry.body.half.set(0.37, 1, 0.25);
+      this.solids.push(sentry.body);
+    }
+    // The counter sequence ends with the sidearm already in the pilot's jaw.
+    this.pistol.state = 'ready';
+  }
+  get flash() {
+    return Math.max(0, 0.09 + this.pistol.lastShot - this.pistol.time);
+  }
+  get fired() {
+    return this.pistol.shots;
   }
   get distance() {
     return -this.dog.pose.position.z;
@@ -69,163 +136,61 @@ export class Run {
   }
   clear(x: number, z: number) {
     const p = this.dog.pose.position;
-    for (const [tx, tz] of trunks) {
-      const u = (tz - p.z) / (z - p.z);
-      if (u > 0 && u < 1 && Math.abs(tx - p.x - u * (x - p.x)) < 0.4) return false;
-    }
-    return true;
+    if (this.pistol.throws.obscures(p, this.delta.set(x, 0.7, z))) return false;
+    return cover.clearLine(this.start.set(p.x, 0.7, p.z), this.delta.set(x - p.x, 0, z - p.z));
   }
-  step(keys: Controls, aft: boolean) {
+  step(keys: Controls) {
     this.time += dt;
     const p = this.dog.pose.position;
-    const gate = aft
-      ? 9
-      : this.wave === 1
-        ? 14
-        : this.wave === 2
-          ? 36
-          : this.companion < 48
-            ? 46
-            : 49;
+    const gate = this.wave === 1 ? 14 : this.wave === 2 ? 36 : this.companion < 48 ? 46 : 49;
     this.input.forward = axis(keys, 'KeyW', 'KeyS');
     this.input.right = axis(keys, 'KeyD', 'KeyA');
     if (this.input.forward > 0 && this.distance >= gate) this.input.forward = 0;
-    this.dog.step(this.input, dt);
-    if (aft) return this.distance >= 8.6;
+    const assist =
+      keys.has('Tab') &&
+      this.foes.find((f) => f.hp > 0 && p.z > f.z && p.z - f.z <= 21 && this.clear(f.x, f.z));
+    this.aim = assist
+      ? Math.atan2(assist.x - p.x, p.z - assist.z)
+      : clamp(this.aim + axis(keys, 'ArrowRight', 'ArrowLeft') * dt * 1.35, -1, 1);
+    const aimed =
+      !!assist || this.pending === 'fire' || keys.has('ArrowLeft') || keys.has('ArrowRight');
+    const angle = aimed ? this.aim : 0;
+    this.input.lookYaw = -angle - this.dog.pose.orbit;
+    this.input.lookPitch = -0.105 - this.dog.pose.pitch;
+    this.input.aim = aimed;
+    // Keep movement in the corridor frame while tracking the ambush.
+    const { forward, right } = this.input;
+    this.input.right = right * Math.cos(angle) - forward * Math.sin(angle);
+    this.input.forward = forward * Math.cos(angle) + right * Math.sin(angle);
+    this.input.triggerHeld = keys.has('Space');
+    this.input.weapon = this.pending;
+    this.pending = undefined;
+    this.dog.step(
+      this.input,
+      dt,
+      this.pistol.boosted ? injectors.adrenaline.sprint : 1,
+      this.pistol.mobility,
+      this.pistol.throws.push,
+    );
+    this.pistol.step(dt, this.dog.pose, this.input);
+    for (const f of this.foes)
+      if (!f.hp) {
+        const index = this.solids.indexOf(f.body);
+        if (index !== -1) this.solids.splice(index, 1);
+      }
     this.companion = Math.min(
       this.wave === 3 ? 49 : Math.max(0, this.distance - 2),
       this.companion + dt * 4.8,
     );
-    this.aim = clamp(this.aim + axis(keys, 'ArrowRight', 'ArrowLeft') * dt * 1.35, -1, 1);
-    this.cooldown -= dt;
-    this.flash = Math.max(0, this.flash - dt);
     this.hurt = Math.max(0, this.hurt - dt);
-    let aligned: (typeof this.foes)[number] | undefined;
-    let best = 0.085;
-    for (const f of this.foes) {
-      const depth = p.z - f.z;
-      if (f.hp <= 0 || depth > 21 || depth <= 0 || !this.clear(f.x, f.z)) continue;
-      const theta = Math.atan2(f.x - p.x, depth);
-      const error = Math.abs(theta - this.aim);
-      if (error < best || (keys.has('Tab') && !aligned)) {
-        aligned = f;
-        best = error;
-      }
-    }
-    if (keys.has('Tab') && aligned) this.aim = Math.atan2(aligned.x - p.x, p.z - aligned.z);
-    if (keys.has('Space') && this.cooldown <= 0) {
-      this.cooldown = 0.24;
-      this.flash = 0.09;
-      this.fired++;
-      if (aligned) {
-        aligned.hp--;
-        aligned.hit = this.time;
-      }
-    }
-    if (Math.floor(this.time / 1.9) > Math.floor((this.time - dt) / 1.9)) {
-      const incoming = this.foes.some((f) => f.hp > 0 && p.z - f.z < 18 && this.clear(f.x, f.z));
-      if (incoming || this.distance < 10) {
-        this.health -= this.dog.pose.speed > 2 ? 3 : 7;
-        this.hurt = 0.26;
-      }
-    }
-    return this.distance > 47 && Math.abs(p.x) < 1.9 && this.companion >= 48;
-  }
-}
-
-export class Pursuit {
-  x = 0;
-  y = 0;
-  time = 0;
-  wave = 1;
-  elapsed = 0;
-  cooldown = 0;
-  flash = 0;
-  fired = 0;
-  losses = 0;
-  shield = 100;
-  readonly fighters = Array.from({ length: 10 }, (_, i) => ({
-    x: 0,
-    y: 0,
-    d: 0,
-    hp: i < 3 ? 14 : 0,
-    hit: -10,
-    slot: i,
-    withdraw: false,
-  }));
-  step(keys: Controls) {
-    this.time += dt;
-    this.elapsed += dt;
-    this.cooldown -= dt;
-    this.flash = Math.max(0, this.flash - dt);
-    this.x = clamp(this.x + axis(keys, 'ArrowRight', 'ArrowLeft') * dt * 0.69, -0.74, 0.74);
-    this.y = clamp(this.y + axis(keys, 'ArrowUp', 'ArrowDown') * dt * 0.65, -0.38, 0.38);
-    let best = Infinity,
-      target: (typeof this.fighters)[number] | undefined;
-    for (const f of this.fighters) {
-      if (f.hp <= 0) continue;
-      const i = f.slot;
-      f.x = ((i % 3) - 1) * 0.39 + 0.12 * Math.sin(this.time * 0.66 + i * 7);
-      f.y = 0.19 * Math.cos(this.time * 0.53 + i * 4) + (i > 5 ? 0.07 : 0);
-      f.d =
-        55 +
-        22 * Math.cos(i + this.time * 0.27) +
-        (this.wave === 2 ? Math.max(0, 2 - this.elapsed) * 30 : 0);
-      // The four incoming fighters have to turn into the turret arc first.
-      if (this.wave === 2 && this.elapsed < 1.94) continue;
-      const distance = Math.hypot(f.x - this.x, f.y - this.y);
-      if (distance < best) {
-        best = distance;
-        target = f;
-      }
-    }
-    if (keys.has('Tab') && target) {
-      this.x = target.x;
-      this.y = target.y;
-      best = 0;
-    }
-    if (keys.has('Space') && this.cooldown <= 0) {
-      this.cooldown = 0.114;
-      this.flash = 0.074;
-      this.fired++;
-      if (target && best < 0.096) {
-        target.hp--;
-        target.hit = this.time;
-        if (!target.hp) {
-          this.losses++;
-          target.withdraw = target.slot % 3 === 1;
-        }
-      }
-    }
-    if (this.wave === 1 && this.losses === 3) {
-      this.wave = 0;
-      this.elapsed = 0;
-    }
-    if (this.wave === 0 && this.elapsed >= 2) {
-      this.wave = 2;
-      this.elapsed = 0;
-      this.shield = 58;
-      for (const f of this.fighters) if (f.slot < 4) f.hp = 10;
-    }
-    if (this.wave === 2) {
-      const index = Math.floor(this.elapsed / 2);
-      if (index > 0 && this.elapsed - dt < index * 2) {
-        const f = this.fighters.find((f) => !f.hp && this.time - f.hit > 1);
-        if (f) f.hp = 4;
-      }
-      // A fighter left unchallenged can line up another pass.
-      if (Math.floor(this.elapsed / 3) > Math.floor((this.elapsed - dt) / 3)) {
-        for (const f of this.fighters) if (f.hp > 0) this.shield -= 0.65;
-      }
-      return this.elapsed >= 23;
-    }
-    if (this.wave === 1 && this.time > 7) this.shield -= dt * 1.55;
-    return false;
+    this.encounter.step(dt, this.dog.pose, this.pistol);
+    if (this.encounter.hurt === this.pistol.time) this.hurt = 0.26;
+    return this.distance > 47.8 && Math.abs(p.x) < 0.8 && p.y > rise - 0.12 && this.companion >= 48;
   }
 }
 
 export class Sortie {
-  readonly ship = new FlightController(FLIGHT_CONFIG);
+  readonly ship = new FlightController(deriveShip(factoryFit('tern')).flight);
   readonly position = new Vector3();
   readonly orientation = new Quaternion();
   readonly array = new Vector3(310, 55, 690);

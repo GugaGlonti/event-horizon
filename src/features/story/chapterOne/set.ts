@@ -3,7 +3,9 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { roles, vehicles } from '@/engine/fleet/story/chapterOne/bindings';
 import { trunks } from '@/engine/fleet/story/chapterOne/combat';
 import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
+import { equipmentGeometry, equipmentShading } from '@/features/characters/equipmentGeometry';
 import { clipFor } from '@/features/characters/studyClip';
+import { assemblies } from '@/features/characters/weaponParts';
 
 export const models = [
   roles.player,
@@ -78,7 +80,7 @@ export class SetPieces {
   root = new T.Group();
   forest = group(this.root);
   grave = group(this.root);
-  cabin = group(this.root);
+  insideShuttle = false;
   sky = group(this.root);
   stars = group(this.root);
   props = group(this.root);
@@ -141,6 +143,7 @@ export class SetPieces {
   }
   private vehicle(asset: LoadedProductionAsset, lod = 0) {
     const model = asset.gltf.scene.clone();
+    if (asset.entry.id !== vehicles.shuttle) model.getObjectByName('Interior')?.removeFromParent();
     for (const l of asset.entry.lods) {
       const o = model.getObjectByName(l.node);
       if (o) o.visible = l.node === `LOD${lod}`;
@@ -152,7 +155,7 @@ export class SetPieces {
   other: Actor;
   bear: Actor;
   friend: Actor;
-  mule: T.Group;
+  shuttle: T.Group;
   capital: T.Group;
   fighters: T.Group[];
   kl = group(this.props);
@@ -165,8 +168,8 @@ export class SetPieces {
   stain = group(this.props);
   ribs = group(this.grave);
   lid = group(this.grave);
-  door = group(this.cabin);
-  chair = group(this.cabin);
+  ramp: T.Object3D;
+  gear: T.AnimationAction;
   packet = group(this.props);
   pool = this.ball(this.props, 0, 0, 0, 1, 0.01, 1, blood);
   cargo = Array.from({ length: 5 }, () => group(this.props));
@@ -178,9 +181,9 @@ export class SetPieces {
   rain = group(this.forest);
   private separateDrives() {
     // Split only this chapter's LOD. Retain the leased materials and leave the fleet GLB intact.
-    this.mule.updateMatrixWorld(true);
-    const lod = this.mule.getObjectByName('LOD0');
-    if (!lod) throw Error('Missing Mule shell');
+    this.shuttle.updateMatrixWorld(true);
+    const lod = this.shuttle.getObjectByName('LOD0');
+    if (!lod) throw Error('Missing Tern shell');
     const center = new T.Vector3(),
       v = new T.Vector3();
     lod.traverse((mesh) => {
@@ -197,7 +200,7 @@ export class SetPieces {
           center.add(v);
         }
         center.multiplyScalar(1 / 3).applyMatrix4(mesh.matrixWorld);
-        const nacelle = Math.abs(center.x) > 1.48 && center.z > -0.88;
+        const nacelle = Math.abs(center.x) > 2.18 && center.z > -2.54;
         if (nacelle && center.x < 0) continue;
         const triangles = nacelle ? right : shell;
         for (let j = 0; j < 3; j++) triangles.push(index?.getX(i + j) ?? i + j);
@@ -207,13 +210,11 @@ export class SetPieces {
         const part = this.own(geo.clone());
         part.setIndex(triangles);
         part.applyMatrix4(mesh.matrixWorld);
-        if (triangles === right) part.translate(-2.23, 0.03, -1.37);
+        if (triangles === right) part.translate(-2.86, -0.04, -0.31);
         const parent = triangles === right ? this.drive : this.damaged;
         parent.add(new T.Mesh(part, mesh.material));
       }
     });
-    this.damaged.scale.setScalar(3);
-    this.drive.scale.setScalar(3);
   }
   private halo = this.own(
     new T.SpriteMaterial({
@@ -261,11 +262,12 @@ export class SetPieces {
   bursts = Array.from({ length: 10 }, () => this.explosion());
   shadows: { source: T.Object3D; shadow: T.Mesh }[] = [];
   spade = group(this.props);
-  ramp = group(this.props);
+
   trail = group(this.props);
   bandage = group(this.props);
-  cockpit = group(this.props);
+
   smoke = Array.from({ length: 12 }, () => this.ball(this.props, 0, 0, 0, 1, 1, 1, iron));
+  pulse = this.box(this.props, 0, 0, 0, 0.03, 0.03, 0.72, 0x51efff, true);
   beam = this.box(this.props, 0, 0, 0, 0.03, 0.03, 1, 0xffbd66, true);
   fire = this.box(this.props, 0, 0, 0, 0.03, 0.03, 1, 0xff4130, true);
   sight = group(this.props);
@@ -305,13 +307,18 @@ export class SetPieces {
     this.other = new Actor(this.props, get(roles.traitor));
     this.bear = new Actor(this.props, get(roles.survivor));
     this.friend = new Actor(this.props, get(roles.digger));
-    this.mule = this.vehicle(get(vehicles.shuttle));
+    this.shuttle = this.vehicle(get(vehicles.shuttle));
     this.capital = this.vehicle(get(vehicles.capital));
     this.fighters = Array.from({ length: 10 }, () => this.vehicle(get(vehicles.fighter), 1));
     this.root.add(this.sun, this.ambient, this.key, this.flare);
     this.sun.position.set(-5, 6, -6);
     this.separateDrives();
-    this.mule.scale.setScalar(3);
+    const ramp = this.shuttle.getObjectByName('BoardingRamp');
+    const clip = get(vehicles.shuttle).gltf.animations.find((a) => a.name === 'LandingGear');
+    if (!ramp || !clip) throw Error('Missing Tern mechanisms');
+    this.ramp = ramp;
+    this.gear = new T.AnimationMixer(this.shuttle).clipAction(clip).play();
+    this.gear.paused = true;
     this.capital.scale.setScalar(4);
     const shadowMaterial = this.own(
       new T.MeshBasicMaterial({
@@ -340,12 +347,6 @@ export class SetPieces {
     }
     this.box(this.spade, 0, 0.8, 0, 0.045, 1.51, 0.045, 0x52371e);
     this.box(this.spade, 0, 0.13, 0, 0.28, 0.33, 0.055, iron);
-    this.box(this.ramp, 0, 0, 0, 4, 0.21, 5, iron);
-    for (const s of [-1, 1]) {
-      this.box(this.ramp, s * 1.76, 0.17, 0, 0.09, 0.08, 4.9, lamp, true);
-      this.box(this.cockpit, s * 0.63, 0.9, 0, 0.18, 1.04, 0.98, iron);
-      this.box(this.cockpit, s * 0.58, 1.37, 0, 0.16, 0.29, 0.93, coal);
-    }
     this.ball(this.bandage, 0, 0, 0, 0.24, 0.18, 0.25, 0xe5d6b7);
     this.ball(this.bandage, -0.13, 0, -0.078, 0.14, 0.12, 0.19, blood);
     for (let i = 0; i < 32; i++) {
@@ -363,7 +364,7 @@ export class SetPieces {
     }
     this.woods();
     this.casket();
-    this.deck();
+    this.packCargo();
     this.cast();
     this.snow = this.dust(this.forest, 2200, 23, 0.043, 0xe5f6ff);
     this.dust(this.stars, 3600, 2400, 2.25, 0xe5efff);
@@ -543,38 +544,23 @@ export class SetPieces {
     }
     this.box(this.grave, 1, 0.29, 0.88, 0.18, 0.39, 0.18, lamp, true);
   }
-  private deck() {
-    const c = this.cabin;
-    this.box(c, 0, -0.1, -3, 5, 0.2, 16, iron);
-    this.box(c, 0, 3.2, -3, 5, 0.2, 16, iron);
-    for (const s of [-1, 1]) {
-      this.box(c, 2.48 * s, 1.5, -3, 0.12, 3, 16, coal);
-      this.box(c, 1.32 * s, 0.008, -3, 0.05, 0.01, 16, lamp, true);
-      for (let z = -10; z < 5; z += 2) {
-        this.box(c, 2.25 * s, 1.5, z, 0.26, 3, 0.32, iron);
-        this.box(c, 2 * s, 2.71, z, 0.28, 1, 0.34, iron).rotation.z = 0.62 * s;
-        this.box(c, 1.8 * s, 2.92, z, 0.27, 0.12, 1.6, ice, true);
-        this.box(c, 2.05 * s, 0.52, z, 0.31, 0.08, 0.44, lamp, true);
-        this.box(c, s, 0, z, 1.94, 0.014, 0.028, coal);
-      }
-      this.box(this.door, s * 1.23, 1.55, 4.76, 2.5, 3.1, 0.24, iron);
-      this.box(this.door, s * 0.08, 1.55, 4.6, 0.06, 2.6, 0.08, lamp, true);
-      this.box(this.chair, s * 0.66, 0.5, 0, 0.19, 0.94, 1.3, iron);
-      this.box(this.chair, s * 0.8, 0.97, -1, 0.26, 0.26, 2.8, coal);
-      this.box(this.chair, s * 0.8, 1.08, -1, 0.1, 0.07, 2.9, ice, true);
-    }
-    this.box(this.chair, 0, 0.2, 0, 1.3, 0.4, 1, coal);
-    this.box(c, 0, 0.36, -10.65, 5, 0.7, 0.67, iron);
-    this.box(c, 0, 0.85, -10.3, 2, 0.38, 0.28, 0x19526b, true);
-    this.box(c, 1.96, 1.34, 3, 0.24, 0.31, 0.38, 0xff4217, true);
+  private packCargo() {
     for (const g of this.cargo) {
       this.box(g, 0, 0, 0, 0.64, 0.48, 0.56, iron);
       for (const s of [-1, 1]) this.box(g, 0.2 * s, 0, 0, 0.07, 0.5, 0.57, 0xba782a);
     }
   }
   private cast() {
-    this.box(this.pistol, 0, 0, 0, 0.081, 0.086, 0.36, iron);
-    this.box(this.pistol, 0, -0.06, 0.1, 0.06, 0.16, 0.07, coal);
+    const viper = assemblies.get('pistol');
+    if (!viper) throw Error('Missing Viper assembly');
+    const material = this.own(
+      new T.MeshStandardMaterial({ vertexColors: true, flatShading: true }),
+    );
+    material.onBeforeCompile = equipmentShading;
+    const frame = this.own(equipmentGeometry([...viper.body, ...viper.cycle]));
+    const cell = new T.Mesh(this.own(equipmentGeometry(viper.cell.parts)), material);
+    cell.position.set(0, viper.cell.y, viper.cell.z);
+    this.pistol.add(new T.Mesh(frame, material), cell);
     for (const s of [-1, 1]) {
       this.ball(this.stain, 0.052 * s, 0, 0, 0.026, 0.014, 0.052, blood);
       this.ball(this.stain, 0.053 * s, -0.013, 0.018, 0.018, 0.026, 0.014, blood);

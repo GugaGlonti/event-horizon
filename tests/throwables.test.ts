@@ -10,6 +10,7 @@ import { inventorySchema } from '@/engine/characters/inventorySchema';
 import { ShipBoarding } from '@/engine/characters/peregrineBoarding';
 import { SurfacePilot } from '@/engine/characters/surfacePilot';
 import { grenades, type Throwable, types } from '@/engine/characters/throwableTypes';
+import { Run } from '@/engine/fleet/story/chapterOne/combat';
 import { WeaponWheel } from '@/engine/input/weaponWheel';
 import { Vector3 } from '@/engine/math/linear';
 import { encodePistol, readPistol, walkingInputSchema, walkSchema } from '@/engine/network/walking';
@@ -338,6 +339,26 @@ it('restocks only at the training supply point and retains stock through a holst
   point.x = 1;
   refill();
   expect(stock.he).toBe(5);
+});
+it.each(types)('shares %s release, stock and trajectory with the Mission 01 escape', (kind) => {
+  const run = new Run(),
+    solo = setup();
+  const keys = new Set(['ArrowLeft', 'ArrowRight']);
+  for (let i = 0; i < 22; i++) {
+    const weapon = i === 0 ? (`ready-${kind}` as const) : i === 1 ? 'fire' : undefined;
+    run.pending = weapon;
+    run.step(keys);
+    solo.pose.pitch = -0.105;
+    solo.step(weapon);
+  }
+  expect(run.pistol.throws.serial).toBe(1);
+  expect(run.pistol.bag.grenades).toEqual(solo.gun.bag.grenades);
+  const a = run.pistol.throws.pool[0],
+    b = solo.field.pool[0];
+  expect(a?.point.x).toBeCloseTo(b?.point.x ?? 0, 3);
+  expect(a?.point.y).toBeCloseTo(b?.point.y ?? 0, 3);
+  expect(a?.point.z).toBeCloseTo(b?.point.z ?? 0, 3);
+  expect(new Run().pistol.throws.live).toBe(false);
 });
 it('constrains field movement and blast damage to unoccluded targets', () => {
   const { deck, obstacles } = setup();

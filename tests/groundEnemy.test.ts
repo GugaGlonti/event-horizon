@@ -6,6 +6,7 @@ import { GroundEncounter } from '@/engine/characters/groundEncounter';
 import { type Armament, type Family, families } from '@/engine/characters/groundEnemy';
 import { models } from '@/engine/characters/groundWeapons';
 import { SurfacePilot } from '@/engine/characters/surfacePilot';
+import { Run } from '@/engine/fleet/story/chapterOne/combat';
 
 function exercise(family: Family = 'dog', weapon: Armament = 'pistol', sentry = false) {
   const obstacles: ReturnType<typeof box>[] = [];
@@ -213,4 +214,35 @@ it('spends a MedShot to heal a wound and reloads a depleted cell', () => {
   tick(250);
   expect(actor.gun.loaded).toBeGreaterThan(0);
   expect(actor.gun.ammo.reserve).toBe(36);
+});
+it('matches a Chapter I guard and shared encounter through first confirmed wound', () => {
+  const m = new Run();
+  const guard = m.foes[0];
+  if (!guard) throw Error();
+  const deck = {
+    ...m.dog.deck,
+    pilot: new SurfacePilot(),
+    obstacles: m.dog.deck.obstacles.filter((b) => !m.foes.some((a) => a.body === b)),
+  };
+  const encounter = new GroundEncounter(deck);
+  const actors = m.foes.map((a) => {
+    const b = encounter.spawn(a.orders);
+    b.hp = a.hp;
+    b.gun.bag.medshot.doses = 0;
+    b.body.half.copy(a.body.half);
+    return b;
+  });
+  const gun = new GroundArsenal(deck, 'pilot', undefined, encounter.contacts);
+  const pose = new WalkingPose();
+  const keys = new Set<string>();
+  for (let i = 0; i < 120 * 40 && m.health === 100; i++) {
+    m.step(keys);
+    gun.step(1 / 120, pose, neutralWalk);
+    encounter.step(1 / 120, pose, gun);
+  }
+  expect(m.health).toBeLessThan(100);
+  expect(deck.pilot.health).toBe(m.health);
+  expect(actors.map((a) => [a.gun.shots, a.gun.loaded, a.state])).toEqual(
+    m.foes.map((a) => [a.gun.shots, a.gun.loaded, a.state]),
+  );
 });

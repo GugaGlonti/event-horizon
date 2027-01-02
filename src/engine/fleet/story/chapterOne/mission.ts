@@ -1,8 +1,10 @@
 import { z } from 'zod';
+import { stations, TernDeck } from '@/engine/characters/ternDeck';
 import { Timeline } from '../timeline';
 import { chapterId, draft, wreck } from './bindings';
-import { Pursuit, Run, Sortie } from './combat';
+import { axis, dt, Run, Sortie } from './combat';
 import { lines } from './lines';
+import { Pursuit } from './pursuit';
 
 export const checkpoints = [
   'credits',
@@ -125,7 +127,12 @@ export class Chapter {
   keys = new Set<string>();
   blocked = new Set<string>();
   run = new Run();
+  crew = new TernDeck();
   chase = new Pursuit();
+  get aftDistance() {
+    const p = this.crew.walker('player')?.pose.position;
+    return p ? Math.hypot(p.x - stations.gunner.x, p.z - stations.gunner.z) : 0;
+  }
   flight = new Sortie();
   private director!: ReturnType<typeof track>;
   private caption: Caption | undefined;
@@ -190,6 +197,7 @@ export class Chapter {
     }
   }
   private enter(next: Phase, save = true) {
+    const previous = this.phase;
     this.release();
     this.phase = next;
     this.ticks = 0;
@@ -200,8 +208,25 @@ export class Chapter {
       this.caption = line;
     });
     if (next === 'arrival') this.destinationReady = false;
-    if (next === 'forest' || next === 'aft') this.run = new Run(next === 'aft');
-    if (next === 'turret' || next === 'tunnel') this.chase = new Pursuit();
+    if (next === 'forest') this.run = new Run();
+    if (
+      next === 'boarding' ||
+      (next === 'climb' && previous !== 'boarding') ||
+      (next === 'aft' && previous !== 'climb') ||
+      (next === 'turret' && previous !== 'aft')
+    ) {
+      this.crew = new TernDeck();
+      this.crew.board('kl-9', 'pilot');
+      this.crew.board('player', next === 'turret' ? 'gunner' : 'copilot');
+    }
+    if (next === 'aft') {
+      this.crew.stand('player');
+      this.chase = new Pursuit();
+    }
+    if (next === 'turret') {
+      if (previous !== 'aft') this.chase = new Pursuit();
+      this.chase.engage();
+    }
     if (next === 'attack') this.flight = new Sortie();
     if (next === 'retreat') {
       if (!save) this.flight = new Sortie(true);
@@ -215,6 +240,8 @@ export class Chapter {
     }
   }
   release() {
+    this.run.pending = undefined;
+    this.run.pistol.cancelTrigger();
     for (const key of this.keys) this.blocked.add(key);
     this.keys.clear();
   }
@@ -223,6 +250,13 @@ export class Chapter {
     this.paused = true;
   }
   up(key: string) {
+    if (
+      this.phase === 'forest' &&
+      key === 'Space' &&
+      this.keys.has(key) &&
+      this.run.pistol.model === 'nova'
+    )
+      this.run.pending = 'release';
     this.keys.delete(key);
     this.blocked.delete(key);
   }
@@ -233,6 +267,10 @@ export class Chapter {
       return;
     }
     this.keys.add(key);
+    if (this.phase === 'forest') {
+      if (key === 'Space') this.run.pending = 'fire';
+      if (key === 'KeyR') this.run.pending = 'reload';
+    }
     if (key === 'Enter') {
       if (this.covered) {
         this.skipArrival = true;
@@ -279,14 +317,25 @@ export class Chapter {
         this.director.step();
         if (this.director.phase === 'miss') this.failed = 'Counter missed';
         break;
-      case 'forest':
       case 'aft':
-        if (this.run.step(this.keys, this.phase === 'aft'))
-          this.enter(this.phase === 'aft' ? 'turret' : 'boarding');
+        this.chase.cruise();
+        this.crew.step(
+          'player',
+          dt,
+          axis(this.keys, 'KeyW', 'KeyS'),
+          axis(this.keys, 'KeyD', 'KeyA'),
+          axis(this.keys, 'ArrowLeft', 'ArrowRight'),
+        );
+        if (this.crew.nearest('player') === 'gunner' && this.crew.sit('player'))
+          this.enter('turret');
+        break;
+      case 'forest':
+        if (this.run.step(this.keys)) this.enter('boarding');
         else if (this.run.health <= 0) this.failed = 'Caught in the crossfire';
         break;
       case 'turret':
-        if (this.chase.step(this.keys)) this.enter('tunnel');
+        if (this.crew.station('player') === 'gunner' && this.chase.step(this.keys))
+          this.enter('tunnel');
         else if (this.chase.shield <= 0) this.failed = 'Rear shield lost';
         break;
       case 'attack':

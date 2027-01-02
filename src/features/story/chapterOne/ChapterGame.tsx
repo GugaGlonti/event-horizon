@@ -90,9 +90,9 @@ function readout(m: Chapter) {
     a = m.chase;
   switch (m.phase) {
     case 'forest':
-      return `Health ${m.run.health}   /   ${Math.max(0, Math.ceil(47 - m.run.distance))} m`;
+      return `${m.run.pistol.spec.name} cell ${m.run.pistol.loaded} / ${m.run.pistol.ammo.reserve}   ·   Health ${m.run.health}   /   ${Math.max(0, Math.ceil(47.8 - m.run.distance))} m`;
     case 'aft':
-      return `${Math.max(0, Math.ceil(8.6 - m.run.distance))} m`;
+      return `${Math.max(0, Math.ceil(m.aftDistance))} m`;
     case 'turret':
       return (
         'Shield ' +
@@ -210,14 +210,17 @@ function Overlay({ m }: { m: Chapter }) {
       {m.objective && p !== 'pin' && (
         <div className="absolute bottom-5 left-1/2 -translate-x-1/2 bg-black/75 px-5 py-2 text-xs whitespace-nowrap tracking-wider uppercase">
           {p === 'forest'
-            ? 'WASD  Run   ·   ← →  Aim'
+            ? 'WASD  Run   ·   ← →  Aim   ·   R  Reload'
             : p === 'aft'
-              ? 'WASD  Run to cradle'
+              ? 'WASD  Walk to rear gun'
               : p === 'turret'
                 ? 'Arrows  Aim'
                 : 'W S  Thrust   ·   Arrows  Turn   ·   A D  Evade   ·   C  Camera'}
           {p !== 'aft' && '   ·   Hold Tab  Assist'}
-          {p !== 'aft' && p !== 'retreat' && '   ·   Space  Fire'} · Esc Pause
+          {p === 'forest'
+            ? '   ·   Click or tap Space  Fire'
+            : p !== 'aft' && p !== 'retreat' && '   ·   Space  Fire'}{' '}
+          · Esc Pause
         </div>
       )}
       {line && (
@@ -326,15 +329,29 @@ export function ChapterGame({
       }
     };
     const up = (e: KeyboardEvent) => m.up(e.code);
+    const fire = (e: MouseEvent) => {
+      if (
+        e.button === 0 &&
+        e.target instanceof HTMLCanvasElement &&
+        m.phase === 'forest' &&
+        !m.paused &&
+        !m.failed
+      ) {
+        m.down('Space');
+        m.up('Space');
+      }
+    };
     const hidden = () => {
       if (document.hidden) pause();
     };
     if (status !== 'ready') pause();
+    window.addEventListener('mousedown', fire);
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', pause);
     document.addEventListener('visibilitychange', hidden);
     return () => {
+      window.removeEventListener('mousedown', fire);
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', pause);

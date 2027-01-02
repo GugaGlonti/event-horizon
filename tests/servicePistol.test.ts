@@ -9,6 +9,7 @@ import {
 import type { Deck } from '@/engine/characters/deck';
 import { GroundArsenal } from '@/engine/characters/groundArsenal';
 import { RangePlate } from '@/engine/characters/groundTargets';
+import { Run } from '@/engine/fleet/story/chapterOne/combat';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { InputQueue, neutralInput } from '@/engine/network/InputQueue';
 import { encodePistol, readPistol } from '@/engine/network/walking';
@@ -174,6 +175,24 @@ it('never repeats firing across a packet gap and lets a pause supersede queued f
   expect(queue.accept(neutralInput(3))).toBe(true);
   expect(queue.step(dt).walk).toBeUndefined();
   expect(queue.accept({ ...command, seq: 4, walk: { ...command.walk, loaded: 50 } })).toBe(false);
+});
+
+it('matches a mission shot to the same pistol, deck, pose and inputs outside the chapter', () => {
+  const run = new Run();
+  const gun = new GroundArsenal(run.dog.deck, 'pilot');
+  gun.state = 'ready';
+  const pose = new WalkingPose();
+  const keys = new Set(['Tab']);
+  for (let i = 0; i < 20; i++) {
+    if (i === 7) run.pending = 'fire';
+    run.step(keys);
+    pose.interpolate(run.dog.pose, run.dog.pose, 1);
+    pose.pitch = -0.105;
+    gun.step(dt, pose, run.input);
+  }
+  expect(run.pistol.lastHit?.damage).toBe(25);
+  expect(gun.impact).toEqual(run.pistol.impact);
+  expect(gun.ammo).toEqual(run.pistol.ammo);
 });
 
 it('plays one report per confirmed shot, varies indoor sound and consumes muted snapshots', () => {

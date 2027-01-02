@@ -22,23 +22,23 @@ contracts stay in their own profile.
 
 **14.8.1 verified.** All six sequences have real-time blocking and the playable
 sections connect through blackout. The opening, pin and run aft can each start,
-pause, restart and replay in the lab. Hold Tab to assist, Space to shoot and W to
-run forward. The counter uses E after the visible prompt, with four or twelve
+pause, restart and replay in the lab. Hold Tab to assist and W to run forward. In the forest, click or
+tap Space once per shot and press R to reload. The counter uses E after the visible prompt, with four or twelve
 seconds to respond. R retries a failed checkpoint. Enter confirms an aligned
 departure after the drive countdown. See the [control table](../playtesting/README.md#chapter-i).
 
 The shared director clock consumes screenplay cues at 120 Hz. The prototype
 validates a Vesper to Solara itinerary before playback, with Rime, Pelagos and Lyra
 as temporary sets. It uses the Whiteout, Latch, Gravel and Pewter performances,
-the Mule at crew scale, Finch fighters and Daybreak from the bundled asset catalogue.
+the T-36 Tern shuttle, Finch fighters and Daybreak from the bundled asset catalogue.
 KL-9, the leader, attackers, props and local sets use procedural geometry.
 The cast names are asset bindings only. Storyboards are never sampled in the game.
 
 | Phase  | Playable now                                                                                        | Remaining production work                                                                                                                              |
 | ------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 14.8.2 | Timed opening with the last shot at 02:04, delayed report, two marks and a painted prompt           | Final robes, digging, ear and facial animation, fracture and breath effects, sightlines and contact review                                             |
-| 14.8.3 | Counter, muzzle grip, obstructed fire, two ambushes, crew threshold and cargo-door decision         | Refine paired motion, foot and jaw contact, enemy tactics, ramp coverage and the bear's interaction with the switch                                    |
-| 14.8.4 | Deck run, gunner arc, three losses including a withdrawal, four overhead and bounded reinforcements | Replace the staged climb and local deck with a connected moving hull and flight-driven launch waypoint. Refine station seating and projectile feedback |
+| 14.8.3 | Counter, muzzle grip, obstructed fire, two ambushes, crew threshold and cargo-door decision         | Migrate incoming damage. Refine paired motion, foot and jaw contact, ramp coverage and the bear’s interaction with the switch.                         |
+| 14.8.4 | Tern deck, paired pilot seats, rear gun, shared projectiles and bounded pursuit waves | Connect the staged climb and launch waypoint to world flight. Refine station seating and projectile feedback |
 | 14.8.5 | Captioned hold scene, packet, collapse and covered arrival with first-frame hold                    | Connect the local transition to the flight travel presentation. Complete turret reflection, dressing, packet and collapse choreography                 |
 | 14.8.6 | Shared flight controls, array hits, evasion, hull loss, breakaway alignment and explicit jump       | Integrate capital collision and battle damage, refine return fire, target feedback, novice and expert passes                                           |
 | 14.8.7 | Drive separation, lunar flash, gravity loss, entry, trench, sideways view and completion state      | Replace authored motion with physical debris and emergency thrust where needed. Refine plasma, weather and the anchored wreck                          |
@@ -112,7 +112,7 @@ ordinary start needs no chapter-specific code.
 | Prototype path to replace                                                                                                                                                                                       | Shared implementation and paired acceptance check                                                                                                                                                                                                                                                              |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [ChapterGame](../../src/features/story/chapterOne/ChapterGame.tsx) starts its own loop. [Chapter](../../src/engine/fleet/story/chapterOne/mission.ts) advances encounters and checkpoints separately.           | Launch through normal session composition. Drive objectives from its fixed ticks and validated events. Verify one clock, one player, one hull and one update per entity. Keep the offline chapter slot and disposable lab data isolated from each other and from ordinary fleet, contract and account saves.   |
-| [Run](../../src/engine/fleet/story/chapterOne/combat.ts) uses CharacterController on a local corridor with its own trunk checks, aim, hit points, damage and companion progress.                                | Extend shared walking, terrain, collision, ground weapons, damage and AI. Fire from the jaw past cover and into it. Compare blocked shots, cadence, wounds, enemy response and companion routes. Verify a miss and a defeat recover without duplicate actors.                                                  |
+| [Run](../../src/engine/fleet/story/chapterOne/combat.ts) uses shared walking, pistol fire and guard return fire. The corridor, aim assist and companion progress remain local.                                        | Check shared terrain and [15.9 enemy AI](milestone-15.md#159--ground-pve-and-enemy-ai). Compare blocked shots, cadence, wounds, enemy response and companion routes. Check recovery after a miss or defeat without duplicate actors.                                                                             |
 | The ramp, cargo deck and seats are staged. A distance threshold transfers control.                                                                                                                              | Extend shared boarding and crew movement aboard moving ships. Check a blocked ramp, door closure, lift-off, acceleration, deck support, seat entry and release. Preserve the same moving hull, occupants and equipment. Verify the bear reaches the switch and KL-9 boards before closure.                     |
 | Pursuit computes fighter paths, hit tests, shields and losses locally and ends on elapsed time.                                                                                                                 | Give a shared gunner station independent aim on a piloted hull. Use normal hardpoints, projectiles, combat AI, damage, withdrawals and encounter limits. Compare arc, cadence and losses. Keep the pilot in control, count each loss once and trigger the jump at the real waypoint.                           |
 | Sortie uses FlightController with local array hit tests, timed incoming damage and scripted hull values.                                                                                                        | Bind normal flight, targeting, capital subsystems, shields and combat damage. Compare misses, sustained hits, evasion and collision. Carry actual scars and damage into retreat. Require pilot alignment and a valid jump command.                                                                             |
@@ -137,16 +137,16 @@ starts and a separate offline Main playthrough.
 | Area                    | Reuse                                                                                                                                                                   | Extend or build for this mission                                                                                                                                                  |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Cast and sets           | [Rig and asset pipeline](../asset-pipeline.md), dog and bear rigs, terrain, trees, snow and rain                                                                        | Cast KL-9, the leader and attackers. Build missing rigs, robes, equipment, graves, packet, acting clips and two staged locations.                                                 |
-| Ground escape           | [Canine movement](../../src/engine/characters/CharacterController.ts), terrain collision, walking camera and shared timed prompts                                       | Add paired fight choreography, a jaw-held sidearm, aim, fire, obstruction, damage, enemy reactions and companion routes.                                                          |
+| Ground escape           | [Ground Combat](milestone-15.md), [canine movement](../../src/engine/characters/CharacterController.ts), terrain collision, walking camera and timed prompts            | Choreograph the counter, sidearm draw and companion routes. Stage the two ambushes and the retreat to the ramp.                                                                   |
 | Shuttle                 | [Boarding layouts](../../src/engine/characters/boardingLayout.ts), deck movement, doors and [chamber experiments](../../src/engine/characters/GravityChamber.ts)        | Provide a crew-sized hull, connected interior in flight, operable ramp, two cockpit positions, rear gunner station and damage states. Existing fleet layouts cover parked access. |
 | Pursuit                 | [Ship combat](../../src/engine/combat/CombatSimulation.ts), hardpoints, projectiles, shields, AI turrets and [fleet encounters](../../src/engine/combat/FleetBattle.ts) | Add independent player gunner controls while KL-9 flies, staged waves, visible withdrawals and a launch waypoint.                                                                 |
 | Travel and first flight | [Travel session](../../src/features/exploration/ExplorationSession.ts), tunnel, flight controls, targeting and [capital damage](../../src/engine/combat/capital.ts)     | Coordinate interior dialogue with travel. Add a precise array target, persistent impact marks, return fire, retreat and a failed departure.                                       |
 | Crash                   | Atmospheric rendering, lighting, particles, existing physics and shared cinematic tracks                                                                                | Author separated drives, tumbling hull, loose cargo, plasma, impact, trench, persistent wreck and first-person blackout.                                                          |
 
-Implement the required interior and ground actions in reusable systems. Limit the
-authored routes to this chapter. Unrestricted EVA, squad tactics, inventory systems
+The forest uses the [shared pistol](milestone-15.md#153--basic-pistol) for shot
+timing, ammunition, reloading, projectile sweeps and damage to guards. The escape can proceed independently of later weapon classes and healing.
+Keep authored routes in this chapter. Unrestricted EVA, squad tactics, inventory systems
 and universal destruction remain outside this milestone.
-[Milestone 15](milestone-13.md#proposed-roadmap) extends ground combat beyond Mission 01.
 
 ## Implementation phases
 
@@ -190,9 +190,9 @@ damage to KL-9. Start the input window only once the player can see and act on t
 
 - Synchronize the dogs' tumble, pin, reversal and finishing bite. Test the key,
   accessible timing and retry behavior before finalizing the prompt.
-- Transfer the sidearm from the player's harness to their jaw. Blend into the low
-  gameplay camera. Keep the route readable while running and aiming in deep snow.
-  Validate muzzle clearance, terrain and tree obstruction, hits and enemy reactions.
+- Animate the draw of the [shared pistol](milestone-15.md#153--basic-pistol) from
+  the player's harness to their jaw. Blend into the low gameplay camera. Keep the
+  route readable in deep snow and check muzzle clearance against the trees and terrain.
 - Fire comes from behind. Stage two ambushes ahead, the second beside the engine.
   Let the bear pass while the player covers the ramp. Confirm the bear reaches the
   switch and KL-9 boards before taking over at the threshold. Give the leader time

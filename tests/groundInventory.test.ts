@@ -6,6 +6,7 @@ import { RangePlate } from '@/engine/characters/groundTargets';
 import { issueInventory, type WeaponAction } from '@/engine/characters/groundWeapons';
 import { ShipBoarding } from '@/engine/characters/peregrineBoarding';
 import { SurfacePilot } from '@/engine/characters/surfacePilot';
+import { Run } from '@/engine/fleet/story/chapterOne/combat';
 import { WeaponWheel } from '@/engine/input/weaponWheel';
 import { encodePistol, readPistol, walkingInputSchema } from '@/engine/network/walking';
 
@@ -133,6 +134,31 @@ it('15.5 allows walking during application and boosts only the active sprint', (
   expect(visit.arsenal.bag.adrenaline.doses).toBe(2);
 });
 
+it('15.5 applies matched treatment to the Chapter I ambush pilot', () => {
+  const { gun, step, pilot } = setup();
+  const mission = new Run();
+  mission.health = pilot.health = 40;
+  const keys = new Set<string>();
+  for (const action of ['medshot', 'adrenaline'] as const) {
+    mission.pending = action;
+    for (let i = 0; i <= (action === 'medshot' ? 120 : 72); i++) {
+      step(i ? undefined : action);
+      mission.step(keys);
+      expect(mission.health).toBe(pilot.health);
+      expect(mission.pistol.bag).toEqual(gun.bag);
+    }
+  }
+  expect(mission.health).toBe(90);
+  while (mission.time < 2) mission.step(keys);
+  expect(mission.pistol.boosted).toBe(true);
+  // The retired timed wound must not fire when both sentries missed.
+  expect(mission.foes.some((actor) => actor.gun.shots > 0)).toBe(true);
+  expect(mission.health).toBe(90);
+  while (mission.time < 40 && mission.health === 90) mission.step(keys);
+  const wound = mission.foes.find((a) => a.gun.lastHit?.target === 'pilot')?.gun.lastHit;
+  expect(wound?.damage).toBe(25);
+  expect(mission.health).toBe(90 - (wound?.damage ?? 0));
+});
 it.each(['pistol', 'rifle'] as const)(
   '15.6 wraps %s previews and checks collection access again',
   (slot) => {

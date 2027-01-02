@@ -11,6 +11,7 @@ import {
   type WeaponAction,
 } from '@/engine/characters/groundWeapons';
 import { inventorySchema } from '@/engine/characters/inventorySchema';
+import { Run } from '@/engine/fleet/story/chapterOne/combat';
 import { encodePistol, readPistol, walkSchema } from '@/engine/network/walking';
 import { PistolAudio } from '@/features/characters/pistolAudio';
 import { ContextStub } from './helpers/audioStubs';
@@ -171,6 +172,26 @@ it('migrates sparse 15.6 ownership, cell counts and cooldowns without issuing mi
     inventorySchema.safeParse({ ...bag, carried: { pistol: 'patrol', rifle: null } }).success,
   ).toBe(false);
 });
+it.each(models)('uses the same %s firing decisions during the Chapter I escape', (id) => {
+  const run = new Run();
+  const { gun } = exercise(id);
+  run.pistol.loadout = structuredClone(gun.loadout);
+  const pose = new WalkingPose();
+  pose.pitch = -0.105;
+  const keys = new Set(['Space']);
+  for (let i = 0; i < 90; i++) {
+    const weapon = i === 0 ? 'fire' : i === 60 ? 'release' : undefined;
+    if (i === 60) keys.clear();
+    run.pending = weapon;
+    run.step(keys);
+    gun.step(1 / 120, pose, { ...neutralWalk, weapon, triggerHeld: i < 60, aim: i === 0 });
+    expect(run.pistol.shots).toBe(gun.shots);
+    expect(run.pistol.loaded).toBe(gun.loaded);
+    expect(run.pistol.charge).toBe(gun.charge);
+  }
+  expect(run.pistol.shots).toBeGreaterThan(0);
+});
+
 it('sounds each confirmed event once, including across corrections and muted frames', () => {
   vi.stubGlobal('AudioContext', ContextStub);
   const mix = new FlightAudioMix();
