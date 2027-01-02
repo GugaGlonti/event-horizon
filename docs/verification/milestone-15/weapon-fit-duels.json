@@ -1,0 +1,82 @@
+{
+  "suite": "ground-pve",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "ground-combat",
+      "readyMs": 5060
+    },
+    {
+      "family": "dog",
+      "time": "Day",
+      "result": {
+        "id": "duel",
+        "phase": "Complete",
+        "countdown": 0,
+        "outcome": "Victory",
+        "stats": {
+          "time": 2.258333333333328,
+          "kills": 1,
+          "shots": 5,
+          "hits": 4,
+          "damage": 100,
+          "received": 0,
+          "medshots": 0,
+          "grenades": 0,
+          "melee": 0,
+          "wave": 1
+        }
+      }
+    },
+    {
+      "family": "feline",
+      "time": "Night",
+      "result": {
+        "id": "duel",
+        "phase": "Complete",
+        "countdown": 0,
+        "outcome": "Victory",
+        "stats": {
+          "time": 3.166666666666658,
+          "kills": 1,
+          "shots": 8,
+          "hits": 6,
+          "damage": 150,
+          "received": 0,
+          "medshots": 0,
+          "grenades": 0,
+          "melee": 0,
+          "wave": 1
+        }
+      }
+    },
+    {
+      "family": "bear",
+      "time": "Rain",
+      "result": {
+        "id": "duel",
+        "phase": "Complete",
+        "countdown": 0,
+        "outcome": "Victory",
+        "stats": {
+          "time": 2.1666666666666616,
+          "kills": 1,
+          "shots": 5,
+          "hits": 4,
+          "damage": 100,
+          "received": 0,
+          "medshots": 0,
+          "grenades": 0,
+          "melee": 0,
+          "wave": 1
+        }
+      }
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

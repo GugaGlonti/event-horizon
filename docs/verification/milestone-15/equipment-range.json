@@ -1,0 +1,185 @@
+{
+  "suite": "energy",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "ground-combat",
+      "readyMs": 3309
+    },
+    {
+      "id": "ground-combat",
+      "scenario": "inspection",
+      "readyMs": 2377
+    },
+    {
+      "time": "Day",
+      "results": [
+        {
+          "id": "pistol",
+          "shots": 1,
+          "hits": 1,
+          "damage": 25,
+          "travel": 0.033333333333333215
+        },
+        {
+          "id": "patrol",
+          "shots": 1,
+          "hits": 2,
+          "damage": 45,
+          "travel": 0
+        },
+        {
+          "id": "outlaw",
+          "shots": 1,
+          "hits": 3,
+          "damage": 100,
+          "travel": 0.058333333333336235
+        },
+        {
+          "id": "wasp",
+          "shots": 4,
+          "hits": 7,
+          "damage": 148,
+          "travel": 0.03333333333333144
+        },
+        {
+          "id": "nova",
+          "shots": 1,
+          "hits": 8,
+          "damage": 193,
+          "travel": 0.04999999999999716
+        },
+        {
+          "id": "rifle",
+          "shots": 1,
+          "hits": 9,
+          "damage": 200,
+          "travel": 0.01666666666666572
+        },
+        {
+          "id": "scout",
+          "shots": 1,
+          "hits": 10,
+          "damage": 255,
+          "travel": 0
+        },
+        {
+          "id": "raptor",
+          "shots": 3,
+          "hits": 13,
+          "damage": 300,
+          "travel": 0.01666666666666572
+        },
+        {
+          "id": "cerberus",
+          "shots": 1,
+          "hits": 23,
+          "damage": 412,
+          "travel": 0.06666666666666288
+        },
+        {
+          "id": "tempest",
+          "shots": 3,
+          "hits": 26,
+          "damage": 478,
+          "travel": 0.01666666666666572
+        },
+        {
+          "id": "vulcan",
+          "shots": 4,
+          "hits": 30,
+          "damage": 530,
+          "travel": 0.01666666666666572
+        }
+      ]
+    },
+    {
+      "time": "Night",
+      "results": [
+        {
+          "id": "pistol",
+          "shots": 1,
+          "hits": 1,
+          "damage": 25,
+          "travel": 0.033333333333333215
+        },
+        {
+          "id": "patrol",
+          "shots": 1,
+          "hits": 2,
+          "damage": 45,
+          "travel": 0
+        },
+        {
+          "id": "outlaw",
+          "shots": 1,
+          "hits": 3,
+          "damage": 100,
+          "travel": 0.058333333333336235
+        },
+        {
+          "id": "wasp",
+          "shots": 5,
+          "hits": 8,
+          "damage": 160,
+          "travel": 0.03333333333333144
+        },
+        {
+          "id": "nova",
+          "shots": 1,
+          "hits": 9,
+          "damage": 200,
+          "travel": 0.04999999999999716
+        },
+        {
+          "id": "rifle",
+          "shots": 1,
+          "hits": 10,
+          "damage": 300,
+          "travel": 0.01666666666666572
+        },
+        {
+          "id": "scout",
+          "shots": 1,
+          "hits": 11,
+          "damage": 355,
+          "travel": 0
+        },
+        {
+          "id": "raptor",
+          "shots": 4,
+          "hits": 15,
+          "damage": 418,
+          "travel": 0.01666666666666572
+        },
+        {
+          "id": "cerberus",
+          "shots": 1,
+          "hits": 25,
+          "damage": 536,
+          "travel": 0.06666666666666288
+        },
+        {
+          "id": "tempest",
+          "shots": 3,
+          "hits": 28,
+          "damage": 600,
+          "travel": 0.01666666666666572
+        },
+        {
+          "id": "vulcan",
+          "shots": 4,
+          "hits": 32,
+          "damage": 660,
+          "travel": 0.01666666666666572
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

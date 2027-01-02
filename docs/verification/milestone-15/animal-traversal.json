@@ -1,0 +1,117 @@
+{
+  "suite": "ground-pve",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "ground-combat",
+      "readyMs": 10995
+    },
+    {
+      "id": "ground-combat",
+      "scenario": "traversal",
+      "readyMs": 10987
+    },
+    {
+      "name": "door",
+      "actor": {
+        "family": "bear",
+        "state": "Patrol",
+        "hp": 100,
+        "x": 55,
+        "z": -23.706434986666363,
+        "y": -1.397,
+        "crouch": 1,
+        "incline": 0,
+        "weapon": "rifle",
+        "height": 0,
+        "shots": 0
+      }
+    },
+    {
+      "name": "cover",
+      "actor": {
+        "family": "bear",
+        "state": "Patrol",
+        "hp": 100,
+        "x": 55,
+        "z": -27.00971562666609,
+        "y": -1.397,
+        "crouch": 1,
+        "incline": 0,
+        "weapon": "rifle",
+        "height": 0,
+        "shots": 0
+      }
+    },
+    {
+      "name": "ascent",
+      "actor": {
+        "family": "bear",
+        "state": "Patrol",
+        "hp": 100,
+        "x": 55,
+        "z": -32.06082586666564,
+        "y": -1.0224017920002468,
+        "crouch": 0,
+        "incline": 0.23554498072086077,
+        "weapon": "rifle",
+        "height": 0,
+        "shots": 0
+      }
+    },
+    {
+      "name": "descent",
+      "actor": {
+        "family": "bear",
+        "state": "Patrol",
+        "hp": 100,
+        "x": 55,
+        "z": -38.05399386666477,
+        "y": -0.8099585279995445,
+        "crouch": 0,
+        "incline": -0.2355449807208611,
+        "weapon": "rifle",
+        "height": 0,
+        "shots": 0
+      }
+    },
+    {
+      "name": "steps",
+      "actor": {
+        "family": "bear",
+        "state": "Patrol",
+        "hp": 100,
+        "x": 55,
+        "z": -42.09564986666418,
+        "y": -1.317,
+        "crouch": 0,
+        "incline": -0.15865526218640155,
+        "weapon": "rifle",
+        "height": 0,
+        "shots": 0
+      }
+    },
+    {
+      "name": "return",
+      "actor": {
+        "family": "bear",
+        "state": "Patrol",
+        "hp": 100,
+        "x": 55,
+        "z": -45.02824986666376,
+        "y": -1.397,
+        "crouch": 0,
+        "incline": 0,
+        "weapon": "rifle",
+        "height": 0,
+        "shots": 0
+      }
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

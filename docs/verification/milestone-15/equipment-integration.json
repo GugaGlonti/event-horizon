@@ -1,0 +1,116 @@
+{
+  "browser": "Chrome, Metal, Vite development server",
+  "viewport": [
+    1366,
+    768
+  ],
+  "dpr": 1,
+  "comparison": "Previous and current EnergyModel and ArmoryDisplay with the same current rigs and carriers. Frame intervals from requestAnimationFrame, draw calls from WebGL2.",
+  "samples": [
+    {
+      "id": "inspection",
+      "n": 72,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "draws": 93,
+      "opponents": 0,
+      "receivers": "previous"
+    },
+    {
+      "id": "firefight",
+      "n": 72,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "draws": 148,
+      "opponents": 5,
+      "receivers": "previous"
+    },
+    {
+      "id": "inspection",
+      "n": 72,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "draws": 94,
+      "opponents": 0,
+      "receivers": "previous"
+    },
+    {
+      "id": "firefight",
+      "n": 72,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "draws": 149,
+      "opponents": 5,
+      "receivers": "previous"
+    },
+    {
+      "id": "inspection",
+      "n": 72,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "draws": 91,
+      "opponents": 0,
+      "receivers": "revised"
+    },
+    {
+      "id": "firefight",
+      "n": 72,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "draws": 144,
+      "opponents": 5,
+      "receivers": "revised"
+    },
+    {
+      "id": "inspection",
+      "n": 72,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "draws": 94,
+      "opponents": 0,
+      "receivers": "revised"
+    },
+    {
+      "id": "firefight",
+      "n": 72,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "draws": 144,
+      "opponents": 5,
+      "receivers": "revised"
+    }
+  ],
+  "exits": [
+    {
+      "receivers": "previous",
+      "canvases": 0,
+      "workers": 0,
+      "labActive": false
+    },
+    {
+      "receivers": "revised",
+      "canvases": 0,
+      "workers": 0,
+      "labActive": false
+    }
+  ],
+  "observer": {
+    "session": "Solara Orbital, two loopback clients",
+    "receivedWalkingSnapshots": 452,
+    "replayed": 80,
+    "models": [
+      "nova",
+      "pistol",
+      "rifle",
+      "scout",
+      "wasp"
+    ],
+    "states": [
+      "drawing",
+      "holstering",
+      "ready",
+      "reloading"
+    ],
+    "maxHeldOrSeatedErrorMetres": 1.2719202621569003e-16
+  }
+}

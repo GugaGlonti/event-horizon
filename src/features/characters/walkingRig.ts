@@ -12,6 +12,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { BoardingJump } from '@/engine/characters/boardingJump';
 import { jumpImpulse, runWeight, type WalkingPose } from '@/engine/characters/CharacterController';
 import { type Deck, supportAt, treadHeight } from '@/engine/characters/deck';
+import type { GroundArsenal } from '@/engine/characters/groundArsenal';
 import type { AccessPose } from '@/engine/characters/peregrineBoarding';
 import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
 import { lightSurface, type SurfaceLight } from '@/engine/rendering/surfaceLighting';
@@ -87,6 +88,7 @@ function leg(scene: Object3D, fore: boolean, side: string) {
       bodyY: number,
       pivot: number,
       turn: number,
+      brace: number,
     ) {
       this.capture();
       // Work in the rig's own frame. The animated spine and sliding sockets
@@ -104,6 +106,21 @@ function leg(scene: Object3D, fore: boolean, side: string) {
       point.add(link.copy(ankle.position).applyQuaternion(wrist));
       wrist.multiply(ankle.quaternion);
       point.add(link.copy(pad.position).applyQuaternion(wrist));
+      // Redirect the authored paw swing around its neutral footprint. Keep
+      // vertical lift and contact timing, then solve the joints against the deck.
+      if (pose.aiming) {
+        const rest = (fore ? 0.22 : -0.22) * scale;
+        const stride = point.y - rest;
+        point.x += stride * pose.strideRight;
+        point.y = rest + stride * pose.strideForward;
+      }
+      // Spread the front prints on the supporting tread. Leave swinging paws
+      // on their authored path so a throw never interrupts a running stride.
+      if (fore && brace) {
+        const load = brace * (1 - ease(clamp((point.z / scale - 0.04) / 0.065)));
+        point.x += Math.sign(point.x) * load * 0.028 * scale;
+        point.y += load * 0.02 * scale;
+      }
       const forward = point.y,
         y = point.z;
       // During a pivot each diagonal supports the body for half the cycle.
@@ -270,6 +287,27 @@ export function walkingRig(
     stop = action(stopClip);
   const sit = deck.layout && asset.entry.id === 'crew-pilot' ? action(sitClip) : null;
   if (sit) sit.weight = 0;
+  const head = node(scene, 'Head'),
+    spine = node(scene, 'Spine');
+  const paw = node(scene, 'ShoulderL');
+  const jaw = node(scene, 'Jaw');
+  const ears = [node(scene, 'EarL'), node(scene, 'EarR')];
+  const face = [jaw, ...ears];
+  const rest = face.map((b) => b.quaternion.clone());
+  const headBase = new Quaternion(),
+    spineBase = new Quaternion();
+  let aimed = false;
+  let throwBrace = 0;
+  function restoreAim() {
+    if (!aimed) return;
+    face.forEach((b, i) => {
+      const saved = rest[i];
+      if (saved) b.quaternion.copy(saved);
+    });
+    head.quaternion.copy(headBase);
+    spine.quaternion.copy(spineBase);
+    aimed = false;
+  }
   const legs = [
     leg(scene, true, 'L'),
     leg(scene, true, 'R'),
@@ -306,6 +344,7 @@ export function walkingRig(
       rideTime = pose.time;
       riding = true;
       handoff.restore();
+      restoreAim();
       motion?.restore();
       for (const limb of legs) limb.restore();
       controls.weight = pose.controls;
@@ -358,6 +397,7 @@ export function walkingRig(
       floating = false,
       drifting = false,
       idleTime?: number,
+      gun?: GroundArsenal,
     ) {
       const profile = import.meta.env.DEV ? renderDiagnostics.profile : null;
       const start = profile ? performance.now() : 0;
@@ -368,6 +408,7 @@ export function walkingRig(
       recovering = !airborne && pose.landing > 0;
       riding = false;
       handoff.restore();
+      restoreAim();
       motion?.restore();
       controls.weight = 0;
       if (sit) sit.weight = 0;
@@ -434,6 +475,71 @@ export function walkingRig(
       left.time = right.time = left.getClip().duration * pivot;
       stop.time = stop.getClip().duration * (0.34 + 0.66 * clamp(elapsed / 0.38));
       mixer.update(0);
+      if (
+        (gun?.throws.ready ||
+          (gun && gun.throws.since < 0.34) ||
+          pose.aiming ||
+          gun?.drawn ||
+          gun?.state === 'holstering') &&
+        !airborne
+      ) {
+        aimed = true;
+        face.forEach((b, i) => {
+          rest[i]?.copy(b.quaternion);
+        });
+        headBase.copy(head.quaternion);
+        spineBase.copy(spine.quaternion);
+        if (gun && (gun.throws.ready || gun.throws.since < 0.34)) {
+          const t = gun.throws;
+          const tension = (reduced ? 0.2 : 1) * (0.35 + 0.65 * t.strength);
+          const toss = t.ready ? -0.43 : Math.sin(Math.PI * clamp(t.since / 0.34));
+          jaw.rotateX(t.ready ? -0.18 : -toss * 0.29);
+          spine.rotateX(-toss * tension * 0.16);
+          head.rotateX(toss * tension * 0.34);
+          for (const ear of ears) ear.rotateX(-tension * 0.37);
+        }
+        const melee = gun?.active === 'melee' && !gun.throws.ready;
+        if (melee) {
+          const wind = Math.min(1, gun.charge / 0.55);
+          for (const ear of ears) ear.rotateX(-wind * 0.68);
+          const age = gun.time - gun.lastAttack;
+          const swing = Math.sin(Math.PI * clamp(age / (gun.attack === 'charged' ? 0.32 : 0.21)));
+          jaw.rotateX(-wind * 0.18 - swing * 0.36);
+          head.rotateX(0.23 * wind + swing * 0.27 - (pose.aiming ? 0.17 : 0));
+          spine.rotateX(-swing * 0.18);
+          if (gun.attack === 'scratch') head.rotateY(swing * 0.22);
+        }
+        const carry = melee ? 0 : (gun?.gripWeight ?? 1);
+        const turn = Math.sin(Math.PI * carry);
+        const recoil =
+          !reduced && gun
+            ? Math.max(0, 1 - (gun.time - gun.lastShot) / 0.12) * 0.1 * gun.spec.recoil
+            : 0;
+        if (gun && !melee && carry) {
+          jaw.rotateX(-0.15 * carry);
+          const brace = (1 - gun.mobility) * carry;
+          spine.rotateX(brace * 0.12 - recoil * 0.48);
+          spine.rotateY(pose.strideRight * brace * 0.19);
+          head.rotateX(-brace * 0.09);
+          for (const ear of ears) ear.rotateX(-brace * 0.41 - recoil * 1.35);
+        }
+        const pitch =
+          Math.max(-0.49, Math.min(0.55, pose.aiming ? pose.pitch + 0.105 : 0.13)) * carry +
+          turn * 0.29 -
+          recoil;
+        head.rotateY(-turn * (gun?.active === 'rifle' ? -0.55 : 0.55));
+        spine.rotateY(-turn * 0.22);
+        spine.rotateX(-pitch * 0.16);
+        head.rotateX(-pitch * 0.84);
+      }
+      const throwing = gun?.throws;
+      const load =
+        throwing && !reduced && !airborne && !floating
+          ? (throwing.ready ? 1 : 1 - ease(clamp(throwing.since / 0.34))) *
+            (0.4 + 0.6 * throwing.strength) *
+            (1 - weight)
+          : 0;
+      throwBrace = approach(throwBrace, load, dt / 0.1);
       if (floating || airborne) {
         for (const limb of legs) limb.capture();
       } else
@@ -447,7 +553,11 @@ export function walkingRig(
             bodyY,
             pivot,
             left.weight - right.weight,
+            throwBrace,
           );
+      if (gun?.active === 'melee' && gun.attack === 'scratch' && !airborne && !reduced) {
+        paw.rotateX(0.52 * Math.sin(Math.PI * clamp((gun.time - gun.lastAttack) / 0.22)));
+      }
       handoff.apply(dt);
       profile?.time('animation', performance.now() - start);
     },

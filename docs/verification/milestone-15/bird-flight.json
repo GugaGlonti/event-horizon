@@ -1,0 +1,77 @@
+{
+  "suite": "ground-pve",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "ground-combat",
+      "readyMs": 3275
+    },
+    {
+      "id": "ground-combat",
+      "scenario": "raven",
+      "readyMs": 2262
+    },
+    {
+      "phase": "Takeoff",
+      "bird": {
+        "family": "bird",
+        "state": "Engage",
+        "hp": 100,
+        "x": -39.99916191706237,
+        "z": 4.409054825725334,
+        "height": 0,
+        "flight": "Takeoff",
+        "airShots": 0,
+        "shots": 0
+      }
+    },
+    {
+      "phase": "Fly",
+      "bird": {
+        "family": "bird",
+        "state": "Engage",
+        "hp": 100,
+        "x": -39.859036433557804,
+        "z": 2.621778273775112,
+        "height": 2.099225024464913,
+        "flight": "Fly",
+        "airShots": 1,
+        "shots": 1
+      }
+    },
+    {
+      "phase": "Land",
+      "bird": {
+        "family": "bird",
+        "state": "Engage",
+        "hp": 100,
+        "x": -39.830896475549444,
+        "z": -11.6781125354891,
+        "height": 1.6516481355726573,
+        "flight": "Land",
+        "airShots": 4,
+        "shots": 4
+      }
+    },
+    {
+      "phase": "Grounded",
+      "bird": {
+        "family": "bird",
+        "state": "Engage",
+        "hp": 100,
+        "x": -39.98820548140245,
+        "z": -13.59094183973318,
+        "height": 0,
+        "flight": "Grounded",
+        "airShots": 4,
+        "shots": 4
+      }
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}
