@@ -48,13 +48,15 @@ export function streetFit(site: SurfaceSite, x: number) {
   return items;
 }
 export function serviceFit(site: SurfaceSite) {
-  const { x, z, sideX, frontZ, sideZ } = serviceLocations(site);
+  const { x, z, sideX, shopX, frontZ, sideZ } = serviceLocations(site);
   const items: Installation[] = [];
   if (site === 'rime') {
     items.push(installation('Receiver', 'survey', x, frontZ));
   } else {
     items.push(
       installation('Service suite', 'medical', x, z),
+      installation('Service suite', 'gun-shop', shopX, z),
+      installation('Intake desk', 'gun-shop', shopX, frontZ),
       installation('Service suite', 'utilities', sideX, z),
       installation('Intake desk', 'reception', x, frontZ),
       installation(site === 'haven' ? 'Dispatch' : 'Grid console', 'east', sideX, sideZ),
@@ -62,6 +64,7 @@ export function serviceFit(site: SurfaceSite) {
     for (const s of [-1, 1]) {
       items.push(
         installation('Diagnostic bed', String(s), x + 4.5 * s, z - 7),
+        installation('Parts case', `gun-shop-${s}`, shopX + 4.5 * s, z - 7),
         installation('Parts case', String(s), sideX + 4.5 * s, z - 7),
       );
     }

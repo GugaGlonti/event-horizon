@@ -23,7 +23,11 @@ describe('production port components', () => {
       expect(tags).toHaveLength(parts.length);
       const ids = [...new Set(tags)];
       expect(ids.filter((id) => id.startsWith('portParts/Landing marks#'))).toHaveLength(0);
-      expect(ids.filter((id) => /portParts\/(Intake desk|Receiver)#/.test(id))).toHaveLength(1);
+      expect(ids.filter((id) => /portParts\/(Intake desk|Receiver)#/.test(id)).sort()).toEqual(
+        port.site === 'rime'
+          ? ['portParts/Receiver#survey']
+          : ['portParts/Intake desk#gun-shop', 'portParts/Intake desk#reception'],
+      );
       expect(parts.every((part) => part.matrix.elements.every(Number.isFinite))).toBe(true);
       for (const g of portInserts(port.site)) {
         expect(g.getAttribute('position').count).toBeGreaterThan(0);

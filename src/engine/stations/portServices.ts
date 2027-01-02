@@ -19,6 +19,7 @@ export function serviceLocations(site: SurfaceSite, padX = 0) {
     x,
     z,
     sideX,
+    shopX: x + 17,
     frontZ: rime ? workshopReceiver.z : z - 8,
     sideZ: rime ? antennaNotesStand.z : z - 8,
   };

@@ -82,16 +82,20 @@ export function InteractionDialog({
               ? 'Night relay'
               : terminal.id === 'night-shift'
                 ? 'Arrivals'
-                : terminal.id === 'supply'
-                  ? 'Supply depot'
-                  : terminal.id === 'power'
-                    ? 'East utilities'
-                    : site.wing.name}{' '}
+                : terminal.id === 'gun-shop'
+                  ? 'Gun shop'
+                  : terminal.id === 'supply'
+                    ? 'Supply depot'
+                    : terminal.id === 'power'
+                      ? 'East utilities'
+                      : site.wing.name}{' '}
             / {site.wing.emergency() ? 'Reserve lights' : 'Normal lights'}
           </p>
           <p>
             {
               {
+                'gun-shop':
+                  'Hold Tab and point left for sidearms or right for longarms. Scroll through your collection and release Tab to equip a weapon or leave the slot empty. Change your loadout here or beside your parked ship. Walk up to the side displays and press E to restock throwables.',
                 clinic:
                   site.site === 'haven'
                     ? 'Leave sealed deliveries at the supply counter across the garden. Follow the amber aisle to return to your pad.'

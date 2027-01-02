@@ -16,7 +16,16 @@ export function crewContact<T extends CrewId>(id: T, body: Box, lift = 0) {
 }
 
 export type WingTerminal = {
-  id: 'clinic' | 'supply' | 'relay' | 'antenna' | 'power' | 'log' | 'receiver' | 'night-shift';
+  id:
+    | 'gun-shop'
+    | 'clinic'
+    | 'supply'
+    | 'relay'
+    | 'antenna'
+    | 'power'
+    | 'log'
+    | 'receiver'
+    | 'night-shift';
   verb: 'read';
   label: string;
   range: number;

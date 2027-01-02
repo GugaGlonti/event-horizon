@@ -36,6 +36,7 @@ export const destinations = {
   juniper: heliosCrew.juniper.name,
   'night-shift': 'Night Shift',
   clinic: 'Clinic reception',
+  'gun-shop': 'Gun shop counter',
   supply: 'Supply counter',
   relay: 'Survey relay',
   receiver: 'Night relay receiver',
@@ -189,7 +190,9 @@ function hasServiceWing(site: Concourse): site is Surface {
 
 function pelagosExit({ terminal, wing }: Surface, from: Location, pad: number): Waypoint[] {
   const { x, z, sideX } = wing.location;
-  const room = [x, sideX].find((cx) => Math.abs(cx - from.x) < serviceWidth / 2);
+  const room = [x, sideX, wing.location.shopX].find(
+    (cx) => Math.abs(cx - from.x) < serviceWidth / 2,
+  );
   const path: Waypoint[] = [];
   if (room !== undefined && from.z < z + 0.55) {
     let exit = room;
@@ -220,7 +223,8 @@ function terminalRoute(site: Surface, id: WalkingDestination, from: Location) {
     : terminalPadX(terminal, site.entrance);
   const aisleZ = polar ? arrivals.z : serviceAisle;
   const { x, z, sideX } = wing.location;
-  const service = id === wing.front.id || id === wing.side.id;
+  const shop = wing.shop?.id === id ? wing.shop : undefined;
+  const service = !!shop || id === wing.front.id || id === wing.side.id;
   const crew =
     terminal.site === 'helios'
       ? site.contacts.find((actor) => actor.verb === 'talk' && actor.id === id)
@@ -241,8 +245,8 @@ function terminalRoute(site: Surface, id: WalkingDestination, from: Location) {
   const inGallery =
     from.z >= terminal.mouth ||
     (from.z >= terminal.front && (!polar || Math.abs(from.x - gate.x) < 3));
-  const doorX = polar || id === wing.front.id ? x : sideX;
-  const subject = id === wing.side.id ? wing.side : wing.front;
+  const doorX = shop ? wing.location.shopX : polar || id === wing.front.id ? x : sideX;
+  const subject = shop ?? (id === wing.side.id ? wing.side : wing.front);
   const center = subject.body.center;
   const destination =
     polar && subject === wing.side
@@ -283,11 +287,13 @@ function terminalRoute(site: Surface, id: WalkingDestination, from: Location) {
   if (service) {
     turn(
       doorX,
-      subject === wing.front || polar
-        ? wing.name
-        : site.site === 'haven'
-          ? 'Supply depot'
-          : 'Emergency power',
+      shop
+        ? 'Gun shop'
+        : subject === wing.front || polar
+          ? wing.name
+          : site.site === 'haven'
+            ? 'Supply depot'
+            : 'Emergency power',
     );
     if (polar) path.push({ x: doorX, z: z - 1, label: 'Workshop shutter' });
     path.push(destination);
@@ -553,6 +559,7 @@ export function walkingRoute(
     (from.z < site.terminal.mouth ||
       contact === site.wing.front ||
       contact === site.wing.side ||
+      id === 'gun-shop' ||
       id === 'receiver' ||
       (site.site === 'helios' && contact?.verb === 'talk') ||
       id === 'night-shift')

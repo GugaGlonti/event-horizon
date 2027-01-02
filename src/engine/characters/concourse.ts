@@ -378,6 +378,7 @@ export class Concourse implements Deck {
     }
     this.obstacles.push(...fixtures.map((f) => f.body));
     if (this.wing) fixtures.push(this.wing.front, this.wing.side);
+    if (this.wing?.shop) fixtures.push(this.wing.shop);
     this.rimeLift = null;
     if (manta) {
       const berth = mantaPads[index];
@@ -511,6 +512,7 @@ export class Concourse implements Deck {
       return this.berthName;
     }
     if (p && this.wing) {
+      if (this.wing.inShop(p)) return 'Gun shop';
       const { x, z, sideX } = this.wing.location;
       if (p.z <= z && p.z >= z - 11) {
         if (Math.abs(p.x - x) < 7) return this.wing.name;

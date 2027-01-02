@@ -135,6 +135,17 @@ export class ServiceShutter {
 export class PublicWing {
   readonly front: WingTerminal;
   readonly side: WingTerminal;
+  readonly shop: WingTerminal | undefined;
+  inShop(p: VectorLike) {
+    const { shopX, z } = this.location;
+    return (
+      !!this.shop &&
+      Math.abs(p.y - surveyDeckY) < 0.3 &&
+      Math.abs(p.x - shopX) < 6.9 &&
+      p.z < z &&
+      p.z > z - 10.9
+    );
+  }
   readonly name: string;
   readonly location;
   readonly shutter;
@@ -182,16 +193,20 @@ export class PublicWing {
     this.backup = emergency;
     const industrial = site === 'rime';
     this.location = serviceLocations(site, padX);
-    const { x, z, sideX, frontZ, sideZ } = this.location;
+    const { x, z, sideX, shopX, frontZ, sideZ } = this.location;
     this.localDoor = new ServiceShutter(x, z);
     this.attendant = this.localDoor.attendant;
     this.shutter = fixture(x, z, industrial ? 5.2 : 3.2, industrial ? 2.8 : 3.7, 0.2);
-    this.walls = industrial ? [] : [...serviceWalls(x, z), ...serviceWalls(sideX, z)];
+    this.walls = industrial
+      ? []
+      : [...serviceWalls(x, z), ...serviceWalls(sideX, z), ...serviceWalls(shopX, z)];
     this.equipment = industrial
       ? []
       : [
           fixture(x - 4.5, z - 7, 1.75, 2.1, 3.26),
           fixture(x + 4.5, z - 7, 1.75, 2.1, 3.26),
+          fixture(shopX - 4.5, z - 7, 1, 0.8, 1.04),
+          fixture(shopX + 4.5, z - 7, 1, 0.8, 1.04),
           fixture(sideX - 4.5, z - 7, 1, 0.8, 1.04),
           fixture(sideX + 4.5, z - 7, 1, 0.8, 1.04),
         ];
@@ -204,6 +219,16 @@ export class PublicWing {
       range: 2.22,
       body: industrial ? fixture(x, frontZ, 3.41, 2.22, 1.02) : fixture(x, frontZ, 4, 0.74, 1.12),
     };
+    this.shop = industrial
+      ? undefined
+      : {
+          id: 'gun-shop',
+          label: 'Gun shop counter',
+          verb: 'read',
+          height: 0.86,
+          range: 2.22,
+          body: fixture(shopX, frontZ, 4, 0.74, 1.12),
+        };
     this.side = industrial
       ? {
           id: 'antenna',
@@ -232,6 +257,7 @@ export class PublicWing {
       ...this.equipment,
       this.front.body,
       this.side.body,
+      ...(this.shop ? [this.shop.body] : []),
       this.shutter,
       ...(roamingResidentsEnabled ? [this.attendant.body] : []),
     ];

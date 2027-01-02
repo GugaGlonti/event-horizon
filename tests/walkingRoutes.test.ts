@@ -91,6 +91,7 @@ describe('Walking minimap', () => {
       'juniper',
       'clinic',
       'power',
+      'gun-shop',
       'apron',
     ]);
     expect(walkingRoute(orbital, 'socket', entry(orbital))).toEqual([]);
