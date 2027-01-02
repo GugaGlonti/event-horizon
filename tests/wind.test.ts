@@ -1,17 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { deriveShip, factoryFit } from '@/engine/fleet/shipFit';
 import { Vector3 } from '@/engine/math/linear';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { Prediction } from '@/engine/network/Prediction';
-import { WIND_CONFIG } from '@/engine/planetary/config';
+import { SURFACE_FLIGHT_CONFIG, WIND_CONFIG } from '@/engine/planetary/config';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
 import { weatherAt } from '@/engine/planetary/environment';
 import { PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { planetaryTelemetry } from '@/engine/planetary/telemetry';
 import { MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { FlightController } from '@/engine/simulation/FlightController';
+import { corridor, relativeMotion } from '@/engine/stations/approach';
+import { DOCKING_CONFIG } from '@/engine/stations/config';
 import { portPose } from '@/engine/stations/stationGeometry';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
@@ -181,8 +183,11 @@ describe('approach winds', () => {
       for (const sky of skies) {
         const { world, pilot, ship, pose, operations } = approach(sky, load);
         const initialHull = ship.health.hull;
-        let closing = 0,
-          cross = 0;
+        const config = ship.controller.planetaryConfig;
+        const touchdown = vi.spyOn(ship.controller, 'touchDown');
+        const flare = SURFACE_FLIGHT_CONFIG.touchdownSpeedAltitude;
+        let sawUpperFinal = false;
+        let peakFlareSink = 0;
         for (let seq = 1; seq <= world.tickRate * 40; seq++) {
           pilot.inputs.accept({
             ...neutralInput(seq),
@@ -193,16 +198,38 @@ describe('approach winds', () => {
           const state = operations.state(pilot.id);
           const pad = pose();
           if (state.phase === 'final') {
-            const delta = ship.position.clone().sub(pad.position);
-            cross = Math.max(cross, delta.addScaledVector(pad.up, -delta.dot(pad.up)).length());
-            closing = Math.max(closing, -ship.velocity.clone().sub(pad.velocity).dot(pad.up));
+            const { height, radial } = corridor(pad, ship.position);
+            const { sink } = relativeMotion(ship, pad);
+            // Final starts at the overhead gate. Leave enough distance to
+            // brake to the touchdown limit by the start of the flare.
+            if (height > flare) {
+              sawUpperFinal = true;
+              const maxSink = Math.sqrt(
+                config.landingVerticalSpeed ** 2 +
+                  2 * DOCKING_CONFIG.finalAcceleration * (height - flare),
+              );
+              expect(sink, sky).toBeLessThan(maxSink);
+              expect(radial, sky).toBeLessThan(1.5);
+            } else {
+              peakFlareSink = Math.max(peakFlareSink, sink);
+              expect(radial, sky).toBeLessThan(1);
+            }
           }
           if (state.phase === 'landed') break;
         }
         expect(operations.state(pilot.id)).toMatchObject({ phase: 'landed', portId: 'pad-1' });
-        expect(closing).toBeGreaterThan(0);
-        expect(closing).toBeLessThan(ship.controller.planetaryConfig.landingVerticalSpeed);
-        expect(cross).toBeLessThan(1);
+        expect(sawUpperFinal, sky).toBe(true);
+        expect(peakFlareSink, sky).toBeGreaterThan(0);
+        expect(peakFlareSink, sky).toBeLessThan(config.landingVerticalSpeed);
+        // The pad lock replaces the velocity before the next room snapshot.
+        expect(touchdown, sky).toHaveBeenCalledOnce();
+        const contact = touchdown.mock.calls[0];
+        touchdown.mockRestore();
+        if (!contact) throw Error(`Missing touchdown in ${sky}`);
+        const [, vertical, drift] = contact;
+        expect(vertical, sky).toBeLessThan(0);
+        expect(-vertical, sky).toBeLessThan(config.landingVerticalSpeed);
+        expect(drift, sky).toBeLessThan(config.landingGroundSpeed);
         for (let i = 0; i < 60; i++) world.step();
         expect(ship.position.distanceTo(pose().position)).toBeLessThan(1e-6);
         expect(operations.occupancy.get(`${site.station}/pad-1`)).toBe(pilot.id);
