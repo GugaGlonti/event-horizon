@@ -7,6 +7,7 @@ import {
   travelLimit,
 } from '@/engine/simulation/config';
 import type { FlightConfig } from '@/engine/simulation/flightTypes';
+import { MAX_MANEUVER_CLEARANCE } from '@/engine/simulation/maneuverClearance';
 import type { PlanetBraking } from '@/engine/simulation/planetBraking';
 import type { Position3 } from '@/engine/world/worldTypes';
 
@@ -129,4 +130,9 @@ export function getSpeedTrend(previousSpeed: number, speed: number, seconds: num
     return 'steady';
   const acceleration = (speed - previousSpeed) / seconds;
   return acceleration > 0.5 ? 'accelerating' : acceleration < -0.5 ? 'decelerating' : 'steady';
+}
+
+export function formatClearance(metres: number | null) {
+  if (metres === null) return '—';
+  return `${metres === MAX_MANEUVER_CLEARANCE ? '≥' : '+'}${metres}`;
 }

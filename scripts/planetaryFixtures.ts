@@ -455,12 +455,71 @@ export function placeWalkingPilots(world: MultiplayerWorld) {
   }
 }
 
+/** Keep the same ground track while changing the initial slip and roll over Rime. */
+export function placeSightFlight(
+  simulation: import('../src/engine/combat/CombatSimulation').CombatSimulation,
+  scene: 'aligned' | 'offset' | 'drift' | 'bank' | 'ridge' | 'outside',
+) {
+  const world = simulation.stations?.world;
+  const body = world?.definition.bodies.find((item) => item.id === 'rime');
+  const center = world?.positions.get('rime');
+  if (!world || !body || !center) throw Error('Sight fixture requires Vesper');
+  const ridge = scene === 'ridge' || scene === 'outside';
+  const up = surfaceDirection(rimeRidge.latitude, rimeRidge.longitude);
+  const rotation = bodyRotation(body, world.time);
+  const frame = rotation.clone().multiply(tangentFrame(up, rimeRidge.heading));
+  const position = up
+    .clone()
+    .multiplyScalar(body.radius + terrainHeight(body, up) + (ridge ? rimeRidge.altitude : 1400))
+    .applyQuaternion(rotation)
+    .add(center);
+  const spin = new Vector3(0, body.rotation.speed, 0).applyQuaternion(
+    new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), body.rotation.tilt),
+  );
+  const velocity = new Vector3()
+    .crossVectors(spin, position.clone().sub(center))
+    .add(new Vector3(0, 0, -rimeRidge.speed).applyQuaternion(frame));
+  const yaw =
+    scene === 'outside'
+      ? 1.35
+      : scene === 'drift' || scene === 'bank'
+        ? 0.21
+        : scene === 'offset'
+          ? 0.032
+          : 0;
+  const orientation = frame
+    .clone()
+    .multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw));
+  if (scene === 'bank')
+    orientation.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), 0.7));
+  const ship = simulation.player;
+  ship.controller.relocate(position, orientation, rimeRidge.speed, 'travel');
+  ship.controller.resolveMotion(position, velocity);
+  ship.sync();
+  ship.previous.copy(position);
+  ship.previousOrientation.copy(orientation);
+}
+
+/** Turn away from the starter station so Tab has one unambiguous candidate. */
+export function turnSightFlight(
+  simulation: import('../src/engine/combat/CombatSimulation').CombatSimulation,
+) {
+  const ship = simulation.player;
+  const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), 0.38);
+  ship.controller.relocate(ship.position, ship.orientation.clone().multiply(turn));
+  ship.sync();
+  ship.previousOrientation.copy(ship.orientation);
+}
+
 /** A stationary contact on the starter's nose. All subsequent motion is pilot input. */
 export function placeSightContact(
   simulation: import('../src/engine/combat/CombatSimulation').CombatSimulation,
+  ridge = false,
 ) {
   const { position, orientation } = simulation.player;
-  const point = new Vector3(0, 0, -260).applyQuaternion(orientation).add(position);
+  const point = new Vector3(0, ridge ? 42 : 0, ridge ? -1500 : -260)
+    .applyQuaternion(orientation)
+    .add(position);
   return simulation.spawn(PRACTICE_TARGET, point, orientation, true)?.id;
 }
 

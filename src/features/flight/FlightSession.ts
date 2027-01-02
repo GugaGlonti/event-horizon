@@ -507,9 +507,10 @@ export class FlightSession {
       );
       planet = cue && { ...cue, braking: this.controller.brakingEffort > 0.01 };
     }
+    // Reuse the sampled ground, never the previous sweep’s impact marker.
     const profile = !this.radar
       ? null
-      : refresh || changed
+      : refresh || changed || warning?.recovery || state.terrainProfile?.impact
         ? terrainProfile(this.radar, forecast)
         : state.terrainProfile;
     if (
@@ -519,6 +520,7 @@ export class FlightSession {
       planet !== state.planetBraking
     )
       useFlightStore.setState({
+        collisionHazard: hazard,
         collisionWarning,
         collisionAdvisory,
         terrainProfile: profile,
@@ -529,6 +531,7 @@ export class FlightSession {
     if (this.forecast?.warning) this.resumeWarning = true;
     this.radar = null;
     useFlightStore.setState({
+      collisionHazard: null,
       collisionWarning: null,
       collisionAdvisory: null,
       terrainProfile: null,
@@ -2986,7 +2989,7 @@ export class FlightSession {
     comms.combatSound = useCombatStore.getState().sound;
     comms.proximity = this.proximity.current(
       state.collisionWarning,
-      this.forecast?.hazard,
+      state.collisionHazard,
       state.collisionAdvisory?.maneuver?.action === 'climb',
     );
     comms.lowFuel = !!state.destinationFuel?.warning;

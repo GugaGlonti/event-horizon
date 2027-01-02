@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Quaternion, Vector2, Vector3 } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PRACTICE_TARGET } from '@/engine/combat/config';
 import { Vector3 as FlightVector } from '@/engine/math/linear';
 import { HYPERSPACE_ENTRY, HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
@@ -8,10 +9,12 @@ import { heliosStation } from '@/engine/stations/helios';
 import { portPose } from '@/engine/stations/stationGeometry';
 import { CollisionProjection } from '@/features/flight/camera/CollisionProjection';
 import { FlightCamera } from '@/features/flight/camera/FlightCamera';
+import { collisionCue } from '@/features/flight/collisionCue';
 import { GAME_CONFIG } from '@/features/flight/config';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
+import { placeSightFlight } from '../scripts/planetaryFixtures';
 
 describe('flight presentation boundaries', () => {
   beforeEach(() => {
@@ -49,7 +52,7 @@ describe('flight presentation boundaries', () => {
     expect(session.renderWorld.time).toBe(session.exploration.world.time);
   });
 
-  it('hands the profile to pad guidance during a safe Helios descent without false alarms', () => {
+  it('keeps the radar live during the Helios approach without a false impact on the assigned pad', () => {
     const session = new FlightSession();
     const { stations, player } = session.combat.simulation;
     const station = stations?.facility(heliosStation);
@@ -67,12 +70,66 @@ describe('flight presentation boundaries', () => {
     for (let i = 0; i < 350 && stations.state(player.id).phase !== 'landed'; i++) {
       session.advance(0.1);
       expect(useFlightStore.getState().collisionWarning).toBeNull();
-      expect(useFlightStore.getState().terrainProfile).toBeNull();
+      const profile = useFlightStore.getState().terrainProfile;
+      if (session.controller.surface.phase === 'flying') {
+        expect(profile?.bodyId).toBe('pelagos');
+        expect(profile?.impact).toBeNull();
+      } else expect(profile).toBeNull();
       minimum = Math.min(minimum, session.stationReadout.surfacePad?.height ?? Infinity);
     }
     expect(stations.state(player.id).phase).toBe('landed');
     expect(minimum).toBeCloseTo(0, 1);
   });
+
+  it.each([
+    ['vesper', 'rime-regional-0-spaceport', 'Go around'],
+    ['solara', 'solara-orbital', 'Withdraw'],
+  ])(
+    'keeps the warning and profile together through automatic recovery in %s',
+    (system, id, leg) => {
+      const session = new FlightSession(undefined, undefined, system, 985618);
+      const simulation = session.combat.simulation;
+      const { stations, player } = simulation;
+      const station = stations?.facility(id);
+      const port = station?.ports[0];
+      if (!stations || !station || !port) throw Error('Missing approach');
+      const pose = portPose(stations.world, station, port);
+      session.controller.relocate(pose.approach, pose.orientation, 0, 'travel');
+      session.controller.resolveMotion(pose.approach, pose.velocity);
+      player.sync();
+      session.exploration.selectTarget(id);
+      useFlightStore.getState().setFlightActive(true);
+      session.advance(0.1);
+      expect(stations.request(player.id, id, port.id)).toBeNull();
+      const blocker = simulation.spawn(
+        PRACTICE_TARGET,
+        pose.overhead.clone().lerp(pose.approach, 0.5),
+        pose.orientation,
+        true,
+      );
+      if (!blocker) throw Error('Missing lane obstruction');
+      session.advance(0.1);
+      expect(session.stationReadout.approach).toMatchObject({ leg, cleared: false });
+      simulation.ships.delete(blocker.id);
+      let retried = false;
+      for (let i = 0; i < 600 && session.stationReadout.phase !== 'landed'; i++) {
+        session.advance(0.1);
+        const state = useFlightStore.getState();
+        if (i === 10) state.toggleCamera();
+        const cue = collisionCue(state);
+        expect(state.terrainProfile?.impact?.distance).toBe(
+          state.collisionWarning?.recovery?.distance,
+        );
+        if (session.stationReadout.approach?.cleared) {
+          retried = true;
+          expect(cue).toBeNull();
+          expect(session.comms.impactCall).toBeNull();
+        }
+      }
+      expect(retried).toBe(true);
+      expect(session.stationReadout.phase).toBe('landed');
+    },
+  );
 
   it('publishes telemetry at the configured cadence instead of every render frame', () => {
     const session = new FlightSession();
@@ -160,6 +217,24 @@ describe('flight presentation boundaries', () => {
       unsubscribe();
       search.mockRestore();
     }
+  });
+
+  it('advances the impact mark with the 50 ms sweep while reusing the 100 ms terrain scan', () => {
+    const session = new FlightSession(undefined, undefined, 'vesper', 242);
+    placeSightFlight(session.combat.simulation, 'ridge');
+    useFlightStore.getState().setFlightActive(true);
+    session.advance(0.1);
+    const first = useFlightStore.getState();
+    expect(first.collisionHazard?.kind).toBe('terrain');
+    expect(first.terrainProfile?.impact?.distance).toBeGreaterThan(0);
+    session.advance(0.05);
+    const next = useFlightStore.getState();
+    expect(next.terrainProfile?.returns).toBe(first.terrainProfile?.returns);
+    expect(next.collisionWarning?.recovery?.distance).not.toBe(
+      first.terrainProfile?.impact?.distance,
+    );
+    expect(next.terrainProfile?.impact?.distance).toBe(next.collisionWarning?.recovery?.distance);
+    expect(next.collisionWarning).toBe(session.collisionForecast?.warning);
   });
 
   it('warns before impact in Main while leaving speed and course under pilot control', () => {

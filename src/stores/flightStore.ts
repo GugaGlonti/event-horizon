@@ -1,5 +1,9 @@
 import { create } from 'zustand';
-import type { CollisionWarning, TerrainProfile } from '@/engine/simulation/collisionForecast';
+import type {
+  CollisionHazard,
+  CollisionWarning,
+  TerrainProfile,
+} from '@/engine/simulation/collisionForecast';
 import type { FlightTelemetry } from '@/engine/simulation/flightTypes';
 import type { ManeuverPreview } from '@/engine/simulation/ManeuverForecast';
 import type { PlanetBraking } from '@/engine/simulation/planetBraking';
@@ -57,6 +61,7 @@ interface FlightState {
   destinationFuel: { range: number; warning: boolean } | null;
   planetBraking: (PlanetBraking & { readonly braking: boolean }) | null;
   terrainProfile: TerrainProfile | null;
+  collisionHazard: CollisionHazard | null;
   collisionWarning: CollisionWarning | null;
   collisionAdvisory: CollisionAdvisory | null;
   contextAction: ContextAction | null;
@@ -87,6 +92,7 @@ export const useFlightStore = create<FlightState>()((set) => ({
   destinationFuel: null,
   planetBraking: null,
   terrainProfile: null,
+  collisionHazard: null,
   collisionWarning: null,
   collisionAdvisory: null,
   contextAction: null,
@@ -116,6 +122,7 @@ export const useFlightStore = create<FlightState>()((set) => ({
       destinationFuel: null,
       planetBraking: null,
       terrainProfile: null,
+      collisionHazard: null,
       collisionWarning: null,
       collisionAdvisory: null,
       phase: active ? 'flying' : state.phase === 'ready' ? 'ready' : 'paused',

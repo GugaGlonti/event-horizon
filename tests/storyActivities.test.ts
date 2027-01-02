@@ -22,10 +22,13 @@ import { rimeSurveyStarts } from '@/engine/realms/rimeSurvey';
 import { scenarioPose } from '@/engine/realms/scenarioPose';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
+import { collisionCue } from '@/features/flight/collisionCue';
 import { FlightSession } from '@/features/flight/FlightSession';
+import { flightProfile } from '@/features/flight/flightProfile';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
+import { placeSightFlight } from '../scripts/planetaryFixtures';
 
 function need<T>(value: T | undefined | null) {
   if (value == null) throw Error('Missing fixture');
@@ -225,6 +228,30 @@ describe('nonblocking radio activity', () => {
           new ViewVector().fromArray(pose.position),
           new ViewQuaternion().fromArray(pose.orientation),
         );
+        const instruments = () => {
+          const state = useFlightStore.getState();
+          const warning = collisionCue(state);
+          const profile = flightProfile(
+            state.terrainProfile,
+            state.planetBraking,
+            warning?.severity ?? null,
+            {
+              expanded: false,
+              orbital: false,
+              recessed: state.cameraMode === 'cockpit',
+            },
+          );
+          return {
+            camera: state.cameraMode,
+            warning,
+            call: s.comms.notice()?.kind,
+            range: profile?.axis.range,
+            brakePoint: profile?.axis.brakePoint,
+            stop: profile?.stop,
+            impact: profile?.impact,
+            closest: profile?.closest,
+          };
+        };
         const samples = [];
         for (const [type, code, ticks] of [
           ['keydown', 'KeyV', 48],
@@ -238,6 +265,7 @@ describe('nonblocking radio activity', () => {
           expect(surface.weather?.kind).toBe('blizzard');
           if (accept) expect(s.fleet.story?.active?.beat).toBe(job.beat);
           samples.push({
+            instruments: instruments(),
             flight: s.controller.snapshot(),
             weather: surface.weather,
             shear: surface.windShear,
@@ -246,7 +274,22 @@ describe('nonblocking radio activity', () => {
         }
         expect(samples[0]?.vertical).toBeLessThan(0);
         expect(samples.at(-1)?.vertical).toBeGreaterThan(0);
-        return samples;
+        // Exercise an active warning too. A clear path alone would match even without a display.
+        s.exploration.synchronizeTime(242);
+        placeSightFlight(s.combat.simulation, 'ridge');
+        const ridge = [];
+        for (const camera of ['chase', 'cockpit']) {
+          if (camera === 'cockpit') useFlightStore.getState().toggleCamera();
+          for (let i = 0; i < 60; i++) s.advance(1 / 120);
+          const cues = instruments();
+          expect(cues.camera).toBe(camera);
+          expect(cues.warning?.target).toMatch(/rime/i);
+          expect(cues.impact).toBeGreaterThan(0);
+          expect(cues.stop).toBeGreaterThan(0);
+          if (accept) expect(s.fleet.story?.active?.beat).toBe(job.beat);
+          ridge.push(cues);
+        }
+        return { samples, ridge };
       } finally {
         detach();
         useFlightStore.setState(useFlightStore.getInitialState(), true);

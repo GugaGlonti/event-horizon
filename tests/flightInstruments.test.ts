@@ -14,9 +14,39 @@ import {
   remainingRouteDistance,
   throttleFraction,
 } from '@/features/flight/flightInstruments';
+import { flightProfile } from '@/features/flight/flightProfile';
 import { useFlightStore } from '@/stores/flightStore';
 
 describe('Slipstream instruments', () => {
+  it('yields the orbital display to a clear berth and restores the common ruler on impact', () => {
+    const point = { distance: 240, clearance: 18319, water: false };
+    const scan = {
+      bodyId: 'pelagos',
+      speed: 20,
+      coverage: 'full',
+      returns: [point],
+      closest: point,
+      stopDistance: 50,
+      braking: false,
+      impact: null,
+    } as const;
+    for (const recessed of [false, true]) {
+      const view = { orbital: true, expanded: false, recessed };
+      expect(flightProfile(scan, null, null, view)).toBeNull();
+      expect(flightProfile(scan, null, null, { ...view, orbital: false })?.plot).toBe(true);
+      expect(flightProfile(scan, null, null, { ...view, expanded: true })?.plot).toBe(true);
+      const profile = flightProfile(
+        { ...scan, impact: { distance: 40, water: false } },
+        null,
+        null,
+        view,
+      );
+      expect(profile?.axis.margin).toBe(-10);
+      expect(profile?.danger).toBe(true);
+      expect(profile?.axis.impact).toBe(profile?.axis.x(40));
+    }
+  });
+
   it('only brings the cockpit plot up on a closing path near the brake point or during braking', () => {
     const cue = { path: 'approach', brakeIn: 20, braking: false } as const;
     expect(cockpitBrakePlot(cue)).toBe(true);

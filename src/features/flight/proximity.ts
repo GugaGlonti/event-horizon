@@ -107,18 +107,21 @@ export class ProximityWarnings {
     climb: boolean,
   ): ProximityCall | null {
     if (warning || this.sink || this.bank) this.height = null;
-    if (warning) {
-      const imminent = collisionSeverity(warning) !== 'caution';
-      const margin = warning.recovery?.brakeIn;
-      if (
-        climb &&
-        !warning.critical &&
-        (imminent || (margin != null && margin <= BRAKE_NOW_SECONDS))
-      )
-        return 'pullUp';
-      if (imminent) return 'collision';
-      return hazard?.kind === 'terrain' ? 'terrain' : null;
-    }
+    if (warning) return impactCall(warning, hazard, climb);
     return this.sink ? 'sinkRate' : this.bank ? 'bankAngle' : this.height;
   }
+}
+
+/** The caption cannot wait for audio playback or depend on the pilot's sound settings. */
+export function impactCall(
+  warning: CollisionWarning,
+  hazard: CollisionHazard | undefined | null,
+  climb: boolean,
+) {
+  const imminent = collisionSeverity(warning) !== 'caution';
+  const margin = warning.recovery?.brakeIn;
+  if (climb && !warning.critical && (imminent || (margin != null && margin <= BRAKE_NOW_SECONDS)))
+    return 'pullUp';
+  if (imminent) return 'collision';
+  return hazard?.kind === 'terrain' ? 'terrain' : null;
 }
