@@ -1718,6 +1718,14 @@ export class FlightSession {
     this.syncPilotKeys();
     this.windowBlurred = !document.hasFocus();
     this.onVisibility();
+    // Use the realm selection gesture to decode during loading. Skip a discarded
+    // Strict Mode mount and keep the normal input retry for blocked autoplay.
+    if (navigator.userActivation?.hasBeenActive) {
+      queueMicrotask(() => {
+        if (this.manager === manager && !this.background && useFlightStore.getState().engineSound)
+          this.engineAudio.unlock();
+      });
+    }
     window.addEventListener('keydown', this.onNavigationKey);
     window.addEventListener('click', this.unlockFlightAudio);
     window.addEventListener('blur', this.onBlur);

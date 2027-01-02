@@ -73,8 +73,10 @@ files record source and output SHA-256 hashes, durations, levels and loop settin
 source reels are kept outside the repository.
 
 - Perihelion combines Ironclad's mechanical pulse, Eclipse's magnetic hum and Caldera's
-  exhaust and low rumble. Foundry supplies the retrojets and the turbine for nearby ships.
+  exhaust and low rumble. Foundry supplies the turbine for nearby ships.
   Canopy airflow comes from its own source reel.
+- Reaction control uses three crossfaded loops and two pressure surges from the pneumatic
+  thruster audition reel. Each hull mixes the gas and hull resonance differently.
 - Redshift combines Gravity Well's pressure transients, Prism's resonances and Stormfront's
   turbulence. The isolated drive master omits the preview's Perihelion layer so the live
   ship can supply its own departure and arrival audio.

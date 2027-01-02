@@ -1638,10 +1638,14 @@ nozzle glow and plume emission. The last sampled controls distinguish deliberate
 from corrections. On release the plume length and brightness decay toward their trim levels
 with a 105 ms time constant. Simultaneous jets share the brightness of a pair.
 Hull profiles and the fitted J2 or J5 set the pulse interval,
-plume shape and valve pitch. `Thrusters` owns and disposes the instanced collars and gas
+plume shape and jet pitch. `Thrusters` owns and disposes the instanced collars and gas
 volumes. The collars drop out at 48 m and the plumes fade out by 100 m. After cutoff the
 gas retains its release direction as the ship rotates. Only the player's bank feeds
-`EngineAudio`, including in cockpit view. All of these effects leave flight forces unchanged.
+`EngineAudio`. `ThrusterSound` uses the strongest nozzle's pressure, hull model and fitted
+pitch to blend gas, fine hiss and hull vibration loops. The cockpit muffles the air layers
+and brings the hull forward. Releasing the controls leaves only a trace of automatic trim.
+Cinder and Foundry add a short pressure surge once per deliberate maneuver, at least 0.4 s
+apart. Individual valves never trigger sounds. Flight forces stay unchanged.
 
 Speed scales the plume, ember streaks and the spread of the wider bursts. For pilots, the fitted
 speed fraction shifts blue flames and glow through amber to crimson. Engine power

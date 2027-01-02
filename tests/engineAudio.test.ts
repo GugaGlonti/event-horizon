@@ -11,6 +11,10 @@ const bytes = (): EncodedEngine => ({
   simmer: new ArrayBuffer(5),
   turbine: new ArrayBuffer(6),
   jets: new ArrayBuffer(4),
+  jetMist: new ArrayBuffer(8),
+  jetHull: new ArrayBuffer(9),
+  jetCinder: new ArrayBuffer(10),
+  jetFoundry: new ArrayBuffer(11),
   airflow: new ArrayBuffer(7),
 });
 beforeEach(() => {
@@ -20,38 +24,104 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('player engine audio lifetime', () => {
-  it('shares one valve sample, bounds simultaneous strikes and silences them on pause', async () => {
+  it('ramps the first hiss on the valve frame, then releases safely if the hull disappears', async () => {
     const audio = new EngineAudio(async () => bytes());
+    const input = createEngineSoundInput();
+    audio.unlock();
+    audio.update(input, 1 / 60, true);
+    const context = ContextStub.instances[0];
+    if (!context) throw Error('Missing context');
+    await vi.waitFor(() => expect(context.sources).toHaveLength(9));
+    const gain = (id: number) =>
+      context.sources.find((source) => source.buffer?.id === id)?.connect.mock.lastCall?.[0]?.gain
+        .setTargetAtTime;
+    audio.update(input, 1 / 60, true);
+    context.currentTime = 0.02;
+    audio.updateJetPressure(1, 'nomad', 0.67, true);
+    expect(gain(4)).toHaveBeenCalledWith(expect.any(Number), 0.02, 0.004);
+    expect(gain(4)?.mock.lastCall?.[0]).toBeGreaterThan(0.15);
+    expect(gain(8)).toHaveBeenCalledWith(expect.any(Number), 0.02, 0.005);
+    expect(gain(9)).toHaveBeenCalledWith(expect.any(Number), 0.02, 0.04);
+    for (let i = 0; i < 120; i++) audio.update(input, 1 / 60, true);
+    expect(gain(4)?.mock.lastCall?.[0]).toBeCloseTo(0, 4);
+    audio.dispose();
+  });
+
+  it('reuses gas and hull loops as thrusters pulse in chase and cockpit views', async () => {
+    const audio = new EngineAudio(async () => bytes());
+    const input = createEngineSoundInput();
     audio.unlock();
     const context = ContextStub.instances[0];
     if (!context) throw new Error('Missing context');
-    audio.updateValves(1, 2, 0, 1, 0.75);
-    expect(context.sources).toHaveLength(0);
-    audio.update(createEngineSoundInput(), 0.05, true);
-    await vi.waitFor(() => expect(context.sources).toHaveLength(7));
-    audio.updateValves(1, 2, 0, 1, 0.75);
-    audio.updateValves(1, 2, 0, 1, 0.75);
-    expect(context.sources).toHaveLength(8);
-    const click = context.sources[7];
-    expect(click?.playbackRate.value).toBe(0.75);
-    const pan = click?.connect.mock.lastCall?.[0].connect.mock.lastCall?.[0];
-    expect(pan?.pan.value).toBe(0.8);
-    context.currentTime = 0.1;
-    audio.updateValves(0, 0, 2, -1, 0.75);
-    expect(context.sources[8]?.buffer).toBe(click?.buffer);
-    expect(context.sources[8]?.playbackRate.value).toBeGreaterThan(0.75);
-    for (let i = 0; i < 40; i++) {
-      context.currentTime += 0.1;
-      audio.updateValves(1, 1, 0, 0, 1);
+    audio.update(input, 0.05, true);
+    await vi.waitFor(() => expect(context.sources).toHaveLength(9));
+    const jets = context.sources.find((source) => source.buffer?.id === 4);
+    expect(jets?.loop).toBe(true);
+    const gain = jets?.connect.mock.lastCall?.[0]?.gain;
+    const sources = [...context.sources];
+    for (const cockpit of [false, true]) {
+      input.cockpit = cockpit;
+      for (let i = 0; i < 40; i++) {
+        const pressure = i % 2 === 0 ? 1 : 0;
+        context.currentTime += 0.1;
+        audio.update(input, 0.1, true);
+        const calls = gain?.setTargetAtTime.mock.calls.length ?? 0;
+        audio.updateJetPressure(pressure, 'peregrine', 1, true);
+        expect(gain?.setTargetAtTime).toHaveBeenCalledTimes(calls + 1);
+        const level = gain?.setTargetAtTime.mock.lastCall?.[0];
+        if (pressure) expect(level).toBeGreaterThan(0);
+        else expect(level).toBeLessThan(gain?.setTargetAtTime.mock.calls.at(-2)?.[0] ?? 0);
+      }
+      expect(jets?.playbackRate.setTargetAtTime.mock.lastCall?.[0]).toBeCloseTo(1.04);
+      expect(context.sources).toEqual(sources);
+      expect(jets?.start).toHaveBeenCalledOnce();
     }
-    expect(context.sources).toHaveLength(18);
     audio.stop();
     context.finishStopped();
-    audio.updateValves(1, 1, 0, 0, 1);
-    expect(context.sources).toHaveLength(18);
-    expect(pan?.disconnect).toHaveBeenCalledOnce();
+    audio.updateJetPressure(1, 'peregrine', 1, true);
+    expect(context.sources).toEqual(sources);
+    expect(jets?.disconnect).toHaveBeenCalledOnce();
     audio.dispose();
   });
+
+  it.each([
+    ['bastion', 10],
+    ['mule', 11],
+  ] as const)(
+    'plays one pressure surge on %s and none for automatic trim',
+    async (model, buffer) => {
+      const audio = new EngineAudio(async () => bytes());
+      const input = createEngineSoundInput();
+      audio.unlock();
+      audio.update(input, 0.1, true);
+      const context = ContextStub.instances[0];
+      if (!context) throw new Error('Missing context');
+      await vi.waitFor(() => expect(context.sources).toHaveLength(9));
+      const vent = () => context.sources.filter((source) => source.buffer?.id === buffer);
+      const pulse = (commanded: boolean) => {
+        for (let i = 0; i < 20; i++) {
+          context.currentTime += 0.08;
+          audio.update(input, 0.08, true);
+          audio.updateJetPressure(i % 2, model, 0.85, commanded);
+        }
+      };
+      pulse(false);
+      expect(vent()).toHaveLength(0);
+      pulse(true);
+      expect(vent()).toHaveLength(1);
+      expect(vent()[0]?.loop).toBe(false);
+      pulse(false);
+      expect(vent()).toHaveLength(1);
+      pulse(true);
+      expect(vent()).toHaveLength(2);
+      audio.stop();
+      context.finishStopped();
+      expect(vent().every((v) => v.onended === null)).toBe(true);
+      audio.dispose();
+      expect(context.filters.every((f) => f.disconnect.mock.calls.length === 1)).toBe(true);
+    },
+  );
+
   it('owns one bounded airflow loop, fades it with the engines and reuses its buffer', async () => {
     const audio = new EngineAudio(async () => bytes()),
       input = { ...createEngineSoundInput(), density: 1, atmosphericSpeed: 700 };
@@ -59,24 +129,24 @@ describe('player engine audio lifetime', () => {
     audio.update(input, 0.1, true);
     const context = ContextStub.instances[0];
     if (!context) throw new Error('context');
-    await vi.waitFor(() => expect(context.sources).toHaveLength(7));
+    await vi.waitFor(() => expect(context.sources).toHaveLength(9));
     audio.update(input, 0.1, true);
     const wind = context.sources.find((source) => source.buffer?.id === 7);
     expect(wind?.loop).toBe(true);
     for (let i = 0; i < 300; i++) audio.update(input, 1 / 60, true);
-    expect(context.sources).toHaveLength(8);
+    expect(context.sources).toHaveLength(10);
     const gain = wind?.connect.mock.lastCall?.[0];
     const outsideGain = gain?.gain.setTargetAtTime.mock.lastCall?.[0] ?? 0;
     expect(outsideGain).toBeGreaterThan(0.1);
     input.cockpit = true;
     for (let tick = 0; tick < 30; tick++) audio.update(input, 0.1, true);
     expect(gain?.gain.setTargetAtTime.mock.lastCall?.[0]).toBeCloseTo(outsideGain * 0.35);
-    expect(context.sources).toHaveLength(8);
+    expect(context.sources).toHaveLength(10);
     audio.stop();
     context.finishStopped();
     expect(wind?.stop).toHaveBeenCalled();
     audio.update(input, 0.1, true);
-    await vi.waitFor(() => expect(context.sources).toHaveLength(15));
+    await vi.waitFor(() => expect(context.sources).toHaveLength(19));
     audio.update(input, 0.1, true);
     expect(context.sources.filter((source) => source.buffer === wind?.buffer)).toHaveLength(2);
     audio.dispose();
@@ -94,7 +164,7 @@ describe('player engine audio lifetime', () => {
     if (!context) throw new Error('Missing context.');
     expect(context.sources).toHaveLength(0);
     audio.update(input, 0.1, true);
-    await vi.waitFor(() => expect(context.sources).toHaveLength(7));
+    await vi.waitFor(() => expect(context.sources).toHaveLength(9));
     audio.update(input, 0.1, true);
     const exhaust = context.sources.find((source) => source.buffer?.id === 3);
     const exhaustGain = exhaust?.connect.mock.lastCall?.[0];
@@ -107,9 +177,9 @@ describe('player engine audio lifetime', () => {
     for (const source of context.sources) expect(source.disconnect).toHaveBeenCalledOnce();
     audio.unlock();
     audio.update(input, 0.1, true);
-    await vi.waitFor(() => expect(context.sources).toHaveLength(14));
+    await vi.waitFor(() => expect(context.sources).toHaveLength(18));
     expect(loader).toHaveBeenCalledOnce();
-    expect(context.decodeAudioData).toHaveBeenCalledTimes(7);
+    expect(context.decodeAudioData).toHaveBeenCalledTimes(11);
     audio.dispose();
     expect(context.close).toHaveBeenCalledOnce();
     expect(loader.mock.calls[0]?.[0].aborted).toBe(true);
@@ -129,7 +199,7 @@ describe('player engine audio lifetime', () => {
     audio.update(input, 0.1, true);
     const context = ContextStub.instances[0];
     if (!context) throw new Error('Missing context.');
-    await vi.waitFor(() => expect(context.sources).toHaveLength(7));
+    await vi.waitFor(() => expect(context.sources).toHaveLength(9));
     const eclipse = context.sources.find((source) => source.buffer?.id === 2);
     const caldera = context.sources.find((source) => source.buffer?.id === 3);
     const note = () => eclipse?.connect.mock.lastCall?.[0]?.gain.setTargetAtTime.mock.lastCall?.[0];
@@ -149,8 +219,9 @@ describe('player engine audio lifetime', () => {
     for (let tick = 0; tick < 20; tick++) audio.update(input, 0.1, true);
     expect(note()).toBeGreaterThan(exhaust());
     expect(pitch()).toBeCloseTo(outsidePitch, 4);
-    expect(context.sources).toHaveLength(7);
-    const cutoff = context.filters.at(-1)?.frequency.setTargetAtTime.mock.lastCall?.[0];
+    expect(context.sources).toHaveLength(9);
+    const cutoff = context.filters.find((filter) => filter.frequency.value === 4700)?.frequency
+      .setTargetAtTime.mock.lastCall?.[0];
     expect(cutoff).toBeLessThan(1620);
     expect(cutoff).toBeGreaterThan(1550);
     input.driveEffort = 0;
@@ -161,7 +232,7 @@ describe('player engine audio lifetime', () => {
     context.finishStopped();
     input.throttle = 0;
     audio.update(input, 0.1, true);
-    await vi.waitFor(() => expect(context.sources).toHaveLength(14));
+    await vi.waitFor(() => expect(context.sources).toHaveLength(18));
     audio.dispose();
   });
 
@@ -172,7 +243,7 @@ describe('player engine audio lifetime', () => {
     audio.update(input, 0.1, true);
     const context = ContextStub.instances[0];
     if (!context) throw new Error('Missing context.');
-    await vi.waitFor(() => expect(context.sources).toHaveLength(7));
+    await vi.waitFor(() => expect(context.sources).toHaveLength(9));
     const eclipse = context.sources.find((source) => source.buffer?.id === 2);
     const jets = context.sources.find((source) => source.buffer?.id === 4);
     const jetGain = jets?.connect.mock.lastCall?.[0]?.gain;
@@ -204,7 +275,7 @@ describe('player engine audio lifetime', () => {
     audio.update(input, 0.1, true);
     const context = ContextStub.instances[0];
     if (!context) throw Error('Missing context');
-    await vi.waitFor(() => expect(context.sources).toHaveLength(7));
+    await vi.waitFor(() => expect(context.sources).toHaveLength(9));
     const eclipse = context.sources.find((source) => source.buffer?.id === 2);
     const roar = context.sources.find((source) => source.buffer?.id === 3);
     const gain = roar?.connect.mock.lastCall?.[0]?.gain;
@@ -231,7 +302,7 @@ describe('player engine audio lifetime', () => {
     expect(gain?.setTargetAtTime.mock.lastCall?.[0]).toBeGreaterThan(0);
     pitchAt(0);
     expect(gain?.setTargetAtTime.mock.lastCall?.[0]).toBeCloseTo(0);
-    expect(context.sources).toHaveLength(7);
+    expect(context.sources).toHaveLength(9);
     audio.dispose();
   });
 
@@ -252,7 +323,7 @@ describe('player engine audio lifetime', () => {
     audio.stop();
     context.finishStopped();
     finish?.(bytes());
-    await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(7));
+    await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(11));
     expect(context.sources).toHaveLength(2);
     expect(context.resume).toHaveBeenCalledOnce();
     audio.dispose();
@@ -269,7 +340,7 @@ describe('player engine audio lifetime', () => {
     audio.update(input, 0.1, true);
     const context = ContextStub.instances[0];
     if (!context) throw new Error('Missing context.');
-    await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(7));
+    await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(11));
     for (let attempt = 0; attempt < 50; attempt++) {
       audio.update(input, 0.1, true);
       await Promise.resolve();

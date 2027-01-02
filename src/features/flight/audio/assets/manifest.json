@@ -1,6 +1,7 @@
 {
   "format": "32000 Hz stereo PCM16",
   "sources": {
+    "pressure.wav": "b7dd8de91345020815db0a052915593e5c0693d19336d44a3b1147aeaa0f0a77",
     "driveA.wav": "6f9d29bf6d9e93b1532e9f70e9408389bcd2323026d6b4cb320828e34ab4af96",
     "retro.wav": "55b4e9d1cdf5085671310bd2ea94d1dd82870ed2cca7c29bd939129695eb25d0",
     "airflow.wav": "2eb5742a84d51d6d3e24fe1120048d861a614b31c48373c9073458434fea7564",
@@ -41,13 +42,58 @@
     },
     {
       "name": "jets",
-      "audition": "Foundry",
-      "sources": ["retro.wav"],
-      "seconds": 0.5879375,
+      "audition": "Reaction control",
+      "sources": ["pressure.wav"],
+      "start": 0.29,
+      "seconds": 1.2,
       "loop": true,
-      "peak": 0.4533,
-      "rms": 0.151,
-      "sha256": "ec20fe896e6cbcfc9ced44410fa244d4c9414342950dd096c8f1723398820455"
+      "peak": 0.5757,
+      "rms": 0.125,
+      "sha256": "c9be9711790add860d71381ba1e90be1f998be5a005c7777653d554394fa87c2"
+    },
+    {
+      "name": "jetMist",
+      "audition": "Reaction control",
+      "sources": ["pressure.wav"],
+      "start": 4.14,
+      "seconds": 0.57,
+      "loop": true,
+      "peak": 0.4967,
+      "rms": 0.125,
+      "sha256": "544f5e1d40a935feb3d8b9ddc992df64aee80bbeb8a24042733dd068ed07a24b"
+    },
+    {
+      "name": "jetHull",
+      "audition": "Reaction control",
+      "sources": ["pressure.wav"],
+      "start": 9.43,
+      "seconds": 0.67,
+      "loop": true,
+      "peak": 0.4407,
+      "rms": 0.125,
+      "sha256": "753ce2502b9867cd7beb5647647831b4db73e8d478cc51e7b9abf08461e1ace2"
+    },
+    {
+      "name": "jetCinder",
+      "audition": "Reaction control",
+      "sources": ["pressure.wav"],
+      "start": 6.105,
+      "seconds": 0.64,
+      "loop": false,
+      "peak": 0.6734,
+      "rms": 0.125,
+      "sha256": "4f812c9761436bc126235625713de313d1e280adb15144945b85c2b72e8e9c35"
+    },
+    {
+      "name": "jetFoundry",
+      "audition": "Reaction control",
+      "sources": ["pressure.wav"],
+      "start": 9.12,
+      "seconds": 0.8,
+      "loop": false,
+      "peak": 0.7284,
+      "rms": 0.125,
+      "sha256": "9cf1713bbf531b1a2e189a356012e694b1cedad0304135b651619024b2d9a536"
     },
     {
       "name": "airflow",

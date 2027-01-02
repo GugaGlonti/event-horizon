@@ -6,6 +6,10 @@ const urls = {
   // Nearby traffic keeps its separate turbine signature.
   turbine: new URL('./assets/turbine.wav', import.meta.url).href,
   jets: new URL('./assets/jets.wav', import.meta.url).href,
+  jetMist: new URL('./assets/jetMist.wav', import.meta.url).href,
+  jetHull: new URL('./assets/jetHull.wav', import.meta.url).href,
+  jetCinder: new URL('./assets/jetCinder.wav', import.meta.url).href,
+  jetFoundry: new URL('./assets/jetFoundry.wav', import.meta.url).href,
   airflow: new URL('./assets/airflow.wav', import.meta.url).href,
 };
 

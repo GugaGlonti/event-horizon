@@ -155,6 +155,16 @@ describe('reaction control', () => {
     expect(pair.jets.intensity).toBeCloseTo(0.26);
   });
 
+  it('holds audio pressure across render frames sharing one simulation tick', () => {
+    const light = new EngineLighting([], [testPort]);
+    const demand = { torque: new Vector3(0, 0, -1), force: new Vector3(), commanded: true };
+    const samples: number[] = [];
+    const audio = { updateJetPressure: (pressure: number) => samples.push(pressure) };
+    for (let i = 0; i < 3; i++) light.updatePorts(demand, 1, false, undefined, audio);
+    expect(samples[0]).toBeGreaterThan(0);
+    expect(samples).toEqual([samples[0], samples[0], samples[0]]);
+  });
+
   it('softens weak trim even on the first pulse and leaves reduced motion steady', () => {
     const light = new EngineLighting([], [testPort]);
     const demand = { torque: new Vector3(0, 0, -0.1), force: new Vector3(), commanded: true };

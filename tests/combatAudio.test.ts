@@ -168,7 +168,7 @@ describe('combat mix and nearby traffic', () => {
     expect(ContextStub.instances).toHaveLength(1);
     const context = ContextStub.instances[0];
     engine.update(createEngineSoundInput(), 0.1, true);
-    await vi.waitFor(() => expect(context?.sources).toHaveLength(7));
+    await vi.waitFor(() => expect(context?.sources).toHaveLength(9));
     const { frame, events } = scene();
     events.push(fire(1));
     combat.update(frame, true);

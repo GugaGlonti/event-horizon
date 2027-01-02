@@ -54,6 +54,25 @@ afterEach(() => {
 });
 
 describe('engine audio session boundaries', () => {
+  it('uses the launch gesture to prepare enabled audio before the first flight key', async () => {
+    vi.stubGlobal('navigator', { userActivation: { hasBeenActive: true } });
+    const { unlock } = setup();
+    await Promise.resolve();
+    expect(unlock).toHaveBeenCalledOnce();
+  });
+
+  it('skips launch audio on muted or discarded mounts', async () => {
+    vi.stubGlobal('navigator', { userActivation: { hasBeenActive: true } });
+    const discarded = setup();
+    cleanups.pop()?.();
+    await Promise.resolve();
+    expect(discarded.unlock).not.toHaveBeenCalled();
+    useFlightStore.setState({ engineSound: false });
+    const muted = setup();
+    await Promise.resolve();
+    expect(muted.unlock).not.toHaveBeenCalled();
+  });
+
   it('announces Main damage, recovery and only a fresh local kill with speech muted', () => {
     const { session } = setup();
     expect(session.realm.metadata.id).toBe(MAIN_REALM_ID);

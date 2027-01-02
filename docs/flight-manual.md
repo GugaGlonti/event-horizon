@@ -1051,9 +1051,13 @@ Small blue-white reaction control jets fire in pairs as you pitch, yaw or roll. 
 opposite ports fire as the ship steadies. The jets also show strafing, lift, braking and
 reverse thrust. When you release the controls, the first counter-burst fades into short,
 faint corrections as the stabilizer takes over. Several jets firing together share the glow.
-Each hull has its own pulse rhythm and valve sound. Fit J5 Control Thrusters
-for quicker pulses and a higher valve note. Each burst lights the surrounding panels, then
-the gas drifts away as the nozzle cools. Reduced motion keeps the jets steady during a burn.
+Each burst lights the surrounding panels, then the gas drifts away as the nozzle cools.
+Reduced motion keeps the jets steady during a burn.
+
+Listen for Meridian's short puffs, Aster's soft hiss, Cinder's low thump and Foundry's longer
+pressure release. Each ship has its own pitch and rhythm. In the cockpit you hear more hull
+vibration and less hiss. The jets quiet down as soon as you release the controls, even while
+the ship is still correcting drift. J5 Control Thrusters pulse faster and sound higher.
 
 At idle, a faint blue glow reveals the recessed rings and segmented baffles. Ignition and acceleration
 throw a brief spray of sparks. In cruise, a bright core runs through a softer, turbulent plume.

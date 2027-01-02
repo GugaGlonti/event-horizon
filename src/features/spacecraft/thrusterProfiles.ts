@@ -1,7 +1,7 @@
 import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
 
 // Seconds per trim pulse, nozzle scale, plume length in metres, expansion,
-// valve pitch ratio, collar facets and ceramic finish. Pairs use identical valves.
+// jet pitch ratio, collar facets and ceramic finish. Pairs use identical valves.
 function profile(
   period: number,
   scale: number,
@@ -39,6 +39,7 @@ export function fittedThrusters(model: ShipModelId, upgraded: boolean) {
   const maker = SHIP_MODELS[model].manufacturer;
   return {
     ...base,
+    model,
     period: base.period * (upgraded ? 0.85 : 1),
     pitch: base.pitch * (upgraded ? 1.07 : 1),
     length: base.length * (upgraded ? 1.12 : 1),

@@ -3,12 +3,11 @@ import { type ManeuverDemand, portPower, type RcsPort } from './rcs';
 import type { ThrusterProfile } from './thrusterProfiles';
 
 export interface ValveSound {
-  updateValves(
+  updateJetPressure(
     pressure: number,
-    opening: number,
-    closing: number,
-    pan: number,
+    model: ThrusterProfile['model'],
     pitch: number,
+    commanded: boolean,
   ): void;
 }
 
@@ -80,6 +79,7 @@ export class ThrusterValves {
   lengthScale = 0.38;
   intensity = 0.26;
   private commanded = false;
+  private peak = 0;
   private releasedAt = -Infinity;
   private previous: number | undefined;
   private revision: number | undefined;
@@ -110,7 +110,12 @@ export class ThrusterValves {
       this.revision !== demand.revision ||
       this.reduced !== reduced ||
       demand.inactive;
-    if (!reset && elapsed === 0 && !reduced) return;
+    if (!reset && elapsed === 0 && !reduced) {
+      // Multiple render frames can share one simulation tick. Keep the same
+      // pressure so the audio doesn't release and retrigger between ticks.
+      audio?.updateJetPressure(this.peak, this.profile.model, this.profile.pitch, this.commanded);
+      return;
+    }
     this.revision = demand.revision;
     this.previous = time;
     this.reduced = reduced;
@@ -122,11 +127,8 @@ export class ThrusterValves {
     this.commanded = Boolean(demand.commanded);
     const response = this.commanded ? 1 : reduced ? 0 : Math.exp(-(time - this.releasedAt) / 0.105);
     this.lengthScale = 0.38 + 0.34 * response;
-    let active = 0,
-      opening = 0,
-      closing = 0,
-      peak = 0,
-      pan = 0;
+    let active = 0;
+    let peak = 0;
     const { profile, ports, valves } = this;
     for (let i = 0; i < ports.length; i++) {
       const port = ports[i],
@@ -138,12 +140,7 @@ export class ThrusterValves {
       if (valve.open) active++;
       if (valve.gas > 0) this.emitting = true;
       if (before && !valve.open && orientation) valve.release.copy(orientation);
-      if (!reset && before !== valve.open) {
-        if (valve.open) opening += port.share;
-        else closing += port.share;
-        pan += port.position.x * port.share;
-      }
-      peak = Math.max(peak, valve.pressure);
+      peak = Math.max(peak, valve.pressure * valve.strength);
       const flash = reduced ? 0 : profile.flash * Math.exp(-23 * valve.age);
       lights[i * 4 + 3] = valve.pressure * valve.strength * (1 + flash);
     }
@@ -153,12 +150,7 @@ export class ThrusterValves {
       const index = i * 4 + 3;
       lights[index] = (lights[index] ?? 0) * this.intensity;
     }
-    audio?.updateValves(
-      peak,
-      opening,
-      closing,
-      pan / (3 * Math.max(1, opening + closing)),
-      profile.pitch,
-    );
+    this.peak = peak;
+    audio?.updateJetPressure(peak, profile.model, profile.pitch, this.commanded);
   }
 }

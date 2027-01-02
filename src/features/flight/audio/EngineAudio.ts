@@ -1,13 +1,15 @@
+import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
+import type { ShipModelId } from '@/engine/fleet/definitions';
 import { type EngineSoundInput, EngineSoundModel } from '@/features/flight/audio/EngineSoundModel';
 import {
   type EngineAssetLoader,
   type EngineStem,
   loadEngineAssets,
 } from '@/features/flight/audio/engineAssets';
+import { ThrusterSound } from './thrusterSound';
 
 type Buffers = Record<EngineStem, AudioBuffer>;
 interface Voice {
-  panner?: StereoPannerNode;
   source: AudioScheduledSourceNode;
   gain: GainNode;
 }
@@ -22,37 +24,18 @@ interface Machinery {
   caldera: Loop;
   simmer: Loop;
   jets: Loop;
+  mist: Loop;
+  body: Loop;
 }
 
-function tune(loop: Loop, gain: number, rate: number, time: number) {
+function tune(loop: Loop, gain: number, rate: number, time: number, response = 0.08) {
   // Start at the intended note before fading up, avoiding a pitch slide from 1x.
   if (!loop.tuned) {
     loop.source.playbackRate.value = rate;
     loop.tuned = true;
   }
-  loop.gain.gain.setTargetAtTime(gain, time, 0.08);
+  loop.gain.gain.setTargetAtTime(gain, time, response);
   loop.source.playbackRate.setTargetAtTime(rate, time, 0.1);
-}
-
-// One reusable valve strike. The bright seat click dies before the lower hull resonance.
-function valveStrike(context: AudioContext) {
-  const rate = context.sampleRate;
-  const buffer = context.createBuffer(1, Math.ceil(rate * 0.14), rate);
-  const channel = buffer.getChannelData(0);
-  let seed = 127;
-  for (let i = 0; i < channel.length; i++) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const t = i / rate,
-      a = t * Math.PI * 2;
-    const tick =
-      0.27 * Math.sin(1160 * a) + 0.13 * Math.sin(2750 * a) + 0.32 * (seed / 2147483648 - 1);
-    const thud = 0.32 * Math.sin((94 - 32 * t) * a) + 0.19 * Math.sin(167 * a);
-    channel[i] =
-      tick * Math.exp(-t * 213) +
-      0.22 * Math.sin(436 * a) * Math.exp(-t * 74) +
-      thud * Math.exp(-t * 31);
-  }
-  return buffer;
 }
 
 /** Player engine adapter. Gesture unlock, cached local samples, bounded voices and explicit fade-out. */
@@ -74,10 +57,15 @@ export class EngineAudio {
   private reactor: Voice | null = null;
   private winding: Voice | null = null;
   private wind: Loop | null = null;
-  private valveBuffer: AudioBuffer | null = null;
-  private valveTime = -1;
-  private pressure = 0;
-  private valvePitch = 1;
+  private readonly thrusters = new ThrusterSound();
+  private jetDelta: number | null = null;
+  private jetFilters: {
+    air: BiquadFilterNode;
+    flow: BiquadFilterNode;
+    body: BiquadFilterNode;
+    vent: BiquadFilterNode;
+  } | null = null;
+  private lastVent = -Infinity;
   private active = false;
   private generation = 0;
 
@@ -115,6 +103,21 @@ export class EngineAudio {
         this.filter.Q.value = 0.5;
         this.master.connect(this.filter).connect(this.mix.engine);
         this.graph.push(this.master, this.filter);
+        const filter = (type: BiquadFilterType, q: number, target: AudioNode) => {
+          const node = context.createBiquadFilter();
+          node.type = type;
+          node.Q.value = q;
+          node.connect(target);
+          this.graph.push(node);
+          return node;
+        };
+        const air = filter('lowpass', 0.65, this.master);
+        this.jetFilters = {
+          air,
+          flow: filter('highpass', 0.65, air),
+          body: filter('bandpass', 0.8, this.master),
+          vent: filter('lowpass', 0.65, this.master),
+        };
       }
       this.prepare();
       this.decoded ??= this.decode(this.context);
@@ -161,36 +164,18 @@ export class EngineAudio {
     voice.source.onended = null;
     voice.source.disconnect();
     voice.gain.disconnect();
-    voice.panner?.disconnect();
     this.voices.delete(voice.source);
   }
 
-  /** One stereo hit per bank transition, with headroom reserved for the continuous loops. */
-  updateValves(pressure: number, opening: number, closing: number, pan: number, pitch: number) {
-    const { context, master } = this;
-    if (!this.active || !context || !master || context.state !== 'running') return;
-    this.pressure = pressure;
-    this.valvePitch = pitch;
-    if (
-      !(opening || closing) ||
-      context.currentTime - this.valveTime < 0.025 ||
-      this.voices.size >= 18
-    )
-      return;
+  /** The valve pass follows the engine update. Schedule the hiss in that same frame. */
+  updateJetPressure(pressure: number, model: ShipModelId, pitch: number, commanded: boolean) {
+    if (!this.active || !this.machinery || this.context?.state !== 'running') return;
+    const delta = this.jetDelta;
+    if (delta === null) return;
+    this.jetDelta = null;
     try {
-      this.valveBuffer ??= valveStrike(context);
-      const source = context.createBufferSource();
-      source.buffer = this.valveBuffer;
-      source.playbackRate.value = pitch * (opening ? 1 : 1.32);
-      const gain = context.createGain();
-      const panner = context.createStereoPanner();
-      panner.pan.value = Math.max(-0.8, Math.min(0.8, pan));
-      gain.gain.value =
-        Math.min(1, Math.sqrt(opening + 0.24 * closing) * 0.7) * (0.21 + 0.1 * this.model.cabin);
-      source.connect(gain).connect(panner).connect(master);
-      this.own(source, gain).panner = panner;
-      source.start();
-      this.valveTime = context.currentTime;
+      this.thrusters.sample(pressure, model, pitch, commanded);
+      this.updateThrusters(this.machinery, delta, this.context.currentTime);
     } catch {
       this.stop();
     }
@@ -210,23 +195,22 @@ export class EngineAudio {
     return voice;
   }
 
-  private loop(buffer: AudioBuffer): Loop {
-    if (!this.context || !this.master) throw new Error('Engine context unavailable.');
+  private loop(buffer: AudioBuffer, output: AudioNode | null = this.master): Loop {
+    if (!this.context || !output) throw new Error('Engine context unavailable.');
     const source = this.context.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
     const gain = this.context.createGain();
     gain.gain.value = 0;
-    source.connect(gain).connect(this.master);
+    source.connect(gain).connect(output);
     this.own(source, gain);
     source.start();
     return { source, gain, tuned: false };
   }
 
   private start() {
-    this.pressure = 0;
-    this.valveTime = -1;
-    this.valvePitch = 1;
+    this.thrusters.reset();
+    this.lastVent = -Infinity;
     this.active = true;
     this.model.reset();
     const generation = ++this.generation;
@@ -234,19 +218,51 @@ export class EngineAudio {
     this.winding = this.oscillator(113, 'sine');
     void this.decoded
       ?.then((buffers) => {
-        if (!buffers || !this.active || generation !== this.generation) return;
+        if (!buffers || !this.active || generation !== this.generation || !this.jetFilters) return;
         this.buffers = buffers;
         this.machinery = {
           ironclad: this.loop(buffers.ironclad),
           eclipse: this.loop(buffers.eclipse),
           caldera: this.loop(buffers.caldera),
           simmer: this.loop(buffers.simmer),
-          jets: this.loop(buffers.jets),
+          jets: this.loop(buffers.jets, this.jetFilters.flow),
+          mist: this.loop(buffers.jetMist, this.jetFilters.flow),
+          body: this.loop(buffers.jetHull, this.jetFilters.body),
         };
       })
       .catch(() => {
         if (generation === this.generation) this.stop();
       });
+  }
+
+  private updateThrusters(loops: Machinery, delta: number, time: number) {
+    const { context, jetFilters: filters, thrusters: sound, buffers } = this;
+    if (!context || !filters || !buffers) return;
+    const { cabin, jets } = this.model;
+    sound.step(delta, cabin, jets);
+    filters.air.frequency.setTargetAtTime(sound.cutoff, time, 0.035);
+    filters.flow.frequency.setTargetAtTime(sound.maker === 'aster' ? 760 : 380, time, 0.035);
+    filters.body.frequency.setTargetAtTime(sound.nozzle.resonance, time, 0.035);
+    filters.vent.frequency.setTargetAtTime(1100 - 710 * cabin, time, 0.035);
+    tune(loops.jets, sound.flow, sound.rate, time, sound.onset ? 0.004 : 0.018);
+    tune(loops.mist, sound.mist, sound.rate * 0.78, time, sound.onset ? 0.005 : 0.022);
+    tune(loops.body, sound.body, sound.rate * 0.66, time, 0.04);
+
+    // One soft pressure surge on a deliberate heavy-hull maneuver. Reserve room
+    // for the continuous voices even when ended notifications are delayed.
+    if (!sound.vent || time - this.lastVent < 0.4 || this.voices.size >= 20) return;
+    this.lastVent = time;
+    const armored = sound.maker === 'cinder';
+    const source = context.createBufferSource();
+    source.buffer = armored ? buffers.jetCinder : buffers.jetFoundry;
+    source.playbackRate.value = sound.rate * (armored ? 1.76 : 1.13);
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(sound.vent, time, sound.nozzle.attack);
+    gain.gain.setTargetAtTime(0, time + (armored ? 0.18 : 0.245), armored ? 0.058 : 0.1);
+    source.connect(gain).connect(filters.vent);
+    this.own(source, gain);
+    source.start();
   }
 
   update(
@@ -264,7 +280,7 @@ export class EngineAudio {
     try {
       if (!this.active) this.start();
       this.model.step(input, delta);
-      const { power, rpm, jets, cabin, air } = this.model;
+      const { power, rpm, cabin, air } = this.model;
       const pitch = 0.91 * rpm + 0.09 * power;
       const time = this.context.currentTime;
       this.master.gain.setTargetAtTime(
@@ -299,12 +315,12 @@ export class EngineAudio {
         tune(machinery.eclipse, resonance, 0.45 + pitch * 0.57, time);
         tune(machinery.caldera, exhaust, 0.54 + pitch * 0.5, time);
         tune(machinery.simmer, 0.045 + 0.07 * power, 0.94 + pitch * 0.42, time);
-        tune(
-          machinery.jets,
-          Math.max(jets * 0.34, this.pressure * 0.24) * (1 - cabin * 0.4),
-          this.valvePitch * (0.7 + rpm * 0.55),
-          time,
-        );
+        // A hull without a valve pass still needs braking and a fading tail.
+        if (this.jetDelta !== null) {
+          this.thrusters.release();
+          this.updateThrusters(machinery, this.jetDelta, time);
+        }
+        this.jetDelta = delta;
       }
     } catch {
       this.stop(); // Browser audio failure must never interrupt the flight/render loop.
@@ -314,6 +330,7 @@ export class EngineAudio {
   stop() {
     if (!this.active) return;
     this.active = false;
+    this.jetDelta = null;
     this.generation += 1;
     this.model.reset();
     this.machinery = null;
@@ -334,6 +351,7 @@ export class EngineAudio {
 
   dispose() {
     this.active = false;
+    this.jetDelta = null;
     this.generation += 1;
     for (const voice of this.voices.values()) {
       try {
@@ -351,13 +369,11 @@ export class EngineAudio {
     this.machinery = null;
     this.buffers = null;
     this.master = this.filter = null;
+    this.jetFilters = null;
     this.wind = null;
     this.reactor = this.winding = null;
     this.model.reset();
     if (this.ownsMix) this.mix.dispose();
-    this.valveBuffer = null;
     this.context = null;
   }
 }
-
-import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
