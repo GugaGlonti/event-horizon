@@ -96,6 +96,7 @@ export class CommsAudio {
   private site: PortSite | null = null;
   private arrivalUntil = 0;
   private readonly last = new Map<Message, number>();
+  private readonly impactCalls = new Set<ProximityCall>();
   private previous: ProximityCall | null = null;
   private fuel = false;
   private hull = false;
@@ -289,6 +290,11 @@ export class CommsAudio {
     let warning: Message | null = null;
     const call = this.proximity;
     const crossing = call && messages[call].kind === 'altitude';
+    // A maneuver can alternate at the escape threshold. Restore its caption
+    // immediately but spend each spoken call only once per continuous encounter.
+    const repeated = call && this.impactCalls.has(call);
+    if (this.danger && call) this.impactCalls.add(call);
+    else if (this.enabled && this.impactCalls.size) this.impactCalls.clear();
     const changed = call !== this.previous;
     const downgrade =
       call === 'terrain' && (this.previous === 'pullUp' || this.previous === 'collision');
@@ -356,7 +362,8 @@ export class CommsAudio {
       (warning === call || ready)
     ) {
       const speak =
-        warning !== call || (changed && !downgrade && this.alertSound && !!(crossing || ready));
+        warning !== call ||
+        (changed && !repeated && !downgrade && this.alertSound && !!(crossing || ready));
       this.play(warning, now, speak);
     } else if (!busy && !this.chime && !danger && !exposed) {
       if (seal && (!this.active || this.notice()?.kind === 'station')) {
@@ -414,6 +421,7 @@ export class CommsAudio {
     this.loading = null;
     this.site = null;
     this.last.clear();
+    this.impactCalls.clear();
     this.clips.clear();
     this.listeners.clear();
   }

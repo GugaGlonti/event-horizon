@@ -376,11 +376,18 @@ describe('emergency interruptions', () => {
     comms.proximity = 'terrain';
     comms.update(undefined, 7);
     expect(comms.notice()?.text).toBe('Terrain ahead.');
+    // A flicker back across the climb threshold must not replay even after cooldown.
+    comms.proximity = 'pullUp';
+    comms.update(undefined, 8);
+    expect(comms.notice()?.text).toBe('Pull up!');
     comms.proximity = null;
     comms.chime = false;
-    comms.update(undefined, 7.1);
+    comms.update(undefined, 8.1);
     expect(comms.notice()).toBeNull();
     expect(context.sources).toHaveLength(4);
+    comms.proximity = 'pullUp';
+    comms.update(undefined, 14);
+    expect(context.sources).toHaveLength(5);
     comms.dispose();
   });
 
