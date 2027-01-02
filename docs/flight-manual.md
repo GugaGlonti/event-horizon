@@ -546,6 +546,65 @@ manual flight and choose **Review signal**.
 City architecture is stylized, roads are selective, and weather/scattering are approximate. See the
 [expansion guide and explicit verification limits](galaxy-expansion.md). Guests remain in memory.
 
+### Seasonal weather
+
+Open **Details** in chase view on approach. The planetary instruments show the local
+season beside weather and visibility until docking guidance takes over. The opposite
+hemisphere is half a year ahead. The label disappears near the equator and on worlds
+without a seasonal temperature swing, including Pelagos.
+
+Winter can turn rain to snow on temperate and oceanic worlds. Frozen worlds stay frozen,
+with longer snow fronts in winter. Desert dust storms last longer in summer. Check the
+actual temperature before stepping outside. The [climate calendar](milestones/milestone-17.md#172--seasonal-climate-changes)
+runs independently of local sunrise and sunset.
+
+### Tracking a storm
+
+When a storm reaches you, **Details** shows the strongest local cell's ID and stage.
+**Growing** and **fading** describe the cell as a whole. Visibility at your ship can
+still get worse as a fading storm moves closer or a second cell takes over. Watch
+**VIS** before committing to a landing.
+
+On **Rime, Boreal, Hoarfrost and Hush**, heavy snow reduces visibility to 100–500 m.
+A blizzard can cut it to **20 m**. Watch **VIS** and ground clearance on approach.
+Blowing snow fades as you climb from 1.5 to 4.5 km above the terrain. At Rime Survey,
+the weather board beside the café reports outdoor wind and visibility.
+
+### Fresh snow
+
+Below 2 km, open **Details** to see how much fresh snow lies on the terrain
+beneath your ship. The reading appears from 0.1 cm. Wind can strip a ridge
+and leave a deep drift on the sheltered side. A clear sky can still mean
+fresh powder on the ground. Warm weather melts it, and older snow settles.
+
+At Rime Survey, the board beside the café shows the local outdoor deposit.
+Look for wind-blown streaks beside the boarding galleries. Landing rings,
+approach lines and the paths into town stay clear. The reading excludes
+permanent ice. It never changes landing clearance or walking height.
+
+### Thunderstorms
+
+**THUNDERSTORM** means the rain cell around you can produce lightning. Look for
+forks in the clouds or strikes reaching the surface. About three seconds between
+flash and thunder means the strike was roughly a kilometre away. You can hear
+thunder within 12 km. The cockpit muffles it and enclosed station rooms block it.
+Lightning does no damage.
+
+**Reduce flash intensity** or your desktop's reduced motion setting hides the
+bolt and its light. The weather readout stays visible. To silence thunder, turn off
+**Engine audio** under **Audio**.
+
+### Wind shear
+
+Watch for **WIND SHEAR** beside ground speed in chase or cockpit view. It appears
+within 3 km of the ground when horizontal wind changes by at least 5 m/s across
+300 m of altitude. A change in direction alone can trigger it. Near touchdown the
+instrument compares the ground with 300 m AGL.
+
+Check crosswind and vertical speed together. Gusts can push you off the pad centreline
+or change your descent rate. If the approach becomes unstable, press **Tab** to cancel
+automatic landing and hold **R** to climb away.
+
 ## Walking on open ground
 
 In **solo or multiplayer Main**, land **any of the 12 fleet ships** on dry terrain on a landable planet

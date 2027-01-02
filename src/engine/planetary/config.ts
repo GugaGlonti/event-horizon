@@ -26,6 +26,15 @@ export const PLANETARY_FLIGHT_CONFIG: Readonly<PlanetaryFlightConfig> = Object.f
   landingGroundSpeed: 5,
 });
 
+/** Wind speeds in m/s. Compare horizontal flow across the approach layer in metres. */
+export const WIND_CONFIG = Object.freeze({
+  horizontalLimit: 40,
+  verticalLimit: 9,
+  shearDepth: 300,
+  shearWarning: 5,
+  warningCeiling: 3000,
+});
+
 export const SURFACE_FLIGHT_CONFIG = Object.freeze({
   liftMaxAltitude: 60_000,
   landingAssistClearance: 40,

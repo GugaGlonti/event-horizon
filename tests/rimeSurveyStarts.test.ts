@@ -61,7 +61,8 @@ describe('Rime Survey laboratory starts', () => {
     const sky = skyAt(world, body, surfaceDirection(anchor.latitude, anchor.longitude));
     expect(sky.solarElevation).toBeCloseTo(elevation, 1);
     if (suffix === 'approach-snow') {
-      expect(sky.weather.kind).toBe('snow');
+      expect(sky.weather.kind).toBe('blizzard');
+      expect(sky.weather.visibility).toBeCloseTo(20, 0);
       expect(sky.weather.intensity).toBeGreaterThan(0.9);
     } else expect(sky.weather.intensity).toBe(0);
   });

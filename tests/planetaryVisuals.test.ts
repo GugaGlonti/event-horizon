@@ -176,9 +176,9 @@ describe('rotating QA fixtures', () => {
     expect(placeVerificationPilots(world, 'lunar')).toBe(false);
     expect(setVerificationWeather(world)).toBe(true);
     const weather = weatherAt(body, world.time, surfaceDirection(city.latitude, city.longitude));
-    expect(weather.kind).toBe('snow');
+    expect(weather.kind).toBe('blizzard');
     expect(weather.intensity).toBeGreaterThan(0.9);
-    expect(weather.visibility).toBeLessThan(4000);
+    expect(weather.visibility).toBeLessThan(25);
   });
 
   it('uses the body/station frame and relative velocity at night without protocol fixtures', () => {

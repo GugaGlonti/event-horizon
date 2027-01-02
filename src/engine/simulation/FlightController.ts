@@ -6,7 +6,12 @@ import {
   SURFACE_FLIGHT_CONFIG,
 } from '@/engine/planetary/config';
 import { tangentFrame } from '@/engine/planetary/coordinates';
-import { LaunchCurve, safeTouchdown, settlingBlend } from '@/engine/planetary/landing';
+import {
+  LaunchCurve,
+  landingSurface,
+  safeTouchdown,
+  settlingBlend,
+} from '@/engine/planetary/landing';
 import { type PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { createSurfaceState } from '@/engine/planetary/planetTypes';
 import { terrainHeight } from '@/engine/planetary/terrain';
@@ -207,6 +212,16 @@ export class FlightController {
         (Math.abs(x) * footprint[0]) / 2 +
         (Math.abs(z) * footprint[2]) / 2,
     );
+  }
+
+  /** Snapshot the same support point and touchdown limits for all projected paths. */
+  terrainApproach(normal: Readonly<Vector3>) {
+    return {
+      hull: this.terrainClearance(normal),
+      up: new Vector3(0, 1, 0).applyQuaternion(this.orientation),
+      config: this.planetaryConfig,
+      cleared: this.landingClearance,
+    };
   }
 
   get fuelFraction() {
@@ -571,8 +586,8 @@ export class FlightController {
     if (complete) this.releaseSurface();
   }
 
-  step(input: Readonly<FlightInput>, dt: number) {
-    this.integrate(input, dt, this.environment ? this.surfaceSample : null, this.environment);
+  step(input: Readonly<FlightInput>, dt: number, time?: number) {
+    this.integrate(input, dt, this.environment ? this.surfaceSample : null, this.environment, time);
   }
 
   /** Advance a detached controller using sampled conditions. The caller sweeps the resulting path. */
@@ -585,6 +600,7 @@ export class FlightController {
     dt: number,
     sample: SurfaceSample | null,
     field: PlanetaryEnvironment | null,
+    time?: number,
   ) {
     if (!Number.isFinite(dt) || dt < 0)
       throw new RangeError('Flight dt must be finite and nonnegative.');
@@ -592,7 +608,7 @@ export class FlightController {
     this.lastFuelBurnRate = 0;
     this.impactSpeed = 0;
     if (this.flightLocked) return;
-    if (sample) field?.sample(this.position, sample);
+    if (sample) field?.sample(this.position, sample, time);
     if (field && this.grounded(dt)) return;
     const travel = this.flightMode === 'travel';
     const hasFuel = this.fuel > 0;
@@ -694,7 +710,7 @@ export class FlightController {
     if (surfaceTravel && sample) {
       this.clearThrottle();
       this.coastSurface(input, sample, surfaceJetSpeed, dt);
-      this.finishMotion(field, dt);
+      this.finishMotion(field, dt, time);
       return;
     }
 
@@ -731,7 +747,7 @@ export class FlightController {
       if (fallingSpeed) this.velocity.addScaledVector(sample.up, fallingSpeed);
       this.applyGravity(sample, dt);
     }
-    this.finishMotion(field, dt);
+    this.finishMotion(field, dt, time);
   }
 
   private stepCombat(
@@ -1047,11 +1063,7 @@ export class FlightController {
     );
     this.velocity.addScaledVector(this.driveAcceleration, poweredDt);
     this.applyGravity(sample, dt);
-    this.lateral.copy(this.velocity).sub(sample.velocity).sub(sample.wind);
-    this.velocity.addScaledVector(
-      this.lateral,
-      Math.expm1(-sample.density * this.planetaryConfig.drag * dt),
-    );
+    this.applySurfaceDrag(this.velocity, sample, dt);
     const current = this.velocity.dot(sample.up) - sample.velocity.dot(sample.up);
     const governed = approach(
       current,
@@ -1069,7 +1081,16 @@ export class FlightController {
       );
   }
 
-  private finishMotion(field: PlanetaryEnvironment | null, dt: number) {
+  /** One air-relative impulse, shared with the pad controller while it owns motion. */
+  applySurfaceDrag(velocity: Vector3, sample: SurfaceSample, dt: number) {
+    this.lateral.copy(velocity).sub(sample.velocity).sub(sample.wind);
+    velocity.addScaledVector(
+      this.lateral,
+      Math.expm1(-sample.density * this.planetaryConfig.drag * dt),
+    );
+  }
+
+  private finishMotion(field: PlanetaryEnvironment | null, dt: number, time?: number) {
     this.position.addScaledVector(this.velocity, dt);
     if (field) {
       const sample = this.surfaceSample;
@@ -1078,18 +1099,20 @@ export class FlightController {
         this.motionStart,
         this.position,
         this.terrainClearance(sample.normal),
+        time,
       );
       if (hit !== null) {
         this.position.lerpVectors(this.motionStart, this.position, hit);
-        field.sample(this.position, sample);
+        field.sample(this.position, sample, time);
         this.lateral.copy(this.velocity).sub(sample.velocity);
         const vertical = this.lateral.dot(sample.normal);
         const horizontal = this.lateral.clone().addScaledVector(sample.normal, -vertical).length();
         const up = new Vector3(0, 1, 0).applyQuaternion(this.orientation);
-        const safe =
-          sample.body?.landable &&
-          !sample.liquid &&
-          sample.up.dot(sample.normal) >= surface.minLandingSlopeAlignment;
+        const safe = landingSurface(
+          sample.body?.landable,
+          sample.liquid,
+          sample.up.dot(sample.normal),
+        );
         if (
           safe &&
           this.touchDown(sample.body?.id ?? null, vertical, horizontal, up.dot(sample.normal))

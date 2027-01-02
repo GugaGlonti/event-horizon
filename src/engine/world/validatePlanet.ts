@@ -70,6 +70,7 @@ export function validatePlanet(body: CelestialDefinition, fail: (message: string
       climate.moisture > 1 ||
       !finite(climate.period) ||
       climate.period <= 0 ||
+      (climate.year !== undefined && (!finite(climate.year) || climate.year <= climate.period)) ||
       !finite(climate.windSpeed) ||
       climate.windSpeed < 0 ||
       climate.windSpeed > 100 ||

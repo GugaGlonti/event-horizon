@@ -307,6 +307,58 @@ describe('physical environment consistency', () => {
     const barren = required(SYSTEMS.flatMap((s) => s.bodies).find((b) => b.archetype === 'barren'));
     expect(weatherAt(barren, 2000, up).windEast).toBe(0);
   });
+  it.each(['rime', 'boreal', 'hoarfrost', 'hush'])(
+    'builds and clears deterministic low-altitude blizzards on %s',
+    (id) => {
+      const body = required(SYSTEMS.flatMap((s) => s.bodies).find((b) => b.id === id));
+      const local = surfaceDirection(0.3, 0.4);
+      const kinds = new Set<string>();
+      const period = required(body.climate).period;
+      let peak = 0;
+      let minimum = Infinity;
+      for (let time = 0; time < 6 * period; time += 2) {
+        const weather = weatherAt(body, time, local);
+        kinds.add(weather.kind);
+        if (weather.kind === 'heavy snow') {
+          expect(weather.visibility).toBeGreaterThanOrEqual(100);
+          expect(weather.visibility).toBeLessThanOrEqual(500);
+        }
+        if (weather.visibility < minimum) {
+          minimum = weather.visibility;
+          peak = time;
+        }
+      }
+      expect(kinds).toEqual(new Set(['clear', 'snow', 'heavy snow', 'blizzard']));
+      const storm = weatherAt(body, peak, local);
+      expect(storm.kind).toBe('blizzard');
+      expect(storm.visibility).toBeCloseTo(20, 0);
+      expect(Math.hypot(storm.windEast, storm.windNorth)).toBeGreaterThan(20);
+      const higher = weatherAt(body, peak, local, 100);
+      expect(weatherAt(structuredClone(body), peak, local, 100)).toEqual(higher);
+      expect(higher).toMatchObject({
+        kind: storm.kind,
+        visibility: storm.visibility,
+        intensity: storm.intensity,
+      });
+      // Another moving cell can keep snow falling after the regional front passes.
+      // Check for full clearance on both sides within two periods.
+      for (const direction of [-1, 1]) {
+        let clear = false;
+        for (let offset = 2; offset <= 2 * period; offset += 2) {
+          const sample = weatherAt(body, peak + direction * offset, local);
+          if (sample.intensity === 0 && sample.visibility === 100000) {
+            clear = true;
+            break;
+          }
+        }
+        expect(clear).toBe(true);
+      }
+      const above = weatherAt(body, peak, local, 5000);
+      expect(above.intensity).toBe(0);
+      expect(above.visibility).toBe(100000);
+      expect(weatherAt(body, peak, local, 2800).visibility).toBeGreaterThan(storm.visibility);
+    },
+  );
   it('rotates day/night and surface facilities together without rotating moon orbits', () => {
     const body = { ...pelagos, rotation: { tilt: 0.2, speed: 0.00005 } };
     const world = new SystemRuntime({

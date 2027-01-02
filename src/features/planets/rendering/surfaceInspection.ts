@@ -40,7 +40,7 @@ export class SurfaceInspection {
     this.density = atmosphericDensity(body, this.altitude);
     // Match the flight telemetry cadence for weather and local solar elevation.
     if (Math.abs(world.time - this.sampledAt) >= 0.1) {
-      this.sky = skyAt(world, body, radial);
+      this.sky = skyAt(world, body, radial, this.altitude);
       this.sampledAt = world.time;
     }
 

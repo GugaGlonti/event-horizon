@@ -14,6 +14,8 @@ export interface ClimateDefinition {
   readonly moisture: number;
   readonly weather: readonly WeatherKind[];
   readonly period: number;
+  /** Climate year in simulation seconds for worlds without a stellar orbit. */
+  readonly year?: number;
   readonly windSpeed: number;
   readonly cloudCover: number;
 }

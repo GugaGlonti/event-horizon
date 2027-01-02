@@ -2,10 +2,11 @@ import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { sweepSphere } from '@/engine/physics/spheres';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
-import { SURFACE_FLIGHT_CONFIG } from './config';
+import { type PlanetaryFlightConfig, SURFACE_FLIGHT_CONFIG } from './config';
 import { bodyRotation, surfaceDirection } from './coordinates';
 import { weatherAt } from './environment';
 import { waterLevel } from './inlandWater';
+import { landingSurface, safeTouchdown } from './landing';
 import {
   atmosphericDensity,
   gravityAcceleration,
@@ -18,7 +19,36 @@ import {
 const TERRAIN_TRACE_STEPS = 128;
 const ADVISORY_TRACE_STEPS = 512;
 
+export interface TerrainApproach {
+  readonly hull: number;
+  readonly up: Readonly<Vector3>;
+  readonly config: Readonly<PlanetaryFlightConfig>;
+  readonly cleared: boolean;
+}
+
+/** Both inputs are in the rotating body's frame. A gentle water contact is still unsafe. */
+export function unsafeSurfaceContact(
+  body: CelestialDefinition,
+  point: Vector3,
+  motion: Readonly<Vector3>,
+  seconds: number,
+  time: number,
+  water: boolean,
+  approach?: TerrainApproach,
+) {
+  const normal = water ? point : terrainNormal(body, point);
+  const vertical = motion.dot(normal) / seconds;
+  if (vertical >= 0) return false;
+  if (water) return true;
+  if (!approach) return -vertical > SURFACE_FLIGHT_CONFIG.impactSpeedThreshold;
+  if (!approach.cleared || !landingSurface(body.landable, water, point.dot(normal))) return true;
+  const drift = Math.sqrt(Math.max(0, motion.lengthSq() / (seconds * seconds) - vertical ** 2));
+  const alignment = normal.applyQuaternion(bodyRotation(body, time)).dot(approach.up);
+  return !safeTouchdown(approach.config, vertical, drift, alignment);
+}
+
 interface TerrainQuery {
+  readonly approach?: TerrainApproach | undefined;
   readonly bodyId?: string;
   readonly elapsed?: number;
   /** Omit for unsafe impacts. A clearance query includes gentle contacts, even at zero margin. */
@@ -45,10 +75,11 @@ export class SurfaceSample {
 /** Lightweight analytical authority. It never builds or inspects rendered terrain patches. */
 export class PlanetaryEnvironment {
   readonly world: SystemRuntime;
+  private readonly predictedCenter = new Vector3();
   constructor(world: SystemRuntime) {
     this.world = world;
   }
-  sample(position: Readonly<Vector3>, out: SurfaceSample) {
+  sample(position: Readonly<Vector3>, out: SurfaceSample, time = this.world.time) {
     out.body = null;
     out.altitude = Infinity;
     out.density = out.gravity = 0;
@@ -59,7 +90,10 @@ export class PlanetaryEnvironment {
     out.zoneDistance = Infinity;
     let nearest = Infinity;
     for (const body of this.world.definition.bodies) {
-      const center = this.world.positions.get(body.id);
+      const center =
+        time === this.world.time
+          ? this.world.positions.get(body.id)
+          : this.world.bodyPositionAt(body, time, this.predictedCenter);
       if (!center) continue;
       const distance = position.distanceTo(center);
       if (!body.gravity) continue;
@@ -77,7 +111,7 @@ export class PlanetaryEnvironment {
     const body = out.body;
     if (!body) return out;
     out.up.subVectors(position, out.center).normalize();
-    bodyRotation(body, this.world.time, out.rotation);
+    bodyRotation(body, time, out.rotation);
     out.local.copy(out.up).applyQuaternion(new Quaternion().copy(out.rotation).invert());
     const ground = terrainHeight(body, out.local);
     const liquid = waterLevel(body, out.local);
@@ -86,13 +120,16 @@ export class PlanetaryEnvironment {
     out.density = atmosphericDensity(body, out.altitude);
     out.liquid = ground <= liquid;
     if (out.density > 0) {
-      const weather = weatherAt(body, this.world.time, out.local);
-      const east = new Vector3().crossVectors(new Vector3(0, 1, 0), out.local).normalize();
+      const weather = weatherAt(body, time, out.local, out.altitude);
+      const east = new Vector3(out.local.z, 0, -out.local.x);
+      if (east.lengthSq() < 1e-8) east.set(-out.local.y, out.local.x, 0);
+      east.normalize();
       const north = new Vector3().crossVectors(out.local, east).normalize();
       out.wind
         .copy(east)
         .multiplyScalar(weather.windEast)
         .addScaledVector(north, weather.windNorth)
+        .addScaledVector(out.local, weather.windUp)
         .applyQuaternion(out.rotation)
         .multiplyScalar(Math.min(1, out.density));
     }
@@ -108,7 +145,7 @@ export class PlanetaryEnvironment {
       .multiplyScalar(body.rotation.speed);
     if (body.orbit) {
       const orbit = body.orbit;
-      const angle = orbit.phase + (this.world.time * Math.PI * 2) / orbit.period;
+      const angle = orbit.phase + (time * Math.PI * 2) / orbit.period;
       const rate = (orbit.radius * Math.PI * 2) / orbit.period;
       out.velocity.add(
         new Vector3(
@@ -129,8 +166,8 @@ export class PlanetaryEnvironment {
     return out;
   }
   /** Conservative advancement over a height field with a configured slope bound. */
-  trace(start: Readonly<Vector3>, end: Readonly<Vector3>, radius: number) {
-    return this.traceTerrain(start, end, radius, 0)?.fraction ?? null;
+  trace(start: Readonly<Vector3>, end: Readonly<Vector3>, radius: number, time = this.world.time) {
+    return this.traceTerrain(start, end, radius, 0, undefined, time)?.fraction ?? null;
   }
 
   /** Forecast unsafe contact, or sweep a terrain clearance volume at a future time. */
@@ -140,7 +177,13 @@ export class PlanetaryEnvironment {
     seconds: number,
     query?: TerrainQuery,
   ) {
-    return this.traceTerrain(start, end, SURFACE_FLIGHT_CONFIG.contactClearance, seconds, query);
+    return this.traceTerrain(
+      start,
+      end,
+      query?.approach?.hull ?? SURFACE_FLIGHT_CONFIG.contactClearance,
+      seconds,
+      query,
+    );
   }
 
   private traceTerrain(
@@ -149,8 +192,9 @@ export class PlanetaryEnvironment {
     radius: number,
     seconds: number,
     query?: TerrainQuery,
+    currentTime = this.world.time + (query?.elapsed ?? 0),
   ) {
-    let earliest: { fraction: number; body: CelestialDefinition } | null = null;
+    let earliest: { fraction: number; body: CelestialDefinition; water?: boolean } | null = null;
     const direction = new Vector3(),
       point = new Vector3(),
       offset = new Vector3(),
@@ -160,10 +204,10 @@ export class PlanetaryEnvironment {
     const limit = impact ? ADVISORY_TRACE_STEPS : TERRAIN_TRACE_STEPS;
     for (const body of this.world.definition.bodies) {
       if (!body.terrain || (query?.bodyId && body.id !== query.bodyId)) continue;
-      const currentTime = this.world.time + (query?.elapsed ?? 0);
-      const center = query?.elapsed
-        ? this.world.bodyPositionAt(body, currentTime, point)
-        : this.world.positions.get(body.id);
+      const center =
+        currentTime !== this.world.time
+          ? this.world.bodyPositionAt(body, currentTime, point)
+          : this.world.positions.get(body.id);
       if (!center) continue;
       offset.subVectors(start, center);
       if (seconds === 0) direction.subVectors(end, start);
@@ -207,12 +251,21 @@ export class PlanetaryEnvironment {
         const clearance = distance - body.radius - surfaceHeight(body, point) - clearanceRadius;
         if (clearance <= 0.002) {
           if (impact) {
-            const liquid = terrainHeight(body, point) <= waterLevel(body, point);
-            const normal = liquid ? point : terrainNormal(body, point);
-            if (-direction.dot(normal) <= SURFACE_FLIGHT_CONFIG.impactSpeedThreshold * seconds)
+            const water = terrainHeight(body, point) <= waterLevel(body, point);
+            if (
+              !unsafeSurfaceContact(
+                body,
+                point,
+                direction,
+                seconds,
+                currentTime + t * seconds,
+                water,
+                query?.approach,
+              )
+            )
               break;
-          }
-          earliest = { fraction: t, body };
+            earliest = { fraction: t, body, water };
+          } else earliest = { fraction: t, body };
           break;
         }
         if (impact && iteration + 1 === TERRAIN_TRACE_STEPS)

@@ -80,3 +80,7 @@ export function safeTouchdown(
     alignment >= SURFACE_FLIGHT_CONFIG.minLandingAlignment
   );
 }
+
+export function landingSurface(landable: boolean | undefined, liquid: boolean, slope: number) {
+  return !!landable && !liquid && slope >= SURFACE_FLIGHT_CONFIG.minLandingSlopeAlignment;
+}

@@ -55,6 +55,18 @@ it('reports mean-radius altitude independently of terrain clearance', () => {
 });
 
 describe('descent tape', () => {
+  it('distinguishes climbing from descending too quickly over a rotating landing zone', () => {
+    const { controller, point, up } = fixture(35);
+    const sample = new SurfaceSample();
+    planetaryTelemetry(controller, sample);
+    for (const speed of [15, -15]) {
+      controller.resolveMotion(point, sample.velocity.clone().addScaledVector(up, speed));
+      const data = planetaryTelemetry(controller);
+      expect(data.verticalSpeed).toBeCloseTo(speed);
+      expect(data.guidance).toBe(speed > 0 ? 'Moving away from ground' : 'Reduce descent rate');
+    }
+  });
+
   it('keeps ordinary atmospheric flight on the dash and preserves landing and hazard cues', () => {
     const sample = planetaryTelemetry(fixture(1800).controller);
     if (!sample.weather) throw new Error('Expected atmospheric weather');
