@@ -882,9 +882,9 @@
           counts.unscheduled++;
           item.button.dataset.state = item.status;
           item.button.querySelector('progress').hidden = true;
-          item.button.querySelector('.count').textContent = item.total + ' ideas';
+          item.button.querySelector('.count').textContent = `${item.total} ideas`;
           item.button.setAttribute('aria-label',
-            'Milestone ' + item.id + ', ' + item.title + ', ' + item.total + ' ideas');
+            `Milestone ${item.id}, ${item.title}, ${item.total} ideas`);
           continue;
         }
         item.done = keys.filter(key => checked(item, key)).length;
@@ -927,8 +927,8 @@
       byId('detail').dataset.state = selected.status;
       byId('state').textContent = labels[selected.status];
       if (selected.unscheduled) {
-        byId('part').textContent = selected.total + ' ideas';
-        byId('update').textContent = selected.title + ', ' + selected.total + ' unscheduled ideas.';
+        byId('part').textContent = `${selected.total} ideas`;
+        byId('update').textContent = `${selected.title}, ${selected.total} unscheduled ideas.`;
         return;
       }
       byId('part').textContent = selected.done + ' / ' + selected.total + ' · ' +
