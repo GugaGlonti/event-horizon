@@ -450,6 +450,26 @@ impact bracket and a faster, higher version of the red warning mark this level. 
 & fuel audio** in the pause menu's **Audio** tab controls both warnings independently of engine
 and combat audio. Collision warnings take priority over the fuel chime.
 
+### Proximity warnings and landing heights
+
+Listen for **Terrain ahead** when the projected path reaches terrain or water.
+**Pull up** means the flight computer has checked a climb and the brake margin
+is down to two seconds or impact is within three seconds. Hold **R** while the
+climb cue is shown. If it disappears, follow the current warning in the centre strip.
+
+Below 500 m, **Sink rate** warns that the descent needs braking. **Bank angle**
+warns at 45° of bank and clears below 35°. The collision response takes priority.
+Warnings stay visible after the voice finishes and clear as you recover.
+
+On descent, the computer calls **500, 200, 100, 50, 20 and 10 metres**.
+Read **AGL** for a field landing and **PAD** during alignment and final descent
+to an assigned surface pad. If you cross several heights at once, you hear only
+the lowest. Climb clear of a height to hear it again on a second approach.
+Changing views keeps the same call in progress.
+
+**Esc → Audio → Collision & fuel audio** controls the warnings and landing calls.
+Turn off **NPC voices** to keep the chimes. Both settings leave captions visible.
+
 ## The charted reaches
 
 | System       | Central star   | Worlds                                                          | Moons              | Arrival           |

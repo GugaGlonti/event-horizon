@@ -4,6 +4,7 @@ import { surfaceNavigation } from '@/engine/navigation/surfaceNavigation';
 import { surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { weatherAt } from '@/engine/planetary/environment';
 import { SYSTEMS } from '@/engine/world/systems';
+import { displayPriorities } from '@/features/flight/displayPriorities';
 import {
   instrumentDisplay,
   instrumentEmphasis,
@@ -51,6 +52,65 @@ function sequence() {
     return display;
   };
 }
+
+describe('shared flight display priorities', () => {
+  const approach = {
+    ...spaceDisplay,
+    bodyId: rime.id,
+    approach: true,
+    course: selected(1200),
+    manual: true,
+    vision: false,
+  };
+  const cleared = { phase: 'aligning', approach: { cleared: true } } as const;
+
+  it('restores the live course after a collision alert without changing pilot selections', () => {
+    const pinned = Object.freeze(approach);
+    const before = displayPriorities(pinned, cleared, false, false);
+    expect(before.course).toBe(approach.course);
+    const alert = displayPriorities(pinned, cleared, false, true);
+    expect(alert).toMatchObject({ priority: 'danger', course: null, wind: true });
+    const next = { ...pinned, course: selected(400) };
+    expect(displayPriorities(next, cleared, false, false).course?.distance).toBe(400);
+    expect(next.manual).toBe(true);
+    expect(syntheticVision(next)).toBe(false);
+  });
+
+  it('keeps combat above a passing destination but yields to assigned guidance and final', () => {
+    expect(displayPriorities(approach, null, true, false)).toMatchObject({
+      priority: 'combat', targetScreen: true, course: null,
+    });
+    expect(displayPriorities(approach, cleared, true, false).priority).toBe('approach');
+    const final = { ...cleared, phase: 'final' } as const;
+    for (const display of [spaceDisplay, approach]) {
+      expect(displayPriorities(display, final, true, false)).toMatchObject({
+        priority: 'landing', targetScreen: false, course: null,
+      });
+      expect(displayPriorities(display, final, true, true).priority).toBe('danger');
+    }
+    expect(displayPriorities(spaceDisplay, null, true, true).targetScreen).toBe(false);
+    expect(displayPriorities(spaceDisplay, null, true, false).targetScreen).toBe(true);
+  });
+
+  it('restores a withdrawal instead of a revoked final or a background lock', () => {
+    const missed = { phase: 'none', approach: { cleared: false } } as const;
+    const last = { ...approach, landing: true };
+    expect(displayPriorities(last, missed, true, true).priority).toBe('danger');
+    expect(displayPriorities(last, missed, true, false)).toMatchObject({
+      priority: 'approach', course: null, targetScreen: false,
+    });
+  });
+
+  it('keeps the weather available in poor visibility and a pinned cruise', () => {
+    const day = instrumentDisplay(spaceDisplay, daylight, free, null, false);
+    expect(displayPriorities(day, null, false, false)).toMatchObject({
+      priority: 'cruise', wind: false,
+    });
+    for (const change of [{ lowVisibility: true }, { dark: true }, { manual: true }]) {
+      expect(displayPriorities({ ...day, ...change }, null, false, false).wind).toBe(true);
+    }
+  });
+});
 
 describe('flight display transitions', () => {
   it('follows instrument conditions unless the pilot independently overrides the grid', () => {

@@ -2849,15 +2849,22 @@ export class FlightSession {
       input.density = input.atmosphericSpeed = 0;
       this.engineAudio.update(input, delta, audible && release > 0, release, true);
     } else this.engineAudio.update(input, delta, audible && flying);
-    this.alertAudio.update(
-      state.collisionWarning,
-      state.destinationFuel?.warning,
-      state.collisionSound && flying && !this.background && !this.wreck,
-    );
     const { health } = this.combat.simulation.player;
     const comms = this.comms;
     comms.enabled =
-      flying && !this.background && !this.wreck && !health.destroyed && !state.pauseMenuOpen;
+      flying &&
+      !this.background &&
+      !this.wreck &&
+      !health.destroyed &&
+      !state.pauseMenuOpen &&
+      (!this.multiplayer.enabled || this.multiplayer.network.active);
+    if (comms.enabled || state.collisionWarning)
+      this.alertAudio.update(
+        state.collisionWarning,
+        state.destinationFuel?.warning,
+        state.collisionSound && comms.enabled,
+      );
+    else this.alertAudio.stop();
     comms.volume = state.speechEnabled ? state.speechVolume : 0;
     comms.voice = state.computerVoice;
     comms.cockpit = input.cockpit;
@@ -2866,8 +2873,11 @@ export class FlightSession {
     comms.chime = this.alertAudio.activity > 0;
     comms.alertSound = state.collisionSound;
     comms.combatSound = useCombatStore.getState().sound;
-    comms.danger =
-      !!state.collisionWarning && state.collisionWarning.seconds <= COLLISION_IMMINENT_SECONDS;
+    comms.proximity = this.proximity.current(
+      state.collisionWarning,
+      this.forecast?.hazard,
+      state.collisionAdvisory?.maneuver?.action === 'climb',
+    );
     comms.lowFuel = !!state.destinationFuel?.warning;
     comms.criticalHull = health.hull <= health.config.hull * 0.25;
     comms.halfHull = health.hull <= health.config.hull * 0.5;
@@ -2880,6 +2890,7 @@ export class FlightSession {
     comms.shieldsDown = health.config.shields > 0 && health.shields <= 0;
     comms.shieldsFull = health.config.shields > 0 && health.shields >= health.config.shields;
     comms.update(this.visit);
+    this.audioMix.duckAlerts(comms.speakingAlert);
     if (this.storyMissions.length) {
       if (!this.canUseRadio || !this.transmitterReady) this.activities.clear();
       if ((!this.fleet.story?.active && !this.activities.snapshot()?.open) || health.destroyed)
@@ -2893,6 +2904,7 @@ export class FlightSession {
             comms.chime ||
             comms.danger ||
             comms.notice()?.kind === 'warning' ||
+            comms.notice()?.kind === 'altitude' ||
             this.combatActivity > 0 ||
             this.controller.flightLocked ||
             this.controller.surface.phase !== 'flying' ||

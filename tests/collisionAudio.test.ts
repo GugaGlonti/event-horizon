@@ -119,6 +119,29 @@ describe('collision audio', () => {
     expect(context.close).toHaveBeenCalledOnce();
   });
 
+  it('consumes muted and paused cautions while keeping a live alarm available', () => {
+    const { audio, mix, update } = fixture();
+    mix.unlock();
+    const context = ContextStub.instances[0];
+    audio.update({ name: 'Rime', seconds: 5 }, false, false);
+    update(4);
+    expect(context?.sources).toHaveLength(0);
+    audio.update(null);
+    update(6);
+    audio.stop();
+    update(5);
+    expect(context?.sources).toHaveLength(1);
+    update(2);
+    expect(context?.sources[1]?.loop).toBe(true);
+    mix.duckAlerts(true);
+    expect(mix.alerts?.gain.setTargetAtTime).toHaveBeenCalledWith(0.27, 0, 0.035);
+    mix.duckAlerts(false);
+    expect(mix.alerts?.gain.setTargetAtTime).toHaveBeenCalledWith(0.9, 0, 0.035);
+    expect(context?.sources[1]?.start).toHaveBeenCalledOnce();
+    audio.dispose();
+    mix.dispose();
+  });
+
   it('replaces caution with a single looping warning and stops cleanly when danger falls', () => {
     const { audio, mix, update } = fixture();
     mix.unlock();

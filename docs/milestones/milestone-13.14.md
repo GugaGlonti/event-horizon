@@ -12,12 +12,13 @@ Each realm remembers the selection. The preview uses the current camera. Cockpit
 is close and clear. Exterior views use a quieter radio sound. Switching views during
 a line changes the sound without restarting it.
 
-Each voice has nine calls covering incoming missiles, shield collapse, restart and full
+The original nine calls per voice cover incoming missiles, shield collapse, restart and full
 charge, half and critical hull, target destruction, collision danger and insufficient
 route fuel. All four share the same warning captions, including “Collision!”, “Hull
 critical.”, “Shields down.” and “Insufficient fuel.”
-These 36 recordings, captions and the existing interruption rules are the
-starting point. The four phases below track new work.
+[Milestone 18.5](milestone-18.md#185--proximity-warnings-and-altitude-callouts)
+adds four proximity warnings and six landing heights per voice. These 76 recordings,
+captions and the existing interruption rules are the starting point. The four phases below track new work.
 
 ## First listening review
 
@@ -59,7 +60,8 @@ missing recordings and late decodes must leave no stale speech.
 ## 13.14.2 · The complete journey
 
 The draft budget is **49 additional calls per computer**, or **196 recordings** across
-the four voices before alternate takes. Refine the count after the listening review.
+the four voices before alternate takes. Reuse the terrain and descent warnings
+from 18.5 and refine the remaining count after the listening review.
 
 | Area | Calls | Examples and timing |
 | --- | ---: | --- |
@@ -88,7 +90,7 @@ offensive lock from an incoming missile. Tie each line to a confirmed change in 
 **Acceptance.** Test sustained fire, rapid target changes, overlapping damage, interrupted
 regeneration and reinforcements. Verify that immediate threats interrupt routine calls,
 that a single kill does not imply a clear sector and that reconnects never replay old events.
-Preserve the existing nine calls for every computer.
+Preserve the existing 19 calls for every computer.
 
 ## 13.14.4 · Personality and immersion
 

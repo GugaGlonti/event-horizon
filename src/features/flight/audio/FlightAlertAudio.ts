@@ -78,16 +78,18 @@ export class FlightAlertAudio {
     const fuelOnset = fuelWarning && !this.fuelWarning;
     this.fuelWarning = fuelWarning;
     const { context, alerts } = this.mix;
+    const cue = warning ? collisionSeverity(warning) : fuelWarning ? 'fuel' : null;
     if (!audible || context?.state !== 'running' || !alerts) {
-      this.stop();
+      this.stopSource();
+      // Muting spends the one-shot. A locked context can still sound it on unlock.
+      this.cue = !audible && cue === 'caution' ? cue : null;
       return;
     }
-    const cue = warning ? collisionSeverity(warning) : fuelWarning ? 'fuel' : null;
     if (cue === this.cue) return;
     const enteringDanger = this.cue === null || this.cue === 'fuel';
-    this.stop();
-    if (!cue || (cue === 'fuel' && !fuelOnset)) return;
+    this.stopSource();
     this.cue = cue;
+    if (!cue || (cue === 'fuel' && !fuelOnset)) return;
     if (cue === 'caution' && !enteringDanger) return;
 
     try {
@@ -125,12 +127,14 @@ export class FlightAlertAudio {
   }
 
   stop() {
-    this.cue = null;
+    // Resume an ongoing alarm, but never retrigger the approach chime after pause.
+    if (this.cue !== 'caution') this.cue = null;
     this.stopSource();
   }
 
   dispose() {
     this.stop();
+    this.cue = null;
     this.fuelWarning = false;
     this.buffers.clear();
   }

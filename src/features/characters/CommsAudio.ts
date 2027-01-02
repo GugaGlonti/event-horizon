@@ -1,6 +1,7 @@
 import type { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
 import { exposureRate, suits } from '@/engine/characters/surfacePilot';
 import type { PortSite } from '@/engine/characters/walkingPorts';
+import type { ProximityCall } from '@/features/flight/proximity';
 import { type ComputerVoice, ComputerVoicePath, defaultComputerVoice } from './computerVoice';
 import type { DialogueAudio } from './DialogueAudio';
 import type { HangarVisit } from './hangarVisit';
@@ -16,13 +17,36 @@ function confirmation(text: string) {
   return { text, priority: 1, channel: 'Flight computer', kind: 'confirmation' } as const;
 }
 
+function altitude(metres: number) {
+  return {
+    text: `${metres} m`,
+    priority: 1,
+    channel: 'Flight computer',
+    kind: 'altitude',
+  } as const;
+}
+
+const proximityCalls = {
+  collision: warning('Collision!', 7),
+  terrain: warning('Terrain ahead.', 7),
+  pullUp: warning('Pull up!', 8),
+  sinkRate: warning('Sink rate.', 5),
+  bankAngle: warning('Bank angle.', 4),
+  height500: altitude(500),
+  height200: altitude(200),
+  height100: altitude(100),
+  height50: altitude(50),
+  height20: altitude(20),
+  height10: altitude(10),
+} satisfies Record<ProximityCall, unknown>;
+
 const gateCalls = ['gate1', 'gate2', 'gate3', 'gate4'] as const;
 const messages = {
   gate1: announcement('Attention please. An inbound flight has docked at Gate 01.'),
   gate2: announcement('Attention please. An inbound flight has docked at Gate 02.'),
   gate3: announcement('Attention please. An inbound flight has docked at Gate 03.'),
   gate4: announcement('Attention please. An inbound flight has docked at Gate 04.'),
-  collision: warning('Collision!', 7),
+  ...proximityCalls,
   exposure: warning('Hazardous exposure. Return to shelter.', 5, 'Suit'),
   hull: warning('Hull critical.', 6),
   missile: warning('Missile inbound.', 5),
@@ -40,6 +64,7 @@ const messages = {
 type Message = keyof typeof messages;
 // Leave space for the attack of the associated impact, relay or reactor blast.
 const callDelay: Partial<Record<Message, number>> = {
+  terrain: 0.18,
   shields: 0.38,
   half: 0.48,
   hull: 0.32,
@@ -71,7 +96,7 @@ export class CommsAudio {
   private site: PortSite | null = null;
   private arrivalUntil = 0;
   private readonly last = new Map<Message, number>();
-  private collision = false;
+  private previous: ProximityCall | null = null;
   private fuel = false;
   private hull = false;
   private half: boolean | undefined;
@@ -83,7 +108,15 @@ export class CommsAudio {
   enabled = false;
   volume = 0;
   busy = false;
-  danger = false;
+  proximity: ProximityCall | null = null;
+  get danger() {
+    return (
+      this.proximity === 'collision' || this.proximity === 'pullUp' || this.proximity === 'terrain'
+    );
+  }
+  get speakingAlert() {
+    return !!this.source && this.active !== null && this.active in proximityCalls;
+  }
   lowFuel = false;
   criticalHull = false;
   halfHull = false;
@@ -111,8 +144,10 @@ export class CommsAudio {
   };
   notice = () => (this.active ? messages[this.active] : null);
 
-  get collisionNotice() {
-    return this.active === 'collision';
+  get impactCall() {
+    return this.active === 'collision' || this.active === 'terrain' || this.active === 'pullUp'
+      ? this.active
+      : null;
   }
 
   private publish(id: Message | null) {
@@ -193,7 +228,7 @@ export class CommsAudio {
     this.play(id, performance.now() / 1000);
     return true;
   }
-  private play(id: Message, now: number) {
+  private play(id: Message, now: number, audible = true) {
     const clip = this.clips.get(id);
     this.stopVoice();
     this.publish(id);
@@ -202,7 +237,7 @@ export class CommsAudio {
     const delay = callDelay[id] ?? 0;
     // Never queue a late warning when its download completes.
     this.until = now + delay + (clip?.duration ?? (pa ? 6 : 2.5)) + (pa ? 0.4 : 0.06);
-    if (clip)
+    if (clip && audible)
       this.playClip(clip, pa ? 'pa' : id === 'seal' || id === 'exposure' ? 'suit' : null, delay);
   }
 
@@ -252,17 +287,28 @@ export class CommsAudio {
 
     // Consume every edge, including simultaneous, muted and superseded ones.
     let warning: Message | null = null;
-    if (this.danger && !this.collision && this.alertSound) warning = 'collision';
+    const call = this.proximity;
+    const crossing = call && messages[call].kind === 'altitude';
+    const changed = call !== this.previous;
+    const downgrade =
+      call === 'terrain' && (this.previous === 'pullUp' || this.previous === 'collision');
+    const busy = this.busy || !!this.dialogue.current;
+    if (this.danger) warning = call;
     else if (exposed && !this.exposed) warning = 'exposure';
     else if (this.criticalHull && !this.hull && this.combatSound) warning = 'hull';
     else if (this.inbound && !this.missile && this.combatSound) warning = 'missile';
+    else if (call && !crossing) warning = call;
     else if (this.halfHull && this.half === false && !this.criticalHull && this.combatSound)
       warning = 'half';
     else if (this.shieldsDown && !this.shields && this.combatSound) warning = 'shields';
     else if (this.lowFuel && !this.fuel && this.alertSound) warning = 'fuel';
-    else if (this.combatSound && !this.busy && !this.dialogue.current && !this.chime)
-      warning = this.recovery ?? (this.neutralized ? 'neutralized' : null);
-    this.collision = this.danger;
+    else if (!busy && !this.chime) {
+      if (crossing && changed) warning = call;
+      else if (this.combatSound)
+        warning = this.recovery ?? (this.neutralized ? 'neutralized' : null);
+    }
+    // Preserve the encounter across a paused forecast. A muted crossing is still spent.
+    if (this.enabled || call) this.previous = call;
     this.exposed = exposed;
     this.hull = this.criticalHull;
     this.half = this.halfHull;
@@ -280,11 +326,20 @@ export class CommsAudio {
       return;
     }
 
-    const busy = this.busy || !!this.dialogue.current;
-    const danger = this.danger && this.alertSound;
+    const danger = this.danger;
+    // A warning stays visible for the hazard's lifetime. Heights expire with the clip.
+    const sustained = call && call === this.active && !crossing;
     if (
       this.active &&
-      (now >= this.until ||
+      this.active in proximityCalls &&
+      this.source &&
+      (!this.volume || !this.alertSound || now >= this.until)
+    )
+      this.stopVoice();
+    if (
+      this.active &&
+      ((this.active in proximityCalls && this.active !== call) ||
+        (now >= this.until && !sustained) ||
         (this.notice()?.kind !== 'warning' && (busy || this.chime || danger || exposed)) ||
         (this.active === 'seal' && !sealed) ||
         (this.active === 'exposure' && !exposed) ||
@@ -294,13 +349,15 @@ export class CommsAudio {
     )
       this.clear();
 
+    const ready = warning && now - (this.last.get(warning) ?? -Infinity) >= 5;
     if (
       warning &&
       (!this.active || messages[warning].priority > messages[this.active].priority) &&
-      (warning === 'collision' || !danger) &&
-      now - (this.last.get(warning) ?? -Infinity) >= 5
+      (warning === call || ready)
     ) {
-      this.play(warning, now);
+      const speak =
+        warning !== call || (changed && !downgrade && this.alertSound && !!(crossing || ready));
+      this.play(warning, now, speak);
     } else if (!busy && !this.chime && !danger && !exposed) {
       if (seal && (!this.active || this.notice()?.kind === 'station')) {
         this.play('seal', now);

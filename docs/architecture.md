@@ -740,9 +740,32 @@ The engine reuses the sphere, terrain and facility sweeps in logical space and b
 guidance to two close passes before the earliest predicted impact. In multiplayer, it compares
 the predicted pilot pose with ships present in the latest snapshot. The estimates use current
 velocities. Once the predicted impact clears, a 12 m margin around the last warned hazard can
-keep the close-pass readout visible. The exact impact forecast drives the countdown and audio.
-During an alert, a detached controller estimates the held course, four brief full-input turns,
-and the bound braking input. It uses the current flight settings and samples local conditions along
+keep the close-pass readout visible. The earliest predicted impact drives the countdown and audio.
+
+During local flight, `FlightSession` runs `scanTerrain` at the 10 Hz maneuver cadence.
+It samples the centre and two hull edges at up to 49 positions across 12 seconds or
+6 km. Each future position uses the analytical body centre, inverse rotation, shared
+terrain and liquid heights and the ship's current normal clearance. `forecastCollision`
+ages the profile against world time, drops stale returns and compares crossing times
+with the finer centre sweep and moving contacts. Facility box sweeps extend to the
+profile horizon. `FlightController.estimateStop` supplies the fitted straight-stop
+estimate at ground-relative speed. This readout issues no flight commands.
+Station-controlled flight retains its own clearance checks and pad guidance.
+
+[Shared collision guidance](milestones/milestone-18.md#shared-collision-guidance)
+reads the pilot and world directly, independently of camera, mode and HUD visibility.
+The centre sweep, profile, selected planet and maneuver segments use the fitted
+support height and touchdown limits. The same landing surface and speed checks
+distinguish a gentle dry landing from unsafe contact. The simulation owns the
+actual outcome. `FlightSession` publishes the warning, advisory, selected-planet
+plot and display profile in one store update. The profile only marks a crossing
+for the winning terrain or water hazard. The cockpit annunciator, map, HUD and
+chime use the same warning. A change of object ID, kind or surface invalidates
+the old advice, even when two hazards have identical names.
+
+Within the eight-second maneuver horizon, a detached controller estimates the held course,
+four brief full-input turns, braking and a separate lift path for local terrain hazards.
+It uses the current flight settings and samples local conditions along
 each path. Short segments check moving ships, celestial bodies, terrain, and facilities. The HUD
 compares measured velocity turn rate with the peak over the next half second and shows the held
 and best tested clearance in the same readout. The estimate never issues flight commands.
@@ -1168,14 +1191,22 @@ pitch and pace. A level change replaces the current voice. Repeating cues run on
 A fuel shortfall sounds two lower pulses once. Collision cues take priority and suppress missed
 fuel chimes. Leaving active flight or muting alert audio releases the voice.
 
+`ProximityWarnings` samples the displayed ground or assigned pad height at 10 Hz.
+It compares consecutive samples on one reference and tracks the six crossings
+per approach. `FlightSession` resolves those calls against the live collision forecast
+and its tested maneuver before updating `CommsAudio`. Both cameras read its single
+caption. A hazard can outlast the recording or interrupt a height call. Missed calls
+are never queued. `FlightAudioMix` lowers the chimes during speech without restarting
+their rhythm.
+
 `EngineSoundModel` smooths speed relative to the hull's limit, drive load and cabin acoustics
 independently of physics. `EngineAudio` plays Perihelion as continuous stereo loops. Ironclad
 supplies the mechanical pulse. Eclipse carries the pitch through braking and comes forward
 inside the cockpit. Caldera's low rumble and exhaust follow thrust, with more exhaust in chase
 view. Camera changes blend the running loops without changing pitch or restarting playback.
-The seven local samples include the retrojets, air-relative canopy wind and a separate turbine
-for nearby ships. They decode once per context. Quiet shaft and winding tones cover sample
-loading or failure.
+The eleven local samples include air-relative canopy wind, a separate turbine for nearby
+ships and five reaction control recordings. They decode once per context. Quiet shaft and
+winding tones cover sample loading or failure.
 Pause invalidates async attachment and schedules short gain fades/source stops; ended callbacks
 disconnect owned nodes. Fading voices count toward a hard cap, even when a suspended context delays
 ended callbacks. Teardown aborts fetching and releases caches. Settings survive reset.

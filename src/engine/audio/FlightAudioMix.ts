@@ -9,6 +9,14 @@ export class FlightAudioMix {
   speech: GainNode | null = null;
   private readonly nodes: AudioNode[] = [];
   private activity = 0;
+  private ducked = false;
+
+  /** Keep the collision rhythm running under the corresponding spoken instruction. */
+  duckAlerts(speaking: boolean) {
+    if (!this.context || !this.alerts || speaking === this.ducked) return;
+    this.ducked = speaking;
+    this.alerts.gain.setTargetAtTime(speaking ? 0.27 : 0.9, this.context.currentTime, 0.035);
+  }
 
   unlock() {
     if (typeof AudioContext === 'undefined') return;
@@ -72,6 +80,7 @@ export class FlightAudioMix {
     for (const node of this.nodes) node.disconnect();
     this.nodes.length = 0;
     void this.context?.close().catch(() => {});
+    this.ducked = false;
     this.context = null;
     this.engine = this.weapons = this.traffic = this.alerts = this.speech = this.music = null;
     this.activity = 0;

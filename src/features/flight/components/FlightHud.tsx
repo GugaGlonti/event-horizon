@@ -42,6 +42,7 @@ import { FlightMenu } from '@/features/flight/components/FlightMenu';
 import { FpsCounter } from '@/features/flight/components/FpsCounter';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { formatBurnRate, getFuelRange } from '@/features/flight/flightInstruments';
+import { landingPad } from '@/features/flight/proximity';
 import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { useFlightCursor } from '@/features/flight/useFlightCursor';
 import { PlanetaryHud } from '@/features/planets/PlanetaryHud';
@@ -56,6 +57,7 @@ import { useSceneStore } from '@/stores/sceneStore';
 import { useStationStore } from '@/stores/stationStore';
 import { DeckBerth, DeckRadio } from '../cockpit/DeckTerminal';
 import { dockingSwitch } from '../cockpit/terminal';
+import { combatContact, displayPriorities } from '../displayPriorities';
 import { RenderingDiagnostics } from './RenderingDiagnostics';
 import { ShipSchematic } from './ShipSchematic';
 import { ThrottleGauge } from './ThrottleGauge';
@@ -193,10 +195,7 @@ function FlightInstruments({
   const rightInstruments = useRef<HTMLDivElement>(null);
   const scanlines = useSceneStore((state) => state.scanlines);
   const combatLighting = useCombatLighting();
-  const combatContact = useCombatStore(
-    (state) =>
-      state.readout.hostiles > 0 || state.readout.target !== null || state.readout.damage > 0,
-  );
+  const engaged = useCombatStore(({ readout }) => combatContact(readout));
   const dead = useCombatStore((state) => state.readout.dead);
   const telemetry = useFlightStore((state) => state.telemetry);
   const destinationFuel = useFlightStore((state) => state.destinationFuel);
@@ -218,12 +217,15 @@ function FlightInstruments({
     state.jump.phase === 'ALIGNMENT' ? state.jump.progress : 0,
   );
   const instrumentOpacity = 1 - smoothRamp(0, 0.36, alignmentProgress);
-  const planet = usePlanetaryStore((state) => state.readout);
+  const { readout: planet, display } = usePlanetaryStore();
   const passing = useFlightStore(
     ({ planetBraking: cue }) =>
       !!cue && cue.bodyId === planet?.bodyId && (cue.path === 'flyby' || cue.path === 'receding'),
   );
   const station = useStationStore((state) => state.readout);
+  const cues = displayPriorities(display, station, engaged, impactWarning);
+  const danger = cues.priority === 'danger';
+  const impactCall = danger && !departure ? session.comms.impactCall : null;
   const action = useFlightStore((state) => state.contextAction);
   const busy = jumpPhase !== 'IDLE' && jumpPhase !== 'COOLDOWN';
   const fleet = useSyncExternalStore(
@@ -257,7 +259,10 @@ function FlightInstruments({
       <p className="shrink-0 text-xs uppercase tracking-[0.12em] text-instrument">
         {message.channel}
       </p>
-      <p className="leading-tight">{message.text}</p>
+      <p className="leading-tight">
+        {message.kind === 'altitude' && (landingPad(station) ? 'PAD ' : 'AGL ')}
+        {message.text}
+      </p>
     </div>
   );
   const deck = cameraMode === 'cockpit' && !details && !dead ? fittedDeck : null;
@@ -398,7 +403,7 @@ function FlightInstruments({
   const drive = telemetry.continuousDrive;
   const sublight = travelMode !== 'surface';
   const landed = planet?.phase === 'landed' || station?.phase === 'landed';
-  const parked = landed && !details && !combatContact;
+  const parked = landed && !details && !engaged;
   let speedMode = telemetry.assistance ? 'Stabilized' : 'Stabilizer off';
   if (landed) speedMode = 'Landed · ground speed';
   else if (travelMode === 'surface') speedMode = 'Surface coast';
@@ -526,7 +531,7 @@ function FlightInstruments({
           className={
             onGlass
               ? 'min-w-0'
-              : details || combatContact
+              : details || engaged
                 ? 'flight-bank min-w-0'
                 : 'flight-bank min-w-0 max-w-[clamp(245px,23vw,328px)]'
           }
@@ -765,7 +770,7 @@ function FlightInstruments({
               planet={surfaceGuidance}
               passing={passing}
               station={onGlass ? null : nearbyStation}
-              combatPriority={combatLighting && combatContact}
+              combatPriority={combatLighting && engaged}
             />
           )}
         </div>
@@ -783,6 +788,7 @@ function FlightInstruments({
           >
             <CollisionReadout
               active={showGuidance && !departure}
+              pullUp={impactCall === 'pullUp'}
               expanded={details}
               keepControlsVisible={action?.kind === 'land-here' || action?.kind === 'ship'}
             >
@@ -795,7 +801,8 @@ function FlightInstruments({
             </CollisionReadout>
             {!away &&
               !(physical && message?.kind === 'confirmation') &&
-              !(impactWarning && !departure && session.comms.collisionNotice) &&
+              !impactCall &&
+              (!danger || message?.kind === 'warning') &&
               announcement}
             {!away && !dockedConsole && access}
             {notice && !berth && phase !== 'ready' && !pauseMenuOpen && !mapOpen && (
