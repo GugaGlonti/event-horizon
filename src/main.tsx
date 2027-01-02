@@ -1,11 +1,14 @@
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isMobileDevice } from '@/app/isMobileDevice';
-import { RealmLauncher } from '@/app/RealmLauncher';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { Fullscreen } from '@/components/ui/Fullscreen';
 import { SceneMessage } from '@/components/ui/SceneMessage';
 import '@/styles/index.css';
+
+const RealmLauncher = lazy(async () => ({
+  default: (await import('@/app/RealmLauncher')).RealmLauncher,
+}));
 
 const root = document.getElementById('root');
 
@@ -24,7 +27,9 @@ createRoot(root).render(
     ) : (
       <SceneErrorBoundary>
         <Fullscreen>
-          <RealmLauncher />
+          <Suspense fallback={<SceneMessage title="Event Horizon">Loading launcher…</SceneMessage>}>
+            <RealmLauncher />
+          </Suspense>
         </Fullscreen>
       </SceneErrorBoundary>
     )}
