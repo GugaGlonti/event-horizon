@@ -21,7 +21,9 @@ import {
   type LoadedProductionAsset,
   useProductionAsset,
 } from '@/features/assets/useProductionAsset';
+import { CombatPreview } from './CombatPreview';
 import { crew, type Family, wholeLineupLayout } from './characterLineups';
+import { combatAction, combatProfile } from './combatPlayback';
 import { inspectFit } from './fitReview';
 import { createInkOutline, illustratedCoat } from './illustratedCoat';
 import { type Appearance, dressPilot } from './pilotAppearance';
@@ -71,6 +73,7 @@ function Camera({
   view,
   actor,
   jumping,
+  armed,
   slithering,
   family,
   spacing,
@@ -83,6 +86,7 @@ function Camera({
   view: View;
   actor: number;
   jumping: boolean;
+  armed: boolean;
   slithering: boolean;
   family: Family;
   spacing: number;
@@ -109,6 +113,13 @@ function Camera({
     const target: [number, number, number] = [0, 0.39, 0];
     let radius = Math.max(1.95, 3.76 / aspect);
     let angle = 0;
+    if (armed && view === 'Profile') {
+      const [, height, length] = roster[actor]?.dimensions ?? [1, 1, 1];
+      target[0] = -0.36;
+      target[1] = height * 0.5;
+      radius = Math.max(height * 2.1, ((length + 1.4) * 1.7) / aspect, 2.2);
+      return { target, angle, radius, lift: 0.24, wide: radius, rise: 0 };
+    }
     if (layout) {
       // Look down across both rows, leaving room for the nearer row in perspective.
       target[1] = layout.height * 0.5;
@@ -213,7 +224,20 @@ function Camera({
     const scale = single ? (actor === 0 ? 0.62 : actor === 1 ? 1 : 0.82) : 1;
     const wide = Math.max(radius, (view === 'Portrait' ? 1.96 : 2.92) * scale);
     return { target, angle, radius, lift, wide, rise: 0.26 * scale };
-  }, [width, height, actor, view, ursine, roster, family, head, spacing, layout, slithering]);
+  }, [
+    width,
+    height,
+    actor,
+    view,
+    ursine,
+    roster,
+    family,
+    head,
+    spacing,
+    layout,
+    slithering,
+    armed,
+  ]);
   const zoom = useRef(0);
   const [focus] = useState(() => new Vector3());
   const illustratedPortrait = view === 'Portrait' && roster[actor]?.id !== 'crew-pilot';
@@ -603,6 +627,8 @@ export function CharacterStage({
           : 'Slither';
         const clip =
           view === 'Cockpit' ? 'Controls' : view === 'Twins' && index === 1 ? gait : clips[id];
+        const profile = combatProfile(actor.asset.entry.id);
+        const action = combatAction(actor.asset.entry.id, clip);
         return (
           <group
             key={view === 'Twins' && index === 1 ? 'twin' : actor.asset.entry.id}
@@ -622,27 +648,39 @@ export function CharacterStage({
                   : 0
             }
           >
-            <ProductionAsset
-              asset={actor.asset}
-              surfaceEffect={
-                review || actor.asset.entry.id === 'crew-pilot'
-                  ? undefined
-                  : view === 'Portrait'
-                    ? ink
-                    : illustratedCoat
-              }
-              shadow={review ? undefined : shadow}
-              lod={0}
-              clip={clip}
-              playing={playing}
-              samplePhase={
-                reference && view === 'Lineup' && id !== selected && clip === clips[selected]
-                  ? lineupPhase
-                  : id === selected && view !== 'Cockpit' && !(view === 'Twins' && index === 1)
-                    ? samplePhase
-                    : undefined
-              }
-            />
+            {profile && action ? (
+              <CombatPreview
+                key={action}
+                asset={actor.asset}
+                profile={profile}
+                action={action}
+                playing={playing}
+                samplePhase={id === selected ? samplePhase : undefined}
+                shadow={shadow}
+              />
+            ) : (
+              <ProductionAsset
+                asset={actor.asset}
+                surfaceEffect={
+                  review || actor.asset.entry.id === 'crew-pilot'
+                    ? undefined
+                    : view === 'Portrait'
+                      ? ink
+                      : illustratedCoat
+                }
+                shadow={review ? undefined : shadow}
+                lod={0}
+                clip={clip}
+                playing={playing}
+                samplePhase={
+                  reference && view === 'Lineup' && id !== selected && clip === clips[selected]
+                    ? lineupPhase
+                    : id === selected && view !== 'Cockpit' && !(view === 'Twins' && index === 1)
+                      ? samplePhase
+                      : undefined
+                }
+              />
+            )}
             {view !== 'Cockpit' && view !== 'Portrait' && (
               <mesh
                 rotation-x={-Math.PI / 2}
@@ -666,6 +704,7 @@ export function CharacterStage({
         roster={roster}
         view={view}
         actor={selected}
+        armed={!!combatAction(roster[selected]?.id ?? '', clips[selected])}
         slithering={clips[selected] === 'Slither'}
         jumping={(view === 'Lineup' || view === 'Berth' ? clips : [clips[selected]]).some(
           (name) => name && ['Jump', 'Pounce', 'Takeoff', 'Fly', 'Land', 'Dive'].includes(name),
