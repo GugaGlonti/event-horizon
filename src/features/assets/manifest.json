@@ -4884,6 +4884,105 @@
       "rawBytes": 2680512
     },
     {
+      "id": "crew-guga",
+      "name": "Guga",
+      "role": "Flight engineer · Grizzly bear",
+      "category": "character",
+      "source": "assets-source/guga.py",
+      "sourceHash": "8f0a75bf8258d8658ad499933fa1287181d71a56caae981737a742ae9091fb48",
+      "file": "crew-guga.17ecde8d80df.glb",
+      "hash": "17ecde8d80df313892e148a6c8f618ccbdaafd6bae417941f130788ef6e1458e",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [1.24579, 2.15996, 0.81923],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 62716,
+          "vertices": 31719,
+          "draws": 1,
+          "minimum": [-0.6228, 0, -0.43023],
+          "maximum": [0.62299, 2.15996, 0.389]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.00009563565254211426, 1.0799800157546997, -0.020616307854652405],
+          "halfExtents": [0.6228989660739899, 1.0799800157546997, 0.40961630642414093]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1828348,
+      "rawBytes": 3787376
+    },
+    {
       "id": "crew-guile",
       "name": "Guile",
       "role": "Concession racketeer · Sun bear",

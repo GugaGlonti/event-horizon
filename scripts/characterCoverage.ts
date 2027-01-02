@@ -122,6 +122,7 @@ export const gear: Partial<Record<Face, string>> = {
   brine: 'Red cap and sailor stripes',
   pike: 'Brass neck clasp and harness',
   pewter: 'Gold-trimmed collar and ruby clasp',
+  guga: 'Gold aviator glasses, black leather jacket and mandarin pin',
   juniper: 'Teal collar and russet flight harness',
   crosswind: 'Navy collar and silver webbing',
   crowbar: 'Rust neckerchief and leather webbing',

@@ -118,6 +118,7 @@ function Camera({
       return { target, angle, radius, lift, wide: radius + 1, rise: 0.35 };
     }
     if (ursine) {
+      const guga = roster[actor]?.id === 'crew-guga';
       const height = roster[actor]?.dimensions[1] ?? 2;
       const scale = height / 2.04;
       const single = view === 'Portrait' || view === 'Profile';
@@ -128,10 +129,10 @@ function Camera({
       if (view === 'Portrait') {
         target[1] = height * 0.69;
         target[2] = -0.21 * scale;
-        radius = Math.max(1.18, 1.47 / aspect) * scale;
-        angle = 0.79;
+        radius = Math.max(guga ? 1.42 : 1.18, 1.47 / aspect) * scale;
+        angle = guga ? 0.14 : 0.79;
       }
-      const lift = view === 'Portrait' ? -0.04 : 0.37;
+      const lift = view === 'Portrait' ? (guga ? 0.116 : -0.04) : 0.37;
       return { target, angle, radius, lift, wide: radius + 0.56 * scale, rise: 0.21 * scale };
     }
     if (family !== 'dogs') {
@@ -253,7 +254,14 @@ function Camera({
         focus.add(head.offset);
         focus.y -= head.size.y * 0.1;
       } else {
-        focus.y += ursine ? -0.082 : tallEars || id === 'crew-pip' ? 0.018 : -0.034;
+        focus.y +=
+          id === 'crew-guga'
+            ? -0.152
+            : ursine
+              ? -0.082
+              : tallEars || id === 'crew-pip'
+                ? 0.018
+                : -0.034;
         focus.z += ursine ? 0.1 : id === 'crew-needle' ? 0.02 : 0.052;
       }
       focus.sub(controls.target).multiplyScalar(playing ? 1 - Math.exp(-18 * dt) : 1);

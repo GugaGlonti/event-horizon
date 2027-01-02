@@ -15,8 +15,10 @@ export const crew = crewIds.map(productionAsset);
 function groups(ids: string[]) {
   const ready = ids.filter((id) => productionAssets.some((asset) => asset.id === id));
   const pages: AssetEntry[][] = [];
-  for (let i = 0; i < ready.length; i += 4) {
-    pages.push(ready.slice(i, i + 4).map(productionAsset));
+  // Spread the remainder in roster order so the last model has companions to compare.
+  for (let remaining = Math.ceil(ready.length / 4); remaining > 0; remaining--) {
+    const count = Math.ceil(ready.length / remaining);
+    pages.push(ready.splice(0, count).map(productionAsset));
   }
   return pages;
 }

@@ -1597,19 +1597,20 @@ describe('animal reference lineups', () => {
 });
 
 describe('bear references', () => {
-  it('distinguishes the four bear silhouettes independently of overall scale', async () => {
+  it('distinguishes the four bear builds and Guga’s custom silhouette at any scale', async () => {
     async function profile(id: string) {
       const { gltf } = await load(id);
       gltf.scene.updateMatrixWorld(true);
       const skin = gltf.scene.getObjectByName('Crew');
       if (!(skin instanceof SkinnedMesh)) throw new Error('Missing bear skin');
-      const height = (name: string) => {
+      const position = (name: string) => {
         const joint = skin.skeleton.getBoneByName(name);
         if (!joint) throw new Error(`Missing ${name}`);
-        return joint.getWorldPosition(new Vector3()).y;
+        return joint.getWorldPosition(new Vector3());
       };
-      const hip = height('Seat');
-      const span = height('ShoulderL') - hip;
+      const hip = position('Seat').y;
+      const shoulder = position('ShoulderL');
+      const span = shoulder.y - hip;
       // Sample the midline below the harness. In the gallop the back of
       // this upright bind pose becomes the top of the moving silhouette.
       const depth = (fraction: number, side: number) => {
@@ -1622,13 +1623,18 @@ describe('bear references', () => {
       return {
         rise: depth(0.69, 1) - depth(0.3, 1),
         belly: depth(0.3, -1),
-        neck: (height('Gaze') - height('ShoulderL')) / span,
+        neck: (position('Gaze').y - shoulder.y) / span,
+        shoulders: shoulder.distanceTo(position('ShoulderR')) / span,
       };
     }
     const hearth = await profile('crew-hearth');
     const gravel = await profile('crew-gravel');
     const north = await profile('crew-north');
     const guile = await profile('crew-guile');
+    const guga = await profile('crew-guga');
+    expect(guga.neck).toBeCloseTo(north.neck, 2);
+    expect(guga.shoulders).toBeCloseTo(gravel.shoulders, 2);
+    expect(guga.rise).toBeLessThanOrEqual(0);
     expect(gravel.rise).toBeGreaterThan(north.rise + 0.1);
     expect(north.neck).toBeGreaterThan(gravel.neck + 0.08);
     expect(hearth.belly).toBeGreaterThan(gravel.belly + 0.06);

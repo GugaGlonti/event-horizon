@@ -584,6 +584,15 @@
     "bio": "Pewter sends a handwritten card to every pilot who pays off a loan. Tucked inside is an invoice for the postage, due yesterday.",
     "sampleLine": "Of course you can keep the ship. How attached are you to the engines?"
   },
+  "guga": {
+    "folder": "bears/guga",
+    "name": "Guga",
+    "species": "Grizzly bear",
+    "role": "Flight engineer",
+    "disposition": "friendly",
+    "bio": "Guga keeps the survey fleet flying. The mandarin on his jacket is a reminder of the first cargo he ever delivered, one crate short.",
+    "sampleLine": "Both engines are humming. And yes, I saved you the last mandarin."
+  },
   "juniper": {
     "folder": "birds/juniper",
     "name": "Juniper",

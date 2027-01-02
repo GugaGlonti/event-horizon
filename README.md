@@ -239,7 +239,7 @@ Open the [interactive milestone tracker](docs/roadmap.html) in a browser from yo
 or [view it on the dev server](http://127.0.0.1:43170/docs/roadmap.html) with `npm run dev`.
 Phase checklists and progress bars save locally in your browser.
 
-Open the [character tracker](docs/character-tracker.html) to browse 97 named characters
+Open the [character tracker](docs/character-tracker.html) to browse 98 named characters
 across six factions. Filter by faction or search by name, species, role or disposition.
 In Main, open **Esc → Operations → Pilot**, select a portrait and choose **View in 3D**.
 Try [Kulula](docs/character-tracker.html#kulula), the red-haired survey pilot, in

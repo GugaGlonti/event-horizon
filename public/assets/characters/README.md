@@ -1,7 +1,7 @@
 # Star Dogs character assets
 
-The [character manifest](manifest.json) indexes 97 named characters across six factions, with
-17 dogs and 16 portraits in each other faction. The Star Dogs roster lives under [dogs](dogs/manifest.json), alongside
+The [character manifest](manifest.json) indexes 98 named characters across six factions, with
+17 dogs, 17 bears and 16 portraits in each other faction. The Star Dogs roster lives under [dogs](dogs/manifest.json), alongside
 [felines](felines/manifest.json), [primates](primates/manifest.json), [bears](bears/manifest.json),
 [birds](birds/manifest.json), and [reptiles](reptiles/manifest.json).
 
@@ -38,10 +38,13 @@ conversation opens.
 
 ## Rigged crew
 
-Characters & Interiors includes all 97 named characters.
+Characters & Interiors includes all 98 named characters.
 Kulula's original concept portrait and dialogue atlas were generated with the built-in
 image generator. Her [Blender recipe](../../../assets-source/kulula.py) uses the standard
 poodle skeleton with two additional curl joints on each ear.
+Guga's [Blender recipe](../../../assets-source/guga.py) pairs the grizzly gait with a
+short cheek ruff, wire glasses and an open leather jacket. His portrait and dialogue
+atlas were drawn with the built-in image generator.
 The customizable pilot is a separate border collie. Choose **Portrait** to compare
 a named actor with the artwork in this directory. The lab loads GLBs by lineup.
 The [Blender recipes](../../../docs/asset-pipeline.md#character-prototypes) and editable

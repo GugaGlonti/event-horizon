@@ -509,6 +509,20 @@
     "lods": 1
   },
   {
+    "id": "crew-guga",
+    "name": "Guga",
+    "category": "character",
+    "role": "Flight engineer · Grizzly bear",
+    "source": "assets-source/guga.py",
+    "sourceDependencies": [
+      "assets-source/crew.py",
+      "assets-source/bears.py",
+      "assets-source/bear_crew.py"
+    ],
+    "generator": "guga",
+    "lods": 1
+  },
+  {
     "id": "crew-kulula",
     "name": "Kulula",
     "category": "character",

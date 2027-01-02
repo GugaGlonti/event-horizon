@@ -176,6 +176,7 @@ const hips: Partial<Record<StudyActor, number>> = {
   'crew-brine': 0.753,
   'crew-pike': 0.673,
   'crew-pewter': 0.737,
+  'crew-guga': 0.72,
 };
 function runFor(actor: StudyActor) {
   const hip = hips[actor];

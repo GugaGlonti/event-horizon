@@ -481,6 +481,15 @@ separates browser coverage from fixed-clock tests.
 
 ### Comparing character motion
 
+Open [Guga in Portrait](http://127.0.0.1:43170/?realm=assets&tab=characters&actor=crew-guga&mode=Portrait&clip=Idle).
+Check his glasses as he blinks, turns and laughs. Switch to **Profile** to see him stand,
+walk upright and drop onto four paws for **Run**. In Main, open **Operations → Pilot**,
+select Guga and choose **View Guga in 3D**. The [build comparison](../verification/milestone-13/guga-build.jpg)
+shows the original profile on the left and the new build in the centre and on the right.
+Check the taper from waist to collar and the broad shoulders. The
+[portrait comparison](../verification/milestone-13/guga.jpg) and
+[motion reel](../verification/milestone-13/guga.mp4) are also available offline.
+
 Open [Kulula in Portrait](http://127.0.0.1:43170/?realm=assets&tab=characters&actor=crew-kulula&mode=Portrait&clip=Walk)
 and switch between **Walk** and **Run**. The centre part follows the skull while the
 ringlets follow the ears with a delay. Orbit from the
