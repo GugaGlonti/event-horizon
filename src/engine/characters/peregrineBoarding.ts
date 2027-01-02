@@ -11,7 +11,12 @@ import {
 } from './CharacterController';
 import { type Deck, supportAt, surveyDeckY, treadHeight } from './deck';
 import type { BankWalk } from './fieldWalk';
+import { GroundArsenal } from './groundArsenal';
+import { GroundEncounter } from './groundEncounter';
+import { injectors } from './groundWeapons';
 import { deckSurface } from './nativeApron';
+import { supplies } from './throwableTypes';
+import { TargetSelection } from './walkingTargets';
 
 export { box } from './boardingLayout';
 export { surveyDeckY } from './deck';
@@ -92,6 +97,8 @@ function anchorAt(pose: WalkingPose): DeckAnchor {
 
 export class ShipBoarding {
   readonly shipId: string;
+  readonly arsenal: GroundArsenal;
+  readonly encounter: GroundEncounter | undefined;
   readonly pilot: (typeof dogs)['crew-pilot'];
   mode: PilotMode = 'seated';
   progress = 0;
@@ -145,6 +152,11 @@ export class ShipBoarding {
     this.surroundings = deck.obstacles.filter((part) => !this.layout.hull.includes(part));
     this.jump = this.getJump();
     this.shipId = shipId;
+    if (deck.pilot && (deck.range?.sections || this.field?.patrolSite)) {
+      this.encounter = new GroundEncounter(deck);
+      if (this.field?.patrolSite) this.encounter.deployPatrol();
+    }
+    this.arsenal = new GroundArsenal(deck, shipId, undefined, this.encounter?.contacts);
     this.obstacles = obstacles;
   }
 
@@ -179,6 +191,62 @@ export class ShipBoarding {
     );
   }
 
+  get inventoryAccess() {
+    const walker = this.walker;
+    if (this.mode !== 'walking' || !walker?.grounded || this.field?.roaming) return false;
+    const p = walker.pose.position;
+    const shop = this.deck.range?.armory;
+    return (
+      this.inReach ||
+      !!this.deck.wing?.inShop(p) ||
+      !!(
+        shop &&
+        Math.abs(p.x - shop.x) < shop.halfWidth &&
+        Math.abs(p.z - shop.z) < shop.halfDepth &&
+        Math.abs(p.y - shop.y) < 0.3
+      )
+    );
+  }
+  get atGrenadeSupply() {
+    const walker = this.walker;
+    if (!walker?.grounded || this.mode !== 'walking' || this.field?.roaming) return false;
+    const p = walker.pose.position;
+    if (this.arsenal.supplyNear(p)) return true;
+    const wing = this.deck.wing;
+    if (!wing?.inShop(p)) return false;
+    const { shopX, z } = wing.location;
+    return Math.hypot(Math.abs(p.x - shopX) - 4.5, p.z - z + 7) < 2;
+  }
+  get atDispenser() {
+    const point = this.deck.range?.medical;
+    const p = this.walker?.pose.position;
+    return (
+      !!point &&
+      !!p &&
+      this.mode === 'walking' &&
+      !!this.walker?.grounded &&
+      p.x > point.x &&
+      Math.hypot(p.x - point.x, p.z - point.z) < 2 &&
+      Math.abs(p.y - point.y) < 0.3
+    );
+  }
+  refill() {
+    if (!this.walker?.grounded || this.mode !== 'walking' || this.field?.roaming) return false;
+    const target = this.deck.wing?.front;
+    if (
+      !this.atDispenser &&
+      (target?.id !== 'clinic' ||
+        !new TargetSelection(this.pilot.scale).select(
+          this.walker.pose,
+          this.deck.obstacles,
+          target,
+          [target],
+        ))
+    )
+      return false;
+    this.arsenal.refillMedical();
+    return true;
+  }
   get transfer() {
     return { anchor: { ...this.anchor }, returning: this.returning };
   }
@@ -303,7 +371,7 @@ export class ShipBoarding {
   private place(anchor: DeckAnchor, supportY?: number) {
     if (
       !Number.isFinite(anchor.x + anchor.z + anchor.yaw + anchor.pitch + anchor.orbit) ||
-      anchor.pitch < -0.12 ||
+      anchor.pitch < -0.95 ||
       anchor.pitch > 1.05 ||
       !supportAt(this.deck, anchor.x, anchor.z, supportY)
     )
@@ -372,6 +440,7 @@ export class ShipBoarding {
       this.blocked = 'Boarding route obstructed.';
       return false;
     }
+    this.arsenal.stow();
     this.mode = this.walker ? 'entering' : 'exiting';
     this.blocked = '';
     return true;
@@ -386,12 +455,48 @@ export class ShipBoarding {
       // reconnecting pilot has released all movement inputs.
       if (this.walker && this.field?.world)
         this.field.current().city?.transit?.carry(this.walker, this.field.world.time);
-      this.walker?.step(input, dt);
-      if (this.walker) this.field?.followWalker(this.walker);
+      const leap =
+        !this.arsenal.throws.ready &&
+        !this.arsenal.injection &&
+        this.arsenal.active === 'melee' &&
+        this.arsenal.state === 'ready' &&
+        !this.arsenal.cooldown &&
+        input.weapon === 'fire' &&
+        input.run &&
+        input.forward > 0 &&
+        !input.aim;
+      this.walker?.step(
+        this.arsenal.injection
+          ? { ...input, run: false, jump: false, aim: false }
+          : leap
+            ? { ...input, jump: true }
+            : input,
+        dt,
+        this.arsenal.boosted ? injectors.adrenaline.sprint : 1,
+        this.arsenal.mobility,
+        this.arsenal.throws.push,
+      );
+      if (input.weapon === 'medical-supply') this.refill();
+      if ((input.weapon === 'restock' || input.weapon === 'supply') && this.atGrenadeSupply)
+        Object.assign(this.arsenal.bag.grenades, supplies());
+      if (this.walker)
+        this.arsenal.step(dt, this.walker.pose, input, this.pilot.scale, this.inventoryAccess);
+      if (this.walker && this.encounter) {
+        const retry = this.encounter.step(dt, this.walker.pose, this.arsenal, this.pilot.scale);
+        if (retry) this.place(retry);
+      }
+      if (this.walker && this.field) {
+        const change = this.field.followWalker(this.walker);
+        if (change) {
+          this.arsenal.reframe(change.rotation, change.offset);
+          this.encounter?.reframe(change.rotation, change.offset);
+        }
+      }
       if (this.walker?.pose.speed) this.blocked = '';
       return;
     }
     if (!this.traversing) return;
+    this.arsenal.advance(dt);
     // Keep protocol 34's transfer range while playing each route at its own speed.
     const delta = (dt * end) / this.jump.duration;
     const to = MathUtils.clamp(this.progress + (this.mode === 'exiting' ? delta : -delta), 0, end);

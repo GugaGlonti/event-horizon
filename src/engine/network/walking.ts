@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { WalkingPose } from '@/engine/characters/CharacterController';
 import type { GroundArsenal } from '@/engine/characters/groundArsenal';
+import type { GroundEnemy } from '@/engine/characters/groundEnemy';
 import {
   actions,
   attacks,
@@ -377,6 +378,18 @@ export const walkSchema = z
   })
   .refine((w) => (w.mode === 'seated') === !w.actor);
 export type WalkState = z.infer<typeof walkSchema>;
+export function readPatrol(
+  out: Pick<GroundEnemy, 'pose' | 'hp' | 'hit' | 'downAt' | 'state' | 'gun' | 'body'>,
+  patrol: NonNullable<WalkState['patrol']>,
+) {
+  readPose(out.pose, patrol.pose);
+  readPistol(out.gun, patrol.gun);
+  out.body.center.copy(out.pose.position).y += out.body.half.y;
+  out.hp = patrol.health;
+  out.hit = patrol.hit;
+  out.downAt = patrol.downAt;
+  out.state = patrol.state;
+}
 export type WalkActor = NonNullable<WalkState['actor']>;
 export function encodePose(p: WalkingPose): WalkActor['pose'] {
   const {

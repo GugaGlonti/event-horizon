@@ -219,6 +219,7 @@ const hullClearance = 6;
 export class BankWalk implements Deck {
   readonly layout: BoardingLayout;
   readonly id: string;
+  readonly patrolSite: boolean;
   readonly body: CelestialDefinition;
   readonly pilot = new SurfacePilot();
   conditions: SurfaceConditions | undefined;
@@ -258,6 +259,15 @@ export class BankWalk implements Deck {
     this.canRoam = !!landing && (!port || port.street);
     this.id = port?.id ?? (landing ? `${body.id}/terrain` : 'pelagos/silver-run');
     this.frame = landing ?? bankFrame(body);
+    const survey = body.landingZones?.find((zone) => zone.id === 'pelagos-survey');
+    this.patrolSite = !!(
+      landing &&
+      !port &&
+      survey &&
+      surfaceDirection(survey.latitude, survey.longitude).distanceTo(landing.up) * body.radius <
+        survey.radius * 0.7
+    );
+
     this.direction = this.frame.up.toArray();
     this.orientation = this.frame.rotation.toArray();
     this.home = this.ground = new WalkingPatch(
@@ -279,7 +289,7 @@ export class BankWalk implements Deck {
   // The ship and the walking pilot can be on opposite sides of a rotating
   // world. Recheck immediately at handoff and every 0.1 s of active play.
   checkConditions(position?: Vector3, dt = 0) {
-    if (!this.canRoam || !this.body.gravity) return;
+    if ((!this.canRoam && !this.port?.surface) || !this.body.gravity) return;
     this.untilSample -= dt;
     if (dt > 0 && this.untilSample > 1e-8) return;
     this.untilSample = 0.1;
@@ -293,6 +303,12 @@ export class BankWalk implements Deck {
     return !!(city?.transit?.aboard(position) || city?.venueAt(position));
   }
 
+  get wing() {
+    return this.roaming ? undefined : this.port?.wing;
+  }
+  get range() {
+    return this.roaming ? undefined : this.port?.range;
+  }
   get roaming() {
     return this.ground !== this.home;
   }
@@ -307,8 +323,25 @@ export class BankWalk implements Deck {
     };
   };
 
+  throwSurface(point: { x: number; y: number; z: number }): 'water' | 'ice' | 'dry' {
+    if (this.port && !this.roaming) return 'dry';
+    const { rotation, center } = this.ground.frame;
+    const p = this.point.copy(point).applyQuaternion(rotation).add(center);
+    const altitude = p.length() - this.body.radius;
+    const wet = altitude <= waterLevel(this.body, p.normalize()) + 0.14;
+    if ((this.conditions?.celsius ?? 20) < 0 && (wet || this.body.surface.pattern === 'ice'))
+      return 'ice';
+    return wet ? 'water' : 'dry';
+  }
+  belowTerrain(x: number, y: number, z: number) {
+    const { rotation, center } = this.ground.frame;
+    const p = this.point.set(x, y, z).applyQuaternion(rotation).add(center);
+    const altitude = p.length() - this.body.radius;
+    return altitude < terrainHeight(this.body, p.normalize());
+  }
+
   sample(x: number, z: number, referenceY?: number) {
-    if (this.port && !this.roaming) return supportAt(this.port, x, z);
+    if (this.port && !this.roaming) return supportAt(this.port, x, z, referenceY);
     const floor = this.ground.sample(x, z, true, referenceY);
     if (this.port && floor) {
       const p = this.toPort(this.portPoint.set(x, floor.height, z));
@@ -387,6 +420,7 @@ export class BankWalk implements Deck {
       return;
     }
     this.refresh();
+    return { rotation, offset };
   }
 
   // Server poses can arrive mid-jump, so do not require a grounded save point.

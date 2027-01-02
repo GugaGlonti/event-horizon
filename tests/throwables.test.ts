@@ -7,6 +7,7 @@ import { GroundArsenal, jawSocket } from '@/engine/characters/groundArsenal';
 import { RangePlate } from '@/engine/characters/groundTargets';
 import { issueInventory, type WeaponAction } from '@/engine/characters/groundWeapons';
 import { inventorySchema } from '@/engine/characters/inventorySchema';
+import { ShipBoarding } from '@/engine/characters/peregrineBoarding';
 import { SurfacePilot } from '@/engine/characters/surfacePilot';
 import { grenades, type Throwable, types } from '@/engine/characters/throwableTypes';
 import { WeaponWheel } from '@/engine/input/weaponWheel';
@@ -318,6 +319,25 @@ it('validates stock, rejects client coordinates and detaches confirmed effects',
     inventorySchema.safeParse({ ...legacy, grenades: { ...issueInventory().grenades, gravity: 3 } })
       .success,
   ).toBe(false);
+});
+it('restocks only at the training supply point and retains stock through a holster', () => {
+  const deck = {
+    ...setup().deck,
+    range: { line: 0, plates: [], dispensers: [{ x: 4, y: 0, z: 0 }] },
+  };
+  const visit = new ShipBoarding('p8', [], deck);
+  expect(visit.restore({ x: 0, z: 0, yaw: 0, orbit: 0, pitch: 0.1 })).toBe(true);
+  const stock = visit.arsenal.bag.grenades;
+  stock.he = 1;
+  visit.arsenal.stow();
+  const refill = () => visit.tick(1 / 120, { ...neutralWalk, weapon: 'restock' });
+  refill();
+  expect(stock.he).toBe(1);
+  const point = deck.range.dispensers[0];
+  if (!point) throw Error('Missing supply point');
+  point.x = 1;
+  refill();
+  expect(stock.he).toBe(5);
 });
 it('constrains field movement and blast damage to unoccluded targets', () => {
   const { deck, obstacles } = setup();

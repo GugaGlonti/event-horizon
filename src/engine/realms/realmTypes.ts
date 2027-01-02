@@ -1,3 +1,4 @@
+import type { CombatOptions } from '@/engine/characters/groundEncounter';
 import type { DeckAnchor } from '@/engine/characters/peregrineBoarding';
 import type { CrewId } from '@/engine/characters/walkingTargets';
 import type { EncounterPlan } from '@/engine/combat/Encounter';
@@ -46,6 +47,9 @@ export interface RealmScenario {
   /** Inspect a city tangent anchor rather than the berth concourse. */
   readonly streetStart?: true;
   readonly castStart?: CrewId;
+  readonly patrol?: readonly { x: number; z: number }[];
+  readonly combatSetup?: CombatOptions;
+  readonly pilotHealth?: number;
   readonly walkingStart?: Readonly<DeckAnchor>;
   /** Select the authored tread where two decks overlap at a lab start. */
   readonly walkingStartY?: number;
@@ -71,6 +75,7 @@ export interface RealmSelection {
 }
 
 export interface ScenarioSetup {
+  readonly combatSetup?: CombatOptions;
   readonly trialShip?: string;
   readonly opponentShip?: string;
   readonly time?: number;
