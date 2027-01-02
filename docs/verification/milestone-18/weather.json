@@ -1,0 +1,167 @@
+{
+  "browser": "159.0.8154.113",
+  "errors": [],
+  "results": [
+    {
+      "name": "sky-snow3180",
+      "surface": {
+        "phase": "flying",
+        "bodyId": "boreal",
+        "altitude": 1249.8080010439849,
+        "freshSnowCm": 8.03039705440096,
+        "weather": {
+          "kind": "blizzard",
+          "electrical": false,
+          "stormId": "boreal-012",
+          "stormStage": "fading",
+          "intensity": 0.9802047924999326,
+          "visibility": 20,
+          "cloudCover": 0.7540614377499798,
+          "windEast": -12.480618999415451,
+          "windNorth": 20.172198772024736,
+          "windUp": -3.0444480600743553
+        },
+        "zoneId": null,
+        "guidance": "Reduce ground speed"
+      }
+    },
+    {
+      "name": "sky-snow3600",
+      "surface": {
+        "phase": "flying",
+        "bodyId": "boreal",
+        "altitude": 1249.8010058613324,
+        "freshSnowCm": 7.561996331220423,
+        "weather": {
+          "kind": "clear",
+          "electrical": false,
+          "stormId": null,
+          "stormStage": null,
+          "intensity": 0,
+          "visibility": 100000,
+          "cloudCover": 0.46,
+          "windEast": 3.3646311555719954,
+          "windNorth": 4.587396504681296,
+          "windUp": -0.3564712084226115
+        },
+        "zoneId": null,
+        "guidance": "Reduce ground speed"
+      }
+    },
+    {
+      "name": "sky-dust",
+      "surface": {
+        "phase": "flying",
+        "bodyId": "cairn",
+        "altitude": 1821.2970139954127,
+        "freshSnowCm": null,
+        "weather": {
+          "kind": "sandstorm",
+          "electrical": false,
+          "stormId": null,
+          "stormStage": null,
+          "intensity": 0.9999050955122036,
+          "visibility": 990.1920531382407,
+          "cloudCover": 0.41997152865366105,
+          "windEast": 1.5508929130305735,
+          "windNorth": 6.209930332706962,
+          "windUp": 4.097667809731225
+        },
+        "zoneId": null,
+        "guidance": "Reduce ground speed"
+      }
+    },
+    {
+      "name": "sky-rain",
+      "surface": {
+        "phase": "flying",
+        "bodyId": "thalassa",
+        "altitude": 849.632316369738,
+        "freshSnowCm": null,
+        "weather": {
+          "kind": "rain",
+          "electrical": false,
+          "stormId": null,
+          "stormStage": null,
+          "intensity": 0.9987296900686342,
+          "visibility": 3229.776920352923,
+          "cloudCover": 0.9496189070205903,
+          "windEast": -2.2233767057514937,
+          "windNorth": -0.3003712795393122,
+          "windUp": 3.0382784642340925
+        },
+        "zoneId": null,
+        "guidance": "Ocean surface / select dry land or a spaceport"
+      }
+    },
+    {
+      "name": "river-mist",
+      "surface": {
+        "phase": "flying",
+        "bodyId": "pelagos",
+        "altitude": 91.64166376253331,
+        "freshSnowCm": null,
+        "weather": {
+          "kind": "clear",
+          "electrical": false,
+          "stormId": null,
+          "stormStage": null,
+          "intensity": 0,
+          "visibility": 100000,
+          "cloudCover": 0.42,
+          "windEast": -8.689640534176242,
+          "windNorth": 4.045065859927595,
+          "windUp": 0.13143863381239745
+        },
+        "zoneId": "pelagos-survey",
+        "guidance": "Ocean surface / select dry land or a spaceport"
+      }
+    },
+    {
+      "name": "sky-night",
+      "surface": {
+        "phase": "flying",
+        "bodyId": "elysium",
+        "altitude": 3098.5115529193354,
+        "freshSnowCm": null,
+        "weather": {
+          "kind": "rain",
+          "electrical": false,
+          "stormId": null,
+          "stormStage": null,
+          "intensity": 0.9999142492987588,
+          "visibility": 3226.0741659245004,
+          "cloudCover": 0.7199742747896276,
+          "windEast": 1.0879835132003772,
+          "windNorth": -7.641823765772545,
+          "windUp": -5.061764271849414
+        },
+        "zoneId": null,
+        "guidance": "Reduce ground speed"
+      }
+    },
+    {
+      "name": "sky-sun",
+      "surface": {
+        "phase": "flying",
+        "bodyId": "elysium",
+        "altitude": 1548.5037042113963,
+        "freshSnowCm": 0,
+        "weather": {
+          "kind": "clear",
+          "electrical": false,
+          "stormId": null,
+          "stormStage": null,
+          "intensity": 0,
+          "visibility": 100000,
+          "cloudCover": 0.42,
+          "windEast": -2.7146794182799594,
+          "windNorth": 4.41745990831519,
+          "windUp": 0.03993523631960145
+        },
+        "zoneId": null,
+        "guidance": "Reduce ground speed"
+      }
+    }
+  ]
+}

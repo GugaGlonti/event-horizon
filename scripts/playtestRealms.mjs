@@ -642,8 +642,8 @@ try {
     await button(chart, 'Target Lyra').click();
     await page.getByText('Solara → Lyra', { exact: true }).waitFor();
     await page.keyboard.press('Escape');
-    const guidance = page.getByRole('region', { name: 'Planet braking' });
-    const alert = page.getByRole('region', { name: 'Braking warning' });
+    const guidance = page.getByRole('region', { name: 'Flight path' });
+    const alert = page.locator('[data-braking-warning]');
     await guidance.waitFor({ state: 'hidden' });
     await scenario(page, range, 'solara');
     await hold(page, 'w', () => window.eventHorizonLab.status().speed >= 99999.99, null, 150000);

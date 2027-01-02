@@ -1454,6 +1454,38 @@ and endpoint altitude as keyboard events can cross a simulation tick. The JSON i
 the drawing buffer, renderer, flight telemetry, measured intervals and sampled resources.
 See the [9.5.1 record](../milestones/milestone-9.5.1.md) for paired images.
 
+## Instrument flight verification
+
+Use the existing Playwright setup with Chromium. The [18.7 flight record](../milestones/milestone-18.md#187--blind-flight-multiplayer-and-performance-verification)
+describes the starting conditions and measurement limits. Start a dedicated Vite process
+with an unused loopback multiplayer endpoint.
+
+```sh
+VITE_MULTIPLAYER_URL=ws://127.0.0.1:43386 npm run dev -- --host 127.0.0.1 --port 43385
+```
+
+In a second terminal run the checks separately. The two-pilot replay starts its own
+server. Use the same port as the multiplayer URL. Set `PLAYWRIGHT_MODULE` to an external
+Playwright module and `CHROME_EXECUTABLE` to the browser path if needed.
+
+```sh
+url=http://127.0.0.1:43385
+out=test-results/instrument-flight
+RECORD=1 node --import tsx scripts/verifyInstruments.mjs "$url" "$out" solo
+SERVER_PORT=43386 RECORD=1 node --import tsx scripts/verifyInstruments.mjs "$url" "$out" two
+node --import tsx scripts/verifyInstruments.mjs "$url" "$out" decks
+node --import tsx scripts/verifyInstruments.mjs "$url" "$out" weather
+node --import tsx scripts/verifyInstruments.mjs "$url" "$out" bench
+npm test -- tests/blindFlight.test.ts tests/approachNetwork.test.ts tests/instrumentApproach.test.ts
+```
+
+Append `ridge`, `behind` or `offset` to either Main command to select one start.
+Set `CONTROL=manual` or `CONTROL=auto` to isolate one control mode. The script opens
+a fresh browser context per flight. Only the initial clock and pose come from the
+fixture. The replay uses keyboard inputs and records HUD cues through settling.
+Use `RECORD=1` for silent WebM videos. Keep recording off and close other replays
+during the benchmark. The deck suite accepts a hull ID such as `tern` after `decks`.
+
 ## Clouds and weather
 
 For radar, open [Rime Survey in a whiteout](http://127.0.0.1:43170/?realm=character-lab&scenario=rime-survey-approach-snow&time=985610).
