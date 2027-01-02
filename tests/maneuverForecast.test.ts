@@ -59,7 +59,7 @@ describe('collision maneuver guidance', () => {
     const blocked = approach(590);
     expect(blocked?.critical).toBe(true);
     expect(blocked?.best.obstruction?.name).toBe(rock.name);
-    expect(blocked?.brake).toBe(false);
+    expect(blocked?.action).toBeNull();
 
     const combined = approach(730);
     expect(combined?.critical).toBe(false);
@@ -72,12 +72,12 @@ describe('collision maneuver guidance', () => {
     for (const gap of [768, 772]) {
       const maneuver = approach(gap);
       expect(maneuver?.best.obstruction?.name).toBe(rock.name);
-      expect(maneuver?.brake).toBe(false);
+      expect(maneuver?.action).toBeNull();
       expect(maneuver?.critical).toBe(false);
     }
     const stop = ship.getTelemetry().brakingDistance;
-    expect(approach(stop + 2)?.brake).toBe(false);
-    expect(approach(stop + 12)?.brake).toBe(true);
+    expect(approach(stop + 2)?.action).toBeNull();
+    expect(approach(stop + 12)?.action).toBe('brake');
   });
 
   it('matches a full-rate braking turn on either side of the critical gap', () => {
@@ -116,7 +116,7 @@ describe('collision maneuver guidance', () => {
     const state = ship.snapshot();
     const straight = sample();
     expect(straight?.held.obstruction?.name).toBe('Asteroid');
-    expect(straight?.brake).toBe(true);
+    expect(straight?.action).toBe('brake');
     expect(straight?.critical).toBe(false);
     expect(straight?.best.obstruction).toBeNull();
     expect(straight?.best.clearance).toBeGreaterThan(30);

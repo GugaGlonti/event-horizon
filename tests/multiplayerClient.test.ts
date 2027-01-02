@@ -5,6 +5,9 @@ import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { arrivalTarget } from '@/engine/navigation/contacts';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import type { NetworkInput, WorldSnapshot } from '@/engine/network/protocol';
+import { surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
+import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
+import { surfaceHeight } from '@/engine/planetary/terrain';
 import { FLIGHT_CONFIG, FUEL_CONFIG, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
@@ -501,6 +504,66 @@ describe('multiplayer browser adapter without WebGL', () => {
       }
     },
   );
+
+  it('matches Main water guidance at the same solo and network tick with the HUD hidden', () => {
+    const server = new MultiplayerWorld('solara');
+    const pilot = server.addPlayer('own', 'Own');
+    const own = pilot.ship;
+    const body = server.system.definition.bodies.find((candidate) => candidate.id === 'pelagos');
+    const center = server.system.positions.get('pelagos');
+    if (!body || !center || !server.simulation.environment) throw Error('Missing Pelagos');
+    const up = surfaceDirection(0.0259, 2.2764);
+    const start = center.clone().addScaledVector(up, body.radius + surfaceHeight(body, up) + 60);
+    const sample = server.simulation.environment.sample(start, new SurfaceSample());
+    const motion = sample.velocity.clone().addScaledVector(up, -14);
+    const place = (ship: typeof own) => {
+      ship.controller.relocate(start, tangentFrame(up));
+      ship.controller.resolveMotion(start, motion);
+      ship.sync();
+    };
+    place(own);
+    const main = () => {
+      useFlightStore.setState(useFlightStore.getInitialState(), true);
+      useExplorationStore.setState(useExplorationStore.getInitialState(), true);
+      const session = new FlightSession();
+      useFlightStore.getState().setFlightActive(true);
+      return session;
+    };
+    const solo = main();
+    place(solo.combat.simulation.player);
+    solo.advance(0.1);
+    const offline = useFlightStore.getState();
+    expect(offline.collisionWarning?.name).toBe('Pelagos water');
+
+    const online = main();
+    online.multiplayer.enabled = true;
+    const snapshot = server.snapshot('own', 6000);
+    online.multiplayer.network.latest = snapshot;
+    transport.receivers.at(-1)?.(snapshot, true);
+    useFlightStore.setState({ cameraMode: 'cinematic' });
+    online.advance(0.1);
+    const predicted = useFlightStore.getState();
+    // Predict from the initial snapshot, then run precisely those inputs on authority.
+    expect(transport.sent).toHaveLength(3);
+    for (const command of transport.sent) {
+      expect(pilot.inputs.accept(command)).toBe(true);
+      server.step();
+    }
+    expect(server.time).toBeCloseTo(solo.exploration.world.time, 6);
+    for (const session of [solo, online]) {
+      expect(session.combat.simulation.player.position.distanceTo(own.position)).toBeLessThan(0.01);
+    }
+    expect(predicted.collisionWarning?.name).toBe(offline.collisionWarning?.name);
+    expect(predicted.collisionWarning?.seconds).toBeCloseTo(
+      offline.collisionWarning?.seconds ?? -1,
+      2,
+    );
+    expect(predicted.collisionAdvisory?.maneuver?.action).toBe(
+      offline.collisionAdvisory?.maneuver?.action,
+    );
+    expect(predicted.terrainProfile?.impact?.water).toBe(true);
+    useFlightStore.getState().setFlightActive(false);
+  });
 
   it('warns about inbound remote pilots only while they are present in the latest snapshot', () => {
     useFlightStore.setState(useFlightStore.getInitialState(), true);

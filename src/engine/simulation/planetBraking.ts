@@ -2,10 +2,13 @@ import { Vector3 } from '@/engine/math/linear';
 import { sweepSphere } from '@/engine/physics/spheres';
 import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { bodyRotation } from '@/engine/planetary/coordinates';
-import type { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
+import type {
+  PlanetaryEnvironment,
+  TerrainApproach,
+} from '@/engine/planetary/PlanetaryEnvironment';
 import { maximumTerrainHeight, surfaceHeight } from '@/engine/planetary/terrain';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
-import { COLLISION_WARNING_SECONDS } from './collisionForecast';
+import { COLLISION_WARNING_SECONDS, type CollisionWarning } from './collisionForecast';
 
 export interface PlanetBraking {
   readonly bodyId: string;
@@ -14,6 +17,7 @@ export interface PlanetBraking {
   readonly stopDistance: number;
   /** Along the current velocity vector, independent of radial altitude. */
   readonly contactDistance: number | null;
+  readonly contactSeconds: number | null;
   readonly path: 'stationary' | 'receding' | 'flyby' | 'approach';
   /** Coasting time remaining before a straight stop would reach contact. */
   readonly brakeIn: number | null;
@@ -26,6 +30,7 @@ function contactTime(
   velocity: Readonly<Vector3>,
   offset: Vector3,
   radius: number,
+  approach?: TerrainApproach,
 ) {
   // The catalogue's planets have fixed centres. Reject a miss before rotating terrain
   // into the trace, and skip the potentially very long empty part of the ray.
@@ -36,7 +41,7 @@ function contactTime(
     return t === null ? null : t * closest;
   }
   if (!body.terrain) return entry(body.radius + radius);
-  const surface = body.radius + SURFACE_FLIGHT_CONFIG.contactClearance;
+  const surface = body.radius + (approach?.hull ?? SURFACE_FLIGHT_CONFIG.contactClearance);
   const outer = entry(surface + maximumTerrainHeight(body));
   if (outer === null) return null;
 
@@ -50,6 +55,7 @@ function contactTime(
     end.copy(start).addScaledVector(velocity, dt);
     const hit = environment.forecastImpact(start, end, dt, {
       bodyId: body.id,
+      approach,
       elapsed,
     });
     if (hit) return elapsed + dt * hit.fraction;
@@ -69,6 +75,8 @@ export function planetBraking(
   velocity: Readonly<Vector3>,
   radius: number,
   stopDistance: number,
+  approach?: TerrainApproach,
+  warning?: CollisionWarning | null,
 ): PlanetBraking | null {
   const { world } = environment;
   const body = world.definition.bodies.find((candidate) => candidate.id === targetId);
@@ -88,16 +96,35 @@ export function planetBraking(
     surfaceDistance: Math.max(0, offset.length() - body.radius - height),
     stopDistance,
     contactDistance: null,
+    contactSeconds: null,
     brakeIn: null,
   };
   const speed = velocity.length();
+  // The navigation plot may look farther ahead, but never override a local encounter.
+  if (warning) {
+    if (warning.bodyId !== body.id) return null;
+    const recovery = warning.recovery;
+    return {
+      ...result,
+      path: 'approach',
+      stopDistance: recovery?.stopDistance ?? stopDistance,
+      contactSeconds: warning.seconds,
+      contactDistance: recovery?.distance ?? warning.seconds * speed,
+      brakeIn: recovery
+        ? recovery.brakeIn
+        : speed > 0
+          ? warning.seconds - stopDistance / speed
+          : null,
+    };
+  }
   if (speed <= SURFACE_FLIGHT_CONFIG.impactSpeedThreshold) return { ...result, path: 'stationary' };
   if (offset.dot(velocity) >= 0) return { ...result, path: 'receding' };
-  const seconds = contactTime(environment, body, position, velocity, offset, radius);
+  const seconds = contactTime(environment, body, position, velocity, offset, radius, approach);
   if (seconds === null) return { ...result, path: 'flyby' };
   return {
     ...result,
     path: 'approach',
+    contactSeconds: seconds,
     contactDistance: seconds * speed,
     brakeIn: seconds - stopDistance / speed,
   };

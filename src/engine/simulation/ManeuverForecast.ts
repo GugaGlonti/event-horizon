@@ -16,7 +16,7 @@ const INTEGRATION_STEP_SECONDS = 1 / 32;
 const RATE_WINDOW_SECONDS = 0.5;
 const FULL_TURN_SECONDS = 0.8;
 const MIN_COURSE_SPEED_SQUARED = 5 ** 2;
-const BRAKE_ADVANTAGE_M = 8;
+const MANEUVER_MARGIN_M = 8;
 
 const turns = [
   { yaw: -1, strafe: -1 },
@@ -62,7 +62,7 @@ export interface ManeuverPreview {
   readonly comparisonSeconds: number;
   readonly courseRate: number;
   readonly availableCourseRate: number;
-  readonly brake: boolean;
+  readonly action: 'brake' | 'climb' | null;
   readonly critical: boolean;
 }
 
@@ -105,9 +105,11 @@ export class ManeuverForecast {
     this.ship.copyVelocity(this.velocity);
     const actualCourseRate = courseRate(this.lastVelocity, this.velocity, elapsed);
     this.lastVelocity.copy(this.velocity);
-    if (forecast.encounterSeconds === null) return null;
+    if (forecast.encounterSeconds === null || forecast.encounterSeconds > COLLISION_WARNING_SECONDS)
+      return null;
 
     this.ship.copyTuningTo(this.preview);
+    this.preview.landingClearance = this.ship.landingClearance;
     const state = this.ship.snapshot();
     const start = new Vector3().fromArray(state.position);
     const comparisonSeconds = Math.max(PATH_STEP_SECONDS, forecast.encounterSeconds);
@@ -129,10 +131,18 @@ export class ManeuverForecast {
       this.recentVelocity.copy(this.velocity);
       let peakCourseRate = 0;
       let seconds = 0;
-      const points: ManeuverPoint[] = [{ position: start, seconds }];
+      const points: ManeuverPoint[] = [];
       while (seconds < horizon) {
         // Refresh local gravity and atmospheric handling as the path moves through the field.
-        if (points.length % 8 === 1) environment.sample(this.position, this.conditions);
+        if (points.length % 8 === 0)
+          environment.sample(this.position, this.conditions, environment.world.time + seconds);
+        points.push({
+          position: seconds ? this.position.clone() : start,
+          seconds,
+          approach: this.conditions.body?.terrain
+            ? this.preview.terrainApproach(this.conditions.normal)
+            : undefined,
+        });
         const next = Math.min(horizon, seconds + PATH_STEP_SECONDS);
         while (seconds < next - 1e-10) {
           const turning = seconds < changeAt - 1e-10;
@@ -150,8 +160,8 @@ export class ManeuverForecast {
         }
         seconds = next;
         this.preview.copyTransform(this.position, this.orientation);
-        points.push({ position: this.position.clone(), seconds });
       }
+      points.push({ position: this.position.clone(), seconds });
       const result = field.scan(points);
       const reachesComparison =
         !result.obstruction || result.obstruction.seconds >= comparisonSeconds;
@@ -172,6 +182,14 @@ export class ManeuverForecast {
     }
     const brakeInput = { ...createFlightInput(), throttleAdjust: -1 };
     const braking = rollOut(brakeInput);
+    // Test the actual R command separately. Pitch plus lift is a different maneuver.
+    const lift =
+      forecast.hazard?.kind === 'terrain' &&
+      forecast.warning?.recovery &&
+      this.ship.fuelFraction > 0
+        ? rollOut({ ...createFlightInput(), lift: 1 })
+        : null;
+    if (lift && comparePaths(lift, best) > 0) best = lift;
     // The best turn includes the held controls. Braking still counts if the gap is too small
     // for a brake suggestion, and a path that buys time keeps the normal warning active.
     const latestImpact = Math.max(
@@ -207,20 +225,34 @@ export class ManeuverForecast {
           contacts.some(
             (contact) => contact.id === hazard.id && contact.velocity.lengthSq() === 0,
           ));
+    const recovery = forecast.warning?.recovery;
+    const stopMargin = recovery
+      ? recovery.distance - (recovery.stopDistance ?? Infinity)
+      : fixedObstacle
+        ? forecast.end.distanceTo(start) - this.ship.getTelemetry().brakingDistance
+        : Infinity;
+    const canBrake =
+      this.ship.fuelFraction > 0 &&
+      stopMargin >= MANEUVER_MARGIN_M &&
+      !braking.obstruction &&
+      braking.clearance >= MANEUVER_MARGIN_M &&
+      (held.obstruction !== null || braking.clearance - held.clearance >= MANEUVER_MARGIN_M);
+    const canClimb =
+      lift &&
+      !lift.obstruction &&
+      (!canBrake || lift.clearance >= braking.clearance) &&
+      lift.clearance + MANEUVER_MARGIN_M >= best.clearance &&
+      lift.clearance >= MANEUVER_MARGIN_M &&
+      (held.obstruction || lift.clearance - held.clearance >= MANEUVER_MARGIN_M);
     return {
       held,
-      best,
+      // Prefer a simple vertical escape when it clears as well as a compound turn.
+      best: canClimb ? lift : best,
       comparisonSeconds,
       courseRate: actualCourseRate,
       availableCourseRate,
       critical,
-      brake:
-        !braking.obstruction &&
-        braking.clearance >= BRAKE_ADVANTAGE_M &&
-        (!fixedObstacle ||
-          forecast.end.distanceTo(start) >=
-            this.ship.getTelemetry().brakingDistance + BRAKE_ADVANTAGE_M) &&
-        (held.obstruction !== null || braking.clearance - held.clearance >= BRAKE_ADVANTAGE_M),
+      action: canClimb ? 'climb' : canBrake ? 'brake' : null,
     };
   }
 }

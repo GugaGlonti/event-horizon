@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import type { CollisionWarning } from '@/engine/simulation/collisionForecast';
+import type { CollisionWarning, TerrainProfile } from '@/engine/simulation/collisionForecast';
 import type { FlightTelemetry } from '@/engine/simulation/flightTypes';
+import type { ManeuverPreview } from '@/engine/simulation/ManeuverForecast';
 import type { PlanetBraking } from '@/engine/simulation/planetBraking';
 import { type ComputerVoice, defaultComputerVoice } from '@/features/characters/computerVoice';
 import type { Deck } from '@/features/flight/cockpit/deck';
@@ -21,7 +22,7 @@ interface CollisionManeuverReadout {
   readonly clearance: number | null;
   readonly bestClearance: number | null;
   readonly crossing: string | null;
-  readonly brake: boolean;
+  readonly action: ManeuverPreview['action'];
 }
 
 interface CollisionAdvisory {
@@ -55,6 +56,7 @@ interface FlightState {
   notice: string | null;
   destinationFuel: { range: number; warning: boolean } | null;
   planetBraking: (PlanetBraking & { readonly braking: boolean }) | null;
+  terrainProfile: TerrainProfile | null;
   collisionWarning: CollisionWarning | null;
   collisionAdvisory: CollisionAdvisory | null;
   contextAction: ContextAction | null;
@@ -84,6 +86,7 @@ export const useFlightStore = create<FlightState>()((set) => ({
   notice: null,
   destinationFuel: null,
   planetBraking: null,
+  terrainProfile: null,
   collisionWarning: null,
   collisionAdvisory: null,
   contextAction: null,
@@ -112,6 +115,7 @@ export const useFlightStore = create<FlightState>()((set) => ({
       contextFeedback: null,
       destinationFuel: null,
       planetBraking: null,
+      terrainProfile: null,
       collisionWarning: null,
       collisionAdvisory: null,
       phase: active ? 'flying' : state.phase === 'ready' ? 'ready' : 'paused',

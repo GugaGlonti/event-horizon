@@ -1,6 +1,7 @@
 import { type PerspectiveCamera, type Quaternion, Vector2, Vector3 } from 'three';
 import type { ShipModel } from '@/engine/fleet/definitions';
 import { Vector3 as FlightVector, type VectorLike } from '@/engine/math/linear';
+import { type CollisionHazard, sameHazard } from '@/engine/simulation/collisionForecast';
 import { type ManeuverPreview, maneuverPointAt } from '@/engine/simulation/ManeuverForecast';
 import { flightDeck, windshield } from '@/features/flight/cockpit/deck';
 import { COCKPIT_HUD_GLASS, type CockpitPoint } from '@/features/flight/cockpitGeometry';
@@ -194,7 +195,7 @@ export class CollisionProjection {
     preview: ManeuverPreview | null,
     start: VectorLike,
     velocity: VectorLike,
-    primaryHazard?: string,
+    primaryHazard?: CollisionHazard | null,
   ) {
     const range = this.maneuverRange;
     range.visible = false;
@@ -203,7 +204,7 @@ export class CollisionProjection {
     if (!preview) return;
 
     const { held, best, comparisonSeconds } = preview;
-    if (held.obstruction && held.obstruction.name !== primaryHazard) {
+    if (held.obstruction && !sameHazard(held.obstruction, primaryHazard)) {
       const { point } = this.maneuverHazard;
       maneuverPointAt(held.points, held.obstruction.seconds, this.maneuverPoint);
       this.maneuverHazard.visible =
@@ -230,7 +231,8 @@ export class CollisionProjection {
         previous = gate.point;
       }
     }
-    if (best === held || best.obstruction || !best.comparisonPoint) return;
+    if (preview.action === 'brake' || best === held || best.obstruction || !best.comparisonPoint)
+      return;
     this.straightPoint.copy(start).addScaledVector(velocity, comparisonSeconds);
     const from = this.toView(held.comparisonPoint ?? this.straightPoint, this.viewStart);
     const to = this.toView(best.comparisonPoint, this.viewEnd);

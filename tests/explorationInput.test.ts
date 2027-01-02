@@ -18,8 +18,10 @@ import { SYSTEMS } from '@/features/exploration/data/systems';
 import { weatherAddress } from '@/features/exploration/mapWeather';
 import { FLIGHT_CONFIG } from '@/features/flight/config';
 import { FlightSession } from '@/features/flight/FlightSession';
+import { spaceDisplay } from '@/features/flight/instrumentModes';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
+import { usePlanetaryStore } from '@/stores/planetaryStore';
 import { useSceneStore } from '@/stores/sceneStore';
 
 let session: FlightSession;
@@ -80,6 +82,63 @@ afterEach(() => {
 });
 
 describe('exploration input integration', () => {
+  it('pins the display across camera changes without changing the route, controls or selected throttle', () => {
+    const site = session.exploration.world.positions.get('pelagos-survey');
+    const center = session.exploration.world.positions.get('pelagos');
+    if (!site || !center) throw Error('Missing survey site');
+    const up = site.clone().sub(center).normalize();
+    session.controller.relocate(
+      site.clone().addScaledVector(up, 1500),
+      tangentFrame(up),
+      25,
+      'travel',
+    );
+    advance(0.25);
+    const display = () => usePlanetaryStore.getState().display;
+    expect(display().bodyId).toBe('pelagos');
+    key('KeyW');
+    advance(0.25);
+    const throttle = session.controller.throttleSetting;
+    expect(throttle).toBeGreaterThan(0);
+    key('KeyZ');
+    expect(display().manual).toBe(true);
+    expect(session.controller.throttleSetting).toBe(throttle);
+    advance(0.15);
+    expect(session.controller.throttleSetting).toBeGreaterThan(throttle);
+    release('KeyW');
+    const forecast = session.collisionForecast;
+    const profile = useFlightStore.getState().terrainProfile;
+    key('Backslash');
+    expect(display().vision).toBeNull();
+    key('KeyT');
+    key('KeyT', true);
+    expect(display().vision).toBe(false);
+    expect(session.collisionForecast).toBe(forecast);
+    expect(useFlightStore.getState().terrainProfile).toBe(profile);
+    key('KeyZ', true);
+    key('KeyC');
+    advance(0.2);
+    expect(useFlightStore.getState().cameraMode).toBe('cockpit');
+    expect(display().manual).toBe(true);
+    expect(display().vision).toBe(false);
+    key('KeyM');
+    key('KeyT');
+    key('KeyZ');
+    expect(display().vision).toBe(false);
+    expect(display().manual).toBe(true);
+    session.goToMapDestination('solara', 'pelagos-survey');
+    advance(0.25);
+    const revision = session.autopilotRoute?.revision;
+    expect(revision).toBeDefined();
+    key('KeyT');
+    expect(display().vision).toBeNull();
+    key('KeyZ');
+    expect(display().manual).toBe(false);
+    advance(0.15);
+    expect(session.autopilotRoute?.revision).toBe(revision);
+    expect(session.autopilotContactId).toBe('pelagos-survey');
+  });
+
   it.each(['Tab', 'click'] as const)(
     'uses %s to lock an obstructed departure and automatically jumps at the waypoint',
     async (input) => {
@@ -661,7 +720,8 @@ describe('exploration input integration', () => {
       drift = Math.max(drift, offset.addScaledVector(up, -offset.dot(up)).length());
     }
     expect(session.stationReadout.phase).toBe('landed');
-    expect(drift).toBeLessThan(35);
+    expect(drift).toBeGreaterThan(350);
+    expect(drift).toBeLessThan(410);
   });
 
   it('changes berths when the selected hangar is claimed during the approach', () => {
@@ -1019,8 +1079,10 @@ describe('exploration input integration', () => {
     expect(session.controller.surface.phase).toBe('landed');
     expect(session.autopilotActive).toBe(false);
     expect(session.automaticGear).toBe(true);
+    expect(usePlanetaryStore.getState().display.landing).toBe(true);
     key('Tab');
     advance(2);
+    expect(usePlanetaryStore.getState().display.landing).toBe(false);
     expect(session.controller.surface.phase).toBe('taking-off');
     expect(session.automaticGear).toBe(true);
     key('KeyR');
@@ -1038,9 +1100,11 @@ describe('exploration input integration', () => {
       session.exploration.selectTarget(id);
       key('Tab');
       const phases = new Set<string>();
+      let approach = false;
       for (let i = 0; i < 110 && session.autopilotContactId; i++) {
         advance(1);
         phases.add(session.autopilotRoute?.stage ?? 'done');
+        approach ||= usePlanetaryStore.getState().display.approach;
       }
       const debug = JSON.stringify([
         id,
@@ -1050,11 +1114,13 @@ describe('exploration input integration', () => {
         session.planetaryReadout?.altitude,
       ]);
       if (id === 'pelagos-survey') {
+        expect(approach, debug).toBe(true);
         expect(session.controller.surface.phase, debug).toBe('landed');
         expect(phases.has('Taking off')).toBe(true);
         expect(phases.has('Landing')).toBe(true);
       } else {
         expect(session.stationReadout.phase, debug).toBe('landed');
+        expect(usePlanetaryStore.getState().display.bodyId).toBeNull();
         expect(phases.has('Taking off')).toBe(true);
       }
       expect(session.autopilotRoute).toBeNull();
@@ -1295,6 +1361,16 @@ describe('exploration input integration', () => {
     },
   );
 
+  it('stows a pinned local display at the jump handoff before the next telemetry sample', () => {
+    session.exploration.selectDestination('vesper');
+    usePlanetaryStore.setState({
+      display: { ...spaceDisplay, bodyId: 'pelagos', manual: true, vision: true },
+    });
+    expect(session.exploration.beginJump()).toBe(true);
+    key('KeyZ');
+    expect(usePlanetaryStore.getState().display).toEqual(spaceDisplay);
+  });
+
   it('cycles cameras through every jump phase and keeps the selected view on arrival', async () => {
     const { jump } = session.exploration;
     session.exploration.selectDestination('vesper');
@@ -1534,7 +1610,7 @@ describe('exploration input integration', () => {
     expect(useFlightStore.getState()).toMatchObject({ phase: 'paused', pauseMenuOpen: true });
   });
 
-  it('ignores T, clears targets with X and releases the map shortcut on disposal', () => {
+  it('keeps targets on T, clears them with X and releases the map shortcut on disposal', () => {
     const initial = session.exploration.navigation.targetId;
     key('KeyT');
     expect(session.exploration.navigation.targetId).toBe(initial);

@@ -49,6 +49,31 @@ describe('flight presentation boundaries', () => {
     expect(session.renderWorld.time).toBe(session.exploration.world.time);
   });
 
+  it('hands the profile to pad guidance during a safe Helios descent without false alarms', () => {
+    const session = new FlightSession();
+    const { stations, player } = session.combat.simulation;
+    const station = stations?.facility(heliosStation);
+    const port = station?.ports[0];
+    if (!stations || !station || !port) throw Error('Missing Helios pad');
+    const pose = portPose(stations.world, station, port);
+    session.controller.relocate(pose.approach, pose.orientation, 0, 'travel');
+    session.controller.resolveMotion(pose.approach, pose.velocity);
+    player.sync();
+    useFlightStore.getState().setFlightActive(true);
+    session.advance(0.1);
+    expect(useFlightStore.getState().terrainProfile?.bodyId).toBe('pelagos');
+    expect(stations.request(player.id, station.id, port.id)).toBeNull();
+    let minimum = Infinity;
+    for (let i = 0; i < 350 && stations.state(player.id).phase !== 'landed'; i++) {
+      session.advance(0.1);
+      expect(useFlightStore.getState().collisionWarning).toBeNull();
+      expect(useFlightStore.getState().terrainProfile).toBeNull();
+      minimum = Math.min(minimum, session.stationReadout.surfacePad?.height ?? Infinity);
+    }
+    expect(stations.state(player.id).phase).toBe('landed');
+    expect(minimum).toBeCloseTo(0, 1);
+  });
+
   it('publishes telemetry at the configured cadence instead of every render frame', () => {
     const session = new FlightSession();
     useFlightStore.getState().setFlightActive(true);
@@ -170,7 +195,7 @@ describe('flight presentation boundaries', () => {
     session.advance(0.1);
     expect(useFlightStore.getState().planetBraking).toBeNull();
     expect(useFlightStore.getState().collisionWarning?.bodyId).toBe('pelagos');
-    expect(session.collisionManeuver?.brake).toBe(false);
+    expect(session.collisionManeuver?.action).toBeNull();
   });
 
   it('tracks impact and close-pass guidance through map use until the course is clear', () => {
@@ -365,7 +390,7 @@ describe('flight presentation boundaries', () => {
         comparisonSeconds: 2,
         courseRate: 4,
         availableCourseRate: 20,
-        brake: false,
+        action: null,
         critical: false,
       },
       start,

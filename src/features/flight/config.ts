@@ -10,6 +10,8 @@ export const GAME_CONFIG = {
   collisionManeuverInterval: 0.1,
   navigationKeys: {
     map: 'KeyM',
+    instruments: 'KeyZ',
+    vision: 'KeyT',
     clearTarget: 'KeyX',
   },
   planetMarkers: { range: 300_000, limit: 3 },

@@ -56,6 +56,7 @@ import {
   type WorldSnapshot,
 } from '@/engine/network/protocol';
 import { sameSite, walkSite } from '@/engine/network/SharedWalk';
+import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { planetaryTelemetry, skyAt } from '@/engine/planetary/telemetry';
@@ -74,6 +75,8 @@ import {
   COLLISION_IMMINENT_SECONDS,
   type CollisionForecast,
   forecastCollision,
+  sameHazard,
+  terrainProfile,
 } from '@/engine/simulation/collisionForecast';
 import { FixedStepLoop } from '@/engine/simulation/FixedStepLoop';
 import { FlightController } from '@/engine/simulation/FlightController';
@@ -85,6 +88,7 @@ import {
 import { ManeuverForecast, type ManeuverPreview } from '@/engine/simulation/ManeuverForecast';
 import { planetBraking } from '@/engine/simulation/planetBraking';
 import { type GameplayAction, performGameplayAction } from '@/engine/simulation/shipActions';
+import { scanTerrain, type TerrainRadar } from '@/engine/simulation/terrainRadar';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
 import { stationForTarget } from '@/engine/stations/stationTypes';
 import { stationTelemetry } from '@/engine/stations/telemetry';
@@ -118,7 +122,14 @@ import {
 import { flightCollisionContacts } from '@/features/flight/flightCollisionContacts';
 import { fuelRangeAtSetting, remainingRouteDistance } from '@/features/flight/flightInstruments';
 import { HyperspaceFlight } from '@/features/flight/HyperspaceFlight';
+import {
+  instrumentDisplay,
+  spaceDisplay,
+  surfaceCourse,
+  toggleVision,
+} from '@/features/flight/instrumentModes';
 import { LandingGear } from '@/features/flight/landingGear';
+import { ProximityWarnings } from '@/features/flight/proximity';
 import { RenderWorld } from '@/features/flight/RenderWorld';
 import { MultiplayerSession } from '@/features/multiplayer/MultiplayerSession';
 import { ActivitySignals } from '@/features/story/ActivitySignals';
@@ -173,6 +184,10 @@ export class FlightSession {
   get radioView() {
     return this.crewRadio.current;
   }
+  private resumeWarning = false;
+  private readonly proximity = new ProximityWarnings();
+  private readonly collisionSurface = new SurfaceSample();
+  private radar: TerrainRadar | null = null;
   private forecast: CollisionForecast | null = null;
   get collisionForecast() {
     return this.forecast;
@@ -243,6 +258,31 @@ export class FlightSession {
     return range === null ? null : { range, warning: distance > range };
   }
 
+  toggleInstrumentFlight = () => this.toggleDisplay('instruments');
+  toggleSyntheticVision = () => this.toggleDisplay('vision');
+
+  private toggleDisplay(control: 'instruments' | 'vision') {
+    const { cameraMode } = useFlightStore.getState();
+    const { display, readout } = usePlanetaryStore.getState();
+    if (
+      !this.pilotActive ||
+      this.inspection ||
+      this.visit?.access.away ||
+      this.exploration.jump.busy ||
+      this.combat.simulation.player.health.destroyed ||
+      !display.bodyId ||
+      (cameraMode !== 'chase' && cameraMode !== 'cockpit') ||
+      readout?.phase !== 'flying' ||
+      useStationStore.getState().readout?.phase === 'taking-off' ||
+      useExplorationStore.getState().departure
+    )
+      return;
+    usePlanetaryStore.setState({
+      display:
+        control === 'vision' ? toggleVision(display) : { ...display, manual: !display.manual },
+    });
+  }
+
   private publishPlanetary() {
     const readout = stationTelemetry(
       this.combat.simulation,
@@ -251,7 +291,7 @@ export class FlightSession {
     );
     useStationStore.setState({ readout });
     const sample = new SurfaceSample();
-    const planet = planetaryTelemetry(this.controller, sample);
+    const planet = planetaryTelemetry(this.controller, sample, readout.surfacePad?.inbound);
     // Keep flight telemetry at the ship even when the walker crosses into night.
     const field = this.visit?.outdoors;
     const walker = this.visit?.access.walker;
@@ -264,26 +304,27 @@ export class FlightSession {
           )
         : null;
     this.landingGear.update(this.combat.simulation, planet);
-    usePlanetaryStore.setState({ readout: planet });
-    const pad = this.landingContext(readout);
-    const { player } = this.combat.simulation;
-    const environment = this.forecastEnvironment;
-    const manual = !this.autopilotActive && !this.shipLock && planet.travelMode !== 'surface';
-    const guidance =
-      manual && environment
-        ? planetBraking(
-            environment,
-            this.exploration.navigation.targetId,
-            player.position,
-            player.velocity,
-            player.radius,
-            useFlightStore.getState().telemetry.brakingDistance,
-          )
-        : null;
+    const { navigation, departure } = useExplorationStore.getState();
+    const display = this.exploration.jump.busy
+      ? spaceDisplay
+      : instrumentDisplay(
+          usePlanetaryStore.getState().display,
+          planet,
+          readout,
+          surfaceCourse(sample, readout, navigation),
+          !!departure,
+        );
+    if (
+      display.bodyId &&
+      !departure &&
+      (!this.multiplayer.enabled || this.multiplayer.network.active)
+    )
+      this.proximity.sample(planet, readout, display.landing);
+    else this.proximity.reset();
+    usePlanetaryStore.setState({ readout: planet, display });
     useFlightStore.setState({
-      contextAction: this.contextSuggestion(pad, sample),
+      contextAction: this.contextSuggestion(this.landingContext(readout), sample),
       destinationFuel: this.destinationFuel(),
-      planetBraking: guidance && { ...guidance, braking: this.controller.brakingEffort > 0.01 },
     });
   }
 
@@ -296,7 +337,7 @@ export class FlightSession {
       this.exploration.jump.busy ||
       player.health.destroyed ||
       player.transferring ||
-      this.controller.flightLocked ||
+      (this.controller.flightLocked && !this.stationReadout.approach) ||
       this.controller.surface.phase !== 'flying' ||
       (enabled && (!network.active || network.latest?.systemId !== environment.world.definition.id))
     )
@@ -310,17 +351,26 @@ export class FlightSession {
     const { player } = simulation;
     const environment = this.forecastEnvironment;
     if (!environment) {
-      if (this.forecast || this.collisionForecastElapsed || this.collisionManeuverElapsed)
+      if (
+        this.forecast ||
+        this.radar ||
+        state.planetBraking ||
+        state.collisionAdvisory ||
+        state.collisionWarning ||
+        this.collisionForecastElapsed ||
+        this.collisionManeuverElapsed
+      )
         this.clearCollisionForecast();
-      if (state.collisionWarning || state.collisionAdvisory || state.planetBraking)
-        useFlightStore.setState({
-          collisionWarning: null,
-          collisionAdvisory: null,
-          planetBraking: null,
-        });
       return;
     }
 
+    // Resolve the previous encounter before the first resumed audio frame. An empty
+    // forecast during pause is not a new approach or a reason to repeat a call.
+    if (this.resumeWarning) {
+      this.collisionForecastElapsed = GAME_CONFIG.collisionForecastInterval;
+      this.collisionManeuverElapsed = GAME_CONFIG.collisionManeuverInterval;
+      this.resumeWarning = false;
+    }
     const elapsed = Math.min(delta, GAME_CONFIG.maxFrameTime);
     this.collisionForecastElapsed += elapsed;
     this.collisionManeuverElapsed += elapsed;
@@ -331,6 +381,26 @@ export class FlightSession {
       this.collisionForecastElapsed,
       forecastInterval,
     );
+
+    const refresh = this.collisionManeuverElapsed + Number.EPSILON >= maneuverInterval;
+    const surface = environment.sample(player.position, this.collisionSurface);
+    const approach = this.controller.terrainApproach(surface.normal);
+    const legSeconds = simulation.stations?.forecastSeconds(player);
+    const local =
+      surface.altitude < SURFACE_FLIGHT_CONFIG.liftMaxAltitude + 2000 || surface.density > 0.0005;
+    if (!local || this.radar?.bodyId !== surface.body?.id) this.radar = null;
+    if (local && refresh)
+      this.radar = scanTerrain(
+        environment.world,
+        surface,
+        this.controller,
+        player.position,
+        player.velocity,
+        player.radius,
+        this.input,
+        approach,
+        legSeconds,
+      );
 
     const previousHazard = this.forecast?.hazard;
     const previousManeuver = this.maneuver;
@@ -343,15 +413,15 @@ export class FlightSession {
       environment,
       contacts,
       previousHazard,
+      this.radar,
+      approach,
+      legSeconds,
     );
     const { hazard, warning } = forecast;
-    if (
-      hazard?.id !== previousHazard?.id ||
-      hazard?.kind !== previousHazard?.kind ||
-      Boolean(warning) !== Boolean(this.forecast?.warning)
-    )
-      this.maneuver = null;
-    if (this.collisionManeuverElapsed + Number.EPSILON >= maneuverInterval) {
+    const changed =
+      !sameHazard(hazard, previousHazard) || Boolean(warning) !== Boolean(this.forecast?.warning);
+    if (changed) this.maneuver = null;
+    if (refresh) {
       this.maneuver = this.maneuverForecast.update(
         forecast,
         this.input,
@@ -377,31 +447,88 @@ export class FlightSession {
     const closePass = warning ? null : (hazard?.name ?? null);
     const maneuver = critical ? null : this.maneuver;
     const previousAdvisory = state.collisionAdvisory;
-    let collisionAdvisory: typeof state.collisionAdvisory = null;
-    if (maneuver || closePass) {
-      if (maneuver === previousManeuver && previousAdvisory?.closePass === closePass) {
-        collisionAdvisory = previousAdvisory;
-      } else {
-        collisionAdvisory = {
-          closePass,
-          maneuver: maneuver && {
-            turnRate: maneuver.courseRate,
-            availableTurnRate: maneuver.availableCourseRate,
-            clearance: maneuver.held.obstruction ? null : maneuver.held.clearance,
-            bestClearance: maneuver.best.obstruction ? null : maneuver.best.clearance,
-            crossing:
-              maneuver.held.obstruction?.name === hazard?.name
+    // A braking deadline can pass between the two 10 Hz maneuver searches.
+    const action =
+      !warning ||
+      !maneuver ||
+      this.controller.fuelFraction <= 0 ||
+      (maneuver.action === 'brake' && warning.recovery && (warning.recovery.brakeIn ?? 0) <= 0)
+        ? null
+        : maneuver.action;
+    const reuse =
+      maneuver === previousManeuver &&
+      previousAdvisory?.closePass === closePass &&
+      (previousAdvisory.maneuver?.action ?? null) === action;
+    const collisionAdvisory = reuse
+      ? previousAdvisory
+      : maneuver || closePass
+        ? {
+            closePass,
+            maneuver: maneuver && {
+              turnRate: maneuver.courseRate,
+              availableTurnRate: maneuver.availableCourseRate,
+              clearance: maneuver.held.obstruction ? null : maneuver.held.clearance,
+              bestClearance: maneuver.best.obstruction ? null : maneuver.best.clearance,
+              crossing: sameHazard(maneuver.held.obstruction, hazard)
                 ? null
                 : (maneuver.held.obstruction?.name ?? null),
-            brake: maneuver.brake,
-          },
-        };
-      }
+              action,
+            },
+          }
+        : null;
+    // Publish one decision to the HUD, fitted panels, navigation plot, map and audio.
+    const manual =
+      !this.autopilotActive && !this.shipLock && this.controller.travelMode !== 'surface';
+    let planet = state.planetBraking;
+    if (
+      !manual ||
+      closePass ||
+      critical ||
+      (warning && !warning.bodyId) ||
+      action === 'climb' ||
+      this.controller.fuelFraction <= 0
+    )
+      planet = null;
+    else if (refresh || changed || warning) {
+      const cue = planetBraking(
+        environment,
+        this.exploration.navigation.targetId,
+        player.position,
+        player.velocity,
+        player.radius,
+        state.telemetry.brakingDistance,
+        approach,
+        collisionWarning,
+      );
+      planet = cue && { ...cue, braking: this.controller.brakingEffort > 0.01 };
     }
-    if (collisionWarning !== state.collisionWarning || collisionAdvisory !== previousAdvisory)
-      useFlightStore.setState({ collisionWarning, collisionAdvisory });
+    const profile = !this.radar
+      ? null
+      : refresh || changed
+        ? terrainProfile(this.radar, forecast)
+        : state.terrainProfile;
+    if (
+      collisionWarning !== state.collisionWarning ||
+      collisionAdvisory !== previousAdvisory ||
+      profile !== state.terrainProfile ||
+      planet !== state.planetBraking
+    )
+      useFlightStore.setState({
+        collisionWarning,
+        collisionAdvisory,
+        terrainProfile: profile,
+        planetBraking: planet,
+      });
   }
   private clearCollisionForecast() {
+    if (this.forecast?.warning) this.resumeWarning = true;
+    this.radar = null;
+    useFlightStore.setState({
+      collisionWarning: null,
+      collisionAdvisory: null,
+      terrainProfile: null,
+      planetBraking: null,
+    });
     this.collisionForecastElapsed = 0;
     this.collisionManeuverElapsed = 0;
     this.forecast = null;
@@ -733,6 +860,7 @@ export class FlightSession {
     resumeVisit = false,
   ) {
     this.realm = realm;
+    usePlanetaryStore.setState({ display: spaceDisplay });
     const characterLab =
       this.developerTools &&
       (realm.metadata.id === CHARACTER_LAB_ID || realm.metadata.id === 'structure-lab');
@@ -910,6 +1038,8 @@ export class FlightSession {
           useFlightStore.setState({ contextFeedback: null });
         },
         onDepart: (direction, launchDirection, start, horizon) => {
+          this.clearCollisionForecast();
+          usePlanetaryStore.setState({ display: spaceDisplay });
           this.resumePending = true;
           if (useExplorationStore.getState().overlay)
             useFlightStore.setState({ pauseMenuOpen: false });
@@ -1672,7 +1802,7 @@ export class FlightSession {
     this.alertAudio.stop();
     this.comms.stop();
     this.clearCollisionForecast();
-    useFlightStore.setState({ collisionWarning: null, collisionAdvisory: null });
+    this.proximity.reset();
     if (resetCamera) this.resetVersion += 1;
     this.publishPlanetary();
   }
@@ -2400,6 +2530,11 @@ export class FlightSession {
       return;
     }
     const keys = GAME_CONFIG.navigationKeys;
+    if ((event.code === keys.instruments || event.code === keys.vision) && inFlight && !jumping) {
+      event.preventDefault();
+      this.toggleDisplay(event.code === keys.vision ? 'vision' : 'instruments');
+      return;
+    }
     if (event.code !== keys.map && event.code !== keys.clearTarget) return;
     event.preventDefault();
     if (!rendererReady || jumping || this.combat.simulation.player.health.destroyed) return;
@@ -2612,6 +2747,7 @@ export class FlightSession {
       return;
     }
     if (this.visit?.access.away) return;
+    usePlanetaryStore.setState({ display: spaceDisplay });
     this.pause();
     if (this.multiplayer.enabled) {
       if (!this.fleet.getSnapshot().profile) this.multiplayer.network.action({ kind: 'respawn' });

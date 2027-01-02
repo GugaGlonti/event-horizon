@@ -1147,13 +1147,24 @@ export class FlightController {
     this.distance += this.speed * dt;
   }
 
+  /** Same fitted braking curve for inertial instruments and surface-relative forecasts. */
+  estimateStop(speed: number, input?: Readonly<FlightInput>) {
+    return this.flightMode === 'travel'
+      ? continuousStop(
+          speed,
+          this.brakingScale * pilotRate(input, -1),
+          this.longitudinalAcceleration,
+        )
+      : {
+          seconds: speed / this.config.brakeDeceleration,
+          distance: speed ** 2 / (2 * this.config.brakeDeceleration),
+        };
+  }
+
   getTelemetry(input?: Readonly<FlightInput>): FlightTelemetry {
     this.forward.set(0, 0, -1).applyQuaternion(this.orientation);
     const acceleration = this.flightMode === 'travel' ? this.longitudinalAcceleration : 0;
-    const stop =
-      this.flightMode === 'travel'
-        ? continuousStop(this.speed, this.brakingScale * pilotRate(input, -1), acceleration)
-        : null;
+    const stop = this.estimateStop(this.speed, input);
     return {
       speed: this.speed,
       throttle: this.throttle,
@@ -1169,8 +1180,8 @@ export class FlightController {
       sublightLimit: this.sublightSpeedLimit,
       brakingForCombat: this.brakingForCombat,
       combatActive: this.shieldsEnabled,
-      brakingDistance: stop?.distance ?? this.speed ** 2 / (2 * this.config.brakeDeceleration),
-      ...(stop && {
+      brakingDistance: stop.distance,
+      ...(this.flightMode === 'travel' && {
         continuousDrive: {
           stopSeconds: stop.seconds,
           acceleration,

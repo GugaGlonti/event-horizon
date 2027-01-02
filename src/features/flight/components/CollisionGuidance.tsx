@@ -136,7 +136,7 @@ export const CollisionGuidance = memo(function CollisionGuidance({
           );
         }
 
-        projection.maneuver(maneuver, session.position, forecast.velocity, hazard?.name);
+        projection.maneuver(maneuver, session.position, forecast.velocity, hazard);
         const holdPoint = projection.maneuverHazard;
         show(heldHazard.current, holdPoint.visible);
         if (holdPoint.visible) markAt(heldHazard.current, holdPoint.point);
