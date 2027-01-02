@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   type AnimationAction,
   type AnimationClip,
@@ -389,6 +389,17 @@ export function ProductionAsset({
     };
   }, [view, source, character, count, progress]);
 
+  // A floor reflection can render the clone before its first frame callback.
+  // Apply a fixed inspection level before that pass can upload all three hulls.
+  useLayoutEffect(() => {
+    if (!view?.levels.length || lod === 'auto') return;
+    for (const [index, level] of view.levels.entries()) {
+      if (level) level.visible = index === lod;
+      view.intervals[index]?.value.set(0, Number(index === lod), 0);
+    }
+    if (view.mechanics) view.mechanics.visible = count === 1 && lod === 0;
+  }, [view, count, lod]);
+
   useFrame(({ camera, size }, dt) => {
     if (!view) return;
     // Keep the gear in sync while the cockpit camera hides the exterior.
@@ -409,7 +420,7 @@ export function ProductionAsset({
       action.time = duration * (1 - Math.abs(phase.current - 1));
       mixer.update(0);
     }
-    if (!view.levels.length || !(camera instanceof PerspectiveCamera)) return;
+    if (lod !== 'auto' || !view.levels.length || !(camera instanceof PerspectiveCamera)) return;
     root.current.getWorldPosition(centre.current);
     const radius = Math.max(...asset.entry.dimensions) * 0.5;
     const pixels = projectedRadius(
@@ -420,13 +431,12 @@ export function ProductionAsset({
     assetLodCuts(pixels, view.levels.length, cuts.current);
     for (const [index, level] of view.levels.entries()) {
       if (!level) continue;
-      const lo = lod === 'auto' ? (cuts.current[index] ?? 0) : 0;
-      const hi = lod === 'auto' ? (cuts.current[index + 1] ?? 0) : Number(index === lod);
+      const lo = cuts.current[index] ?? 0;
+      const hi = cuts.current[index + 1] ?? 0;
       level.visible = hi - lo > 0.0001;
       view.intervals[index]?.value.set(lo, hi, 0);
     }
-    if (view.mechanics)
-      view.mechanics.visible = count === 1 && (lod === 0 || (lod === 'auto' && pixels > 43));
+    if (view.mechanics) view.mechanics.visible = count === 1 && pixels > 43;
   }, -0.07);
   return (
     <group ref={root} dispose={null}>
