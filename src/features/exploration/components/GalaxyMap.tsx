@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
-import { HYPERSPACE_TIMING, hyperspaceDuration } from '@/engine/navigation/HyperspaceController';
 import { travelDistance } from '@/engine/navigation/hyperspaceRoute';
 import type { StarSystemDefinition } from '@/engine/world/worldTypes';
 import { GALAXY_CHART_VIEW_BOX, galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
@@ -11,6 +10,7 @@ import { crewLocation } from '../mapContacts';
 import { CapitalName } from './CapitalName';
 import { crewDescription, MapCrew, SystemCrew } from './MapCrew';
 import { type ChartLayout, chartInspector, MapPanel } from './MapPanel';
+import { DestinationWeather } from './WeatherIndicators';
 
 // The chart background is static. A single SVG path keeps the exact circles
 // without mounting a separate React element for every star on first use.
@@ -47,18 +47,21 @@ export function GalaxyMap({
     [currentSystem, selected, systems],
   );
   const distance = currentSystem ? travelDistance(currentSystem, selected) : 0;
-  const seconds =
-    (distance > 0 ? session.exploration.estimatedTurnSeconds(selected) : 0) -
-    HYPERSPACE_TIMING.overlapSeconds +
-    HYPERSPACE_TIMING.ACCELERATING +
-    hyperspaceDuration(distance) +
-    HYPERSPACE_TIMING.EXITING;
+  const seconds = session.exploration.estimatedJumpSeconds(selected);
   const exploration = session.exploration;
   const highlights = [
     ...selected.bodies.flatMap((body) =>
       (body.settlements ?? []).filter((city) => city.kind === 'capital'),
     ),
-    ...(selected.stations ?? []).filter((station) => station.type !== 'surface'),
+    ...(selected.stations ?? []).filter(
+      (station) =>
+        !station.surfaceAnchor ||
+        !selected.bodies.some((body) =>
+          body.settlements?.some(
+            (city) => city.kind === 'capital' && station.id === `${city.id}-spaceport`,
+          ),
+        ),
+    ),
   ];
   return (
     <MapPanel
@@ -214,16 +217,21 @@ export function GalaxyMap({
                 {selected.civilization?.replaceAll('_', ' ')} ·{' '}
                 {selected.bodies.flatMap((b) => b.settlements ?? []).length} settlements
               </dd>
-              <dd className="mt-1 text-sm leading-5 normal-case text-phosphor-dim">
+              <dd className="mt-1 grid gap-1 text-sm leading-5 normal-case text-phosphor-dim">
                 {highlights.length === 0 && 'Uninhabited survey worlds'}
-                {highlights.map((site, index) => (
-                  <span key={site.id}>
-                    {index > 0 && ' / '}
-                    {'kind' in site && site.kind === 'capital' ? (
-                      <CapitalName name={site.name} />
-                    ) : (
-                      site.name
-                    )}
+                {highlights.map((site) => (
+                  <span
+                    key={site.id}
+                    className="flex flex-wrap items-center justify-between gap-x-2"
+                  >
+                    <span>
+                      {'kind' in site && site.kind === 'capital' ? (
+                        <CapitalName name={site.name} />
+                      ) : (
+                        site.name
+                      )}
+                    </span>
+                    <DestinationWeather system={selected} id={site.id} />
                   </span>
                 ))}
               </dd>

@@ -7,6 +7,7 @@ import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { bodyLabel } from '../mapContacts';
 import { BrakingTrajectory } from './BrakingTrajectory';
+import { LandingWeather, StormWarning } from './ApproachForecast';
 import { FlightRadar } from './FlightRadar';
 
 export function NavigationHud({
@@ -194,6 +195,9 @@ export function NavigationHud({
             )}
           </button>
         )}
+        {!planRoute && !followed && !departure && system && target?.surface && (
+          <LandingWeather recessed={recessed} session={session} system={system} id={target.id} />
+        )}
         {!planRoute &&
           (approach
             ? showPlot && (
@@ -288,6 +292,7 @@ export function NavigationHud({
             )}
           </p>
         )}
+        {controls && !parked && !recessed && <StormWarning session={session} />}
         {detail && !(parked && detail === 'Landed') && (
           <p
             role="status"

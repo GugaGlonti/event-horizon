@@ -9,6 +9,7 @@ import { usePlanetaryStore } from '@/stores/planetaryStore';
 import { useStationStore } from '@/stores/stationStore';
 import { surveyBody } from '../globeProjection';
 import type { MapDestination } from '../mapContacts';
+import { useCourseWeather } from './ApproachForecast';
 import { GalaxyMap } from './GalaxyMap';
 import { LocalSystemMap } from './LocalSystemMap';
 import { MapCourse } from './MapCourse';
@@ -51,6 +52,7 @@ export function MapCharts({
   const system = exploration.systems.find((entry) => entry.id === selection?.systemId) ?? current;
   const preview = system.id !== current.id;
   const targetId = selection ? selection.contactId : activeTarget;
+  const courseWeather = useCourseWeather(session, system, targetId);
   const nearbyId = usePlanetaryStore((state) => (selection ? undefined : state.readout?.bodyId));
   const body = useMemo(() => surveyBody(system, targetId, nearbyId), [system, targetId, nearbyId]);
   function chooseSearchResult(destination: MapDestination) {
@@ -144,12 +146,24 @@ export function MapCharts({
                 />
               )}
               <LocalSystemMap key={system.id} {...contacts} layout={layout} survey={body} />
-              <PlanetaryMap session={session} {...contacts} body={body} layout={layout} />
+              <PlanetaryMap
+                session={session}
+                courseWeather={courseWeather}
+                {...contacts}
+                body={body}
+                layout={layout}
+              />
             </div>
           )}
         </div>
       </MapLeads.Provider>
-      <MapCourse session={session} system={system} preview={preview} targetId={targetId} />
+      <MapCourse
+        session={session}
+        courseWeather={courseWeather}
+        system={system}
+        preview={preview}
+        targetId={targetId}
+      />
     </MapDialog>
   );
 }

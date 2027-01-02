@@ -1,7 +1,10 @@
 import { Quaternion, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Vector3 as Point } from '@/engine/math/linear';
 import { HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
 import { routeOrientation } from '@/engine/navigation/hyperspaceRoute';
+import { weatherAt } from '@/engine/planetary/environment';
+import { stormCellsAt } from '@/engine/planetary/stormCells';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
 import type { StarSystemDefinition } from '@/engine/world/worldTypes';
 import { SYSTEMS } from '@/features/exploration/data/systems';
@@ -104,6 +107,19 @@ describe('exploration transactions', () => {
     expect(session.openMap()).toBe(true);
     expect(session.openMap('galaxy')).toBe(false);
     expect(useExplorationStore.getState().overlay).toBe('local');
+  });
+
+  it('uses the live simulation clock for survey forecasts while previewing another system', () => {
+    const { session } = create();
+    const position = new Vector3().fromArray(session.world.arrival().position);
+    session.openMap('galaxy');
+    session.selectDestination('vesper');
+    session.synchronizeTime(985650);
+    session.advance(0.1, position, new Quaternion(), true);
+    expect(useExplorationStore.getState().chart.time).toBeCloseTo(985650.1);
+    session.advance(0.1, position, new Quaternion(), false);
+    expect(useExplorationStore.getState().chart.time).toBeCloseTo(985650.1);
+    expect(session.world.definition.id).toBe('solara');
   });
 
   it('publishes route distance, remaining time and source identity, and freezes the HUD on hold', async () => {
@@ -223,6 +239,10 @@ describe('exploration transactions', () => {
 
   it('travels Solara → Vesper → Aether → Solara, commits once per journey and restores flight', async () => {
     const { session, events } = create();
+    const source = session.world.definition.bodies.find((b) => b.id === 'pelagos');
+    if (!source) throw new Error('Missing Pelagos');
+    const continuous = structuredClone(source);
+    const first = structuredClone(stormCellsAt(continuous, session.world.time));
     for (const destination of ['vesper', 'aether', 'solara']) {
       session.selectDestination(destination);
       expect(session.beginJump()).toBe(true);
@@ -231,7 +251,18 @@ describe('exploration transactions', () => {
       expect(session.world.definition.id).toBe(destination);
       expect(session.navigation.targetId).toBe(definition(destination).defaultTargetId);
       expect(session.jump.phase).toBe('IDLE');
+      stormCellsAt(continuous, session.world.time);
     }
+    const returned = session.world.definition.bodies.find((b) => b.id === 'pelagos');
+    if (!returned) throw new Error('Missing Pelagos after jump');
+    const time = session.world.time;
+    const cells = stormCellsAt(returned, time);
+    expect(cells).toEqual(stormCellsAt(continuous, time));
+    const survivor = cells.find((c) => first.some((prior) => prior.path.id === c.path.id));
+    if (!survivor) throw new Error('Expected a surviving storm');
+    expect(survivor.center).not.toEqual(first.find((c) => c.path.id === survivor.path.id)?.center);
+    const point = new Point().copy(survivor.center);
+    expect(weatherAt(returned, time, point)).toEqual(weatherAt(continuous, time, point));
     expect(events.onCommit).toHaveBeenCalledTimes(3);
     expect(events.onRestore).toHaveBeenCalledTimes(3);
   });

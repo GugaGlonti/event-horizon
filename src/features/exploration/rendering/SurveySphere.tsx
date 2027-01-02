@@ -1,12 +1,19 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { type RefObject, useImperativeHandle, useMemo, useRef } from 'react';
-import { Matrix3, type ShaderMaterial } from 'three';
+import { type RefObject, useImperativeHandle, useLayoutEffect, useMemo, useRef } from 'react';
+import { DataTexture, LinearFilter, Matrix3, RepeatWrapping, type ShaderMaterial } from 'three';
+import type { Vector3 } from '@/engine/math/linear';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { celestialNoise } from '@/features/planets/rendering/celestialNoise';
 import { celestialPalette, fallbackSurface } from '@/features/planets/rendering/celestialPalette';
 import { gasGiantBelts } from '@/features/planets/rendering/gasGiantMaterial';
+import { reserveVisualBytes } from '@/features/planets/rendering/visualBudget';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useExplorationStore } from '@/stores/explorationStore';
 import type { GlobeProjection } from '../globeProjection';
+import { paintSurveyLayer, type SurveyLayer, surveyLayers } from '../surveyLayers';
+import { weatherWidth } from '../surveyWeather';
 import { useSurveyAtlas } from './surveyAtlas';
+import { surveyOverlay } from './surveyOverlay';
 
 // The chart is orthographic. The unit sphere fills its square viewport exactly.
 const vertex = /* glsl */ `
@@ -25,6 +32,8 @@ const fragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform mat3 uFrame;
   uniform samplerCube uSurface;
+  uniform sampler2D uWeather;
+  uniform bool uShowWeather;
   uniform vec3 uA,uB,uC,uWater,uShallows;
   uniform float uSea;
   uniform bool uGiant;
@@ -35,6 +44,8 @@ const fragment = /* glsl */ `
   ${celestialNoise}
   ${fallbackSurface}
   ${gasGiantBelts}
+
+  ${surveyOverlay}
 
   // Screen-space line weights on the curved surface.
   float lines(float units, float width) {
@@ -79,6 +90,10 @@ const fragment = /* glsl */ `
     #include <colorspace_fragment>
     vec3 mint = vec3(.43,1.,.79);
     color = mix(gl_FragColor.rgb, mint, coast * .4);
+    if (uShowWeather) {
+      vec2 uv = vec2(longitude / (2. * PI), latitude / PI) + .5;
+      color = surveyOverlay(color,p,n.xy,uv,latitude);
+    }
     float meridian = lines(longitude * (12. / PI), 1.) * smoothstep(.01,.2,cos(latitude));
     float parallel = lines(latitude * (12. / PI), 1.);
     float equator = 1. - smoothstep(.0, fwidth(latitude)*1.5, abs(latitude));
@@ -94,19 +109,74 @@ export function SurveySphere({
   body,
   projection,
   invalidateRef,
+  weatherTime,
+  layer,
+  sun,
+  onWeatherAvailable,
 }: {
   body: CelestialDefinition;
   projection: GlobeProjection;
   invalidateRef: RefObject<(() => void) | null>;
+  weatherTime: number | null;
+  layer: SurveyLayer;
+  sun: Vector3;
+  onWeatherAvailable: (available: boolean) => void;
 }) {
   const invalidate = useThree((s) => s.invalidate);
+  const width = useThree((s) => s.size.width);
+  const reduced = useReducedMotion();
   const atlas = useSurveyAtlas(body, invalidate);
   useImperativeHandle(invalidateRef, () => invalidate, [invalidate]);
   const material = useRef<ShaderMaterial>(null);
+  const weather = useRef<DataTexture | null>(null);
+  const enabled = weatherTime !== null;
+  useLayoutEffect(() => {
+    if (!enabled) return;
+    // A busy system can leave less than 50 KiB for the chart. Keep tracks and
+    // site samples at full precision even when the background raster must shrink.
+    const bytes = (size: number) => size * (size / 2) * 4;
+    let size = weatherWidth;
+    let release = reserveVisualBytes(bytes(size));
+    if (!release) {
+      size /= 2;
+      release = reserveVisualBytes(bytes(size));
+    }
+    onWeatherAvailable(Boolean(release));
+    if (!release) return;
+    const map = new DataTexture(new Uint8Array(bytes(size)), size, size / 2);
+    map.wrapS = RepeatWrapping;
+    map.minFilter = map.magFilter = LinearFilter;
+    weather.current = map;
+    return () => {
+      weather.current = null;
+      map.dispose();
+      release();
+    };
+  }, [enabled, onWeatherAvailable]);
+  useLayoutEffect(() => {
+    const map = weather.current;
+    if (map?.image.data instanceof Uint8Array && weatherTime !== null) {
+      paintSurveyLayer(body, weatherTime, map.image.data, layer, sun, map.image.width);
+      map.needsUpdate = true;
+    }
+    invalidate();
+  }, [body, weatherTime, layer, sun, invalidate]);
+  const animateWind = enabled && layer === 'Wind' && !reduced;
+  useLayoutEffect(() => {
+    if (!animateWind) return;
+    return useExplorationStore.subscribe((next, prev) => {
+      if (next.chart.time !== prev.chart.time) invalidate();
+    });
+  }, [animateWind, invalidate]);
   const uniforms = useMemo(
     () => ({
       uFrame: { value: new Matrix3() },
       uSurface: { value: null },
+      uWeather: { value: null },
+      uShowWeather: { value: false },
+      uLayer: { value: 0 },
+      uChartWidth: { value: 0 },
+      uWindTick: { value: 0 },
       uSea: { value: body.ocean ? body.ocean.level / (body.terrain?.relief ?? 1) : -1 },
       uGiant: { value: body.kind === 'gas-giant' },
       ...celestialPalette(body),
@@ -120,6 +190,13 @@ export function SurveySphere({
     live.uFrame.value.copy(projection.frame);
     live.uSurface.value = atlas.current;
     live.uReady.value = Boolean(atlas.current);
+    if (live.uWeather && live.uShowWeather && live.uLayer && live.uChartWidth && live.uWindTick) {
+      live.uLayer.value = surveyLayers.indexOf(layer);
+      live.uChartWidth.value = width;
+      live.uWindTick.value = animateWind ? useExplorationStore.getState().chart.time % 3600 : 0;
+      live.uWeather.value = weather.current;
+      live.uShowWeather.value = Boolean(weather.current);
+    }
   });
   return (
     <mesh frustumCulled={false}>

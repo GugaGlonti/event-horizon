@@ -37,6 +37,7 @@ interface ExplorationState {
   };
   navigation: NavigationSnapshot;
   chart: {
+    time: number;
     ship: Position3;
     bodies: readonly { id: string; position: Position3; distance: number }[];
   };
@@ -76,7 +77,7 @@ export const useExplorationStore = create<ExplorationState>()(() => ({
     nearestId: null,
     nearestDistance: 0,
   },
-  chart: { ship: [0, 0, 0], bodies: [] },
+  chart: { time: 0, ship: [0, 0, 0], bodies: [] },
   arrival: null,
   error: null,
   soundEnabled: true,

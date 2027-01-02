@@ -7,8 +7,10 @@ import { LeadCount } from '@/features/story/MissionContacts';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { localChart } from '../localChart';
 import { bodyLabel, crewLocation } from '../mapContacts';
+import { planetWeather } from '../mapWeather';
 import { crewDescription, MapCrew } from './MapCrew';
 import { type ChartLayout, chartInspector, MapPanel } from './MapPanel';
+import { RegionIndicator } from './WeatherIndicators';
 
 export function formatDistance(metres: number) {
   return metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres)} m`;
@@ -44,6 +46,16 @@ export function LocalSystemMap({
     if (selectedId)
       list.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [selectedId]);
+  const time = useExplorationStore((s) =>
+    !layout.expanded || layout.expanded === 'local' ? Math.floor(s.chart.time) : null,
+  );
+  const regions = useMemo(
+    () =>
+      new Map(
+        system.bodies.map((body) => [body.id, time === null ? null : planetWeather(body, time)]),
+      ),
+    [system, time],
+  );
   const live = useExplorationStore((state) => (preview ? null : state.chart));
   // The catalogue epoch gives a stable preview without preparing or entering the destination.
   const bodies = useMemo(() => {
@@ -138,7 +150,11 @@ export function LocalSystemMap({
                 key={body.id}
                 type="button"
                 aria-label={`Chart ${preview ? 'preview' : 'target'} ${body.name}`}
-                aria-description={body.id === crewBodyId ? crewDescription : undefined}
+                aria-description={
+                  [body.id === crewBodyId ? crewDescription : null, regions.get(body.id)?.label]
+                    .filter(Boolean)
+                    .join(' · ') || undefined
+                }
                 data-map-choice
                 aria-pressed={selectedId === body.id}
                 onClick={() => onSelect(body.id)}
@@ -170,6 +186,7 @@ export function LocalSystemMap({
                   className={`pointer-events-none absolute ${body.kind === 'star' || body.kind === 'station' || location[1] < (layout.expanded ? 14 : 23) ? 'top-full mt-2' : 'bottom-full mb-1.5'} whitespace-nowrap bg-space/70 px-1 text-[clamp(10px,4cqmin,14px)] group-hover:block group-focus-visible:block group-aria-pressed:block ${small ? 'hidden' : ''}`}
                 >
                   {body.name}
+                  <RegionIndicator summary={regions.get(body.id) ?? null} marker />
                 </span>
                 {body.id === crewBodyId && <MapCrew placement="local" />}
               </button>
@@ -222,7 +239,11 @@ export function LocalSystemMap({
               key={body.id}
               type="button"
               aria-label={`${preview ? 'Preview' : 'Target'} ${body.name}`}
-              aria-description={body.id === crewBodyId ? crewDescription : undefined}
+              aria-description={
+                [body.id === crewBodyId ? crewDescription : null, regions.get(body.id)?.label]
+                  .filter(Boolean)
+                  .join(' · ') || undefined
+              }
               data-map-choice
               aria-pressed={selectedId === body.id}
               onClick={() => onSelect(body.id)}
@@ -240,6 +261,7 @@ export function LocalSystemMap({
                     : ''}
                 </span>
                 {body.id === crewBodyId && <MapCrew placement="list" />}
+                <RegionIndicator summary={regions.get(body.id) ?? null} />
               </span>
               {live && (
                 <span className="whitespace-nowrap font-mono text-[13px] text-phosphor">

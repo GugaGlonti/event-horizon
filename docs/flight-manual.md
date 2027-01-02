@@ -144,6 +144,58 @@ After selecting a city, click **GO** to land at its spaceport. For manual flight
 destination, close the map with **M** or **Esc** to keep the target locked.
 Dashed amber rings mark restricted sites.
 
+Weather badges stay visible with the overlay off. Look beside a capital or spaceport in
+**Galaxy**, search for a destination or select its pin on the globe. A sun or crescent
+means clear skies by day or night. Other symbols show rain, snow, heavy snow, a blizzard,
+dust, a sandstorm or ash. A warning triangle flags severe conditions. The navigation HUD
+shows the selected site's weather and warns of severe conditions along your flight path.
+
+Planet summaries count settlements and landing zones with active weather. Each city's
+spaceport counts once with its city. Landmarks have local readings but don't count as
+landing sites. The flight plan compares current weather with estimated arrival conditions.
+Search, regional summaries and the flight plan stay on live time while you preview the globe.
+
+Toggle **Weather** below the globe in your system or a preview. Choose **Live** or look
+**1, 3, 5 or 10 minutes** ahead. The globe, pins and highlighted readings move together.
+Brighter areas show stronger precipitation and pale outlines trace intense fronts. Switch
+layers to see wind arrows pointing downwind, temperature, visibility, daylight or seasons.
+Seasons appear on tilted worlds with a climate year. Airless worlds show temperature and
+daylight only. The temperature map compares regions at a common elevation. Site readings
+use local terrain height.
+
+**Obs** gives the observation time in world seconds. Dashed rings show storm cells.
+Arrows point along their tracks. Select a cell to see the risk at its center, speed
+in m/s and altitude range above ground. **Locate** centers the globe on that cell and
+leaves your target in place. A broad front can bring bad weather outside the rings.
+If graphics memory runs low, use the tracks and site reports even when shading drops out.
+
+The list includes sites on the far side. Green pins indicate favorable weather, amber means
+caution and red warns of severe conditions. A whiteout means visibility below 100 m.
+Readings update every simulation second and freeze during offline pause.
+
+Select a city or landing zone to see weather at estimated arrival and along the ground
+track at 25%, 50% and 75% of the approach. This section always counts from **now**, even
+when previewing a later map. It uses the active autopilot ETA when available. Other times
+estimate a direct approach and include jump time for distant systems. Look for an alternate
+site if arrival weather looks poor. **Alternate** selects the suggested destination.
+Review the new ETA before pressing **GO**.
+
+**Onset** and **Clear** bracket the first period of active weather sampled every 10 seconds
+over the next ten minutes. A brief change between samples may be missed. **SHEAR** warns
+of a wind change of at least 5 m/s across a 300 m layer in the lowest 3 km at arrival.
+Suggested departure times check 30 seconds of favorable weather and low shear at the
+destination and, when departing in atmosphere, at the origin. Check airspace and pad
+availability separately. In the cockpit, read arrival visibility and the next forecast
+change beside your navigation target.
+In flight, the severe weather warning looks up to 30 seconds ahead along your current velocity.
+
+**Waiting out a whiteout at Rime Survey.** Compare visibility at ETA with the clearing
+time. If you have room above terrain, double-tap **S** to hold and watch ground speed
+and clearance. Check again as the front passes. Press **Tab** to resume a held route
+once the landing conditions suit you. The online clock keeps running with the menu
+open. In solo flight, **Escape** freezes the storm as well as the ship. Fresh snow
+can remain on the surrounding slopes long after visibility recovers.
+
 Select a portrait beside **Solara** on the galaxy chart to see Pip, Socket and
 Juniper in **System Data**. Their portraits beside **Pelagos** on the local
 chart and in the contact list select the planet. On its globe, select a portrait

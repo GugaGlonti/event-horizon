@@ -83,8 +83,8 @@ export function placeGlobePin(
   occupied: readonly { x: number; y: number }[],
   radius: number,
   portraits: readonly { x: number; y: number }[] = [],
+  spacing = 26,
 ) {
-  const spacing = 26;
   const free = (px: number, py: number) =>
     Math.hypot(px, py) <= radius + 1 &&
     occupied.every((p) => Math.hypot(px - p.x, py - p.y) >= spacing - 0.1);

@@ -13,7 +13,9 @@ import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
 import { portPose } from '@/engine/stations/stationGeometry';
+import { approachForecast } from '@/features/exploration/approachWeather';
 import { SYSTEMS } from '@/features/exploration/data/systems';
+import { weatherAddress } from '@/features/exploration/mapWeather';
 import { FLIGHT_CONFIG } from '@/features/flight/config';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -1051,6 +1053,40 @@ describe('exploration input integration', () => {
     expect(session.position.distanceTo(center)).toBeGreaterThan(800_000);
     expect(session.position.distanceTo(center)).toBeLessThan(1_100_000);
     expect(session.controller.speed).toBeCloseTo(SUBLIGHT_CONFIG.boostMaxSpeed, 0);
+  });
+
+  it('previews remote weather without changing flight and drops the old site on arrival', async () => {
+    const { exploration } = session;
+    exploration.selectTarget('pelagos-survey');
+    const remote = SYSTEMS.find((system) => system.id === 'vesper');
+    if (!remote) throw new Error('Missing Vesper');
+    const address = weatherAddress(remote, 'rime-regional-0');
+    if (!address?.site) throw new Error('Missing Rime Survey');
+    const { world } = exploration;
+    const time = world.time;
+    const position = session.position.clone();
+    const revision = session.activeRouteRevision;
+    const preview = approachForecast(session, remote, address.body, address.site, time);
+    expect(preview?.eta).toBeGreaterThan(0);
+    expect(exploration.world).toBe(world);
+    expect(world.time).toBe(time);
+    expect(session.position).toEqual(position);
+    expect(exploration.navigationLock).toBe('pelagos-survey');
+    expect(session.activeRouteRevision).toBe(revision);
+    expect(session.autopilotActive).toBe(false);
+    expect(exploration.jump.phase).toBe('IDLE');
+
+    exploration.selectDestination('vesper');
+    expect(exploration.beginJump()).toBe(true);
+    await vi.waitFor(() => expect(exploration.jump.prepared).toBe(true));
+    advance(exploration.jump.journeyDuration + HYPERSPACE_TIMING.COOLDOWN + 1);
+    const current = exploration.world.definition;
+    const { systemId, navigation, chart } = useExplorationStore.getState();
+    expect(systemId).toBe(remote.id);
+    expect(navigation.targetId).toBe(current.defaultTargetId);
+    expect(chart.time).toBeGreaterThan(time);
+    expect(weatherAddress(current, 'pelagos-survey')).toBeNull();
+    expect(weatherAddress(current, address.site.id)?.body.id).toBe('rime');
   });
 
   it('flies from Solara to Rime Survey and lands while the tab is hidden', async () => {

@@ -1969,6 +1969,23 @@ releases that texture on replacement, body change or close. `GlobeProjection` su
 orthographic frame for terrain sampling, river paths, airspace and interactive markers. Rotating
 the view leaves the body frame, simulation clock and flight camera untouched.
 
+The planetary overlays share one budgeted 160 × 80 RGBA texture while enabled. Longitude
+wraps at the seam. The chart samples the selected layer once per simulation second, offset
+by 0, 60, 180, 300 or 600 seconds. Wind glyphs project local tangent vectors through the
+pin frame. Wind animation uses the chart clock and stops under reduced motion. Temperature
+uses the same model as surface exposure, at the climate datum for the globe and at terrain
+height for exact site readings. Analytical orbits supply the star direction at forecast time
+without moving the active world. Exact site reports remain available without a texture.
+
+Approach advisories use the live clock, independent of the selected layer time. They sample
+the active ground track or estimate a great-circle approach using the fitted speed profile.
+Remote estimates include the chart jump time and a separate arrival-corridor preview.
+The ten-minute search checks every ten seconds for four consecutive favorable samples at
+departure and arrival. Alternate sites exclude restricted airspace. Flight warnings project
+the current velocity in five-second increments through the moving atmosphere for 30 seconds.
+These readouts never change flight commands, routes or pad leases. Orbital low clouds and
+their shadows use the same storm field to retain coverage over severe cells.
+
 Orbital roles supply distinct collision-box layouts that the station renderer uses directly.
 Approach, leases, services and release use the same station simulation for every role. Surface
 departure preflight splits the terrain sweep into at most eight pieces to keep conservative

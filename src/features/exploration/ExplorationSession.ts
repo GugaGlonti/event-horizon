@@ -1,7 +1,11 @@
 import { Quaternion, Vector3 } from 'three';
 import { alignmentSeconds } from '@/engine/navigation/alignmentPath';
 import { type NavigationContact, navigationContacts } from '@/engine/navigation/contacts';
-import { HyperspaceController } from '@/engine/navigation/HyperspaceController';
+import {
+  HYPERSPACE_TIMING,
+  HyperspaceController,
+  hyperspaceDuration,
+} from '@/engine/navigation/HyperspaceController';
 import { departureBearing, departureWaypoint } from '@/engine/navigation/hyperspaceDeparture';
 import {
   departureObstruction,
@@ -243,6 +247,18 @@ export class ExplorationSession {
     this.closeMap();
     this.publish();
     this.callbacks.onGuide?.();
+  }
+
+  estimatedJumpSeconds(target: StarSystemDefinition) {
+    const distance = travelDistance(this.world.definition, target);
+    if (!distance) return 0;
+    return (
+      this.estimatedTurnSeconds(target) -
+      HYPERSPACE_TIMING.overlapSeconds +
+      HYPERSPACE_TIMING.ACCELERATING +
+      hyperspaceDuration(distance) +
+      HYPERSPACE_TIMING.EXITING
+    );
   }
 
   estimatedTurnSeconds(target: StarSystemDefinition) {
@@ -651,6 +667,7 @@ export class ExplorationSession {
       },
       navigation: this.navigation.sample(this.world, position, this.lastOrientation),
       chart: {
+        time: this.world.time,
         ship: [position.x, position.y, position.z],
         bodies: navigationContacts(this.world.definition).map((body) => {
           const location = this.world.positions.get(body.id) ?? position;

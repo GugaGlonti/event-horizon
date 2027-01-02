@@ -3,18 +3,22 @@ import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { arrivalTarget, navigationContacts } from '@/engine/navigation/contacts';
 import { stationForTarget } from '@/engine/stations/stationTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { formatRouteTime } from '@/features/flight/flightInstruments';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { useStationStore } from '@/stores/stationStore';
+import type { CourseWeather } from './ApproachForecast';
 import type { SystemChartProps } from './LocalSystemMap';
+import { DestinationWeather, SiteIndicator } from './WeatherIndicators';
 
 export function MapCourse({
   session,
+  courseWeather,
   system,
   preview,
   targetId,
-}: Omit<SystemChartProps, 'onSelect'> & { session: FlightSession }) {
+}: Omit<SystemChartProps, 'onSelect'> & { session: FlightSession; courseWeather: CourseWeather }) {
   const phase = useExplorationStore((state) => state.jump.phase);
   const ready = useFlightStore((state) => state.rendererReady);
   const empty = useFlightStore((state) => state.telemetry.fuel <= 0);
@@ -91,6 +95,22 @@ export function MapCourse({
         >
           {path}
         </p>
+        {courseWeather ? (
+          <span className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-phosphor-dim">
+            Now <SiteIndicator reading={courseWeather.now} compact />
+            {courseWeather.arrival && courseWeather.report && (
+              <>
+                <span>→ ETA {formatRouteTime(courseWeather.report.eta)}</span>
+                <SiteIndicator reading={courseWeather.arrival} compact />
+                {courseWeather.report.risk.high && (
+                  <strong className="text-instrument">SHEAR</strong>
+                )}
+              </>
+            )}
+          </span>
+        ) : (
+          contact && <DestinationWeather system={system} id={contact.id} />
+        )}
       </div>
       <InstrumentButton
         aria-label="GO"
