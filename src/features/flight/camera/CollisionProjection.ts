@@ -6,6 +6,7 @@ import { type ManeuverPreview, maneuverPointAt } from '@/engine/simulation/Maneu
 import { flightDeck, windshield } from '@/features/flight/cockpit/deck';
 import { COCKPIT_HUD_GLASS, type CockpitPoint } from '@/features/flight/cockpitGeometry';
 import { GAME_CONFIG } from '@/features/flight/config';
+import { SIGHT_EDGE, SIGHT_HALF_HEIGHT } from './sightLayout';
 
 const PATH_LEAD_M = { chase: 8, cockpit: 6 } as const;
 const GATE_EDGE_INSET_PX = 42;
@@ -151,6 +152,21 @@ export class CollisionProjection {
     if (view.z > -this.camera.near) return false;
     this.toScreen(view, out);
     return true;
+  }
+
+  /** Off glass, show only the bearing. Project before dividing by depth
+   * so turning past ninety degrees never mirrors a hazard behind the pilot. */
+  hazardBearing(position: VectorLike, out: Vector2) {
+    const view = this.toView(position, this.viewStart);
+    const { width, height } = this.viewport;
+    const lens = this.camera.projectionMatrix.elements;
+    const x = view.x * lens[0] * width;
+    const y = -view.y * lens[5] * height;
+    const length = Math.hypot(x, y);
+    if (length < 1e-6) return false;
+    const scale = (height * SIGHT_EDGE) / (2 * SIGHT_HALF_HEIGHT * length);
+    out.set(width / 2 + x * scale, height / 2 + y * scale);
+    return this.onScreen(out, 12);
   }
 
   onScreen({ x, y }: Vector2, margin: number) {
