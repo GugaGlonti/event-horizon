@@ -408,8 +408,8 @@ Plans for species without a model are provisional. A present clip still needs vi
   simulated network delay. Pilot review remains open.
 - **In Main** — [13.17 · Slipstream Flight Instruments](docs/milestones/milestone-13.17.md).
   Chase and cockpit share a segmented speed display, aiming cues and manufacturer colors.
-  In the cockpit, reveal **Details** at the top left to switch the physical instrument
-  between **Drive**, **Route**, **Weapons** and **Ops**. **Return** restores automatic selection.
+  Open a page at the top left to switch the fitted navigation display.
+  **Return to flight** restores automatic selection.
   Click **Y COM** on the left switch panel for the crew radio. The right switch panel
   carries station approach commands. Once parked, use the navigation display for berth services.
 - **Integration pending** — [14 · Mission Framework & Real-Time Cinematics](docs/milestones/milestone-14.md).
@@ -520,10 +520,10 @@ Plans for species without a model are provisional. A present clip still needs vi
   Rime, Boreal, Hoarfrost and Hush now have heavy snow and blizzards with visibility
   down to 20 m. [Try the Rime Survey approach](docs/playtesting/README.md#clouds-and-weather).
   [17.2 · Seasonal climate changes](docs/milestones/milestone-17.md#172--seasonal-climate-changes)
-  is verified in Main. Open **Details** on approach to see the local season. Winters
+  is verified in Main. Open **Planet** on approach to see the local season. Winters
   bring longer snow fronts on frozen planets and summers bring more dust on desert worlds.
   [17.3 · Persistent storms](docs/milestones/milestone-17.md#173--persistent-independently-evolving-storms)
-  lets you follow the same storm after a jump. **Details** identifies the strongest local
+  lets you follow the same storm after a jump. **Planet** identifies the strongest local
   cell and shows whether it is growing, at peak strength or fading.
   [17.4 · Gusts, turbulence and wind shear](docs/milestones/milestone-17.md#174--gusts-turbulence-and-wind-shear)
   affect manual and automatic approaches. Watch for **WIND SHEAR** beside ground speed
@@ -532,7 +532,7 @@ Plans for species without a model are provisional. A present clip still needs vi
   adds cloud and ground strikes to strong rain cells. Listen for thunder about three
   seconds per kilometre after the flash. [Try a storm over Silver Run](docs/playtesting/README.md#clouds-and-weather).
   [17.6 · Snow accumulation, drifting and melting](docs/milestones/milestone-17.md#176--snow-accumulation-drifting-and-melting)
-  adds fresh powder to cold ground. Open **Details** below 2 km for depth in centimetres.
+  adds fresh powder to cold ground. Open **Planet** below 2 km for depth in centimetres.
   [Compare Rime before and after the storm](docs/playtesting/README.md#clouds-and-weather).
   [17.7 · Weather radar and forecasts](docs/milestones/milestone-17.md#177--weather-radar-and-forecasts)
   adds storm tracks to **M → Planet → Weather**. Check shear and visibility at ETA,
@@ -549,8 +549,8 @@ Plans for species without a model are provisional. A present clip still needs vi
   follow visibility, daylight, approach and landing in both views. Press **Z** to pin
   instrument flight or return to automatic selection.
   [18.3 · Terrain radar](docs/milestones/milestone-18.md#183--forward-looking-terrain-radar-and-collision-prediction)
-  puts terrain, predicted impact and stopping distance on one scale in the upper
-  right of both Chase and cockpit. [Shared collision guidance](docs/milestones/milestone-18.md#shared-collision-guidance)
+  puts terrain, predicted impact and stopping distance on one scale in Chase and
+  on the fitted cockpit screen or glass. [Shared collision guidance](docs/milestones/milestone-18.md#shared-collision-guidance)
   gives Chase, cockpit and the map one warning for the first hazard, with **R · Climb**
   or **S · Brake** when the maneuver check finds room.
   [18.4 · Synthetic vision](docs/milestones/milestone-18.md#184--synthetic-vision)
@@ -571,8 +571,26 @@ Plans for species without a model are provisional. A present clip still needs vi
 - **In progress** — [19 · HUD & Cockpit Redesign](docs/milestones/milestone-19.md).
   [19.1 · Shared display priorities](docs/milestones/milestone-19.md#191--shared-display-priorities-and-visual-language)
   gives collision guidance priority in Chase and the fitted cockpit. Braking clear
-  restores the current task without losing the target or instrument pin. The adaptive
-  sight, graduated scales and replacement for Details are planned.
+  restores the current task without losing the target or instrument pin.
+  [19.2 · Adaptive sight](docs/milestones/milestone-19.md#192--adaptive-sight-and-protected-center)
+  keeps the center clear as the nose, velocity and impact marks converge. See the
+  [text-free comparisons](docs/milestones/milestone-19.md#192--main-verification) for both cameras.
+  [19.3 · Open flight instruments](docs/milestones/milestone-19.md#193--main-verification)
+  puts the course on the heading tape and shows speed, height and descent beside
+  the horizon. On pad final, follow the moving deck’s height and vertical speed target.
+  [19.4 · Contextual instruments](docs/milestones/milestone-19.md#194--main-verification)
+  keeps routine combat statistics off the HUD and gives Chase and cockpit pilots direct
+  access to five instrument pages.
+  [19.5 · Fitted cockpits](docs/milestones/milestone-19.md#195--main-verification)
+  places the terrain trace on the navigation screen when it fits. The trace moves to
+  the glass during other screen tasks. The approach cross and recovery cues stay ahead.
+  [19.6 · One warning and one flight path profile](docs/milestones/milestone-19.md#196--main-verification)
+  combines the hazard, maneuver and countdown above the sight. Chase, the fitted
+  cockpit and the map use the same forecast. Press **6** to inspect braking margins.
+  [19.7 · Flight verification](docs/milestones/milestone-19.md#197--flight-results)
+  covers solo and two-client arrivals, all 13 fitted hulls and timed whiteout runs.
+  The [sight comparisons and blind flights](docs/verification/milestone-19/review/index.html)
+  await pilot review.
 - [999 · Unscheduled Features](docs/milestones/milestone-999.md) collects
   ideas for future milestones, starting with optional throwable features.
 

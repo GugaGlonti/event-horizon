@@ -1,6 +1,6 @@
 # Milestone 19 — HUD & Cockpit Redesign
 
-**In progress · 1 of 7 phases verified** · [Milestone index](README.md) · [Roadmap](../roadmap.html) · [Current flight manual](../flight-manual.md#instruments-and-collision-warnings)
+**In progress · 6 of 7 phases verified** · [Milestone index](README.md) · [Roadmap](../roadmap.html) · [Current flight manual](../flight-manual.md#instruments-and-collision-warnings)
 
 In cruise, leave room to see the world. On approach, let the pilot follow the instruments
 without reading a paragraph. In danger, make the next safe action obvious at a glance.
@@ -70,8 +70,8 @@ or landing, an assigned approach, combat, a closing surface course and ordinary 
 Once danger clears, the live clearance and target determine what returns. Instrument
 pinning and synthetic vision remain independent of who flies the ship.
 
-**Reading inventory.** The locations below describe 19.1. The dedicated scales and
-computer page changes in later phases remain planned.
+**Reading inventory.** The locations below describe 19.1. See 19.3 for changes to the
+flight scales and approach guidance.
 
 | Reading                                     | Primary location and trigger                                                       | What takes precedence                                                                                       | Where to check detail                         |
 | ------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
@@ -147,6 +147,44 @@ off-screen hazard in both cameras. Verify **Tab** acquisition, firing and the pr
 impact still correspond to the real world positions. No stack of concentric sights or
 gate through the impact cross should obscure the point of interest.
 
+#### 19.2 · Main verification
+
+Chase and cockpit use [one set of sight clearances](../../src/features/flight/camera/sightLayout.ts).
+The fixed pip stays on the aim point. Short wings show small drift, opening into a
+winged circle as the flight path separates. An impact cross takes precedence where
+it overlaps the wings. A filled triangle on the edge of the sight indicates the
+bearing of an off-screen threat. The escape instruction remains above the sight.
+
+**Center crops with text hidden** · Solo Main, Chrome 159, 1366 × 768. These are
+256 × 196 CSS pixel crops during live flight. The replay sets up the starting
+poses, including initial sideslip in a crosswind over Rime. It leaves motion,
+camera damping, hit detection and collision prediction to the game.
+
+| Check                     | Chase                                                         | Cockpit                                                           |
+| ------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Aligned                   | [Chase](../verification/milestone-19/sight/aligned-chase.png) | [Cockpit](../verification/milestone-19/sight/aligned-cockpit.png) |
+| Small offset              | [Chase](../verification/milestone-19/sight/offset-chase.png)  | [Cockpit](../verification/milestone-19/sight/offset-cockpit.png)  |
+| Crosswind drift           | [Chase](../verification/milestone-19/sight/drift-chase.png)   | [Cockpit](../verification/milestone-19/sight/drift-cockpit.png)   |
+| Banked flight             | [Chase](../verification/milestone-19/sight/bank-chase.png)    | [Cockpit](../verification/milestone-19/sight/bank-cockpit.png)    |
+| Tab candidate             | [Chase](../verification/milestone-19/sight/offer-chase.png)   | [Cockpit](../verification/milestone-19/sight/offer-cockpit.png)   |
+| Lock and lead             | [Chase](../verification/milestone-19/sight/lock-chase.png)    | [Cockpit](../verification/milestone-19/sight/lock-cockpit.png)    |
+| Locked drone over a ridge | [Chase](../verification/milestone-19/sight/ridge-chase.png)   | [Cockpit](../verification/milestone-19/sight/ridge-cockpit.png)   |
+| Off-screen hazard         | [Chase](../verification/milestone-19/sight/outside-chase.png) | [Cockpit](../verification/milestone-19/sight/outside-cockpit.png) |
+
+The [measurements](../verification/milestone-19/sight/sight.json) compare the sight
+against an independent projection through the live camera. The pip stayed centered.
+The Rime impact cross was within 0.001 CSS pixels of the forecast endpoint in both
+cameras. No trajectory or held-input gate crossed it. The drone lock survived the
+warning. In separate Solara starts, **Tab** acquired the offered drone, its brackets
+were within 0.1 CSS pixels of the projected target and **Space** reduced its shields.
+The sampling and screenshot happen on successive frames, so drift can change between them.
+
+Run with the same loopback Vite and Playwright setup as 19.1.
+
+```sh
+node --import tsx scripts/verifyInstruments.mjs http://127.0.0.1:43170 test-results/sight sight
+```
+
 ### 19.3 · Open flight instruments and approach guidance
 
 Integrate heading, pitch, speed, AGL and vertical speed visually with the horizon.
@@ -169,6 +207,55 @@ access, discoverable current state and a clear way back to automatic selection.
 way to steer. Check climb, descent, near-zero drift, gear changes, a sloping surface,
 pad final and orbital alignment. Verify manual flight with automatic instruments and
 autopilot with a pinned display. Read every critical value over cloud, snow and night.
+
+#### 19.3 · Main verification
+
+The [heading tape](../../src/features/flight/components/HeadingTape.tsx) carries an
+amber course diamond or an arrow toward an off-scale course. The signed pitch index
+moves to the other side of the ladder if the velocity or impact mark crosses it.
+The [side scales](../../src/features/flight/components/PrimaryInstruments.tsx) put
+ground speed opposite AGL. The vertical needle shares a scale with the amber limit
+mark. On a surface pad final, the [shared reading](../../src/features/flight/flightScales.ts)
+uses deck-relative V/S and the director’s requested vertical rate. Touchdown readiness
+still comes from the approach director. The orbital director retains lateral and
+vertical alignment, closing speed and drift.
+
+**Main, solo Chrome at 1366 × 768.** The [scale replay](../verification/milestone-19/scales/scales.json)
+used starting poses over a dry 1.57° Pelagos slope, then normal controls. Port Helios
+appeared once at about 36 km, with a right turn of 10° during climb and a left turn
+of 97° in descent. Both views retained the off-screen arrow. The replay checked
+both gear states, drift below 1 m/s, pointer and keyboard selection, manual flight
+with automatic instruments and autopilot with the display pinned. Label counts
+measure visible DOM text. During an interruption, cockpit navigation retains
+the name on the fitted screen, checked visually.
+
+| Main flight          | Chase                                                                                  | Cockpit                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Port Helios in cloud | [Climb](../verification/milestone-19/scales/climb-chase.jpg)                           | [Pinned autopilot](../verification/milestone-19/scales/pinned-cockpit.jpg)    |
+| Off-scale course     | [Descent](../verification/milestone-19/scales/descent-chase.jpg)                       | [Descent](../verification/milestone-19/scales/descent-cockpit.jpg)            |
+| Near-zero drift      | [Gear up](../verification/milestone-19/scales/gear-chase.jpg)                          | [Gear down](../verification/milestone-19/scales/drift-cockpit.jpg)            |
+| Rime Survey at night | [Intercept](../verification/milestone-19/scales/solo-ridge-manual-Intercept.jpg)       | [Pad final](../verification/milestone-19/scales/solo-ridge-auto-ready.jpg)    |
+| Solara Orbital       | [Offset intercept](../verification/milestone-19/scales/solo-offset-auto-Intercept.jpg) | [Alignment](../verification/milestone-19/scales/solo-offset-manual-Align.jpg) |
+
+The [arrival runs](../verification/milestone-19/scales/solo.json) used fixture starts
+and continuous flight from intercept through capture. Manual runs used keyboard
+commands read from the visible director. Manual and automatic flights retained the
+berth and full hull at both sites. Rime held 20 m visibility through the four pad
+calls. The [Peregrine layout checks](../verification/milestone-19/scales/decks.json)
+ran separately in Fleet Lab at 1024 × 720 and 1728 × 972 on both detail levels.
+
+The production build and 318 focused tests passed. Two separate wind tests also fail
+on the unmodified branch. They compare peak speed anywhere on final with the 3 m/s
+touchdown limit. This phase keeps the existing approach and touchdown physics.
+Full fleet, multiplayer and performance coverage remain in 19.7.
+
+Use the 19.1 loopback setup to repeat the checks.
+
+```sh
+node --import tsx scripts/verifyInstruments.mjs http://127.0.0.1:43170 test-results/scales scales
+node --import tsx scripts/verifyInstruments.mjs http://127.0.0.1:43170 test-results/arrivals solo ridge,offset
+node --import tsx scripts/verifyInstruments.mjs http://127.0.0.1:43170 test-results/decks decks peregrine
+```
 
 ### 19.4 · Contextual Chase HUD and instrument pages
 
@@ -195,6 +282,39 @@ unchanged. Check that pilots can still find every relocated value, change views,
 maps and radio, select targets, operate weapons and use parked services. Update the
 flight manual, controls, weather references and browser replays as controls change.
 
+#### 19.4 · Main verification
+
+Chase keeps the ship gauges, circular velocity dial and radar. The top-left controls
+select **Drive** (5), **Route** (6), **Weapons** (7), **Ops** (8) and **Planet** (9).
+The fitted navigation display uses the same readings. Select **Return to flight**,
+press **0** or press the active page key again. Map, camera, radio and jump handoffs
+clear the page. Crew radio keeps priority over its number keys.
+
+**Solo Main · Peregrine · Chrome 159 · 1366 × 768.** The [flight replay](../verification/milestone-19/pages/main-flight.json)
+checked the chart overview, Drive and Route, acceleration, braking, hold, resume and
+docking at Solara Orbital from the ordinary Main start. The pilot refueled in Chase,
+opened Drive in the cockpit, returned to [berth services](../verification/milestone-19/pages/services.jpg)
+and selected shield recharge. The [Pelagos replay](../verification/milestone-19/pages/main-landing.json)
+followed the cockpit attitude cue, completed a manual touchdown in Chase, took off
+with Tab and accessed gravity on Planet.
+
+The [page replay](../verification/milestone-19/pages/pages.json) checked quiet
+[Chase flight](../verification/milestone-19/pages/cruise.jpg) with the lock cleared.
+Opening Drive left combat, landing and collision panels closed. The replay selected
+and charged the railgun, inspected Ops, targeted Pelagos on the chart and checked
+radio input priority. Main fixture starts covered a [nearby site](../verification/milestone-19/pages/planet.jpg)
+on Pelagos, [Drive in the cockpit](../verification/milestone-19/pages/cockpit-drive.jpg)
+and a [ridge warning](../verification/milestone-19/pages/warning-chase.jpg) in both
+cameras. The central warning stayed visible while Route showed the turn and clearance
+comparisons. A [combat interruption](../verification/milestone-19/pages/priorities.json)
+retained the hostile lock, route and instrument pin through recovery.
+
+Separate Planetary Lab starts checked fresh snow on Rime at 20 m visibility and
+[storm identity on Boreal](../verification/milestone-19/pages/sky-snow.jpg).
+The [layout replay](../verification/milestone-19/pages/decks.json) checked the
+Peregrine at 1024 × 720 and 1728 × 972 on Low and High in Chase, cockpit and cockpit
+with Drive open. Fleet-wide and multiplayer checks remain in 19.7.
+
 ### 19.5 · Fitted cockpits and projected glass
 
 Use each ship's physical navigation, systems, armament and warning instruments for
@@ -211,6 +331,47 @@ multifunction pages usable through radio, combat, docking and travel transitions
 **Accept when** every fitted hull supports the same decisions as Chase. Check normal
 seating and restricted sight lines. No free-floating desktop panels over the canopy,
 no repeated full readouts on top of fitted screens and no lost cues on smaller windows.
+
+#### 19.5 · Main verification
+
+The navigation screen takes one terrain profile when its projected edges measure
+at least 210 × 114 CSS pixels with 12 pixels clear around the window. A smaller
+or occupied screen hands the trace to the glass left of the heading tape. The
+approach director sits to the right. The speed and vertical scales stay above
+the hull’s sill. **Page Up**, **Page Down**, **Next** and a click on the physical
+screen cycle four readings at a time.
+
+**Solo Main · Peregrine · Chrome 159.** From the ordinary start the
+[flight replay](../verification/milestone-19/fitted/main-flight.json) held and
+resumed the route to Solara Orbital, docked, refueled, opened Drive and returned
+to [berth services](../verification/milestone-19/fitted/services.jpg) to recharge
+shields. The [travel replay](../verification/milestone-19/fitted/fitted-travel.json)
+opened Drive, jumped to Vesper, checked that page keys left transit alone and
+opened [Route after arrival](../verification/milestone-19/fitted/arrival.jpg).
+
+The [page replay](../verification/milestone-19/fitted/pages.json) used a Pelagos
+starting pose to check the [fitted profile](../verification/milestone-19/fitted/fitted.jpg)
+at 1366 × 768, opening and closing crew radio and the
+[compact profile](../verification/milestone-19/fitted/compact.jpg) at 1024 × 650.
+It also inspected Drive and Route during a
+[Rime warning](../verification/milestone-19/fitted/warning-cockpit.jpg).
+A separate [drone fixture](../verification/milestone-19/fitted/priorities.json)
+checked the combat lock through a braking warning and recovery.
+
+The [arrival replay](../verification/milestone-19/fitted/solo.json) used fixture
+starts and ordinary flight controls from intercept to capture. Each flight switched
+from Chase to cockpit at alignment. Manual and automatic flights retained full hull
+at [Rime Survey](../verification/milestone-19/fitted/solo-ridge-manual-Align.jpg)
+with 20 m visibility and [Solara Orbital](../verification/milestone-19/fitted/solo-offset-auto-Final.jpg).
+On a clear orbital approach the berth takes precedence over distant terrain.
+
+**Fleet Lab.** [156 layout checks](../verification/milestone-19/fitted/decks.json)
+covered 13 hulls on Low and High at 1024 × 720 and 1728 × 972 in Chase, cockpit and
+cockpit with Drive on its second sheet. Each frame had one profile location. Measured
+cockpit rails, headings and compact plots fit the authored canopy bounds. Compare the
+Bastion’s [navigation screen](../verification/milestone-19/fitted/bastion-1728-high-cockpit.jpg)
+and [narrow glass](../verification/milestone-19/fitted/bastion-1024-high-drive.jpg).
+These are layout checks. Multiplayer and the broader flight matrix remain in 19.7.
 
 ### 19.6 · One warning and one flight path profile
 
@@ -234,6 +395,44 @@ alerts. Preserve separate safety calls when they convey a different action.
 action in one glance. Check terrain, water, structures and nearer traffic, safe braking,
 late braking, climb, no escape, recovery and go-around. Verify the map, both cameras,
 speech and profile agree, including during camera changes and automatic retries.
+
+#### 19.6 · Main verification
+
+**Solo Main · Chrome 159 · 1366 × 768.** The [warning replay](../verification/milestone-19/warnings/warnings.json)
+started a Peregrine in a Rime whiteout with reduced motion and collision sound off.
+The [Chase warning](../verification/milestone-19/warnings/ridge-chase.jpg) followed
+the pilot into the cockpit. It stayed visible above [map search](../verification/milestone-19/warnings/search.jpg).
+**Esc ×2** cleared the query and returned to flight. In the
+[pull-up frame](../verification/milestone-19/warnings/pull-up.jpg), the glass and
+navigation screen both read **513 m** with **2.9 s** remaining. Holding **R**
+[cleared the warning](../verification/milestone-19/warnings/recovery.jpg).
+The replay sampled the live values before each screenshot, so the numbers can
+advance between the log and the image.
+
+Each [voice replay](../verification/milestone-19/warnings/voices.json) checked
+playback of the terrain and pull-up calls while the same single visual cue was
+present. The audio tests cover interruption, muting, camera changes and repeated
+crossings of the climb threshold. These checks cover playback state and captions.
+Listening quality and screen reader pronunciation still need human review.
+
+The [drone run](../verification/milestone-19/warnings/priorities.json) checked
+[braking](../verification/milestone-19/warnings/brake.jpg) and lock restoration.
+During [page inspection](../verification/milestone-19/warnings/inspection.jpg)
+the profile moved to the glass. **Route** holds the turn, clearance and brake
+margin readings. The 565 m versus 572 m discrepancy came from retaining an impact
+marker for a whole terrain scan. The [session regression](../../tests/flightSession.test.ts)
+checks the intervening 50 ms sweep against the same terrain returns. Both ranges
+now use that sweep. The profile uses surface-relative speed near terrain and
+inertial speed in space.
+
+The [arrival replay](../verification/milestone-19/warnings/solo.json) used fixture
+starts and ordinary keys through capture. Manual and automatic flights switched
+cameras at alignment and retained full hull at Rime Survey in 20 m visibility and
+Solara Orbital. Session tests obstructed a cleared lane at both sites and checked
+go-around or withdrawal, fresh automatic clearance and landing. The
+[terrain](../../tests/terrainRadar.test.ts) and [warning](../../tests/collisionCue.test.ts)
+tests also cover water, facilities, nearer traffic, late braking and loss of all
+tested escape paths. The broader fleet and multiplayer checks remain in 19.7.
 
 ### 19.7 · Main flight, readability and performance verification
 
@@ -261,3 +460,145 @@ and label fixture-assisted runs separately.
 Include a human review of the center crops and blind flights alongside automated
 projection, priority, input and layout checks. Record remaining issues before marking
 phases verified in the tracker.
+
+#### 19.7 · Flight results
+
+**Automated checks complete. Pilot review pending.** Open the
+[review page](../verification/milestone-19/review/index.html) locally in Chrome.
+Check the eight pairs at native size, open the crops for the whole screen and
+watch the camera changes and blind flights. Record any missed prompt, target,
+unstable scale or repeated alert with the camera and timestamp. Leave 19.7 open
+until a pilot has reviewed both the sight and blind flight.
+
+**Main comparisons.** The [reference](../verification/milestone-19/review/before/comparison.json)
+used an archive of 8e9d5e4d. The [redesign](../verification/milestone-19/review/after/comparison.json)
+used the same start fixtures and keys. Full views are 1366 × 768 and sight crops
+are 512 × 320. They sample live motion separately. Recordings are silent at
+1100 × 618 and 25 fps. The ridge recovery and Helios intercept are separate runs.
+
+- On the wooded [Pelagos slope](../verification/milestone-19/review/after/ridge-chase.jpg)
+  the amber impact cross occupies the sight. The action and time stay above it.
+  In the [cockpit](../verification/milestone-19/review/after/ridge-cockpit.jpg)
+  the warning sits above the crop. Use the full view to check it. **R** cleared
+  the hazard. The [muted replay](../verification/milestone-19/review/warnings.json)
+  kept one warning through map search, Escape, camera changes and pull-up under
+  reduced motion. The map and profile agreed on range.
+- [Port Helios](../verification/milestone-19/review/after/helios-cockpit.jpg)
+  showed manual clearance and corrections against the skyline. The
+  [quiet coast](../verification/milestone-19/review/after/cruise-chase.jpg)
+  used the normal Solara start. In [combat](../verification/milestone-19/review/after/combat-cockpit.jpg)
+  the practice drone lost shields under fire. It is small against the station.
+  The [projection replay](../verification/milestone-19/review/sight.json)
+  measured under 0.03 px of lock error and under 0.001 px of impact error in
+  the sampled views. No repeated warning or lost lock was apparent in the
+  sampled transitions. The recordings cannot rule out single-frame artifacts.
+
+**Main arrivals.** Times in seconds run from the first sampled clearance to
+landed. The [solo](../verification/milestone-19/review/solo.json) and
+[two-client](../verification/milestone-19/review/two.json) browser replays
+used a fixture to place the ship and clock. The manual pilot followed the
+visible key prompts. Automatic flight used Shift+Tab to hand over the same
+clearance. Both switched from Chase to cockpit at alignment without opening a page.
+
+| Start                                                                                               | Solo manual | Solo automatic | Two clients manual | Two clients automatic |
+| --------------------------------------------------------------------------------------------------- | ----------: | -------------: | -----------------: | --------------------: |
+| [Rime Survey · 20 m](../verification/milestone-19/review/solo-ridge-manual-ready.jpg)               |        38.1 |           42.7 |               38.4 |                  42.6 |
+| [Rime Survey · 100 km](../verification/milestone-19/review/solo-clear-manual-ready.jpg)             |        37.6 |           42.8 |                  — |                     — |
+| [Solara Orbital · lateral offset](../verification/milestone-19/review/solo-offset-manual-ready.jpg) |        20.1 |           22.5 |               20.5 |                  22.8 |
+
+All ten arrived with full hull on Pad 1 or Hangar 9. Both Rime starts were at
+night. Each Rime flight showed 100, 50, 20 and 10 m pad captions in order
+without a collision warning. The [second client](../verification/milestone-19/review/two-ridge-auto-Final.jpg)
+was an SDK observer in a loopback Main room. Only the pilot rendered a view.
+The [network tests](../../tests/approachNetwork.test.ts) exercised competing
+clearances, disconnect and reconnect at both sites. The [transfer tests](../../tests/blindFlight.test.ts)
+covered four changes of control, aborted finals and second clearances. The
+[session tests](../../tests/flightSession.test.ts) forced obstructed corridors,
+withdrawal and automatic retry. These are separate from the recorded landings.
+
+The [mission comparison](../../tests/storyActivities.test.ts) matched ordinary
+Main, an accepted radio activity and the survey replay under identical descent
+and lift inputs, then compared an active ridge warning, impact, stop and profile
+scale in both cameras. The [ordinary Main run](../verification/milestone-19/review/main-flight.json)
+held and resumed flight, docked at Solara Orbital and returned from Drive to berth
+services. [Travel](../verification/milestone-19/review/fitted-travel.json)
+cleared Drive, protected transit input and opened Route after arrival. The
+[page](../verification/milestone-19/review/pages.json) and
+[focus](../verification/milestone-19/review/focus.json) replays covered radio,
+map, pause and keyboard focus, including fullscreen in the transition lab.
+
+**Readability.** The [daylight run](../verification/milestone-19/review/daylight.json)
+found the [clearance prompt crossing the canopy](../verification/milestone-19/review/before/sunlit-cockpit.jpg)
+and gear repeated overhead. Clearance and landing guidance now use the right
+glass column. The overhead display yields to the gear scale and the profile's
+speed footer. The [corrected view](../verification/milestone-19/review/after/sunlit-cockpit.jpg)
+and [small view](../verification/milestone-19/review/after/sunlit-small.jpg)
+show sunlit snow at 20° solar elevation. The prompt cleared heading and altitude
+at 1024, 1366 and 1728 pixels wide. Blur stopped a held throttle adjustment and
+focus restored input. [Both whiteout runs](../verification/milestone-19/review/whiteout-repeat.json)
+passed again after the correction.
+
+All [156 fleet lab layouts](../verification/milestone-19/review/decks.json)
+passed on Low and High at 1024 × 720 and 1728 × 972 across 13 fitted hulls.
+Chase, cockpit and [Drive sheet 2](../verification/milestone-19/review/bastion-1728-high-drive.jpg)
+had one profile. The measured scales, heading and glass profile stayed in bounds
+without mutual overlap. Enter and Page Down operated the fitted page.
+The lowest light-to-dark ratios inside the two digit regions were 14.95 on
+[Osprey speed](../verification/milestone-19/review/osprey-1024-high-cockpit.jpg)
+and 15.40 on [Gantry height](../verification/milestone-19/review/gantry-1024-low-cockpit.jpg).
+These compare the 95th and 5th percentiles of linearized JPEG luminance with
+a 0.05 offset. They include shadows and scenery. They cannot establish reading
+accuracy. The small labels on angled panels deserve particular scrutiny. The
+lab's Test Controls tab also touches the Gantry overhead label at 1024 px.
+
+[Weather lab](../verification/milestone-19/review/weather.json) samples cover
+[Boreal snow](../verification/milestone-19/review/sky-snow3180.jpg),
+[Cairn dust](../verification/milestone-19/review/sky-dust.jpg),
+[Thalassa rain](../verification/milestone-19/review/sky-rain.jpg),
+[night](../verification/milestone-19/review/sky-night.jpg) and
+[forest mist](../verification/milestone-19/review/river-mist.jpg).
+These exercise backgrounds separately from the fitted fleet matrix.
+
+**Capture-free timing.** Apple M2 Pro, 32 GiB, headless Chrome 159.0.8154.113,
+WebGL via Metal, Vite development server, 1366 × 768, DPR 1, High.
+Each pass timed 12 seconds of the same character-lab automatic Rime approach
+at 76,280 s. Frame intervals come from animation callbacks. Draw and memory
+peaks are sampled roughly every 300 ms.
+
+| View                                                              | Synthetic vision | p50 / p95 / p99 (ms) | HUD updates | Peak draws | Peak triangles | Peak JS heap |
+| ----------------------------------------------------------------- | ---------------- | -------------------- | ----------: | ---------: | -------------: | -----------: |
+| [Chase](../verification/milestone-19/review/bench.json)           | Off              | 16.7 / 16.8 / 16.8   |         120 |        135 |        430,291 |    216.3 MiB |
+| Chase                                                             | On               | 16.7 / 16.7 / 16.8   |         120 |        155 |        458,099 |    228.1 MiB |
+| [Cockpit](../verification/milestone-19/review/bench-cockpit.json) | Off              | 16.7 / 16.7 / 16.8   |         120 |        130 |        423,310 |    226.9 MiB |
+| Cockpit                                                           | On               | 16.7 / 16.7 / 16.8   |         120 |        150 |        451,462 |    228.3 MiB |
+
+All four measured 721 frames and 10 Hz publication. Chase peak draws and p99
+matched [18.7](milestone-18.md#matched-performance). The final Chase pass with
+the grid on peaked 7.9 MiB above 18.7. An [earlier pass](../verification/milestone-19/review/bench-first.json)
+peaked at 218.7 MiB. Both views held geometry, texture and cached terrain counts
+across 12 grid toggles. No worker failures or browser console errors or warnings
+were recorded in the completed replays. Short, display-limited samples leave
+sustained memory use, GPU headroom and other hardware unverified.
+
+**Regression follow-up.** The initial run passed 4,451 of 4,461 tests. All ten
+failures reproduced on 8e9d5e4d with the same assets. After the fixes,
+`npm test -- --maxWorkers=3` passed all 4,461 tests across 255 files.
+
+- The instrument approach enters final about 40 m above the pad. The wind tests
+  now check room to brake above the flare, the original 3 m/s and 1 m centering
+  limits in the last 4 m, and actual contact velocities before pad lock. At Rime
+  Survey, the empty Peregrine and 8 t Mule in calm air, crosswind and shear all
+  stayed below 2.2 m/s in the flare and touched down at 0.20–0.32 m/s. A separate
+  fixture-assisted Main replay landed on pad 1 with 20 m visibility and full hull.
+- Boarding contacts now follow the production surfaces on Mule, Wayfarer, Bastion,
+  Gantry, Parallax, Harrow and Finch. The 4.5 cm tolerance is unchanged. All seven
+  and the Tern completed exit and reboarding from parked Main saves at Solara Orbital.
+- Lighting coverage follows the fleet catalogue (13 flyable hulls and two capitals).
+  The Tern now carries all nine shared light mounts. Its GLB grew from 2,854,184 to
+  2,913,060 bytes and each static LOD gained three draws. The Asset Library reported
+  57, 12 and 11 total draws at the three levels in Chrome 159 on the M2 Pro at
+  1440 × 900. These are isolated showroom samples. The Main takeoff check verified
+  loading and controls without measuring sustained frame times.
+
+The flight replays sample keyboard and instrument behavior. They do not measure
+human workload or prove that a pilot can read every cue in time.
