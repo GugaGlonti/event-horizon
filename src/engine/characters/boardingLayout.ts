@@ -3,6 +3,7 @@ import { Vector3 } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
 import { routes } from './boardingRoutes';
 import { surveyDeckY } from './deck';
+import { floorY, hingeZ } from './ternDeck';
 
 export function box(x: number, y: number, z: number, w: number, h: number, d: number): Box {
   return { center: new Vector3(x, y, z), half: new Vector3(w / 2, h / 2, d / 2) };
@@ -143,13 +144,25 @@ function layout(
     entryX: exit.x,
     entryZ: exit.z,
     struts: legs,
-    crossing: [...legs, ...crossing],
+    // The full hull keeps walkers out while the hatch is sealed. During transit the
+    // aisle replaces the central box. Both engines and the struts remain solid.
+    crossing: model === 'tern' ? [...legs, ...parts.slice(1)] : [...legs, ...crossing],
     hull: [...legs, ...parts],
   };
 }
 
 export const boardingLayouts = {
   peregrine,
+  tern: layout(
+    'tern',
+    'Composite',
+    floorY,
+    hingeZ,
+    floorY,
+    [0, -0.78, -2.39],
+    [2.65, -0.58, 1.1],
+    [box(0, 0.35, -0.52, 3.98, 2.56, 6.3), ...pair(2.86, 0.04, 0.31, 1.56, 1.53, 5.57)],
+  ),
   mule: layout(
     'mule',
     'Composite',

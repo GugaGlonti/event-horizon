@@ -1,3 +1,4 @@
+import { capitalTypes, carrier } from '@/engine/combat/capital';
 import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
 import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
 import { scenarios as chapterStarts } from '@/engine/fleet/story/chapterOne/bindings';
@@ -923,6 +924,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
         scenarios: [
           {
             id: 'shipyard',
+            group: 'Fleet services',
             name: 'Solara Orbital · shipyard and multiplayer',
             systemId: solara.id,
             time,
@@ -932,7 +934,8 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
           },
           {
             id: 'daybreak',
-            name: 'Daybreak · fleet call via Operations',
+            group: capitalTypes[carrier].class,
+            name: 'Daybreak vs Halberd · fleet call via Operations',
             systemId: solara.id,
             time: 30,
             fleetModel: 'peregrine',
@@ -948,6 +951,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
           },
           {
             id: 'shipyard-service',
+            group: 'Fleet services',
             name: 'Worn M-42 Mule · repair and rearm',
             systemId: solara.id,
             time,
@@ -958,6 +962,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
           },
           {
             id: 'shipyard-recovery',
+            group: 'Fleet services',
             name: 'Lost P-8 Peregrine · emergency recovery',
             systemId: course.id,
             fleetModel: 'peregrine',
@@ -966,6 +971,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
           },
           {
             id: 'touchdown-mule',
+            group: SHIP_MODELS.mule.class,
             name: 'M-42 Mule · Pelagos survey touchdown',
             systemId: solara.id,
             time,
@@ -981,6 +987,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
           },
           {
             id: 'touchdown-peregrine',
+            group: SHIP_MODELS.peregrine.class,
             name: 'P-8 Peregrine · Pelagos survey touchdown',
             systemId: solara.id,
             time,
@@ -996,6 +1003,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
           },
           {
             id: 'planetary-stress',
+            group: SHIP_MODELS.harrow.class,
             name: 'Port Helios · capital and traffic stress',
             systemId: solara.id,
             time,
@@ -1011,6 +1019,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
           },
           {
             id: 'ridge-interceptor',
+            group: SHIP_MODELS.peregrine.class,
             name: 'P-8 Peregrine · Western Ridge boost traverse',
             systemId: solara.id,
             time,
@@ -1029,6 +1038,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
           ...models.map(
             (fleetModel): RealmScenario => ({
               id: `space-${fleetModel}`,
+              group: SHIP_MODELS[fleetModel].class,
               name: `${SHIP_MODELS[fleetModel].name} · flight and weapons`,
               systemId: course.id,
               fleetModel,
@@ -1040,6 +1050,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
           ...models.map(
             (fleetModel): RealmScenario => ({
               id: `pelagos-${fleetModel}`,
+              group: SHIP_MODELS[fleetModel].class,
               name: `${SHIP_MODELS[fleetModel].name} · atmospheric approach`,
               systemId: solara.id,
               time,

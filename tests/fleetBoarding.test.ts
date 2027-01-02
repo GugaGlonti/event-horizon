@@ -39,7 +39,7 @@ describe.each(fleet)('$name jumping aboard', (layout) => {
     expect(ship.request()).toBe(true);
     const jump = ship.approach;
     const pose = new AccessPose();
-    expect(jump.sample(pose, jump.takeoff).canopy).toBe(1);
+    expect(jump.sample(pose, layout.model === 'tern' ? 1.1 : jump.takeoff).canopy).toBe(1);
     const last = jump.sample(pose, 0).position.clone();
     let leaps = 0,
       airborne = false,
@@ -54,7 +54,9 @@ describe.each(fleet)('$name jumping aboard', (layout) => {
       last.copy(pose.position);
     }
     expect(longest).toBeLessThan(0.08);
-    expect(leaps).toBe(layout.model === 'gantry' || layout.model === 'rampart' ? 3 : 2);
+    expect(leaps).toBe(
+      layout.model === 'tern' ? 0 : layout.model === 'gantry' || layout.model === 'rampart' ? 3 : 2,
+    );
     expect(ship.mode).toBe('walking');
     expect(ship.inReach).toBe(true);
     expect(pose.canopy).toBe(0);
@@ -76,10 +78,12 @@ describe.each(fleet)('$name jumping aboard', (layout) => {
     const jump = ship.approach;
     const pose = new AccessPose();
     const remote = new AccessPose();
-    expect(jump.sample(pose, jump.takeoff - 0.09).coil).toBeGreaterThan(0.8);
-    expect(jump.sample(pose, jump.takeoff + 0.38).leap).toBe(1);
+    if (layout.model !== 'tern') {
+      expect(jump.sample(pose, jump.takeoff - 0.09).coil).toBeGreaterThan(0.8);
+      expect(jump.sample(pose, jump.takeoff + 0.38).leap).toBe(1);
+    } else expect(jump.segments.every((b) => !b.arc)).toBe(true);
     expect(jump.sample(pose, jump.sill).canopy).toBe(0);
-    expect(jump.sample(pose, jump.sill + 0.7).canopy).toBe(1);
+    expect(jump.sample(pose, jump.sill + (layout.model === 'tern' ? 1.1 : 0.7)).canopy).toBe(1);
     const mirror = create();
     for (let i = 0; i < (jump.sill + 0.3) * 120; i++) {
       ship.tick(1 / 120, neutralWalk);

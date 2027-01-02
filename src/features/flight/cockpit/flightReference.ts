@@ -17,6 +17,7 @@ export const fittings: Record<Deck, readonly [string, string]> = {
   'aster-finch': ['Flight', 'Recon'],
   'aster-parallax': ['Flight', 'Science'],
   'meridian-peregrine': ['Propulsion', 'Armament'],
+  'foundry-tern': ['Drive', 'Loadout'],
   'foundry-mule': ['Drive', 'Loadout'],
   'cinder-harrow': ['Flight', 'Weapons'],
   'aster-wayfarer': ['Flight', 'Survey'],

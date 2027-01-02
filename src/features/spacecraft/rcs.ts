@@ -30,6 +30,7 @@ const panels: Record<string, PanelTargets> = {
   'cinder-harrow': [0, -1.98, 1.68, 0.06, 1.49, -0.39],
   'cinder-rampart': [0, -2.66, 2.49, -0.22, 2.21, 0.32],
   'foundry-gantry': [1.84, -1.8, 2.22, -1.7, 1.97, 0.25],
+  'foundry-tern': [0, -2.32, 2.88, 0.5, 2.86, -0.19],
   'foundry-mule': [2.13, -2.02, 2.45, 0.64, 2.35, -0.25],
   'foundry-nomad': [0, -2.85, 1.55, 1.57, 1.71, -0.07],
   'meridian-osprey': [0, -2.33, 2.37, 2.61, 2.11, 0.09],

@@ -5,6 +5,7 @@ import { boardingRun } from './boardingRun';
 import { runSpeed, runStride } from './CharacterController';
 import { type Deck, supportAt, surveyDeckY, treadHeight } from './deck';
 import type { AccessPose, DeckAnchor } from './peregrineBoarding';
+import { rampEnd } from './ternDeck';
 
 type Beat = {
   from: Point;
@@ -27,6 +28,7 @@ function ease(t: number) {
 
 // Measure boarding reach relative to the parked hull.
 export function nearShip(layout: BoardingLayout, x: number, z: number) {
+  if (layout.model === 'tern' && Math.hypot(x, z - rampEnd) <= 1) return true;
   if (layout.model === 'peregrine')
     return Math.hypot(Math.max(0, Math.abs(x) - 2.85), Math.max(0, Math.abs(z) - 3.65)) <= 1.65;
   return layout.hull.some(
@@ -151,7 +153,27 @@ export class BoardingJump {
       add(to, seconds, heading, arc);
     };
 
-    if (lane) {
+    if (lane && layout.model === 'tern') {
+      const toe = ground(0, rampEnd);
+      if (returning) {
+        const { pivot, steps } = boardingRun(layout, anchor, lane);
+        if (pivot) add(ground(pivot.x, pivot.z), 0.32, yaw, 0, true);
+        for (const stop of steps) run(ground(stop.x, stop.z));
+        this.sill = time;
+        add(p, 1.1, 0, 0, true);
+        run(toe);
+        for (const hold of lane.holds) run(hold, false);
+        run(seat, false);
+        add(seat, 1.1, 0);
+      } else {
+        this.sill = 0;
+        add(seat, 1.1, 0);
+        for (const hold of lane.holds.reverse()) run(hold, false);
+        run(toe, false);
+        run(foot);
+        add(foot, 1.1, anchor.yaw, 0, true);
+      }
+    } else if (lane) {
       // The first jump catches the lip. Let the landing compress before
       // climbing, running along the hull or springing across an open gap.
       const contacts = lane.holds;
@@ -252,7 +274,10 @@ export class BoardingJump {
     const open = ease((t - start) / 0.61);
     const seated = t - this.seatedAt;
     const close = ease((this.returning ? seated - 0.16 : t - 1.71) / 0.59);
-    out.canopy = open - close;
+    out.canopy =
+      this.layout.model === 'tern'
+        ? ease((t - start) / 1.1) - ease((t - this.duration + 1.1) / 1.1)
+        : open - close;
     out.controls = this.returning ? ease((seated - 0.08) / 0.44) : 1 - ease((t - 0.28) / 0.43);
     // Blend through a sitting or standing pose before reaching for the controls.
     out.sit = this.returning ? ease((seated - 0.07) / 0.43) : ease((0.71 - t) / 0.43);
@@ -291,6 +316,9 @@ export class BoardingJump {
         const remaining = beat.end - t;
         out.coil = ease((0.23 - remaining) / 0.15) * ease(remaining / 0.08);
       }
+      if (this.layout.model === 'tern' && steps && Math.abs(from.y - to.y) > 0.5)
+        out.incline =
+          Math.atan2(to.y - from.y, Math.abs(to.z - from.z)) * ease(u * 6) * ease((1 - u) * 6);
       if (arc) {
         out.flight = u;
         out.leap = ease(u * 8);

@@ -1,5 +1,6 @@
 import { lazy, useState, useSyncExternalStore } from 'react';
 import { InstrumentButton as Button } from '@/components/ui/InstrumentButton';
+import { capitalTypes, carrier, destroyer } from '@/engine/combat/capital';
 import {
   affiliations,
   board,
@@ -395,6 +396,8 @@ function Exchange({ session, profile }: Props) {
 
 function TaskForce({ session, profile }: Props) {
   const c = profile.career;
+  const flagship = capitalTypes[carrier];
+  const enemy = capitalTypes[destroyer];
   const [count, setCount] = useState(4),
     [message, notify] = useState('');
   return (
@@ -404,12 +407,14 @@ function TaskForce({ session, profile }: Props) {
           <Portrait face="voss" mode="talk" mood="serious" size={72} />
           <div>
             <p className={heading}>Meridian / CV 01</p>
-            <h3 className="text-xl">Daybreak</h3>Carrier · 184 crew
+            <h3 className="text-xl">{flagship.name}</h3>
+            {flagship.class} · {flagship.role} · {flagship.crew} crew
           </div>
         </div>
         <p>
-          Protect the carrier. Halberd’s dorsal battery controls its guns. Hit the underside to
-          silence its generator or strike the stern to stop the engines.
+          Protect the carrier. {enemy.name} ({enemy.class} · {enemy.role}) fires from its dorsal
+          battery. Hit the underside to silence its generator or strike the stern to stop the
+          engines.
         </p>
         <p>
           Launch beyond station and atmosphere limits with no hostiles nearby. Aim at Halberd, press

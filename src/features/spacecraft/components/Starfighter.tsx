@@ -92,6 +92,9 @@ export function Starfighter({
   }, -0.25);
   return (
     <group name="lab:visit" ref={modelRef} visible={visible}>
+      {hull === 'tern' && shadowDepth && (
+        <pointLight position={[0, 1.3, 0]} color={0xb4dcff} intensity={12} distance={5.3} />
+      )}
       {production ? (
         <ProductionAsset
           asset={production}

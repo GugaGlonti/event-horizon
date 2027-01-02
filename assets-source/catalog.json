@@ -32,6 +32,23 @@
     "paint": ["SafetyAmber", "Composite", "Aluminum"]
   },
   {
+    "id": "foundry-tern",
+    "name": "Foundry T-36 Tern",
+    "category": "spacecraft",
+    "role": "Crew shuttle with paired flight stations, stern ramp and dorsal tail gun",
+    "source": "assets-source/tern.py",
+    "sourceDependencies": [
+      "assets-source/flight_decks.py",
+      "assets-source/flight_controls.py",
+      "assets-source/fleet_frames.py",
+      "assets-source/spacecraft.py",
+      "assets-source/airframe.py"
+    ],
+    "generator": "tern",
+    "lods": 3,
+    "paint": ["SafetyAmber", "Composite", "Aluminum"]
+  },
+  {
     "id": "aster-wayfarer",
     "name": "Aster W-17 Wayfarer",
     "category": "spacecraft",

@@ -13257,6 +13257,256 @@
       "rawBytes": 8808876
     },
     {
+      "id": "foundry-tern",
+      "name": "Foundry T-36 Tern",
+      "role": "Crew shuttle with paired flight stations, stern ramp and dorsal tail gun",
+      "category": "spacecraft",
+      "source": "assets-source/tern.py",
+      "sourceHash": "c1ba58af3cd341e5bff4873edaf2e35717c31c69433695e8ede53825d63e2537",
+      "file": "foundry-tern.3eb88c5ef989.glb",
+      "hash": "3eb88c5ef9891b631afe0102c5c69d7cf5e696d6e49f89acbc1ce461433f9776",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [8.40786, 2.99007, 7.33509],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 21344,
+          "vertices": 50605,
+          "draws": 8,
+          "minimum": [-4.20393, -1.02007, -4.11014],
+          "maximum": [4.20393, 1.97, 3.22495]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 9632,
+          "vertices": 22414,
+          "draws": 8,
+          "minimum": [-4.20807, -1.01992, -4.11014],
+          "maximum": [4.20807, 2.31493, 3.15994]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 2212,
+          "vertices": 4584,
+          "draws": 7,
+          "minimum": [-4.21, -1.01992, -4.1099],
+          "maximum": [4.21, 2.315, 3.05806]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "sphere",
+          "center": [0, 0, 0],
+          "radius": 5
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_audio_drive",
+          "kind": "audio",
+          "translation": [0, 0.18, 2.23],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_camera_pilot-eye",
+          "kind": "camera",
+          "translation": [-0.85, 0.32, -2.04],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_cockpit_copilot",
+          "kind": "cockpit",
+          "translation": [0.85, -0.3, -1.904],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_cockpit_gunner",
+          "kind": "cockpit",
+          "translation": [1.36, -0.3, 1.64],
+          "rotation": [0, -1, 0, 0]
+        },
+        {
+          "name": "AP_cockpit_seat",
+          "kind": "cockpit",
+          "translation": [-0.85, -0.3, -1.904],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_dock_ramp",
+          "kind": "dock",
+          "translation": [0, -0.62, 2.58],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-port",
+          "kind": "effect",
+          "translation": [-2.86, -0.21, -2.87],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-starboard",
+          "kind": "effect",
+          "translation": [2.86, -0.21, -2.87],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_engine_port",
+          "kind": "engine",
+          "translation": [-2.86, 0.04, 3.04],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.5
+        },
+        {
+          "name": "AP_engine_starboard",
+          "kind": "engine",
+          "translation": [2.86, 0.04, 3.04],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.5
+        },
+        {
+          "name": "AP_equipment_service",
+          "kind": "equipment",
+          "translation": [0, -1.03, -0.33],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_nose",
+          "kind": "gear",
+          "translation": [0, -0.78, -2.39],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_port",
+          "kind": "gear",
+          "translation": [-2.65, -0.58, 1.1],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_starboard",
+          "kind": "gear",
+          "translation": [2.65, -0.58, 1.1],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_port",
+          "kind": "light",
+          "translation": [-4.02, 0.84, -0.31],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_starboard",
+          "kind": "light",
+          "translation": [4.02, 0.84, -0.31],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_marking_registration",
+          "kind": "marking",
+          "translation": [0, 1.897, -0.66],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_port",
+          "kind": "projectile",
+          "translation": [-2.86, -0.21, -2.87],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_starboard",
+          "kind": "projectile",
+          "translation": [2.86, -0.21, -2.87],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_sensor_array",
+          "kind": "sensor",
+          "translation": [0, -0.21, -3.89],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_thruster_port",
+          "kind": "thruster",
+          "translation": [-4.16, 0.64, 0],
+          "rotation": [0, 0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_thruster_starboard",
+          "kind": "thruster",
+          "translation": [4.16, 0.64, 0],
+          "rotation": [0, -0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_turret_stern",
+          "kind": "turret",
+          "translation": [0, 2.17, 1.49],
+          "rotation": [0, -1, 0, 0]
+        },
+        {
+          "name": "AP_weapon_port",
+          "kind": "weapon",
+          "translation": [-2.86, -0.21, -2.6],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_weapon_starboard",
+          "kind": "weapon",
+          "translation": [2.86, -0.21, -2.6],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["SafetyAmber", "Composite", "Aluminum"],
+      "animations": [
+        {
+          "name": "BoardingRamp",
+          "seconds": 1.1
+        },
+        {
+          "name": "LandingGear",
+          "seconds": 1.1
+        }
+      ],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": [
+        "Aluminum",
+        "Burnished",
+        "Canopy",
+        "Composite",
+        "Indicator",
+        "Ion",
+        "OxideRed",
+        "Porcelain",
+        "Rubber",
+        "SafetyAmber",
+        "Steel"
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "bytes": 2854184,
+      "rawBytes": 10525744
+    },
+    {
       "id": "foundry-transfer",
       "name": "Foundry Transfer Gantry",
       "role": "Dock collar, hangar and pressure walkway kit",

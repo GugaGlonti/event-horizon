@@ -1,5 +1,7 @@
 import type { ShipModelId } from '@/engine/fleet/definitions';
 
+import { floorY, hingeZ, rampEnd } from './ternDeck';
+
 type Hull = Exclude<ShipModelId, 'peregrine'>;
 export type ContactPoint = { x: number; y: number; z: number };
 export type Foothold = ContactPoint & { move: 'jump' | 'climb' | 'run' };
@@ -73,6 +75,9 @@ export const routes: Record<Hull, Routes> = {
   rampart: {
     exit: lane(0, -5.23, hop(0, 0.44, -3.41), pull(0, 0.59, -2.85), hop(0, 0.74, -1.94)),
     flank: lane(3.1, -3.96, hop(0.97, 0.55, -3.01), pull(0.59, 0.65, -2.53), hop(0, 0.74, -1.94)),
+  },
+  tern: {
+    exit: lane(0, rampEnd + 0.45, run(0, floorY, hingeZ), run(0, floorY, -1.05)),
   },
   mule: {
     exit: lane(0, -4.83, hop(0, 0.79, -3.21), pull(0, 0.85, -2.89)),

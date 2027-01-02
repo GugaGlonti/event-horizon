@@ -186,7 +186,9 @@ function assemble(
     });
   }
   const panel = object.getObjectByName('Interior');
-  panel?.removeFromParent();
+  if (panel && !interior && asset.entry.id === 'foundry-tern' && count === 1) {
+    levels[0]?.add(panel);
+  } else panel?.removeFromParent();
   if (interior) {
     object.clear();
     if (panel) {

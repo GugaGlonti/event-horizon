@@ -19,6 +19,8 @@ export const capitalTypes = {
   [carrier]: {
     asset: 'meridian-daybreak',
     name: 'Daybreak',
+    class: 'Capital',
+    role: 'Carrier',
     crew: 184,
     span: 11,
     height: 21,
@@ -27,6 +29,8 @@ export const capitalTypes = {
   [destroyer]: {
     asset: 'cinder-halberd',
     name: 'Halberd',
+    class: 'Capital',
+    role: 'Destroyer',
     crew: 82,
     span: 19,
     height: 16,

@@ -264,12 +264,17 @@ export const EQUIPMENT = {
 } as const satisfies Record<string, Equipment>;
 export type EquipmentId = keyof typeof EQUIPMENT;
 
+export const SHIP_CLASSES = ['Single-seat', 'Multi-seat', 'Capital'] as const;
+export type ShipClass = (typeof SHIP_CLASSES)[number];
+
 export interface ShipModel {
   name: string;
   manufacturer: keyof typeof MANUFACTURERS;
-  role: string;
-  class:
+  class: Exclude<ShipClass, 'Capital'>;
+  specialty: string;
+  role:
     | 'Interceptor'
+    | 'Shuttle'
     | 'Freighter'
     | 'Explorer'
     | 'Heavy fighter'
@@ -326,8 +331,9 @@ export const SHIP_MODELS = {
   peregrine: {
     name: 'P-8 Peregrine',
     manufacturer: 'meridian',
-    class: 'Interceptor',
-    role: 'Fast pursuit',
+    class: 'Single-seat',
+    role: 'Interceptor',
+    specialty: 'Fast pursuit',
     description:
       'Meridian’s swept twin-boom interceptor trades armor and carrying space for quick steering and rapid acceleration.',
     asset: 'meridian-peregrine',
@@ -355,11 +361,45 @@ export const SHIP_MODELS = {
     mandatory: scout,
     slots: small,
   },
+  tern: {
+    name: 'T-36 Tern',
+    manufacturer: 'foundry',
+    class: 'Multi-seat',
+    role: 'Shuttle',
+    specialty: 'Crew extraction',
+    description:
+      'Twin flight stations flank a clear aisle to the stern ramp. A third crew member operates the dorsal gun from the aft console.',
+    asset: 'foundry-tern',
+    paintRegions: ['SafetyAmber', 'Composite', 'Aluminum'],
+    dimensions: [8.40786, 2.99007, 7.33509],
+    camera: [-0.85, 0.32, -2.04],
+    chase: [0, 4.7, 17.5],
+    hull: 142,
+    dryMass: 11.6,
+    maxMass: 28,
+    cargo: 10,
+    crew: 3,
+    shieldBase: 108,
+    speed: 0.86,
+    acceleration: 0.88,
+    atmosphere: 0.94,
+    agility: 0.82,
+    radius: 5,
+    price: 11600,
+    insurance: 1250,
+    hardpoints: [
+      [-2.86, -0.21, -2.87],
+      [2.86, -0.21, -2.87],
+    ],
+    mandatory: { ...scout, engine: 'haul-drive', reactor: 'haul-core' },
+    slots: { ...small, engine: 2, reactor: 2, weapon: 2, cargo: 2 },
+  },
   mule: {
     name: 'M-42 Mule',
     manufacturer: 'foundry',
-    class: 'Freighter',
-    role: 'Industrial hauling',
+    class: 'Single-seat',
+    role: 'Freighter',
+    specialty: 'Industrial hauling',
     description:
       'A protected cargo spine, heavy pressure bridge and widely spaced drive pods give the Mule better endurance at the cost of response.',
     asset: 'foundry-mule',
@@ -371,7 +411,7 @@ export const SHIP_MODELS = {
     dryMass: 12.8,
     maxMass: 32,
     cargo: 16,
-    crew: 2,
+    crew: 1,
     shieldBase: 115,
     speed: 0.78,
     acceleration: 0.83,
@@ -390,8 +430,9 @@ export const SHIP_MODELS = {
   wayfarer: {
     name: 'W-17 Wayfarer',
     manufacturer: 'aster',
-    class: 'Explorer',
-    role: 'Survey and long-range detection',
+    class: 'Single-seat',
+    role: 'Explorer',
+    specialty: 'Survey and long-range detection',
     description:
       'Forward-swept sensor spars bracket a panoramic pressure bridge. The Wayfarer tracks contacts at range and flies steadily through an atmosphere.',
     asset: 'aster-wayfarer',
@@ -403,7 +444,7 @@ export const SHIP_MODELS = {
     dryMass: 7.6,
     maxMass: 18.5,
     cargo: 7,
-    crew: 2,
+    crew: 1,
     shieldBase: 102,
     speed: 0.91,
     acceleration: 0.9,
@@ -422,8 +463,9 @@ export const SHIP_MODELS = {
   bastion: {
     name: 'B-61 Bastion',
     manufacturer: 'cinder',
-    class: 'Heavy fighter',
-    role: 'Armored assault',
+    class: 'Single-seat',
+    role: 'Heavy fighter',
+    specialty: 'Armored assault',
     description:
       'A protected command deck sits between thick armor cheeks. Integrated cannon sleeves and a high-output reactor trade agility for sustained forward fire.',
     asset: 'cinder-bastion',
@@ -461,8 +503,9 @@ export const SHIP_MODELS = {
   osprey: {
     name: 'O-12 Osprey',
     manufacturer: 'meridian',
-    class: 'Light fighter',
-    role: 'Fast atmospheric patrol',
+    class: 'Single-seat',
+    role: 'Light fighter',
+    specialty: 'Fast atmospheric patrol',
     description:
       'One centerline exhaust and thin swept wings keep the Osprey light. It turns quickly and retains control well in dense air, with a lightly protected cockpit.',
     asset: 'meridian-osprey',
@@ -493,8 +536,9 @@ export const SHIP_MODELS = {
   gantry: {
     name: 'G-44 Gantry',
     manufacturer: 'foundry',
-    class: 'Multirole',
-    role: 'Maintenance and heavy lift',
+    class: 'Single-seat',
+    role: 'Multirole',
+    specialty: 'Maintenance and heavy lift',
     description:
       'A crane bridge and exposed portal truss leave the underside open for industrial work. Wide landing pontoons and strong lateral jets favour controlled approaches.',
     asset: 'foundry-gantry',
@@ -506,7 +550,7 @@ export const SHIP_MODELS = {
     dryMass: 10.1,
     maxMass: 34,
     cargo: 23,
-    crew: 2,
+    crew: 1,
     shieldBase: 98,
     speed: 0.73,
     acceleration: 0.76,
@@ -530,8 +574,9 @@ export const SHIP_MODELS = {
   parallax: {
     name: 'P-63 Parallax',
     manufacturer: 'aster',
-    class: 'Explorer',
-    role: 'Long-baseline exploration',
+    class: 'Single-seat',
+    role: 'Explorer',
+    specialty: 'Long-baseline exploration',
     description:
       'Twin spectrometers ride forward on an open truss around the observation pod. Heavy survey equipment gives it less angular response than the smaller Wayfarer.',
     asset: 'aster-parallax',
@@ -543,7 +588,7 @@ export const SHIP_MODELS = {
     dryMass: 9.3,
     maxMass: 23,
     cargo: 10,
-    crew: 2,
+    crew: 1,
     shieldBase: 112,
     speed: 0.85,
     acceleration: 0.89,
@@ -568,8 +613,9 @@ export const SHIP_MODELS = {
   harrow: {
     name: 'H-28 Harrow',
     manufacturer: 'cinder',
-    class: 'Medium fighter',
-    role: 'Sustained strike',
+    class: 'Single-seat',
+    role: 'Medium fighter',
+    specialty: 'Sustained strike',
     description:
       'Forward cannon forks and low-slung control surfaces frame an inset cockpit. The Harrow comes with a high-cadence repeater and upgraded cooling.',
     asset: 'cinder-harrow',
@@ -600,8 +646,9 @@ export const SHIP_MODELS = {
   rampart: {
     name: 'R-82 Rampart',
     manufacturer: 'cinder',
-    class: 'Heavy fighter',
-    role: 'Defensive escort',
+    class: 'Single-seat',
+    role: 'Heavy fighter',
+    specialty: 'Defensive escort',
     description:
       'An armored bow and high command citadel cover a wide battery deck. The Rampart can absorb sustained fire, but takes longer to turn and accelerate.',
     asset: 'cinder-rampart',
@@ -613,7 +660,7 @@ export const SHIP_MODELS = {
     dryMass: 15.1,
     maxMass: 32,
     cargo: 4,
-    crew: 2,
+    crew: 1,
     shieldBase: 124,
     speed: 0.72,
     acceleration: 0.8,
@@ -639,8 +686,9 @@ export const SHIP_MODELS = {
   swift: {
     name: 'S-19 Swift',
     manufacturer: 'meridian',
-    class: 'Interceptor',
-    role: 'High-speed interception',
+    class: 'Single-seat',
+    role: 'Interceptor',
+    specialty: 'High-speed interception',
     description:
       'The cranked delta and twin winglets keep its wings compact. Sprint engines make it the fastest pursuit hull, with less armor and reactor reserve.',
     asset: 'meridian-swift',
@@ -671,8 +719,9 @@ export const SHIP_MODELS = {
   nomad: {
     name: 'N-75 Nomad',
     manufacturer: 'foundry',
-    class: 'Freighter',
-    role: 'Heavy cargo logistics',
+    class: 'Single-seat',
+    role: 'Freighter',
+    specialty: 'Heavy cargo logistics',
     description:
       'An offset tractor cab overlooks three individually mounted freight cassettes. Its large cargo allocation comes at the cost of combat agility.',
     asset: 'foundry-nomad',
@@ -684,7 +733,7 @@ export const SHIP_MODELS = {
     dryMass: 14.2,
     maxMass: 37,
     cargo: 32,
-    crew: 2,
+    crew: 1,
     shieldBase: 105,
     speed: 0.67,
     acceleration: 0.73,
@@ -703,8 +752,9 @@ export const SHIP_MODELS = {
   finch: {
     name: 'F-21 Finch',
     manufacturer: 'aster',
-    class: 'Light fighter',
-    role: 'Low-altitude reconnaissance',
+    class: 'Single-seat',
+    role: 'Light fighter',
+    specialty: 'Low-altitude reconnaissance',
     description:
       'A central tail drive and paired annular lift ducts sustain strong low-altitude control. The narrow weapons fit leaves space for long-range sensors.',
     asset: 'aster-finch',
@@ -735,6 +785,12 @@ export const SHIP_MODELS = {
 } as const satisfies Record<string, ShipModel>;
 
 export type ShipModelId = keyof typeof SHIP_MODELS;
+const modelIds = Object.keys(SHIP_MODELS) as ShipModelId[];
+export const fleetGroups = SHIP_CLASSES.map((label) => ({
+  label,
+  models: modelIds.filter((id) => SHIP_MODELS[id].class === label),
+})).filter(({ models }) => models.length > 0);
+
 export const STARTER_MODEL: ShipModelId = 'peregrine';
 export const STARTING_CREDITS = 12_500;
 export const GEAR_CLEARANCE = 1.4;

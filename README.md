@@ -163,7 +163,7 @@ in orbital hangars. Press <kbd>Tab</kbd> to take off. Your pad stays reserved un
 
 At any player berth or surface pad in Main, wait for **F · Exit ship**.
 While seated at a service berth, select **Repair Ship** to review the price and
-confirm repairs to the hull and installed fittings. At **Solara Orbital**, all twelve
+confirm repairs to the hull and installed fittings. At **Solara Orbital**, all thirteen
 pads lead to the hangar floor. On foot, choose **Gate 01 Lounge** on the minimap
 for directions to the east lifts, freight crew and crate.
 
@@ -182,7 +182,7 @@ through the glass gallery to the terminal.
   shows **Land here**. Press it again to cancel the approach or take off once landed.
 - **Land by hand.** Find level, dry ground away from buildings. Slow down, level the ship and
   hold <kbd>V</kbd> to descend. [Check the touchdown limits](docs/flight-manual.md#landing-and-takeoff).
-- **Walk after landing.** In solo Main, settle any of the 12 ships on terrain with dry, level
+- **Walk after landing.** In solo Main, settle any of the 13 ships on terrain with dry, level
   ground around the ship. Check gravity, air and temperature before pressing
   **F**. Click a [suit](docs/flight-manual.md#surface-conditions) or press **H** to cycle
   gear. Missing protection costs pilot health outside. Press **F** near the hull to board and heal.
@@ -265,7 +265,7 @@ Plans for species without a model are provisional. A present clip still needs vi
   contracts, squadrons and the Daybreak engagement.
 - **In progress** — [13 · Characters & On-Foot Exploration](docs/milestones/milestone-13.md).
   [Planetary exploration, Phase 4](docs/milestones/milestone-13.md#phase-4-fleet-boarding)
-  supports all 12 ships in solo and multiplayer Main. Choose protective gear, jump in
+  supports all 13 ships in solo and multiplayer Main. Choose protective gear, jump in
   local gravity and walk as far as the terrain allows after landing.
   Walk around trees and rocks, follow a road into town and resume on foot even
   kilometres from the ship. At [surface ports](docs/flight-manual.md#walking-at-a-port),
@@ -370,7 +370,7 @@ Plans for species without a model are provisional. A present clip still needs vi
   from Port Helios to Rime Survey. Expand the flight computer voices with separate volume
   and verbosity controls, travel guidance, combat warnings and individual personalities.
 - **In Main** — [13.15 · Cockpit Craft & Flight Instruments](docs/milestones/milestone-13.15.md).
-  Press **C** to fly from any of twelve retro cockpits. Each ship has a working stick,
+  Press **C** to fly from any of thirteen retro cockpits. Each ship has a working stick,
   throttle, annunciators and [instruments matched to its role](docs/flight-manual.md#instruments-and-collision-warnings).
 - **In progress** — [13.16 · Dogfighting & Combat Maneuvering](docs/milestones/milestone-13.16.md).
   Lock a fighter with **N** to see how quickly the range changes. Compare your speed

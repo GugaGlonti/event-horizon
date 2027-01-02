@@ -1,16 +1,35 @@
-import { type Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { type Group, Mesh, MeshStandardMaterial, type Object3D, Vector3 } from 'three';
 import type { BoardingLayout } from '@/engine/characters/boardingLayout';
+import { rampAngle } from '@/engine/characters/ternDeck';
+
 // ProductionAsset gives the active hull its own material clones. Preserve
 // the authored pivot offset after meshopt quantization and hinge the real shell.
 export function canopyPanel(ship: Group) {
-  return ship.getObjectByName('LOD0Canopy') ?? ship.getObjectByName('LOD0Glass');
+  return (
+    ship.getObjectByName('BoardingRamp') ??
+    ship.getObjectByName('LOD0Canopy') ??
+    ship.getObjectByName('LOD0Glass')
+  );
 }
 // A guest pilot may leave and re-enter visibility while the ship stays
 // mounted. Keep the original hinge and install the hull shader just once.
-const prepared = new WeakMap<Mesh, { panel: Mesh; open(amount: number): void }>();
+const prepared = new WeakMap<Object3D, { panel: Object3D; open(amount: number): void }>();
 
 export function prepareCanopy(ship: Group, layout: BoardingLayout) {
   const panel = canopyPanel(ship);
+  if (!panel) return null;
+  const existing = prepared.get(panel);
+  if (existing) return existing;
+  if (layout.model === 'tern') {
+    const ramp = {
+      panel,
+      open(amount: number) {
+        panel.rotation.x = amount * rampAngle;
+      },
+    };
+    prepared.set(panel, ramp);
+    return ramp;
+  }
   const body = ship.getObjectByName(`LOD0${layout.shell}`);
   if (
     !(panel instanceof Mesh) ||
@@ -19,8 +38,7 @@ export function prepareCanopy(ship: Group, layout: BoardingLayout) {
     !(body.material instanceof MeshStandardMaterial)
   )
     return null;
-  const existing = prepared.get(panel);
-  if (existing) return existing;
+
   const glass = panel.material;
   glass.transparent = true;
   glass.opacity = 0.32;

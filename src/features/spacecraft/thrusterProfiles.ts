@@ -29,6 +29,7 @@ export const thrusterProfiles = {
   rampart: profile(0.248, 1.18, 2.39, 0.92, 0.78, 10, 0x803124),
   // Foundry — broad service collars and slower pressure decay on the cargo hulls.
   gantry: profile(0.276, 1.16, 2.24, 1.31, 0.71, 6, 0xd18d37),
+  tern: profile(0.251, 1.15, 2.31, 1.24, 0.8, 8, 0xe39c42),
   mule: profile(0.26, 1.22, 2.12, 1.14, 0.75, 6, 0xf6a736),
   nomad: profile(0.295, 1.2, 2.33, 1.22, 0.67, 8, 0xd77826),
 } satisfies Record<ShipModelId, ReturnType<typeof profile>>;

@@ -803,7 +803,7 @@ the four port sites and a real socket reconnect at Manta Pad 01.
 
 ### Offline Main and the sealed chamber
 
-For the 12 solo hulls, run `npm test -- tests/offlineWalking.test.ts tests/characterLab.test.ts tests/fleetBoarding.test.ts`.
+For the 13 solo hulls, run `npm test -- tests/offlineWalking.test.ts tests/characterLab.test.ts tests/fleetBoarding.test.ts`.
 The matrix covers Manta Pad 01, Port Helios and an open Pelagos landing. Each
 pilot exits, reloads, walks out of boarding range, returns, boards and takes off.
 The rig checks load the production GLBs for canopy and gear measurements.

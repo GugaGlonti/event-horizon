@@ -23,6 +23,7 @@ const fixtures = {
   bastion: ['nav', 'tactical', 'armor', 'fuel'],
   rampart: ['nav', 'radar', 'defense'],
   peregrine: ['nav', 'systems', 'attitude'],
+  tern: ['nav', 'radar', 'hull', 'fuel', 'velocity'],
   mule: ['nav', 'radar', 'hull', 'fuel', 'velocity'],
   harrow: ['nav', 'systems', 'tactical'],
   wayfarer: ['nav', 'systems', 'survey'],

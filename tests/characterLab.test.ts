@@ -1753,6 +1753,8 @@ it.each(Object.values(boardingLayouts))(
     const hatch = prepareCanopy(ship, layout);
     if (!hatch) throw new Error('Missing canopy');
     const canopy = hatch.panel;
+    const roof = layout.model === 'tern' ? ship.getObjectByName('LOD0Steel') : canopy;
+    if (!(roof instanceof Mesh)) throw new Error('Missing cabin roof');
     const initial = canopy.position.clone();
     hatch.open(1);
     expect(prepareCanopy(ship, layout)).toBe(hatch);
@@ -1769,7 +1771,11 @@ it.each(Object.values(boardingLayouts))(
       for (const lane of Object.values(routes[layout.model])) {
         for (const { x, y, z } of lane.holds) {
           for (const sign of layout.model === 'nomad' ? [1] : [-1, 1]) {
-            ray.ray.origin.set(sign * x, 5, z);
+            ray.ray.origin.set(
+              sign * x,
+              layout.model === 'tern' ? 0 : 5,
+              layout.model === 'tern' ? Math.min(z, 2.48) : z,
+            );
             const skin = ray.intersectObject(lod).find((hit) => hit.object !== canopy);
             if (!skin) throw new Error(`No hull under ${x}, ${z}`);
             expect(Math.abs(skin.point.y - y), `Contact at ${x}, ${z}`).toBeLessThan(0.045);
@@ -1793,12 +1799,14 @@ it.each(Object.values(boardingLayouts))(
       scene.updateMatrixWorld(true);
       gap = Math.min(
         gap,
-        headroom(scene, new Vector3(layout.seatX, layout.seatY, layout.seatZ), canopy),
+        headroom(scene, new Vector3(layout.seatX, layout.seatY, layout.seatZ), roof),
       );
     }
 
     expect(gap).toBeGreaterThan(0.02);
   },
+  // Enclosed cabins require testing the complete armoured roof mesh.
+  25000,
 );
 
 it.each(Object.values(boardingLayouts))(
@@ -1826,6 +1834,27 @@ it.each(Object.values(boardingLayouts))(
       for (const returning of [false, true]) {
         const path = input.jumpPath(anchor, returning, surveyDeckY, layout);
         const sample = (t: number) => rig.ride(path.sample(input, t), t, path, ship);
+        if (layout.model === 'tern') {
+          const hatch = prepareCanopy(ship, layout);
+          if (!hatch) throw Error('Missing ramp');
+          for (const beat of path.segments) {
+            const t = (beat.start + beat.end) * 0.5;
+            const pose = sample(t);
+            expect(pose.leap).toBe(0);
+            if (pose.position.z > 2.6 && pose.position.z < 4.6) {
+              expect(pose.canopy).toBe(1);
+              hatch.open(pose.canopy);
+              ship.updateMatrixWorld(true);
+              ray.ray.origin.copy(pose.position);
+              ray.ray.origin.y += 1;
+              const hit = ray.intersectObject(hatch.panel)[0];
+              if (!hit) throw Error('Ramp missed');
+              expect(Math.abs(hit.point.y - pose.position.y)).toBeLessThan(0.02);
+            }
+          }
+          expect(sample(path.duration).canopy).toBe(0);
+          continue;
+        }
         const leaps = path.segments.filter((beat) => beat.arc);
         const vault = returning ? leaps.at(-1) : leaps[0];
         if (!vault) throw Error('Missing cockpit transfer');

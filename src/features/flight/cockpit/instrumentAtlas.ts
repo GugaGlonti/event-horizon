@@ -302,7 +302,8 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
         : navigation.targetId
           ? navigation.surfaceDistance
           : null);
-    const speedDial = deck === 'foundry-mule' || deck === 'meridian-swift';
+    const speedDial =
+      deck === 'foundry-mule' || deck === 'foundry-tern' || deck === 'meridian-swift';
     const local = planet && horizon.update(session, planet, station);
     const heading = formatBearing(local ? planet.heading : t.heading);
     const pitch = local ? horizon.pitch : t.pitch;
@@ -470,7 +471,7 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
           }
           c.restore();
         }
-        radar(0, -4, deck === 'foundry-mule' ? 74 : 72);
+        radar(0, -4, deck === 'foundry-mule' || deck === 'foundry-tern' ? 74 : 72);
         text(
           transit ? 'Lane' : chart ? 'Map' : formatDistance(combat.radar.range),
           0,

@@ -1,7 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { capitalTypes, carrier, destroyer } from '@/engine/combat/capital';
 import { CombatShip } from '@/engine/combat/combatTypes';
-import { EQUIPMENT, SHIP_MODELS, type ShipModelId, shipModel } from '@/engine/fleet/definitions';
+import {
+  EQUIPMENT,
+  fleetGroups,
+  SHIP_CLASSES,
+  SHIP_MODELS,
+  type ShipModelId,
+  shipModel,
+} from '@/engine/fleet/definitions';
 import {
   applyFleetRequest,
   applyOwnedShip,
@@ -29,6 +37,24 @@ const apply = (profile: FleetProfile, command: FleetCommand, context = docked) =
   );
 
 describe('Fleet production assets and authority', () => {
+  it('groups the playable fleet by cockpit class and keeps capital ships out of pilot selections', () => {
+    expect(SHIP_CLASSES).toEqual(['Single-seat', 'Multi-seat', 'Capital']);
+    const ids = fleetGroups.flatMap((group) => group.models);
+    expect(ids.sort()).toEqual(Object.keys(SHIP_MODELS).sort());
+    expect(ids).toHaveLength(13);
+    expect(new Set(ids.map((id) => SHIP_MODELS[id].role)).size).toBe(8);
+    expect(shipModel('tern')).toMatchObject({ class: 'Multi-seat', crew: 3 });
+    for (const id of ids.filter((id) => id !== 'tern')) {
+      expect(shipModel(id)).toMatchObject({ class: 'Single-seat', crew: 1 });
+    }
+    expect(fleetGroups.map((group) => group.label)).toEqual(['Single-seat', 'Multi-seat']);
+    expect(capitalTypes[carrier]).toMatchObject({ class: 'Capital', role: 'Carrier' });
+    expect(capitalTypes[destroyer]).toMatchObject({ class: 'Capital', role: 'Destroyer' });
+    for (const capital of Object.values(capitalTypes)) {
+      expect(ids.some((id) => shipModel(id).asset === capital.asset)).toBe(false);
+    }
+  });
+
   it('keeps every default loadout valid and gameplay sockets aligned with Blender exports', () => {
     for (const id of Object.keys(SHIP_MODELS) as ShipModelId[]) {
       const equipment = createFleet(randomUUID, id);
@@ -80,6 +106,14 @@ describe('Fleet production assets and authority', () => {
         (scenario) => /^(space|pelagos)-/.test(scenario.id) && scenario.fleetModel,
       ),
     ).toHaveLength(Object.keys(SHIP_MODELS).length * 2);
+    for (const trial of realm?.scenarios ?? []) {
+      if (/^(space|pelagos)-/.test(trial.id) && trial.fleetModel)
+        expect(trial.group).toBe(shipModel(trial.fleetModel).class);
+    }
+    expect(realm?.scenarios.find((s) => s.id === 'daybreak')).toMatchObject({
+      group: 'Capital',
+      fleetModel: 'peregrine',
+    });
     expect(resolveRealm('event-horizon', true)?.scenarios).toEqual([]);
   });
 

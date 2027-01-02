@@ -11,6 +11,10 @@ export interface WalkingInput {
   orbit: number;
   pitch: number;
   recenter: boolean;
+  aim?: boolean | undefined;
+  // Radians since the last input sample, independent of fixed tick duration.
+  lookYaw?: number | undefined;
+  lookPitch?: number | undefined;
 }
 
 export const neutralWalk: WalkingInput = {

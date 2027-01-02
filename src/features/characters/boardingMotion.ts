@@ -54,6 +54,11 @@ export function boardingMotion(scene: Object3D, scale: number) {
   let active = false;
   return {
     sample(r: BoardingJump, t: number, hull: Group | undefined) {
+      // A continuous ramp uses the normal stride and sampled grade throughout.
+      if (r.layout.model === 'tern') {
+        plan = undefined;
+        return r.sample(result, t);
+      }
       if (plan?.route !== r || plan.ship !== hull) plan = boardingContacts(r, hull, scale);
       return r.sample(result, timing(plan, t));
     },

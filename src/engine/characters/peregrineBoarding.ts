@@ -131,7 +131,7 @@ export class ShipBoarding {
       x: entryX,
       z: entryZ,
       yaw: Math.atan2(seatX - entryX, seatZ - entryZ),
-      orbit: Math.PI,
+      orbit: this.layout.model === 'tern' ? 0 : Math.PI,
       pitch: 0.23,
     };
     this.field = 'followWalker' in deck ? deck : null;

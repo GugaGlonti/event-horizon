@@ -3,6 +3,7 @@ import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import {
   EQUIPMENT,
   type EquipmentId,
+  fleetGroups,
   MANUFACTURERS,
   PAINT_NAMES,
   POWER_MODES,
@@ -267,6 +268,7 @@ export function ShipyardPanel({ session }: { session: FlightSession }) {
   const draftError = fitStats(fitFor(profile, drafted)).error;
   const offer = shipModel(model);
   const maker = MANUFACTURERS[offer.manufacturer];
+  const selectedModel = shipModel(selected.model);
   const pending = session.fleet.getSnapshot().readyModel !== selected.model;
   return (
     <section aria-label="Shipyard" className="space-y-4">
@@ -311,14 +313,26 @@ export function ShipyardPanel({ session }: { session: FlightSession }) {
               value={selected.id}
               onChange={(event) => setSelection(event.target.value)}
             >
-              {profile.ships.map((ship) => (
-                <option key={ship.id} value={ship.id}>
-                  {ship.name} · {ship.status}
-                  {ship.status === 'stored' ? ` · ${ship.site?.stationId}` : ''}
-                </option>
-              ))}
+              {fleetGroups.map(({ label, models }) => {
+                const owned = profile.ships.filter((ship) => models.includes(ship.model));
+                return (
+                  owned.length > 0 && (
+                    <optgroup key={label} label={label}>
+                      {owned.map((ship) => (
+                        <option key={ship.id} value={ship.id}>
+                          {ship.name} · {ship.status}
+                          {ship.status === 'stored' ? ` · ${ship.site?.stationId}` : ''}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )
+                );
+              })}
             </select>
           </label>
+          <p className="text-sm normal-case text-phosphor-dim">
+            {selectedModel.name} · {selectedModel.class} · {selectedModel.role}
+          </p>
           <AppearanceEditor
             key={`${selected.id}:${selected.name}:${selected.registration ?? ''}:${selected.appearance.join(',')}`}
             session={session}
@@ -393,11 +407,15 @@ export function ShipyardPanel({ session }: { session: FlightSession }) {
               value={model}
               onChange={(event) => setModel(event.target.value as ShipModelId)}
             >
-              {Object.entries(SHIP_MODELS).map(([id, entry]) => (
-                <option key={id} value={id}>
-                  {entry.name}
-                  {canSellModel(stock, id as ShipModelId) ? '' : ' · not stocked'}
-                </option>
+              {fleetGroups.map(({ label, models }) => (
+                <optgroup key={label} label={label}>
+                  {models.map((id) => (
+                    <option key={id} value={id}>
+                      {SHIP_MODELS[id].name} · {SHIP_MODELS[id].role}
+                      {canSellModel(stock, id) ? '' : ' · not stocked'}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>
@@ -408,7 +426,7 @@ export function ShipyardPanel({ session }: { session: FlightSession }) {
                 {maker.name} · {offer.name}
               </h4>
               <p>
-                {offer.class} · {offer.role}
+                {offer.class} · {offer.role} · {offer.specialty}
               </p>
               <p className="mt-2 text-phosphor-dim">{offer.description}</p>
               <p className="mt-2 text-xs">
@@ -516,12 +534,12 @@ export function ShipyardPanel({ session }: { session: FlightSession }) {
             </p>
           )}
           <dl className="grid gap-2 border-y border-line py-2 text-xs normal-case sm:grid-cols-2">
-            {SLOT_IDS.filter((slot) => shipModel(selected.model).slots[slot]).map((slot) => {
+            {SLOT_IDS.filter((slot) => selectedModel.slots[slot]).map((slot) => {
               const item = profile.equipment.find((value) => value.id === selected.slots[slot]);
               return (
                 <div key={slot} className="flex items-center justify-between gap-1">
                   <dt className="capitalize text-phosphor-dim">
-                    {slot} · {shipModel(selected.model).slots[slot]}
+                    {slot} · {selectedModel.slots[slot]}
                   </dt>
                   <dd>
                     {item ? `${EQUIPMENT[item.definition].name} · ${item.condition}%` : 'Empty'}

@@ -54,7 +54,8 @@ export function FlightOverview({
             {playerName}
           </h3>
           <p className="text-sm text-phosphor-dim">
-            {model?.name ?? 'KST — 01'} &nbsp;/&nbsp; {model?.class ?? 'Single-seat starfighter'}
+            {model?.name ?? 'KST — 01'} &nbsp;/&nbsp;{' '}
+            {model ? `${model.class} · ${model.role}` : 'Single-seat starfighter'}
           </p>
         </div>
         <div className="w-[30%] min-w-48 max-w-80 space-y-2">
