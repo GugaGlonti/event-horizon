@@ -48,6 +48,7 @@ const labelPlacement =
 export const NavigationMarkers = memo(function NavigationMarkers({
   session,
   routeMarkers,
+  labelledId,
   deck,
   ref,
   instruments,
@@ -57,6 +58,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
 }: {
   session: FlightSession;
   routeMarkers: boolean;
+  labelledId: string | undefined;
   deck: Deck | null;
   ref: Ref<NavigationMarkerView>;
   instruments: RefObject<HTMLDivElement | null>;
@@ -222,6 +224,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
           element.toggleAttribute(
             'data-arrow-only',
             shortLabel ||
+              marker.id === labelledId ||
               (edge === 'bottom' &&
                 Math.abs(x - nose.x) < PLANET_MARKER_SIZE.width / 2 + 40 &&
                 marker.y - nose.y < (element.hasAttribute('data-arrow-only') ? 110 : 104)),
@@ -342,7 +345,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
         lastAutopilotId = autopilotId;
       },
     };
-  }, [slots, session, guidanceRef, routeMarkers, deck]);
+  }, [slots, session, guidanceRef, routeMarkers, labelledId, deck]);
 
   return (
     <>

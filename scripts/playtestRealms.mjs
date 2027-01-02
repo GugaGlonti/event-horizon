@@ -3472,21 +3472,21 @@ try {
     report.checks.push({ overview: true, expandAndRestore: 3, remotePreview: 'Rime Survey' });
     await page.getByRole('meter', { name: 'Throttle' }).waitFor();
     assert.equal(await button(page, 'Switch Sublight or Combat mode').count(), 0);
-    const details = button(page, 'Instrument details');
+    const drive = button(page, 'Drive page');
     const landing = page.getByRole('region', { name: 'Landing guidance' });
-    const hints = page.getByText('W / S · Speed', { exact: true });
-    assert.equal(await details.getAttribute('aria-expanded'), 'false');
+    assert.equal(await drive.getAttribute('aria-pressed'), 'false');
     assert.equal(await landing.count(), 0);
-    assert.equal(await hints.count(), 0);
     await page.screenshot({ path: join(output, 'cruise.jpg') });
-    await details.click();
-    await landing.getByText(/free berths/).waitFor();
-    await hints.waitFor();
-    await page.getByText(/Engine power/).waitFor();
-    await page.screenshot({ path: join(output, 'details.jpg') });
-    await details.click();
-    await landing.waitFor({ state: 'hidden' });
-    await hints.waitFor({ state: 'hidden' });
+    await drive.click();
+    await page.getByRole('region', { name: 'Drive instruments' }).getByText('Fuel burn').waitFor();
+    assert.equal(await landing.count(), 0);
+    await page.screenshot({ path: join(output, 'drive.jpg') });
+    await page.keyboard.press('6');
+    await page
+      .getByRole('region', { name: 'Route instruments' })
+      .getByText(/free berths/)
+      .waitFor();
+    await button(page, 'Return to flight').click();
     const speed = page.locator('output[aria-label="Speed"]');
     const readSpeed = async () => Number(await speed.textContent());
     await page.keyboard.down('w');
@@ -3520,7 +3520,25 @@ try {
     await page.getByText(/^LANDED /).waitFor({ timeout: 125000 });
     await button(page, 'F · Exit ship').waitFor();
     await page.screenshot({ path: join(output, 'landed.jpg') });
-    report.checks.push({ cruise, hold: true, resumed: true, landed: 'Solara Orbital' });
+    await button(page, 'Refuel').click();
+    await page.keyboard.press('c');
+    const terminal = page.locator('[data-deck-terminal="berth"]');
+    await terminal.waitFor();
+    await page.keyboard.press('5');
+    await terminal.waitFor({ state: 'detached' });
+    await button(page, 'Return to flight').click();
+    const recharge = button(terminal, 'Recharge shields');
+    await recharge.focus();
+    await page.keyboard.press('Enter');
+    await terminal.waitFor();
+    await page.screenshot({ path: join(output, 'services.jpg') });
+    report.checks.push({
+      cruise,
+      hold: true,
+      resumed: true,
+      landed: 'Solara Orbital',
+      services: ['Refuel', 'Recharge shields'],
+    });
     await leave(page);
   } else if (suite === 'main-landing') {
     await enter(page, mainId);
@@ -3566,8 +3584,9 @@ try {
     await page.screenshot({ path: join(output, 'pelagos-main-touchdown.png') });
     await page.keyboard.press('Tab');
     await page.getByText('Takeoff in progress', { exact: true }).waitFor();
-    await button(page, 'Instrument details').click();
-    await page.getByText('R / V · Raise / lower the ship', { exact: true }).waitFor();
+    await button(page, 'Planet page').click();
+    await page.getByRole('region', { name: 'Planet instruments' }).getByText('Gravity').waitFor();
+    await page.keyboard.press('0');
     report.checks.push({ takeoff: true });
     await leave(page);
   } else if (suite === 'terrain') {

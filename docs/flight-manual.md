@@ -13,36 +13,39 @@
 
 ## Controls
 
-| Input         | Action                                                   |
-| ------------- | -------------------------------------------------------- |
-| ↑ / ↓         | Nose down/up (inverted pitch)                            |
-| ← / →         | Roll left/right                                          |
-| Q / E         | Yaw left/right                                           |
-| W / S         | Accelerate / brake. Press S again from rest to reverse   |
-| Shift + W / S | 2× acceleration / braking at the same top speed          |
-| W W           | Accelerate to top speed automatically. S cancels         |
-| Shift         | Toggle 1× / 2× during auto acceleration or braking       |
-| S S           | Double-tap to stop or hold position on autopilot         |
-| A / D         | Strafe left/right in the ship’s local frame              |
-| Space         | Hold to fire the selected weapon                         |
-| 1 / 2 / 3 / 4 | Select gun / homing missiles / railgun / flak scattergun |
-| R / V         | Raise / lower the ship                                   |
-| Tab or W      | Resume a held autopilot route                            |
-| N             | Cycle nearby hostile targets                             |
-| Tab           | Confirm HUD action, land, take off or engage autopilot   |
-| Shift + Tab   | Request manual clearance or hand over a cleared approach |
-| L             | Cycle the lane display during a jump                     |
-| C             | Cycle Chase → Cockpit → Rear → Cinematic → Chase         |
-| Z             | Pin instrument flight or return to automatic selection   |
-| T             | Toggle synthetic vision independently of warnings        |
-| Click / Alt   | Capture the mouse in Chase / release the cursor          |
-| Home          | Recenter the Chase camera                                |
-| M             | Open the navigation map or close it outside search       |
-| /             | Focus destination search in the map                      |
-| Enter         | Select a search result or start the displayed route      |
-| X             | Clear navigation and combat targets                      |
-| Alt + Enter   | Enter or exit fullscreen                                 |
-| Esc           | Open or close the flight menu, or close a map            |
+| Input             | Action                                                   |
+| ----------------- | -------------------------------------------------------- |
+| ↑ / ↓             | Nose down/up (inverted pitch)                            |
+| ← / →             | Roll left/right                                          |
+| Q / E             | Yaw left/right                                           |
+| W / S             | Accelerate / brake. Press S again from rest to reverse   |
+| Shift + W / S     | 2× acceleration / braking at the same top speed          |
+| W W               | Accelerate to top speed automatically. S cancels         |
+| Shift             | Toggle 1× / 2× during auto acceleration or braking       |
+| S S               | Double-tap to stop or hold position on autopilot         |
+| A / D             | Strafe left/right in the ship’s local frame              |
+| Space             | Hold to fire the selected weapon                         |
+| 1 / 2 / 3 / 4     | Select gun / homing missiles / railgun / flak scattergun |
+| 5 / 6 / 7 / 8 / 9 | Drive / Route / Weapons / Ops / Planet with radio closed |
+| 0                 | Return to flight from the selected page                  |
+| Y                 | Open or close crew radio. Radio uses 5–8 and 0           |
+| R / V             | Raise / lower the ship                                   |
+| Tab or W          | Resume a held autopilot route                            |
+| N                 | Cycle nearby hostile targets                             |
+| Tab               | Confirm HUD action, land, take off or engage autopilot   |
+| Shift + Tab       | Request manual clearance or hand over a cleared approach |
+| L                 | Cycle the lane display during a jump                     |
+| C                 | Cycle Chase → Cockpit → Rear → Cinematic → Chase         |
+| Z                 | Pin instrument flight or return to automatic selection   |
+| T                 | Toggle synthetic vision independently of warnings        |
+| Click / Alt       | Capture the mouse in Chase / release the cursor          |
+| Home              | Recenter the Chase camera                                |
+| M                 | Open the navigation map or close it outside search       |
+| /                 | Focus destination search in the map                      |
+| Enter             | Select a search result or start the displayed route      |
+| X                 | Clear navigation and combat targets                      |
+| Alt + Enter       | Enter or exit fullscreen                                 |
+| Esc               | Open or close the flight menu, or close a map            |
 
 ### Fullscreen and keyboard focus
 
@@ -138,8 +141,9 @@ Outside search, **M** or **Esc** closes the map and returns to flight or the pau
 Opening the map during flight clears held controls and keeps keyboard focus
 inside the map. Your ship keeps its selected throttle and any active autopilot route.
 The header shows manual flight or autopilot, speed and distance flown since opening the map.
-Collision warnings and chimes continue while you browse. The header shows the hazard and
-countdown. Press **M** or **Esc** to close the map before steering or braking.
+Collision warnings and chimes continue while you browse. The warning above the search
+field shows the action, countdown and hazard. Press **Esc** to return to flight.
+With a search in progress, **Esc ×2** clears the search and closes the map.
 Orbits and combat continue, so you can still take
 damage. Opening the map from the pause menu keeps offline play paused.
 
@@ -212,11 +216,12 @@ beside the **Port Helios** star to highlight the port and see who’s in Arrival
 
 The local chart displays every celestial body, approximate player position, and surface distances.
 Moon orbits are enlarged for legibility. The flight HUD shows the target and range.
-Open **Details** for its type and course alignment. Put a contact inside the shared reticle
+Open **Route** (6) for its type and course alignment. Put a contact inside the shared reticle
 and press **Tab** when its marker displays the **TAB** cue. The reticle picks the closest
-eligible marker to its centre. Open brackets identify a candidate. A diamond marks a lock
-and an upward arrow marks the autopilot destination. Hostile candidates are amber and
-locked hostiles are coral. **X** clears the selected target.
+eligible marker to its centre. Open brackets identify a candidate. Away from the sight,
+a diamond marks a navigation lock and an upward arrow marks the autopilot destination.
+When bearings overlap, the brackets and **TAB** label identify which action is available.
+Hostile candidates are amber and locked hostiles are coral. **X** clears the selected target.
 
 Visible contacts have small dots. The HUD labels the reticle candidate and the current lock.
 Off-screen locks use edge cues, with **AFT** indicating a contact behind the camera. Markers
@@ -342,13 +347,13 @@ visible when you open a computer page. In deep space and on an orbital docking a
 the instruments return to the system reference.
 
 Press **Z** in Chase or the cockpit to pin instrument flight near a planet or moon.
-You can also click **INST AUTO** above ground speed. **INST PINNED** stays on when you
+You can also click **INST AUTO** beside the pilot indication below the heading tape. **INST PIN** stays on when you
 switch cameras. Press **Z** again for automatic selection. This changes only the display.
 Your throttle, steering and autopilot route stay as set.
 
-In clear daytime cruise, pin the instruments to check the wind. Wind and visibility
-return automatically on approach, during landing, at night, in poor visibility and
-when significant weather or wind shear is present.
+In clear daytime cruise, pin the instruments to check the wind. The wind arrow and crosswind
+correction appear automatically on approach, during landing, at night and in poor
+visibility. Precipitation, poor visibility, gusts and wind shear bring up their own cues.
 
 - **Space** stows planetary scales. **Atmospheric** shows the local horizon, altitude
   and speed. Airless worlds omit wind and visibility.
@@ -361,28 +366,34 @@ when significant weather or wind shear is present.
   waypoint. The cockpit berth range still measures distance to the pad.
 - **Landing** shows lateral drift, clearance, gear and vertical speed. **Pad drift**
   is measured against the moving deck. Watch **Pad ht** to judge the last few metres.
-  Both Approach and Landing keep night, poor visibility and pinned instrument cues.
+  Pilot control, the instrument pin and synthetic vision remain separate throughout.
 
 For a go-around at Rime, cancel an active landing with **Tab** when offered, then
 hold **R** to climb. In a whiteout, the display returns to **Instrument flight**
 as you climb away. Touchdown, departure and leaving local flight release the pin.
 
-- **Above the sight** the heading tape follows local north. The long line on the pitch
-  ladder marks the local horizon. Short marks show 5° steps and dashed marks indicate
+- **Above the sight** the heading tape follows local north. Turn toward the amber
+  diamond to center it under your heading. An arrow at either end means the course
+  lies beyond the tape. Read current pitch beside the notch on the ladder.
+  The long line marks the local horizon. Short marks show 5° steps and dashed marks indicate
   negative pitch. The Peregrine, Osprey and Finch also have physical attitude dials.
 - **At the sight** the winged circle shows where you are moving relative to the rotating
-  surface. A chevron points toward a path outside the scale. **AFT** means the path is
-  behind the camera. The marker disappears at rest.
-- **Left** shows horizontal ground speed. **Hull clr** on final measures the remaining
-  clearance under the ship. **Pad ht** measures vertical distance to the assigned
-  touchdown position along the pad's own vertical.
+  surface. Close to the fixed aiming dot, the circle opens into two short wings.
+  As drift increases the circle returns. A chevron points toward a path outside the scale.
+  **AFT** means the path is behind the camera. The marker disappears at rest.
+- **Left** shows horizontal ground speed (**GND**). The Chase dial shows total velocity. **Hull clr** on final measures the remaining
+  clearance under the ship. On pad final, read drift and AGL here.
 - **Right** shows height above local ground or water (**AGL**) and signed vertical
   speed (**V/S**). A positive value means climb. If AGL falls while V/S stays at zero,
-  the terrain is rising beneath you. Keep the needle within the shaded band on descent.
-  An amber triangle and highlighted rate indicate an excessive descent.
-- **Below the sight** the wind arrow points downwind relative to the nose. Positive
+  the terrain is rising beneath you. The amber mark shows the descent **LIMIT**.
+  On pad final **PAD HT** measures height over the touchdown position along the pad
+  vertical. V/S becomes deck-relative. Follow the director’s **PAD TGT**, which can
+  be zero while you center the ship. Check the separate touchdown readiness cue.
+- **Below the sight** click the surface destination and range to open the local map.
+  Its marker stays on the bearing and becomes an arrow at the edge. The wind arrow points downwind relative to the nose. Positive
   **XW** pushes right and negative pushes left. **PAD XW** uses the inbound approach
-  direction. Airless worlds omit wind and weather.
+  direction. **Correct L** or **R** gives the direction to steer against the wind.
+  Airless worlds omit wind and weather.
 
 The Tern, Mule and Swift have fixed, unevenly spaced speed markings. Read the counter for exact
 speed and the adjacent panel for ground speed near a planet, stopping distance in
@@ -396,40 +407,48 @@ The round display shows a north-up system map with your ship in white and the se
 body circled in amber. For surface destinations it marks the parent world. Nearby ships,
 a collision warning or docking bring up the forward-up radar. **M** opens the interactive
 map. During a jump the display tracks the ship along its course. **L** cycles lane views.
-In planetary flight the normal navigation panel shows V/S, pitch and heading at the
-top, with ground speed and AGL below. Autopilot ETA appears beside the destination.
-Berth instruments take over the counters during pad approaches. The overhead
-strip reports changes such as autopilot stage, weapon selection and gear deployment.
-Its lamp turns green with the gear down. Amber and red take priority for braking and danger.
+In planetary flight, read ground speed or drift to the left of the sight and altitude
+and vertical speed to the right. Follow the heading tape above the sight. During an
+instrument approach, the cross to the right of the tape points toward the active fix.
+On a surface final the height and descent target follow the moving pad.
 
-The glass shows contact cues, immediate actions, hazards and final landing guidance.
-The upper-right flight path instrument shows local terrain even without a target.
-On a distant approach, the selected planet appears on the glass with 20 seconds
-left to begin braking, or while braking. The central warning takes over the
-countdown at five seconds. A distant clear flyby leaves the glass clear.
+The fitted navigation screen shows the terrain profile even without a target. If
+the screen is too small, out of view or busy with another task, a compact profile
+appears left of the heading tape. A clear orbital approach gives the berth priority
+over distant ground. Collision warnings and recovery instructions stay ahead of you
+even with a page or radio open. The overhead strip reports changes such as autopilot
+stage, weapon selection and gear deployment. Its lamp turns green with the gear down.
+Amber and red take priority for braking and danger.
+
+On a distant approach, the selected planet’s profile appears with 20 seconds left
+to begin braking, or while braking. The central warning takes over the countdown at
+five seconds. A distant clear flyby leaves the glass clear.
 
 Move the pointer to the top edge to reveal the cockpit controls. Keyboard focus also
 reveals them. **M**, **Y** and **C** work while the controls are hidden.
 
-In the cockpit, select **Details** beside the ship name to change the physical navigation
-display. Speed and throttle stay visible along its bottom edge.
+In Chase, select a page above the ship gauges. The same selectors in the cockpit
+change the fitted navigation screen. It shows four readings at a time. Use **Page Down**
+or **Page Up** to cycle through them. You can also click the screen or select **Next**.
+Press **Alt** to release mouse look if needed.
 
-| Page    | Readings                                                                                                   |
-| ------- | ---------------------------------------------------------------------------------------------------------- |
-| Drive   | Stabilizer, engine power, acceleration, speed limit, fuel burn and estimated range                         |
-| Route   | Destination range, ETA, stopping estimate and approach advice. A ground target adds bearing and elevation. |
-| Weapons | Weapon status, heat, missile and flak reserves, power distribution and component condition                 |
-| Ops     | Contract, progress, destination and wing orders                                                            |
+| Key   | Page    | Readings and actions                                                                                                                    |
+| ----- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **5** | Drive   | Stabilizer, engine power, speed limit, fuel burn, estimated or set range, acceleration, braking distance and time, set speed            |
+| **6** | Route   | Destination, range, ETA, cruise limit, berth availability, course alignment, bearing, elevation and maneuver comparisons                |
+| **7** | Weapons | Select a weapon, inspect heat, reserves, power distribution, condition, hostiles and kills                                              |
+| **8** | Ops     | Contract, progress, destination and wing orders                                                                                         |
+| **9** | Planet  | Gravity, air density, Sun angle, reference altitude, weather, snow and vertical stopping distance. Select the nearby site to target it. |
 
-Select **Return** for automatic flight and combat instruments. Use **Full HUD** for
-expanded diagnostics, FPS, control hints and additional guidance. In Chase, **Details**
-opens these directly. Select **Details** again to close them.
-In a fitted cockpit, click the controls on the physical panels or use the same keyboard
-shortcuts as in Chase. Select **Return** if you have pinned an instrument page.
+Press **0**, select **Return to flight** or choose the same page again to close it.
+Flight controls and emergency guidance stay active. **Tab** confirms the current action
+when focus is on flight. Opening the map or crew radio, changing cameras or starting a
+jump closes the page. While crew radio is open, **5–8** and **0** control the call.
+Use **Esc → Controls** for shortcuts and **Esc → Shipyard** for builder, model and specifications.
 
 - Click **Y COM** on the left switch panel to open the radio on the navigation display.
   Click a portrait, a reply or a playback key. **Y** closes the radio and restores the
-  previous page. The overhead strip shows speed and throttle during ordinary flight calls.
+  automatic display. The overhead strip shows speed and throttle during ordinary flight calls.
 - With a station selected, the right panel beside the gear lamp shows the current **Tab**
   action. Click it to start automatic landing, resume or abort as offered. **SS HOLD**
   appears on the left while holding is available. The overhead strip reports free berths
@@ -444,8 +463,8 @@ shortcuts as in Chase. Select **Return** if you have pinned an instrument page.
 - During combat the weapon area expands to show heat, ammunition and contacts.
 - Near the surface, landing corrections help you line up. Select a nearby station
   to check free berths.
-- Once parked, takeoff and available services take priority. **Full HUD** restores the
-  expanded instruments in cockpit view. Damage, low fuel and collision alerts appear automatically.
+- Once parked, takeoff and available services take priority. Close an instrument
+  page to return to the cockpit service panel. Damage, low fuel and collision alerts appear automatically.
 
 - **Lower left** — The outer ticks show the selected percentage of fitted forward or reverse
   speed. The inner arc uses a logarithmic speed scale for fine adjustments near a dock.
@@ -460,7 +479,7 @@ shortcuts as in Chase. Select **Return** if you have pinned an instrument page.
 - **Lower right** — Select the destination name to open the chart. The action below it
   changes with the lock, departure clearance and autopilot state.
 
-Controls share visible keyboard focus. The FPS counter refreshes every half second.
+Controls share visible keyboard focus. FPS and rendering statistics are in the development diagnostics.
 Speed trends update at 10 Hz and clear on pause. Reduced motion removes animation. A static
 CRT texture adds scanlines to selected flight instruments without covering the world. The bundled
 Share Tech Mono font is distributed under the SIL Open Font License; see
@@ -474,7 +493,7 @@ The estimate covers the current local leg and assumes steady flight. Turns and m
 change actual consumption.
 
 For a manual approach, select a planet. **Surface** is the radial distance to the
-ground. The upper-right flight path instrument measures distance along your course.
+ground. The flight path instrument measures distance along your course.
 On a distant approach, **Brake in** estimates how long you can coast before starting
 a straight stop. A clear flyby or opening range has no brake countdown.
 
@@ -487,7 +506,7 @@ only to the descent controls.
 
 ### Synthetic vision
 
-In Chase or the cockpit, press **T** or click **SV** above ground speed.
+In Chase or the cockpit, press **T** or click **SV** below the heading tape.
 **SV AUTO ON** means darkness, low visibility or a **Z** pin has turned on the grid.
 Use the same control to hide it or bring it up in daylight. Selecting the automatic
 state again restores **AUTO**. Changing cameras keeps your choice. Touchdown,
@@ -499,41 +518,50 @@ departure or leaving local flight resets it.
   route takes precedence. For an assigned surface pad, amber chevrons mark the
   moving waypoint or point toward it at the edge of the sight. On the local heading
   tape, a right turn from 000° passes through 359°.
-- The impact bracket and warning still work with the grid off. Collision warnings
+- The impact cross and warning still work with the grid off. Collision warnings
   take priority over the amber approach cues. The grid follows the visible surface
   detail as it loads. Use **Terrain** to check clearance beyond the visible crest.
 
 ### Terrain radar and collision guidance
 
-In Chase and cockpit, read **Terrain** at the upper right from left to right. The
+In Chase, look for **Terrain** at the upper right. In the cockpit, read it on the
+navigation screen or left of the heading tape. Read from left to right. The
 arrow marks your ship at zero. The dashed line projects the underside of your hull
 along your current velocity. If you drift sideways, the profile follows the drift.
-All distances use the same horizontal scale.
+All distances use the same horizontal scale. **Terrain · Rel** uses velocity relative
+to the moving surface, including descent. **GND** is the horizontal component alone.
+**Path · Inertial** and the Drive page use total velocity in the system frame.
+These references can give different stopping distances on a rotating world.
 
 - The header gives the full range. The scan extends up to 12 seconds or 6 km.
   If an impact or stop lies farther ahead, the scale expands and hatching marks
   the unknown ground. **No motion** means there is no ground-relative track.
   **Coverage unknown** means terrain data is missing.
-- **Min** gives the smallest sampled clearance and its range. A dot marks that
+- **Min** gives the smallest sampled clearance. A dot marks that
   point. A negative value means the hull would pass below the surface.
 - The red **×** marks predicted impact with terrain, water or a solid structure.
   A nearer ship takes priority in the centre warning and clears the terrain cross.
   Even gentle water contact triggers a warning. A safe dry touchdown stays quiet.
 - The cyan line ends at **Ⅱ Stop**, where the ship would stop if you braked now.
   Compare it with the cross. If the line extends past the cross, **Short by** gives
-  the estimated overrun. While braking, **Clear by** gives the remaining margin.
+  the estimated overrun.
 - The amber **▼ Brake point** marks the last estimated place to start a straight
   stop. For example, with impact 500 m ahead and a 200 m stop, the triangle sits
   at 300 m. The estimate accounts for ship fit and cargo. Follow the centre
   warning for the recommended action, which can be a climb.
 
-Read the centre strip from left to right for the first hazard and time to impact.
-The second line gives range, braking margin when available and a tested action.
-In a Rime whiteout, **R · Climb** means release **W**, hold **R** and watch **Min**
-rise above zero. **Brake margin +5 s** means a straight stop could still begin
-in about five seconds. Follow the highlighted action. **S · Brake** appears when
-the computer recommends braking. In the map, press **M** first to regain controls.
-Once a station takes control of an assigned approach, follow pad guidance.
+Read the bold cue above the sight first. **R Pull up · 2.9 s** means a climb
+has been checked and impact is 2.9 seconds away at your current velocity. Release
+**W** and hold **R** while instructed. The second line identifies the hazard and
+gives the range when available. **S Brake** calls for braking. **Too late to stop**
+means a straight stop would overrun the impact point. **Brace for impact** has
+no maneuver key. In the cockpit the overhead annunciator reinforces urgency.
+
+Select **Route** with **6** for the straight-stop time margin, turn rates and
+clearance estimates. A positive margin indicates how long you can coast before
+starting a straight stop. A negative margin indicates how late that stop would be.
+On a distant planet approach, **Prepare to brake** and **Brake now** count down
+to the brake point. A local collision warning always counts down to impact.
 
 The countdown projects your current velocity. The maneuver preview simulates
 holding the controls, including acceleration and drag, so it can reach the same
@@ -542,20 +570,22 @@ action cue does not guarantee clear air.
 
 In offline and multiplayer flight, narrowing gates mark your projected path in Chase
 and cockpit views. The normal forecast covers eight seconds. Nearby terrain and
-facilities can extend that to the radar horizon. A bracket marks the first predicted impact. The top-center flight
-instruments show the hazard and countdown in the contextual action slot. The forecast and countdown
+facilities can extend that to the radar horizon. An **X** marks the first predicted impact.
+Gates, aiming marks and the velocity symbol give way where they overlap the cross.
+A filled triangle at the edge of the sight points toward an off-screen hazard.
+Follow the escape instruction above the sight to avoid it. The forecast and countdown
 refresh at 20 Hz and the escape-path search runs at 10 Hz. The warning turns red at three seconds.
 During an evasive maneuver, the countdown changes to **Close pass** while the projected path is
 still within a 12 m clearance margin of the same hazard.
 Faint gates show the path if you hold your current inputs. A bracket marks where the best tested
-turn could put you at the encounter. **Details** (cockpit **Full HUD**) compares your measured turn rate with
+turn could put you at the encounter. **Route** (6) compares your measured turn rate with
 the available rate and the held course's clearance with the best estimate. Nearby traffic is checked along each path.
 In cockpit view, the gates and traffic marks stay inside the windshield. Off-screen impacts keep
 their countdown in the flight instruments. Small diamonds mark up to two close, approaching ships.
 The amber warning sounds a single chime. The red warning repeats three higher chimes until the
 immediate danger clears. **Brace for impact** replaces the maneuver readout when the current
 course, all tested turns, and braking still predict contact within three seconds. A reinforced
-impact bracket and a faster, higher version of the red warning mark this level. **Collision
+impact cross and a faster, higher version of the red warning mark this level. **Collision
 & fuel audio** in the pause menu's **Audio** tab controls both warnings independently of engine
 and combat audio. Collision warnings take priority over the fuel chime.
 
@@ -787,8 +817,8 @@ City architecture is stylized, roads are selective, and weather/scattering are a
 
 ### Seasonal weather
 
-Open **Details** in chase view on approach. The planetary instruments show the local
-season beside weather and visibility until docking guidance takes over. The opposite
+Open **Planet** (9) on approach in either view. The page shows the local
+season beside weather and visibility. The opposite
 hemisphere is half a year ahead. The label disappears near the equator and on worlds
 without a seasonal temperature swing, including Pelagos.
 
@@ -799,7 +829,7 @@ runs independently of local sunrise and sunset.
 
 ### Tracking a storm
 
-When a storm reaches you, **Details** shows the strongest local cell's ID and stage.
+When a storm reaches you, **Planet** (9) shows the strongest local cell's ID and stage.
 **Growing** and **fading** describe the cell as a whole. Visibility at your ship can
 still get worse as a fading storm moves closer or a second cell takes over. Watch
 **VIS** before committing to a landing.
@@ -811,7 +841,7 @@ the weather board beside the café reports outdoor wind and visibility.
 
 ### Fresh snow
 
-Below 2 km, open **Details** to see how much fresh snow lies on the terrain
+Below 2 km, open **Planet** (9) to see how much fresh snow lies on the terrain
 beneath your ship. The reading appears from 0.1 cm. Wind can strip a ridge
 and leave a deep drift on the sheltered side. A clear sky can still mean
 fresh powder on the ground. Warm weather melts it, and older snow settles.
@@ -835,7 +865,9 @@ bolt and its light. The weather readout stays visible. To silence thunder, turn 
 
 ### Wind shear
 
-Watch for **WIND SHEAR** beside ground speed in chase or cockpit view. It appears
+**GUST** shows how much the current horizontal wind exceeds the local prevailing
+speed when the difference reaches 5 m/s. Watch for **SHEAR** below the sight in
+Chase or cockpit view. It appears
 within 3 km of the ground when horizontal wind changes by at least 5 m/s across
 300 m of altitude. A change in direction alone can trigger it. Near touchdown the
 instrument compares the ground with 300 m AGL.
@@ -1361,8 +1393,8 @@ Tab locks the hostile ship marked inside the reticle within sensor range. N cycl
 hostiles and X clears both targets.
 In Chase, target status appears below the ship gauges. In a fitted cockpit the automatic
 navigation display shows target condition, range, closure and tight turn speeds.
-Railgun charge fills the amber arc around the sight. **Closing** means the range is shrinking.
-**Opening** means it is growing. At the closest point of a crossing pass you can see
+While charging the railgun, watch the amber bar below the sight.
+**Closing** means the range is shrinking. **Opening** means it is growing. At the closest point of a crossing pass you can see
 **Steady 0 m/s** even when both ships are moving fast.
 
 Compare **Your speed** with **Tight turn**. The bright section of the bar marks the
@@ -1408,7 +1440,7 @@ Weapon ratings below are before protection. Fleet ships and the guest Kestrel ta
 take the full rating. A P12 hit costs your ship 3 points and a railgun strike costs
 22.5. Collision damage follows its own rules.
 
-Select weapons with the number row, numpad, or the HUD's **1 / 2 / 3 / 4** buttons.
+Select weapons with **1–4** on the number row or numpad, or open **Weapons** (7) and select a weapon by name.
 
 | Key   | Weapon           | Behavior                                                                                                                                                     |
 | ----- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |

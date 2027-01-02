@@ -12,31 +12,29 @@ export function PlanetaryHud({
   planet,
   station,
   priority,
-  details,
   passing,
   recessed,
   primary,
+  labelledId,
 }: {
   session: FlightSession;
   planet: PlanetaryReadout | null;
   station: StationReadout | null;
   priority: DisplayPriorities['priority'];
-  details: boolean;
   passing: boolean;
   recessed: boolean;
   primary: boolean;
+  labelledId: string | undefined;
 }) {
   const surface = planet
     ? surfaceInstruments(planet, passing, !!session.autopilotStation)
     : 'hidden';
   const showSurface =
     planet &&
-    (details ||
-      session.automaticGear ||
+    (session.automaticGear ||
       (recessed ? cockpitSurfaceCue(planet, passing) : surface !== 'hidden'));
   if (!showSurface && !station) return null;
   const freeBerths = station?.phase === 'none' ? freeBerthApproach(station.ports) : null;
-  const manualApproach = !session.autopilotActive && (!planet || planet.phase === 'flying');
   return (
     <section
       aria-label="Landing guidance"
@@ -45,15 +43,19 @@ export function PlanetaryHud({
       {showSurface && (
         <>
           <p className="font-mono text-xs uppercase tracking-widest text-phosphor">
-            {session.automaticGear && !(primary && priority === 'landing') && (
-              <span
-                role="img"
-                className={recessed ? 'sr-only' : 'float-left text-phosphor'}
-                aria-label="Automatic landing gear lowered"
-              >
-                Gear ↓
-              </span>
-            )}
+            {session.automaticGear &&
+              !(
+                primary &&
+                (priority === 'landing' || planet.approachStage === 'FINAL APPROACH')
+              ) && (
+                <span
+                  role="img"
+                  className={recessed ? 'sr-only' : 'float-left text-phosphor'}
+                  aria-label="Automatic landing gear lowered"
+                >
+                  Gear ↓
+                </span>
+              )}
             {(!recessed || surface === 'parked') && (
               <>
                 {planet.bodyName} /{' '}
@@ -61,24 +63,12 @@ export function PlanetaryHud({
               </>
             )}
           </p>
-          {details && planet.solarElevation !== null && (
-            <p className="text-phosphor-dim">
-              Sun {planet.solarElevation > 0 ? '+' : ''}
-              {planet.solarElevation.toFixed(1)}° ·{' '}
-              {planet.solarElevation < -6
-                ? 'Night'
-                : planet.solarElevation < 8
-                  ? 'Twilight'
-                  : 'Day'}
-            </p>
-          )}
-          {(details || surface !== 'parked') && (
+          {surface !== 'parked' && (
             <PlanetaryInstruments
               planet={planet}
               primary={primary}
               passing={passing}
               recessed={recessed}
-              details={details}
               nearSurface={surface === 'landing'}
               priority={priority}
             />
@@ -89,33 +79,18 @@ export function PlanetaryHud({
               {formatDistance(planet.restricted.ceiling)} AGL
             </p>
           )}
-          {priority !== 'danger' &&
-            planet.zoneId &&
-            (details ||
-              (surface === 'landing' && (!recessed || planet.altitude < 250)) ||
-              surface === 'parked') && (
-              <button
-                type="button"
-                className="mt-1 text-right text-phosphor underline decoration-phosphor/30 underline-offset-3 focus-visible:outline-2 focus-visible:outline-focus"
-                onClick={() => session.exploration.selectTarget(planet.zoneId)}
-              >
-                {planet.zoneName} / {formatDistance(planet.zoneDistance)}
-              </button>
-            )}
           <p className="mt-1 text-phosphor-dim">
             {!planet.landingAvailable
               ? 'Surface landing unavailable'
               : planet.phase === 'taking-off'
                 ? 'Takeoff in progress'
-                : details && planet.phase === 'flying' && !session.autopilotActive
-                  ? 'R / V · Raise / lower the ship'
-                  : null}
+                : null}
           </p>
         </>
       )}
       {station && !station.approach && (
         <div className={showSurface ? 'mt-2 border-t border-phosphor/30 pt-2' : ''}>
-          {(details || (!recessed && station.phase !== 'none')) && (
+          {station.stationId !== labelledId && !recessed && station.phase !== 'none' && (
             <p className="font-mono text-xs uppercase tracking-wider text-phosphor">
               {station.stationName}
               {station.phase !== 'landed' &&
@@ -149,11 +124,6 @@ export function PlanetaryHud({
                   ? 'No free berths'
                   : `${freeBerths.count} free ${freeBerths.count === 1 ? 'berth' : 'berths'}`}
               </p>
-              {manualApproach && details && (
-                <p className="mt-1 text-instrument">
-                  Shift+Tab for manual clearance or select this port for autopilot
-                </p>
-              )}
             </div>
           ) : station.phase === 'landed' ? (
             <>

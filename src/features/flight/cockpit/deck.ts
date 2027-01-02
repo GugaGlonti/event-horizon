@@ -55,3 +55,14 @@ export const windshield = {
   'cinder-harrow': [540, 456, 154, 301, 317, 93],
   'aster-wayfarer': [700, 654, 218, 516, 370, 119],
 } as const satisfies Record<Deck, readonly [number, number, number, number, number, number]>;
+
+/** Safe projection width at the top of the side instruments, in the same gate as the deck. */
+export function glassLayout(deck: Deck) {
+  const [, side, mid, upper, top, sill] = windshield[deck];
+  const edge = side + (upper - side) * Math.max(0, (192 - mid) / (top - mid)) - 10;
+  return {
+    '--glass-edge': `min(${edge / 16}vw, ${edge / 9}vh)`,
+    '--glass-sill': `${sill / 9}vh`,
+    '--glass-top': `${50 - top / 9}vh`,
+  };
+}

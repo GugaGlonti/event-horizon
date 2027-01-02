@@ -264,21 +264,13 @@
 /* Glass has no hard panel edge. Keep its numbers legible against bright cloud
    and leave the gaps between instruments transparent. */
 .slipstream .flight-projection {
-  isolation: isolate;
   font-variant-numeric: tabular-nums;
   text-shadow:
+    0 0 4px #01060e,
     0 1px 2px #01060e,
     0 -1px 2px #01060e,
     1px 0 1px #01060e,
     -1px 0 1px #01060e;
-}
-.flight-projection::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -12px -18px;
-  background: radial-gradient(ellipse closest-side, #020b15a6 18%, #020b1566 70%, transparent);
-  pointer-events: none;
 }
 /* The precise centre pip stays on the true sight line in every flying state. */
 .slipstream[data-priority="danger"] [data-sight] [data-aim],
@@ -325,7 +317,7 @@
     padding-inline: 8px;
   }
   .flight-bank [aria-label="Ship systems"] > div > svg {
-    display: none;
+    width: 20%;
   }
 }
 .flight-bank [aria-label="Choose navigation target"] {
@@ -340,4 +332,65 @@
 }
 .slipstream kbd {
   border-radius: 0;
+}
+
+/* Fitted glass. Horizontal space follows the authored canopy rather than the window edges.
+   The centre stays clear for the attitude reference and the projected escape direction. */
+.slipstream[data-flight-deck] {
+  --glass-head: clamp(105px, min(11vw, 16vh), 168px);
+  --glass-gap: calc(var(--glass-head) + 10px);
+}
+.glass-profile,
+.glass-navigation,
+.glass-director {
+  top: 29vh;
+  width: min(230px, var(--glass-edge) - var(--glass-gap));
+}
+.glass-profile {
+  right: calc(50% + var(--glass-gap));
+}
+.glass-navigation,
+.glass-director {
+  container-type: inline-size;
+  left: calc(50% + var(--glass-gap));
+}
+.slipstream[data-flight-deck] [data-severity] {
+  background: none;
+  border: none;
+}
+.slipstream[data-flight-deck] [data-rail] {
+  --scale-height: clamp(62px, 10vh, 108px);
+  top: calc(50% + min(6vh, var(--glass-sill) - 48px));
+  translate: 0 calc(-1 * var(--scale-height));
+}
+.slipstream[data-flight-deck] [data-scale],
+.slipstream[data-flight-deck] [data-scale] svg {
+  height: var(--scale-height);
+}
+.slipstream[data-flight-deck] [data-scale] svg {
+  width: var(--scale-height);
+}
+.slipstream[data-flight-deck] [data-rail] > div + div svg {
+  height: min(5vh, 48px);
+}
+.slipstream[data-flight-deck] [data-glass-foot] {
+  top: auto;
+  bottom: calc(50% - var(--glass-sill) + 2px);
+  max-width: calc(2 * var(--gap) - 6px);
+  gap: 0;
+}
+
+@container (width < 205px) {
+  .glass-director .glass-attitude {
+    display: none;
+  }
+}
+.slipstream[data-flight-deck] [aria-label="Landing guidance"] {
+  background: none;
+  text-shadow:
+    0 1px 2px #01060e,
+    0 0 3px #01060e;
+}
+.slipstream[data-flight-deck] [data-rail] [data-scale] text {
+  font-size: clamp(12px, calc(26px - 1.4vh), 17px);
 }

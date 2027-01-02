@@ -58,17 +58,22 @@ const controls = {
   ],
   Navigation: [
     ['TAB', 'Confirm the HUD action, including autopilot or takeoff.'],
+    ['Shift + Tab', 'Request manual clearance or switch approach control'],
     ['M', 'Open or close the navigation map'],
     ['L', 'During a jump, cycle compact, cinematic and expanded lane displays'],
     ['X', 'Clear navigation and combat targets'],
   ],
   Combat: [
-    ['SPACE', 'Fire the selected weapon'],
+    ['SPACE', 'Fire the selected weapon. Hold to charge the railgun.'],
     ['1 / 2 / 3 / 4', 'Gun / missiles / railgun / flak'],
     ['N', 'Cycle hostile targets'],
   ],
   'Camera & display': [
     ['C', 'Cycle Chase, Cockpit, Rear and Cinematic. Press C again to exit Cinematic.'],
+    ['5 / 6 / 7 / 8 / 9', 'Drive / Route / Weapons / Ops / Planet. Close crew radio first.'],
+    ['PgUp / PgDn', 'Cycle readings on the fitted cockpit screen.'],
+    ['0', 'Return to flight or press the selected page key again.'],
+    ['T', 'Cycle synthetic vision modes'],
     ['Z', 'Pin instrument flight near a planet or moon. Press again for automatic selection.'],
     ['Click', 'Capture mouse look in Chase or on foot. Alt releases the cursor.'],
     ['ALT+ENTER', 'Enter or exit fullscreen'],

@@ -110,22 +110,38 @@ export const LandingWeather = memo(function LandingWeather({
   system,
   id,
   recessed,
+  compact,
 }: {
   session: FlightSession;
   system: StarSystemDefinition;
   id: string;
   recessed: boolean;
+  compact: boolean;
 }) {
   const course = useCourseWeather(session, system, id);
   if (!course) return null;
   const { now, site, report } = course;
+  if (
+    compact &&
+    !report?.risk.high &&
+    now.condition === 'clear' &&
+    (!report || report.arrival.intensity <= 0.15)
+  ) {
+    const warning = report?.windows.warning;
+    if (!report || warning == null || warning > report.eta) return null;
+    return (
+      <p className="flight-projection relative text-xs text-instrument">
+        <WarningIcon /> Severe weather at site {delay(warning)}
+      </p>
+    );
+  }
   return (
     <section
       aria-label="Landing weather"
-      className={`text-xs leading-4 text-copy tabular-nums ${recessed ? 'ml-auto w-fit bg-space/85 px-2 py-1' : ''}`}
+      className={`text-xs leading-4 text-copy tabular-nums ${recessed ? 'flight-projection relative ml-auto w-fit px-2 py-1' : ''}`}
     >
       <p className="flex items-center justify-end gap-1">
-        <span className="truncate">{recessed ? site.name : 'Now'}</span>
+        <span className="truncate">{compact ? 'At site' : recessed ? site.name : 'Now'}</span>
         <span className="shrink-0">
           · <SiteIndicator reading={now} compact={recessed} />
         </span>

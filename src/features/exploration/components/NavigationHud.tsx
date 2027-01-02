@@ -14,17 +14,19 @@ export function NavigationHud({
   radio,
   parked,
   recessed,
+  routeLabel,
   controls,
   dockSwitch,
-  details,
+  routeOpen,
 }: {
   session: FlightSession;
   radio: boolean;
   parked: boolean;
   recessed: boolean;
+  routeLabel: 'glass' | 'navigation' | 'standard';
   controls: boolean;
   dockSwitch?: boolean;
-  details: boolean;
+  routeOpen: boolean;
 }) {
   const systemId = useExplorationStore((state) => state.systemId);
   const navigation = useExplorationStore((state) => state.navigation);
@@ -38,7 +40,6 @@ export function NavigationHud({
       : null;
   const contextAction = useFlightStore((state) => state.contextAction);
   const contextFeedback = useFlightStore((state) => state.contextFeedback);
-  const cruiseSpeed = session.autopilotCruiseSpeed ?? 0;
   const action = controls && isNavigationContextAction(contextAction) ? contextAction : null;
   const resume = action?.kind === 'resume-autopilot';
   const feedback = controls && contextFeedback?.navigation ? contextFeedback : null;
@@ -69,7 +70,7 @@ export function NavigationHud({
       : destination?.name) ??
     (followed
       ? (session.combat.targetNames?.get(followed.id) ?? followed.config.name)
-      : (target?.name ?? 'No target'));
+      : (target?.name ?? ''));
   const status = controls ? session.autopilotRoute : null;
   const end = status?.path.at(-1);
   const arrival = session.autopilotDepartureId
@@ -102,7 +103,7 @@ export function NavigationHud({
                   ? `${formatDistance(ground.range)} GND / ${formatBearing(ground.bearing)}`
                   : target
                     ? `${formatDistance(navigation.surfaceDistance)} / ${target.kind === 'station' ? 'RANGE' : 'SURFACE'}`
-                    : 'M / SELECT CONTACT';
+                    : '';
   const contactClass = followed
     ? 'SHIP / FOLLOW'
     : waypoint
@@ -118,7 +119,8 @@ export function NavigationHud({
     ? status.reason
     : ((action?.kind === 'release-autopilot' ? action.detail : null) ??
       (feedback?.message === action?.label ? null : feedback?.message));
-  const showCourse = !recessed || waypoint || followed;
+  const showCourse =
+    (!recessed && routeLabel !== 'glass' && (name || planRoute)) || waypoint || followed;
   const radar = !parked && (
     <FlightRadar bearing={target || waypoint ? bearing : null} auto={!!status} compact={radio} />
   );
@@ -135,6 +137,37 @@ export function NavigationHud({
         </section>
       </>
     );
+  if (
+    !parked &&
+    !target &&
+    !destination &&
+    !followed &&
+    !status &&
+    (!action || action.kind === 'target') &&
+    !detail
+  ) {
+    return (
+      <>
+        {recessed ? <div className="sr-only">{radar}</div> : !radio && radar}
+        <div className="flight-projection col-end-[-1] text-right">
+          {radio && !recessed && radar}
+          {action && (
+            <button
+              type="button"
+              className="pointer-events-auto cursor-pointer py-2 text-sm hover:text-focus focus-visible:outline-2 focus-visible:outline-focus"
+              aria-keyshortcuts="Tab"
+              title={`${action.label} (Tab)`}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={session.contextAction}
+            >
+              {action.label}
+            </button>
+          )}
+          {controls && !recessed && <StormWarning session={session} />}
+        </div>
+      </>
+    );
+  }
   return (
     <>
       {recessed ? <div className="sr-only">{radar}</div> : !radio && radar}
@@ -194,12 +227,18 @@ export function NavigationHud({
           </button>
         )}
         {!planRoute && !followed && !departure && system && target?.surface && (
-          <LandingWeather recessed={recessed} session={session} system={system} id={target.id} />
+          <LandingWeather
+            compact={routeLabel !== 'standard' && !routeOpen}
+            recessed={recessed}
+            session={session}
+            system={system}
+            id={target.id}
+          />
         )}
         {!planRoute &&
           !approach &&
-          (details ||
-            ((!status || waypoint) && (navigation.behind || !!waypoint || !!followed))) && (
+          (!status || waypoint) &&
+          (navigation.behind || !!waypoint || !!followed) && (
             <p className="mt-2 text-xs leading-4 text-phosphor-dim">{contactClass}</p>
           )}
         {action && (
@@ -271,9 +310,6 @@ export function NavigationHud({
         {!recessed && showEta && !resume && status?.stage !== 'Holding' && (
           <p className="text-[13px] leading-5 text-copy tabular-nums">
             <span className="text-phosphor-dim">ETA</span> {eta ?? '—'}
-            {details && cruiseSpeed > 0 && (
-              <span className="ml-2 text-phosphor-dim">{Math.round(cruiseSpeed)} m/s max</span>
-            )}
             {status?.brakeIn != null && status.brakeIn > 0 && status.stage === 'Cruising' && (
               <span className="block">Brake in {formatDistance(status.brakeIn)}</span>
             )}

@@ -16,7 +16,6 @@ export function PlanetaryInstruments({
   passing,
   recessed,
   primary,
-  details,
   nearSurface,
 }: {
   planet: PlanetaryReadout;
@@ -24,11 +23,9 @@ export function PlanetaryInstruments({
   passing: boolean;
   recessed: boolean;
   primary: boolean;
-  details: boolean;
   nearSurface: boolean;
 }) {
   const impact = priority === 'danger';
-  const combatPriority = priority === 'combat';
   const approach = planet.phase === 'flying';
   const finalApproach = planet.phase !== 'taking-off' && planet.approachStage === 'FINAL APPROACH';
   const brake = approach && !passing && planet.brakeNow;
@@ -36,9 +33,8 @@ export function PlanetaryInstruments({
   const coasting = approach && planet.travelMode === 'surface';
   const verticalSpeed = planet.verticalSpeed;
   const tape = descentTape(verticalSpeed, planet.descentLimit);
-  const reference = planet.referenceAltitude;
   const heading = Math.round(planet.heading) % 360;
-  const priorityCell = finalApproach || (!details && !nearSurface) ? 'col-span-3' : 'col-span-2';
+  const priorityCell = finalApproach || !nearSurface ? 'col-span-3' : 'col-span-2';
   const priorityValue = finalApproach ? 'text-xl leading-6' : 'text-base leading-5';
   const correction =
     planet.guidance === 'Level with horizon' && planet.landingCorrection
@@ -55,33 +51,14 @@ export function PlanetaryInstruments({
       }
     >
       <div className="flex flex-wrap items-baseline justify-end gap-x-3 gap-y-1 text-xs">
-        {(!primary || details) &&
+        {!primary &&
           planet.weather &&
           (!recessed || planet.density > 0.001) &&
-          (details || planet.weather.intensity > 0.15) && (
-            <p
-              className={`mr-auto text-left ${combatPriority && planet.weather.intensity <= 0.15 ? 'text-phosphor-dim/65' : 'text-phosphor-dim'}`}
-            >
-              {details && planet.season && `${planet.season} · `}
+          planet.weather.intensity > 0.15 && (
+            <p className="mr-auto text-left text-phosphor-dim">
               {weatherLabel(planet.weather)} / Vis {formatDistance(planet.weather.visibility)}
-              {details && planet.freshSnowCm != null && planet.freshSnowCm >= 0.05 && (
-                <span className="block">
-                  Fresh snow on terrain {planet.freshSnowCm.toFixed(1)} cm
-                </span>
-              )}
-              {details && planet.weather.stormId && planet.weather.intensity > 0.15 && (
-                <span className="block">
-                  Cell {planet.weather.stormId} · {planet.weather.stormStage}
-                </span>
-              )}
             </p>
           )}
-        {details && !finalApproach && (
-          <p>
-            <span className="sr-only">Flight phase </span>
-            {planet.phase.replace('-', ' ')}
-          </p>
-        )}
         {(coasting || (finalApproach && !approach)) && (
           <p className="border-l border-line pl-2">
             {approach && <span className="sr-only">Handling </span>}
@@ -92,7 +69,7 @@ export function PlanetaryInstruments({
 
       <dl
         className={
-          primary && !details
+          primary
             ? 'hidden'
             : !showDescent
               ? 'sr-only'
@@ -133,29 +110,14 @@ export function PlanetaryInstruments({
             </div>
           </>
         )}
-        {details && (
-          <div className="col-span-2">
-            <dt className={labelClassName}>Reference alt.</dt>
-            <dd>
-              {reference < 0 ? '−' : ''}
-              {formatDistance(Math.abs(reference))}
-            </dd>
-          </div>
-        )}
-        {!primary && (details || nearSurface) && (
-          <div className={!details && finalApproach ? 'col-span-3' : 'col-span-2'}>
+        {!primary && nearSurface && (
+          <div className={finalApproach ? 'col-span-3' : 'col-span-2'}>
             <dt className={labelClassName}>Ground</dt>
             <dd>{planet.groundSpeed.toFixed(1)} m/s</dd>
           </div>
         )}
-        {details && (
-          <div className={`col-span-2 ${combatPriority ? 'text-phosphor/65' : ''}`}>
-            <dt className={labelClassName}>Gravity</dt>
-            <dd>{planet.gravity.toFixed(1)} m/s²</dd>
-          </div>
-        )}
-        {!primary && (details || (!recessed && nearSurface && finalApproach)) && (
-          <div className={details ? 'col-span-2' : 'col-span-3'}>
+        {!primary && !recessed && nearSurface && finalApproach && (
+          <div className="col-span-3">
             <dt className={labelClassName}>Surface HDG</dt>
             <dd className="flex items-center justify-end gap-1">
               <span
@@ -171,12 +133,6 @@ export function PlanetaryInstruments({
               </span>
               {heading.toString().padStart(3, '0')}°
             </dd>
-          </div>
-        )}
-        {details && planet.density > 0.001 && (
-          <div className="col-span-2">
-            <dt className={labelClassName}>Air density</dt>
-            <dd>{Math.round(planet.density * 100)}%</dd>
           </div>
         )}
       </dl>
@@ -201,12 +157,9 @@ export function PlanetaryInstruments({
               )}
             </div>
             {approach &&
-              (!primary || details) &&
-              (finalApproach || ((details || nearSurface) && planet.verticalSpeed < -3)) && (
+              !primary &&
+              (finalApproach || (nearSurface && planet.verticalSpeed < -3)) && (
                 <p className="mt-0.5 text-phosphor-dim">
-                  {details && planet.verticalSpeed < -3 && (
-                    <>Vertical stop {formatDistance(planet.brakingDistance)} / </>
-                  )}
                   <span className="text-instrument">
                     Descent limit {planet.descentLimit.toFixed(planet.descentLimit < 3 ? 1 : 0)} m/s
                   </span>

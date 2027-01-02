@@ -159,10 +159,8 @@ export function CombatTarget({
   session,
   career,
   recessed = false,
-  showOps = false,
 }: {
   recessed?: boolean;
-  showOps?: boolean;
   session: FlightSession;
   career: Career | undefined;
 }) {
@@ -192,9 +190,7 @@ export function CombatTarget({
           <TurnGuide target={target} />
         </div>
       )}
-      {career && (
-        <OperationsHud recessed={recessed && !showOps} session={session} career={career} />
-      )}
+      {career && <OperationsHud recessed session={session} career={career} />}
     </section>
   );
 }
@@ -252,15 +248,30 @@ export function SystemGauge({
   );
 }
 
-export function WeaponPanel({
-  session,
-  details,
-  recessed,
-}: {
-  session: FlightSession;
-  details: boolean;
-  recessed: boolean;
-}) {
+export function WeaponSelector({ session }: { session: FlightSession }) {
+  const weapon = useCombatStore((s) => s.readout.weapon);
+  return (
+    <fieldset aria-label="Weapon selection" className="grid grid-cols-2 border-t border-line">
+      {WEAPON_CHOICES.map(({ slot, label }) => (
+        <InstrumentButton
+          key={slot}
+          variant="hud"
+          aria-label={`Select ${label} (${slot})`}
+          aria-pressed={weapon === slot}
+          aria-keyshortcuts={String(slot)}
+          title={`${label} (${slot})`}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => session.combat.selectWeapon(slot)}
+          className="min-h-7! px-0! py-0! text-[11px]! focus-visible:outline-offset-0!"
+        >
+          {label}
+        </InstrumentButton>
+      ))}
+    </fieldset>
+  );
+}
+
+export function WeaponPanel({ inspecting, recessed }: { inspecting: boolean; recessed: boolean }) {
   const readout = useCombatStore((state) => state.readout);
   const systems = readout.systems;
   const { name, status, warning: weaponWarning } = weaponReadout(readout);
@@ -270,95 +281,47 @@ export function WeaponPanel({
     readout.damage > 0 ||
     readout.reinforcements !== null;
   const showLoad =
-    details ||
     engaged ||
     readout.weapon !== 1 ||
     readout.weaponCooldown > 0 ||
     !!systems?.heat ||
     !!weaponWarning;
+  const fault = systems && systems.condition < 100;
+  const notice = !['Sector clear', 'Range ready'].includes(readout.status) && readout.status;
+  if (!showLoad && !fault && !notice) return null;
   return (
     <section aria-label="Combat systems" className="text-xs leading-tight text-copy">
-      <div data-cockpit-tools="">
-        <div className="flex items-center justify-between gap-2">
-          <svg viewBox="0 0 24 16" aria-hidden="true" className="w-5 shrink-0 fill-phosphor">
-            <path d="M0 15 9 1h5L5 15Zm10 0 9-14h5l-9 14Z" />
-          </svg>
-          <h2 className="flex-1 truncate text-sm font-semibold" title={name}>
-            {name}
-          </h2>
-          <span
-            className={`font-mono uppercase tracking-wider ${weaponWarning ? 'text-instrument' : 'text-phosphor'}`}
-          >
-            {status}
-          </span>
-        </div>
-        {systems && (
-          <section aria-label="Spacecraft systems">
-            <div
-              aria-hidden="true"
-              className="my-1.5 h-1 bg-phosphor/20 [mask-image:repeating-linear-gradient(90deg,black_0_4.8%,transparent_4.8%_6.25%)]"
-            >
-              <div
-                className={systems.heatLimited ? 'h-full bg-combat' : 'h-full bg-phosphor'}
-                style={{ width: `${systems.heat}%` }}
-              />
-            </div>
-            {showLoad && (
-              <div className="flex justify-between text-phosphor-dim">
-                <p>
-                  Heat {Math.ceil(systems.heat)}% · {systems.power}
-                </p>
-                <p>
-                  {systems.missiles} missiles · {systems.flak} flak
-                </p>
-              </div>
-            )}
-            {systems.condition < 100 && (
-              <p className="text-instrument">Component condition {systems.condition}%</p>
-            )}
-          </section>
-        )}
-        <div className="flex items-center justify-between gap-2">
-          <fieldset aria-label="Weapon selection" className="pointer-events-auto flex items-center">
-            {WEAPON_CHOICES.map(({ slot, label }) => (
-              <InstrumentButton
-                key={slot}
-                variant="hud"
-                aria-label={`Select ${label} (${slot})`}
-                aria-pressed={readout.weapon === slot}
-                onClick={() => session.combat.selectWeapon(slot)}
-                className="min-h-6! px-2! py-0! text-[11px]!"
-              >
-                {slot}
-              </InstrumentButton>
-            ))}
-          </fieldset>
-
-          {details || engaged ? (
-            <span className="text-right text-phosphor-dim">
-              {readout.hostiles} hostile {readout.hostiles === 1 ? 'contact' : 'contacts'} ·{' '}
-              {readout.kills} {readout.kills === 1 ? 'kill' : 'kills'}
-            </span>
-          ) : systems && !showLoad ? (
-            <span className="text-right text-phosphor-dim">Power · {systems.power}</span>
-          ) : null}
-        </div>
-        {(details || engaged || !['Sector clear', 'Range ready'].includes(readout.status)) && (
-          <div className="flex flex-wrap justify-between gap-x-2 text-xs text-phosphor-dim">
-            <p>{readout.status}</p>
-            {(details || engaged) && (
-              <p className="font-mono">
-                {readout.weaponsEnabled && 'Space Fire · '}N Next · X Clear
-              </p>
-            )}
+      {showLoad && !inspecting && (
+        <div className={recessed ? 'sr-only' : 'space-y-1'}>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="truncate text-sm font-semibold" title={name}>
+              {name}
+            </h2>
+            <span className={weaponWarning ? 'text-instrument' : 'text-phosphor'}>{status}</span>
           </div>
-        )}
-      </div>
-      {recessed && (
-        <div className="text-right text-instrument" role="status">
-          {readout.hostiles > 0 && <p className="sr-only">Hostile contacts · {readout.hostiles}</p>}
-          {weaponWarning && <p>{weaponWarning}</p>}
+          {systems && (
+            <div className="flex justify-between gap-1 text-phosphor-dim">
+              <span>
+                Heat {Math.ceil(systems.heat)}% · {systems.power}
+              </span>
+              <span>
+                {systems.missiles} missiles · {systems.flak} flak
+              </span>
+            </div>
+          )}
         </div>
+      )}
+      {fault && !inspecting && (
+        <p className="text-instrument">Component condition {systems.condition}%</p>
+      )}
+      {readout.hostiles > 0 && !inspecting && (
+        <p className="text-instrument">Hostile contacts · {readout.hostiles}</p>
+      )}
+      {notice && <p className="text-phosphor-dim">{notice}</p>}
+      {recessed && weaponWarning && (
+        <p role="status" className="text-instrument">
+          {weaponWarning}
+        </p>
       )}
       {readout.weapon === 2 && (
         <p className="text-instrument">
@@ -367,13 +330,11 @@ export function WeaponPanel({
       )}
       {readout.weapon === 3 && readout.weaponsEnabled && (
         <div className={recessed ? 'sr-only' : 'mt-1 text-[10px] text-instrument'}>
-          <p>
-            {readout.weaponCharge > 0
-              ? `CHARGING ${Math.round(readout.weaponCharge * 100)}%`
-              : readout.weaponCooldown > 0
-                ? 'RELOADING'
-                : 'HOLD SPACE / CHARGE'}
-          </p>
+          {readout.weaponCharge > 0 ? (
+            <p>Charge {Math.round(readout.weaponCharge * 100)}%</p>
+          ) : (
+            readout.weaponCooldown <= 0 && <p>Hold to charge</p>
+          )}
           <meter
             className="sr-only"
             aria-label="Railgun charge"

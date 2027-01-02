@@ -80,15 +80,12 @@ const Dial = memo(function Dial({
 
 export function ThrottleGauge({
   recessed,
-  details,
   speed,
   maximum,
   reverse,
   speedMode,
   automatic,
   fast,
-  stop,
-  limit,
   active,
 }: {
   speed: number;
@@ -97,21 +94,13 @@ export function ThrottleGauge({
   speedMode: string;
   automatic: AutomaticThrottle | null;
   fast: boolean;
-  stop: string;
-  limit: string | null;
   recessed: boolean;
   active: boolean;
-  details: boolean;
 }) {
-  const {
-    throttle,
-    selectedThrottle,
-    continuousDrive: drive,
-  } = useFlightStore((state) => state.telemetry);
+  const { selectedThrottle } = useFlightStore((state) => state.telemetry);
   const trend = useFlightStore((state) => state.speedTrend);
   const fraction = throttleFraction(selectedThrottle, maximum, reverse);
   const reading = Math.round(speed).toString().padStart(3, '0');
-  const acceleration = Math.round(drive?.acceleration ?? 0);
   return (
     <section
       aria-label="Flight telemetry"
@@ -125,7 +114,7 @@ export function ThrottleGauge({
         <Dial fraction={fraction} speed={speed} maximum={maximum} />
         <div className="absolute inset-x-0 top-[29%]">
           <h2 className="font-mono text-[max(11px,5.6cqw)]/none uppercase tracking-[.14em] text-phosphor-dim">
-            Velocity
+            Total velocity
           </h2>
           <output aria-label="Speed" aria-live="off" className="sr-only">
             {Math.round(speed)}
@@ -145,17 +134,6 @@ export function ThrottleGauge({
       </div>
       <div className="-mt-1 space-y-0.5 font-mono text-[clamp(11px,1vw,14px)]/tight text-phosphor-dim">
         <p className="text-xs font-semibold tracking-widest uppercase">{speedMode}</p>
-        {details && (
-          <p>
-            Engine power {Math.round(throttle * 100)}% · {acceleration > 0 ? '+' : ''}
-            {acceleration} m/s²
-          </p>
-        )}
-        {details && limit && (
-          <p>
-            Limit {limit} · Stop {stop}
-          </p>
-        )}
       </div>
     </section>
   );

@@ -128,7 +128,8 @@ The 13 flyable ships include the **Foundry T-36 Tern**, the first Multi-seat shu
 In solo flight, press **B** to leave your seat, use **WASD** and the arrows to explore the cabin,
 and press **E** near either flight station or the rear gun.
 Move the pointer to the top of the cockpit
-to reveal the panel controls. **Details** restores the full instrument overlay.
+to reveal the panel controls. Use **5–9** to inspect a page, **Page Up / Page Down**
+to cycle cockpit readings and **0** to return to flight.
 
 | Keys                        | Flying                             | Keys                      | Actions                      |
 | --------------------------- | ---------------------------------- | ------------------------- | ---------------------------- |
@@ -148,8 +149,9 @@ Chase. Configure sensitivity, aim behavior and automatic return in **Esc → Con
 In chase view the [Slipstream HUD](docs/flight-manual.md#instruments-and-collision-warnings) puts throttle
 and speed on the left, radar in the centre and navigation on the right. Select a planet to
 see where braking must begin along your flight path. You control when to brake or turn.
-Combat, descent and docking readouts appear as needed. Select **Details** beside the
-ship name to expand the instruments.
+Combat, descent and docking readouts appear as needed. Select **Drive** (5), **Route** (6),
+**Weapons** (7), **Ops** (8) or **Planet** (9) above the ship gauges. Select the same
+page again or press **0** to close it. Crew radio keeps its number keys while open.
 
 Press **Esc** to see your ship, target and gauges, open Operations or Shipyard, or change
 settings. **Map** opens the same charts as **M** inside the menu. Close the map to

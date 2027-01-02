@@ -713,13 +713,36 @@ After a warning it resolves the current inputs again so a revoked lease cannot
 bring back an obsolete final. Camera projection and contact acquisition remain
 independent of which symbols are visible.
 
+The [flight scales](../src/features/flight/flightScales.ts) use the published instrument
+sample. A selected local surface destination owns one name and slant range below
+the sight. The marker keeps its projected symbol and the heading tape takes the
+shortest turn from the same surface bearing. A cleared director replaces that course
+with its waypoint. On pad final both the glass and fitted navigation panel use the
+moving deck frame. Station telemetry projects the existing approach command onto
+the pad vertical for the target rate. Wind telemetry reports the capped horizontal
+gain over the local prevailing wind. Neither readout feeds back into the controls.
+
+After the camera moves, `CollisionGuidanceProjection` projects the first hazard and
+`FlightPath` projects ground velocity through the same lens. The
+[sight layout](../src/features/flight/camera/sightLayout.ts) compares both in CSS
+pixels. Separate entry and release distances keep the velocity symbol and gates
+stable near overlap. A local mask interrupts the banked pitch ladder behind the
+symbols. Navigation uses the same protected positions for labels on the next
+projection pass. These decisions live on the mounted views and never change
+contact scoring, gun lead, the forecast endpoint or the pilot's controls.
+
 The dial normalizes signed selected
 speed against the fitted forward or reverse ceiling. Engine power keeps its own spool.
 `CombatSession.publish` samples the existing ship set within sensor range, rotates offsets
 into the pilot's frame and publishes normalized radar coordinates alongside combat telemetry.
-`FlightHud` owns the local Details disclosure. Surface instruments use the published approach
-stage, ground clearance, flight phase and pass classification. The selected route controls
-berth information. Critical alerts do not depend on disclosure state.
+`FlightSession.selectInstrumentPage` owns page selection for both camera views. The flight
+store keeps one optional page. `computerScreen` formats the same telemetry for the Chase
+bank and the cockpit atlas. The fitted screen cycles through four rows at a time.
+The atlas, keyboard and accessible controls share the current sheet. Live changes to
+the number of readings clamp the selection to the available sheets.
+The route page compares maneuver options while the central alert keeps the immediate action.
+Flight, collision and approach state update independently of page selection. Crew radio
+takes priority over page shortcuts. Camera, map, radio and jump handoffs clear the selection.
 
 `FlightSession` runs physics at 120 Hz, caps catch-up to 0.1 seconds/12 ticks, and discards suspension
 backlog. Previous/current endpoints interpolate the presented logical pose. Reset replaces both
@@ -810,15 +833,18 @@ The centre sweep, profile, selected planet and maneuver segments use the fitted
 support height and touchdown limits. The same landing surface and speed checks
 distinguish a gentle dry landing from unsafe contact. The simulation owns the
 actual outcome. `FlightSession` publishes the warning, advisory, selected-planet
-plot and display profile in one store update. The profile only marks a crossing
-for the winning terrain or water hazard. The cockpit annunciator, map, HUD and
-chime use the same warning. A change of object ID, kind or surface invalidates
+plot and display profile in one store update. Between scans, the 20 Hz sweep
+reuses terrain returns and refreshes the crossing for the winning terrain, water
+or facility hazard. A nearer ship removes that mark. The cockpit annunciator, map,
+HUD and chime use the same warning. [Collision guidance](../src/features/flight/collisionCue.ts)
+uses the same pull-up decision as speech, even with sound disabled. Only hazard,
+urgency and action changes reach the collision live region. A change of object ID, kind or surface invalidates
 the old advice, even when two hazards have identical names.
 
 Within the eight-second maneuver horizon, a detached controller estimates the held course,
 four brief full-input turns, braking and a separate lift path for local terrain hazards.
 It uses the current flight settings and samples local conditions along
-each path. Short segments check moving ships, celestial bodies, terrain, and facilities. The HUD
+each path. Short segments check moving ships, celestial bodies, terrain, and facilities. The Route page
 compares measured velocity turn rate with the peak over the next half second and shows the held
 and best tested clearance in the same readout. The estimate never issues flight commands.
 Before escalating to **Brace for impact**, the preview also tests steering under braking. The alert
