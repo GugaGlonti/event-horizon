@@ -1,4 +1,4 @@
-import { eclipseDeck, structuralPod, listeningDome } from '@/engine/stations/eclipse';
+import { eclipseDeck, listeningDome, structuralPod } from '@/engine/stations/eclipse';
 import { domeFittings } from '@/engine/stations/eclipseInterior';
 import { folio, Joinery, lamp, plant, seat, shelf, sofa } from './eclipseFurniture';
 import {
