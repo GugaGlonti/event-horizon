@@ -829,22 +829,35 @@ or the forecast switches between impact and close pass.
 After the camera and origin update, the chase and cockpit HUD reproject the path, impact point, and
 interpolated traffic positions through SVG refs. The fitted canopy outline clips spatial guidance in
 cockpit view. The authored cockpits use the same normalized sightlines across the speed FOV
-range. All twelve fleet models have their own projected outline. An unfitted camera
+range. All thirteen fleet models have their own projected outline. An unfitted camera
 uses the standard canopy from the pilot eye. The warning and maneuver values populate the top-center flight instrument slot
 during an impact or evasion close pass, including when the hazard is off-screen. The contextual
 action prompt returns when the warning clears.
 
-The fitted cockpit consumes the same HUD snapshots at 10 Hz. The Blender display mounts
-share one atlas, geometry and material per mounted interior. All twelve
+The fitted cockpit consumes the same HUD snapshots at 10 Hz. Severity transitions
+and changes to the fitted impact range also invalidate the atlas between samples.
+The Blender display mounts
+share one atlas, geometry and material per mounted interior. All thirteen
 [flight decks](milestones/milestone-13.15.md) bake their matte instrument wells once
 into local canvases. They skip the reflective cover and wear texture. Local attitude
 comes from the logical planet center and interpolated ship orientation. The seat offset,
 pilot controls and signal lighting update on the cabin group without writing to the camera
 or simulation. Unmounting releases the atlas geometry, texture and instrument material.
 
+[`navFits`](../src/features/flight/cockpit/instrumentAtlas.ts) projects all four corners of
+the authored navigation face relative to the pilot eye through the cockpit’s fixed gate.
+It checks both pairs of edges and a 12 CSS pixel inset. A screen with at least 210 × 114
+visible pixels can carry the trace. The atlas reports whether it actually painted the
+profile, so a radio call, a target screen or a manual page naturally yields the plot to
+the glass. The corresponding DOM summary stays available to assistive technology.
+[`flightProfile`](../src/features/flight/flightProfile.ts) supplies one scale and drawing
+routine to Chase, the compact projection and the atlas. The canopy outline sets the
+available width and sill. A resize observer reserves room for the current weather and
+route below the pitch ladder without measuring the DOM in the projection loop.
+
 The [Slipstream computer](milestones/milestone-13.17.md) uses the existing navigation
-aperture. The flight store carries only the discrete page choice alongside existing
-telemetry. The atlas reads the current HUD snapshots, with transit taking priority.
+aperture. The flight store carries the discrete page, sheet and profile placement.
+The atlas reads the current HUD snapshots, with transit taking priority.
 Both cameras use the same drive indication and deck palette. The seated boarding
 actor and cradle yield to the fitted cockpit until the exterior becomes visible.
 

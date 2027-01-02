@@ -140,7 +140,12 @@ import { CinematicSession } from '@/features/story/CinematicSession';
 import { MissionRadio } from '@/features/story/MissionRadio';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
-import { type ContextFeedback, useFlightStore } from '@/stores/flightStore';
+import {
+  type ContextFeedback,
+  type InstrumentPage,
+  instrumentPages,
+  useFlightStore,
+} from '@/stores/flightStore';
 import { useMouseStore } from '@/stores/mouseStore';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { usePlanetaryStore } from '@/stores/planetaryStore';
@@ -178,6 +183,14 @@ function collisionIntervalRemainder(elapsed: number, interval: number) {
 /** One player session. Logical poses stay in system coordinates; GPU poses use renderOrigin. */
 export class FlightSession {
   deckTerminal: TerminalPage | null = null;
+  instrumentSheets = 0;
+  turnInstrumentSheet = (step = 1) => {
+    const { instrumentPage, instrumentSheet, fittedDeck } = useFlightStore.getState();
+    const count = this.instrumentSheets;
+    if (!instrumentPage || !fittedDeck || count < 2 || this.deckTerminal) return;
+    const index = Math.min(count - 1, instrumentSheet);
+    useFlightStore.setState({ instrumentSheet: (index + step + count) % count });
+  };
   resetVersion = 0;
   private readonly interactionLog = new InteractionLog();
   private readonly crewRadio = new CrewRadio(this.interactionLog);
@@ -262,6 +275,30 @@ export class FlightSession {
     );
     return range === null ? null : { range, warning: distance > range };
   }
+
+  selectInstrumentPage = (page: InstrumentPage | null) => {
+    const state = useFlightStore.getState();
+    if (
+      page &&
+      (!state.rendererReady ||
+        state.phase !== 'flying' ||
+        state.pauseMenuOpen ||
+        this.exploration.jump.busy ||
+        this.visit?.access.away ||
+        this.radioView ||
+        this.missionRadio.active ||
+        this.cabinActive ||
+        this.inspection ||
+        useExplorationStore.getState().overlay ||
+        this.combat.simulation.player.health.destroyed ||
+        state.cameraMode === 'cinematic')
+    )
+      return;
+    useFlightStore.setState({
+      instrumentPage: state.instrumentPage === page ? null : page,
+      instrumentSheet: 0,
+    });
+  };
 
   toggleInstrumentFlight = () => this.toggleDisplay('instruments');
   toggleSyntheticVision = () => this.toggleDisplay('vision');
@@ -1095,9 +1132,10 @@ export class FlightSession {
           this.syncPilotKeys(open);
           if (!open) return this.resumeFlight();
           this.releaseManualControls();
-          useFlightStore.setState({ contextFeedback: null });
+          useFlightStore.setState({ contextFeedback: null, instrumentPage: null });
         },
         onDepart: (direction, launchDirection, start, horizon) => {
+          this.selectInstrumentPage(null);
           this.clearCollisionForecast();
           usePlanetaryStore.setState({ display: spaceDisplay });
           this.resumePending = true;
@@ -2135,6 +2173,7 @@ export class FlightSession {
     }
     const shipId = this.radioShipId;
     if (this.conversation || this.missionRadio.active || !shipId || !this.canUseRadio) return false;
+    this.selectInstrumentPage(null);
     return this.crewRadio.open({
       systemId: this.exploration.world.definition.id,
       berth: this.radioBerth,
@@ -2601,6 +2640,19 @@ export class FlightSession {
       }
     }
     if (this.visit?.access.away && event.code !== GAME_CONFIG.navigationKeys.map) return;
+    if (inFlight && !jumping && !this.radioView && !event.shiftKey) {
+      if (this.instrumentSheets > 1 && (event.code === 'PageDown' || event.code === 'PageUp')) {
+        event.preventDefault();
+        if (!event.repeat) this.turnInstrumentSheet(event.code === 'PageDown' ? 1 : -1);
+        return;
+      }
+      const page = instrumentPages.find((_, index) => event.code === `Digit${index + 5}`);
+      if (page || event.code === 'Digit0') {
+        event.preventDefault();
+        if (!event.repeat) this.selectInstrumentPage(page ?? null);
+        return;
+      }
+    }
     // Cancel browser focus traversal even on repeat and while jump physics owns the ship.
     if (inFlight && !['BUTTON', 'A', 'SUMMARY'].includes(tag ?? '')) {
       if (event.code === 'Tab') {

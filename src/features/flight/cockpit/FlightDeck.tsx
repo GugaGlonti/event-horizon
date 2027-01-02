@@ -3,7 +3,6 @@ import { useContext, useEffect, useMemo, useRef } from 'react';
 import { Color, type Group, type Material, type Object3D, Vector4 } from 'three';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { FlightLightingContext, shadeFlightHull } from '@/engine/rendering/flightLighting';
-import { collisionSeverity } from '@/engine/simulation/collisionForecast';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { type AssetSurfaceEffect, ProductionAsset } from '@/features/assets/ProductionAsset';
 import {
@@ -17,12 +16,13 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
+import { warningSeverity } from '../collisionCue';
 import { GAME_CONFIG } from '../config';
 import type { FlightSession } from '../FlightSession';
-import { BRAKE_NOW_SECONDS, PREPARE_BRAKE_SECONDS, throttleFraction } from '../flightInstruments';
+import { throttleFraction } from '../flightInstruments';
 import { type Deck, decks, stickLimits } from './deck';
 import { CockpitImpact } from './impact';
-import { createInstrumentAtlas } from './instrumentAtlas';
+import { createInstrumentAtlas, navFits } from './instrumentAtlas';
 import { instrumentMaterial } from './instrumentMaterial';
 
 // The grain follows the modeled surface through control movement and origin changes.
@@ -166,17 +166,24 @@ export function FlightDeck({
       stick: undefined as Object3D | undefined,
       throttle: undefined as Object3D | undefined,
       sample: null as object | null,
+      impactRange: null as number | null,
+      severity: null as ReturnType<typeof warningSeverity>,
+      readable: false,
+      sheet: 0,
+      page: null as ReturnType<typeof useFlightStore.getState>['instrumentPage'],
     }),
     [],
   );
   useEffect(() => {
     useFlightStore.setState({ fittedDeck: deck });
     return () => {
-      useFlightStore.setState({ fittedDeck: null, instrumentPage: null });
+      useFlightStore.setState({ fittedDeck: null, panelProfile: false, instrumentPage: null });
       displays.dispose();
     };
   }, [deck, displays]);
   const eye = session.currentModel?.camera ?? GAME_CONFIG.camera.cockpitOffset;
+  const size = useThree((state) => state.size);
+  const readable = navFits(displays.geometry, displays.navFirst, eye, size.width, size.height);
   useFrame(({ camera }, delta) => {
     const cabin = root.current;
     if (!cabin?.parent?.visible || !('fov' in camera)) return;
@@ -203,29 +210,40 @@ export function FlightDeck({
     );
     // The screens keep publishing real telemetry through the brief power dip.
     faces.emissiveIntensity = reduced ? 1 : 1 - motion.impact.dim;
-    const caution =
-      flight.collisionWarning && collisionSeverity(flight.collisionWarning) === 'caution';
+    const severity = warningSeverity(flight.collisionWarning, flight.planetBraking);
+    const urgent = severity === 'imminent' || severity === 'critical';
     lighting.warning.value = emergency
       ? reduced
         ? 1
         : 1.15 + 0.42 * Math.sin(sim.time * 6)
-      : Number(
-          (!!flight.collisionWarning && !caution) || useCombatStore.getState().readout.damage > 0,
-        );
-    const brakeIn = flight.collisionWarning
-      ? Infinity
-      : (flight.planetBraking?.brakeIn ?? Infinity);
-    if (lighting.warning.value || brakeIn <= BRAKE_NOW_SECONDS) lighting.indicator.setHex(0xff2914);
-    else if (caution || brakeIn <= PREPARE_BRAKE_SECONDS) lighting.indicator.setHex(0xffb52b);
+      : Number(urgent || useCombatStore.getState().readout.damage > 0);
+    if (lighting.warning.value) lighting.indicator.setHex(0xff2914);
+    else if (severity) lighting.indicator.setHex(0xffb52b);
     else if (session.automaticGear) lighting.indicator.setHex(0x54ff79);
     else lighting.indicator.copy(lighting.ink);
     // Paint on the HUD publication itself. Travel owns the clock in hyperspace.
     const sample = session.exploration.jump.busy
       ? useExplorationStore.getState().jump
       : flight.telemetry;
-    if (sample !== motion.sample) {
-      displays.paint(session);
+    // Only the fitted impact mark needs the intervening 20 Hz sweep.
+    const impact =
+      flight.collisionWarning?.recovery?.distance ?? flight.planetBraking?.contactDistance ?? null;
+    if (
+      sample !== motion.sample ||
+      severity !== motion.severity ||
+      (flight.panelProfile && impact !== motion.impactRange) ||
+      readable !== motion.readable ||
+      flight.instrumentPage !== motion.page ||
+      flight.instrumentSheet !== motion.sheet
+    ) {
+      motion.readable = readable;
+      motion.page = flight.instrumentPage;
+      motion.sheet = flight.instrumentSheet;
+      const panelProfile = displays.paint(session, readable);
+      if (panelProfile !== flight.panelProfile) useFlightStore.setState({ panelProfile });
       motion.sample = sample;
+      motion.impactRange = impact;
+      motion.severity = severity;
     }
     motion.stick ??= cabin.getObjectByName('Control_stick');
     motion.throttle ??= cabin.getObjectByName('Control_throttle');

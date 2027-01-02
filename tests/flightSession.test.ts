@@ -9,9 +9,11 @@ import { heliosStation } from '@/engine/stations/helios';
 import { portPose } from '@/engine/stations/stationGeometry';
 import { CollisionProjection } from '@/features/flight/camera/CollisionProjection';
 import { FlightCamera } from '@/features/flight/camera/FlightCamera';
+import { computerScreen } from '@/features/flight/cockpit/computer';
 import { collisionCue } from '@/features/flight/collisionCue';
 import { GAME_CONFIG } from '@/features/flight/config';
 import { FlightSession } from '@/features/flight/FlightSession';
+import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { placeSightFlight } from '../scripts/planetaryFixtures';
@@ -20,6 +22,51 @@ describe('flight presentation boundaries', () => {
   beforeEach(() => {
     useFlightStore.setState(useFlightStore.getInitialState(), true);
     useExplorationStore.setState(useExplorationStore.getInitialState(), true);
+  });
+
+  it('inspects one instrument without changing the route, flight controls or warning state', () => {
+    const session = new FlightSession();
+    session.selectInstrumentPage('Drive');
+    expect(useFlightStore.getState().instrumentPage).toBeNull();
+    useFlightStore.setState({
+      rendererReady: true,
+      phase: 'flying',
+      destinationFuel: { range: 24000, warning: true },
+    });
+    const state = useFlightStore.getState();
+    const navigation = useExplorationStore.getState();
+    const combat = useCombatStore.getState().readout;
+    session.selectInstrumentPage('Drive');
+    expect(useFlightStore.getState()).toEqual({ ...state, instrumentPage: 'Drive' });
+    const screen = computerScreen(
+      'Drive',
+      session,
+      state,
+      combat,
+      navigation,
+      null,
+      null,
+      undefined,
+    );
+    expect(screen.lines).toContainEqual(['Set range', '24.0 km']);
+    expect(screen.lines).toContainEqual(['Acceleration', '—']);
+    expect(screen.lines).toContainEqual(['Braking · inertial', '0 m']);
+    session.selectInstrumentPage('Planet');
+    expect(useFlightStore.getState().instrumentPage).toBe('Planet');
+    expect(
+      computerScreen('Planet', session, state, combat, navigation, null, null, undefined),
+    ).toEqual({
+      title: 'Planet',
+      status: 'Out of range',
+      lines: [],
+    });
+    session.selectInstrumentPage('Planet');
+    expect(useFlightStore.getState()).toEqual(state);
+    expect(useCombatStore.getState().readout).toBe(combat);
+    expect(useExplorationStore.getState()).toBe(navigation);
+    useFlightStore.setState({ pauseMenuOpen: true });
+    session.selectInstrumentPage('Weapons');
+    expect(useFlightStore.getState().instrumentPage).toBeNull();
   });
 
   it('keeps the Helios deck under a parked pilot across partial ticks, pauses and resets', () => {

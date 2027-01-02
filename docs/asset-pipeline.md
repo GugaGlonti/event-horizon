@@ -346,7 +346,7 @@ The Asset Library shows the unpowered cabin. In flight, one canvas texture suppl
 instrument faces at the HUD publication rate. Cockpit lighting samples the same beacon
 and strobe timing as the hull and shades only the interior. Test in cockpit view with
 **C**, including reduced motion. The chart shares the local map projection and jump course
-with the interactive maps. **Details** exposes the full Slipstream instruments.
+with the interactive maps. Use **5–9** to inspect the fitted pages and **0** to restore automatic selection.
 
 The atlas drives emission under coated glass. Each aperture supplies face coordinates
 and normals for the bonded panel or curved dial. The material uses the shared lighting

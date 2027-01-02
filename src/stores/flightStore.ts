@@ -41,15 +41,17 @@ const nextCameraMode: Record<CameraMode, CameraMode> = {
   cinematic: 'chase',
 };
 
-export const instrumentPages = ['Drive', 'Route', 'Weapons', 'Ops'] as const;
+export const instrumentPages = ['Drive', 'Route', 'Weapons', 'Ops', 'Planet'] as const;
 export type InstrumentPage = (typeof instrumentPages)[number];
 
 interface FlightState {
   instrumentPage: InstrumentPage | null;
+  instrumentSheet: number;
   phase: FlightPhase;
   pauseMenuOpen: boolean;
   pauseWhenUnfocused: boolean;
   cameraMode: CameraMode;
+  panelProfile: boolean;
   fittedDeck: Deck | null;
   engineSound: boolean;
   collisionSound: boolean;
@@ -80,8 +82,10 @@ export const useFlightStore = create<FlightState>()((set) => ({
   pauseMenuOpen: false,
   pauseWhenUnfocused: false,
   cameraMode: 'chase',
+  panelProfile: false,
   fittedDeck: null,
   instrumentPage: null,
+  instrumentSheet: 0,
   engineSound: true,
   collisionSound: true,
   speechEnabled: true,

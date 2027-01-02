@@ -7,9 +7,10 @@ import { factoryFit, fitStats } from '@/engine/fleet/shipFit';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { localChart } from '@/features/exploration/localChart';
 import { CollisionProjection } from '@/features/flight/camera/CollisionProjection';
+import { screenSheet } from '@/features/flight/cockpit/computer';
 import { flightDeck } from '@/features/flight/cockpit/deck';
 import { fittings, LocalHorizon, speedArc } from '@/features/flight/cockpit/flightReference';
-import { instrumentFaces } from '@/features/flight/cockpit/instrumentAtlas';
+import { instrumentFaces, navFits } from '@/features/flight/cockpit/instrumentAtlas';
 
 import { cargoPanel } from '@/features/flight/cockpit/workPanels';
 
@@ -30,6 +31,16 @@ const fixtures = {
 } as const;
 
 describe('Cockpit flight references', () => {
+  it('cycles fitted rows and clamps a live page when optional readings disappear', () => {
+    const lines = Array.from({ length: 9 }, (_, i): [string, string] => [String(i), 'value']);
+    const screen = { title: 'Route', status: 'Manual', lines };
+    expect(screenSheet(screen, 1).lines).toEqual(lines.slice(4, 8));
+    expect(screenSheet(screen, 2)).toMatchObject({ next: 0, lines: [lines[8]] });
+    lines.pop();
+    expect(screenSheet(screen, 2)).toMatchObject({ index: 1, next: 0, count: 2 });
+    expect(screenSheet({ ...screen, lines: [] }, 1)).toMatchObject({ index: 0, next: 0, count: 1 });
+  });
+
   it('keeps pitch and bank relative to the local vertical as the planet rotates', () => {
     const horizon = new LocalHorizon();
     const centre = new Vector3(1e9, -2e8, 1e9);
@@ -110,7 +121,10 @@ describe('Fitted flight decks', () => {
       for (const control of ['Control_auto', 'Control_gear']) {
         expect(interior.getObjectByName(control)).toBeDefined();
       }
-      const { panels, geometry } = instrumentFaces(interior);
+      const { panels, geometry, navFirst } = instrumentFaces(interior);
+      expect(navFits(geometry, navFirst, model.camera, 1728, 972), deck).toBe(true);
+      expect(navFits(geometry, navFirst, model.camera, 1024, 650), deck).toBe(false);
+      expect(navFits(geometry, navFirst, [2, 0, 0], 1728, 972), deck).toBe(false);
       expect(panels.map((p) => p.name).sort()).toEqual(
         [...names, 'ident', 'port', 'starboard'].sort(),
       );
