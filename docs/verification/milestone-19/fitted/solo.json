@@ -1,0 +1,30 @@
+{
+  "browser": "159.0.8154.113",
+  "errors": [],
+  "results": [
+    {
+      "name": "solo-offset-manual",
+      "seconds": 20.02499999999886,
+      "port": "hangar-9",
+      "frames": 249
+    },
+    {
+      "name": "solo-offset-auto",
+      "seconds": 22.708333333332043,
+      "port": "hangar-9",
+      "frames": 281
+    },
+    {
+      "name": "solo-ridge-manual",
+      "seconds": 37.96666665782686,
+      "port": "pad-1",
+      "frames": 464
+    },
+    {
+      "name": "solo-ridge-auto",
+      "seconds": 42.69999999005813,
+      "port": "pad-1",
+      "frames": 526
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "browser": "159.0.8154.113",
+  "errors": [],
+  "results": [
+    {
+      "id": "peregrine",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "chase",
+      "outside": 0,
+      "panelWidth": 1024,
+      "agl": true
+    },
+    {
+      "id": "peregrine",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "cockpit",
+      "outside": 0,
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-peregrine"
+    },
+    {
+      "id": "peregrine",
+      "width": 1024,
+      "height": 720,
+      "level": "high",
+      "camera": "drive",
+      "outside": 0,
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-peregrine"
+    },
+    {
+      "id": "peregrine",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "chase",
+      "outside": 0,
+      "panelWidth": 1728,
+      "agl": true
+    },
+    {
+      "id": "peregrine",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "cockpit",
+      "outside": 0,
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-peregrine"
+    },
+    {
+      "id": "peregrine",
+      "width": 1728,
+      "height": 972,
+      "level": "high",
+      "camera": "drive",
+      "outside": 0,
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-peregrine"
+    },
+    {
+      "id": "peregrine",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "chase",
+      "outside": 0,
+      "panelWidth": 1024,
+      "agl": true
+    },
+    {
+      "id": "peregrine",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "cockpit",
+      "outside": 0,
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-peregrine"
+    },
+    {
+      "id": "peregrine",
+      "width": 1024,
+      "height": 720,
+      "level": "low",
+      "camera": "drive",
+      "outside": 0,
+      "panelWidth": 1024,
+      "agl": true,
+      "deck": "meridian-peregrine"
+    },
+    {
+      "id": "peregrine",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "chase",
+      "outside": 0,
+      "panelWidth": 1728,
+      "agl": true
+    },
+    {
+      "id": "peregrine",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "cockpit",
+      "outside": 0,
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-peregrine"
+    },
+    {
+      "id": "peregrine",
+      "width": 1728,
+      "height": 972,
+      "level": "low",
+      "camera": "drive",
+      "outside": 0,
+      "panelWidth": 1728,
+      "agl": true,
+      "deck": "meridian-peregrine"
+    }
+  ]
+}

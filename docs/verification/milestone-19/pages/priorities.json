@@ -1,0 +1,44 @@
+{
+  "browser": "159.0.8154.113",
+  "errors": [],
+  "results": [
+    {
+      "name": "engaged-chase",
+      "priority": "combat",
+      "target": "hostile-1",
+      "route": "pelagos",
+      "pinned": true,
+      "view": "chase",
+      "aim": "visible"
+    },
+    {
+      "name": "interrupted-chase",
+      "priority": "danger",
+      "target": "hostile-1",
+      "route": "pelagos",
+      "pinned": true,
+      "view": "chase",
+      "action": "brake",
+      "aim": "hidden"
+    },
+    {
+      "name": "interrupted-cockpit",
+      "priority": "danger",
+      "target": "hostile-1",
+      "route": "pelagos",
+      "pinned": true,
+      "view": "cockpit",
+      "action": "brake",
+      "aim": "hidden"
+    },
+    {
+      "name": "restored-cockpit",
+      "priority": "combat",
+      "target": "hostile-1",
+      "route": "pelagos",
+      "pinned": true,
+      "view": "cockpit",
+      "aim": "visible"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "browser": "159.0.8154.113",
+  "errors": [],
+  "results": [
+    {
+      "name": "Drive",
+      "reading": "DriveStab onPower0%Limit100000 m/sFuel burn0.0000%/sEst range—Acceleration0 m/s²Braking0 m / 0.0 sSet speed0 m/sReturn to flight"
+    },
+    {
+      "name": "Route",
+      "reading": "Free flightManualRange—ETA—Stop0 m / 0.0 sCruise max—Solara Orbital12 free berthsApproach2.1 kmSuggestedOrbit 3000 m/sReturn to flight"
+    },
+    {
+      "name": "Weapons",
+      "reading": "P12 Pulse CannonReadyHeat0%Reserves16 MSL / 30 flakPowerbalancedCondition100%Hostiles0Kills0GunMissilesRailgunFlak scattergunReturn to flight"
+    },
+    {
+      "name": "Ops",
+      "reading": "OperationsSolaraContractNoneProgress—Destination—WingSoloReturn to flight"
+    },
+    {
+      "name": "Route",
+      "reading": "PelagosManualRange22.0 kmETA—Stop0 m / 0.0 sCruise max—PlanetOff axisSolara Orbital12 free berthsApproach2.1 kmSuggestedOrbit 3000 m/sReturn to flight"
+    },
+    {
+      "name": "Planet",
+      "reading": "PelagosflyingGravity7.6 m/s²Air density55%Sun40.5° / DayReference alt.2.5 kmClearVis 100.0 km◇ Pelagos Survey Base32.2 kmReturn to flight"
+    },
+    {
+      "name": "Drive",
+      "reading": "DriveStab onPower3%Limit100000 m/sFuel burn0.0001%/sSet range199999.7 kmAcceleration2 m/s²Braking138 m / 2.0 sSet speed150 m/s1/2 · NextReturn to flight"
+    },
+    {
+      "fitted": ["Drive 2/2", "Next", "PageUp", "flight", "radio", "flight", "compact", "flight"]
+    },
+    {
+      "name": "Drive",
+      "reading": "DriveStab onPower4%Limit100000 m/sFuel burn0.0000%/sSet range200000.0 kmAcceleration-29 m/s²Braking201 m / 2.4 sSet speed185 m/sReturn to flight"
+    },
+    {
+      "name": "Route",
+      "reading": "NacreManualRange3667.1 kmETA—Stop192 m / 2.4 sCruise max—Turn / best0 / 193°/sClear / best— / +188 mGas giantOff axisRime Haven Spaceport1 free berthSuggestedAir 240 m/sReturn to flight"
+    },
+    {
+      "name": "Drive",
+      "reading": "DriveStab onPower4%Limit100000 m/sFuel burn0.0000%/sSet range199999.7 kmAcceleration-32 m/s²Braking197 m / 2.4 sSet speed185 m/s1/2 · NextReturn to flight"
+    },
+    {
+      "name": "Route",
+      "reading": "NacreManualRange3667.1 kmETA—Stop192 m / 2.4 sCruise max—Turn / best0 / 193°/sClear / best— / +189 mGas giantOff axisRime Haven Spaceport1 free berthSuggestedAir 240 m/s2/3 · NextReturn to flight"
+    },
+    {
+      "name": "Planet",
+      "reading": "RimeflyingGravity7.7 m/s²Air density94%Sun55.6° / DayReference alt.1.5 kmSeasonWinterblizzardVis 20 mFresh snow3.7 cmReturn to flight"
+    },
+    {
+      "name": "Planet",
+      "reading": "BorealflyingGravity5.8 m/s²Air density38%Sun28.2° / DayReference alt.1.8 kmSeasonSummerheavy snowVis 250 mCellboreal-012 · peakFresh snow7.1 cmReturn to flight"
+    }
+  ]
+}

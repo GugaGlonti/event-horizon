@@ -1,0 +1,28 @@
+{
+  "suite": "main-flight",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "event-horizon",
+      "readyMs": 4323
+    },
+    {
+      "overview": true,
+      "expandAndRestore": 3,
+      "remotePreview": "Rime Survey"
+    },
+    {
+      "cruise": 44,
+      "hold": true,
+      "resumed": true,
+      "landed": "Solara Orbital",
+      "services": ["Refuel", "Recharge shields"]
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

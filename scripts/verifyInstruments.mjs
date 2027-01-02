@@ -641,6 +641,208 @@ async function priorities() {
   await check('restored-cockpit', 'combat');
 }
 
+async function fittedTravel() {
+  await mainFlight('solara');
+  await press('c');
+  const deck = page.locator('[data-flight-deck]');
+  await deck.waitFor();
+  await press('5');
+  await page.locator('[data-instrument-page="Drive"]').waitFor();
+  await press('m');
+  await button('Galaxy').click();
+  await button('Select Vesper').click();
+  await button('GO').click();
+  await page.waitForFunction(() => window.session.exploration.jump.phase === 'HYPERSPACE', null, {
+    timeout: 35000,
+  });
+  await press('6');
+  assert.equal(await page.locator('[data-instrument-page],[data-profile]').count(), 0);
+  await shot('transit');
+  await page.waitForFunction(
+    () => {
+      const { world, jump } = window.session.exploration;
+      return world.definition.id === 'vesper' && ['COOLDOWN', 'IDLE'].includes(jump.phase);
+    },
+    null,
+    { timeout: 60000 },
+  );
+  await deck.waitFor();
+  await press('6');
+  await page.locator('[data-instrument-page="Route"]').waitFor();
+  await wait(350);
+  await shot('arrival');
+  await press('0');
+  await page.locator('[data-instrument-page]').waitFor({ state: 'detached' });
+  results.push({
+    deck: await deck.getAttribute('data-flight-deck'),
+    before: 'Drive',
+    inTransit: 'lane',
+    after: 'Route',
+    destination: 'vesper',
+  });
+}
+
+async function pages() {
+  const panel = (name) => page.getByRole('region', { name: `${name} instruments`, exact: true });
+  const closed = () => page.locator('[data-instrument-page]').waitFor({ state: 'detached' });
+  const check = async (name, reading) => {
+    await panel(name).waitFor();
+    assert.match(await panel(name).textContent(), reading);
+    assert.equal(await button(`${name} page`).getAttribute('aria-pressed'), 'true');
+    results.push({ name, reading: await panel(name).textContent() });
+  };
+  await mainFlight('solara');
+  await press('x');
+  await wait(1000);
+  await shot('cruise');
+  const idle = async () => {
+    for (const name of [
+      'Navigation target',
+      'Combat systems',
+      'Collision guidance',
+      'Landing guidance',
+    ])
+      assert.equal(await page.getByRole('region', { name, exact: true }).count(), 0, name);
+  };
+  await idle();
+  await button('Drive page').click();
+  await check('Drive', /Fuel burn.*range.*Braking/);
+  await idle();
+  await shot('drive');
+  await press('6');
+  await check('Route', /Cruise max/);
+  await press('6');
+  await closed();
+  await press('7');
+  await check('Weapons', /Reserves/);
+  await button('Select Railgun (3)').click();
+  await page.getByRole('meter', { name: 'Railgun charge' }).waitFor();
+  await page.keyboard.down('Space');
+  await page.waitForFunction(
+    () => document.querySelector('[aria-label="Railgun charge"]')?.value > 0,
+  );
+  await page.keyboard.up('Space');
+  await shot('weapons');
+  await press('1');
+  await press('8');
+  await check('Ops', /Contract/);
+  await button('Return to flight').click();
+  await closed();
+  await press('5');
+  await press('m');
+  await button('Target Pelagos').waitFor();
+  await closed();
+  await button('Target Pelagos').click();
+  await press('Escape');
+  await press('6');
+  await check('Route', /Pelagos/i);
+  await button('Crew radio').click();
+  await closed();
+  await press('9');
+  assert.equal(await button('Crew radio').getAttribute('aria-pressed'), 'true');
+  await closed();
+  await press('y');
+  await page.evaluate(async () => {
+    const { placeScaleFlight } = await import('/scripts/planetaryFixtures.ts');
+    const s = window.session;
+    s.exploration.synchronizeTime(30);
+    const data = placeScaleFlight(s.combat.simulation, 'climb');
+    s.exploration.selectTarget(data.id);
+  });
+  await primary().waitFor();
+  await wait(1600);
+  await press('9');
+  await check('Planet', /Gravity.*Air density.*Sun/);
+  await shot('planet');
+  const site = panel('Planet').getByRole('button', { name: /Pelagos Survey Base/i });
+  await site.click();
+  await page.waitForFunction(
+    () => window.session.exploration.navigation.targetId === window.session.planetaryReadout.zoneId,
+  );
+  await press('c');
+  await page.locator('[data-flight-deck]').waitFor();
+  await closed();
+  await press('5');
+  await check('Drive', /Braking/);
+  await wait(850);
+  const profile = async (owner) => {
+    const face = page.locator(`[data-profile="${owner}"]`);
+    await face.waitFor({ state: 'attached', timeout: 4500 });
+    assert.equal(await page.locator('[data-profile]').count(), 1);
+    assert.equal(await face.locator('canvas').count(), owner === 'glass' ? 1 : 0);
+  };
+  await profile('glass');
+  const next = button('Next instrument readings');
+  await press('PageDown');
+  assert.match(await next.textContent(), /2\/2/);
+  await wait(180);
+  await shot('cockpit-drive');
+  await next.click();
+  assert.match(await next.textContent(), /1\/2/);
+  await press('PageUp');
+  assert.match(await next.textContent(), /2\/2/);
+  await press('0');
+  await closed();
+  await profile('panel');
+  await shot('fitted');
+  await press('y');
+  await page.locator('[data-deck-terminal]').waitFor();
+  await profile('glass');
+  await press('y');
+  await profile('panel');
+  await page.setViewportSize({ width: 1024, height: 650 });
+  await profile('glass');
+  await shot('compact');
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await profile('panel');
+  results.push({
+    fitted: ['Drive 2/2', 'Next', 'PageUp', 'flight', 'radio', 'flight', 'compact', 'flight'],
+  });
+  await mainFlight('vesper');
+  for (const view of ['chase', 'cockpit']) {
+    if (view === 'cockpit') {
+      await press('c');
+      await page.locator('[data-flight-deck]').waitFor();
+    }
+    await page.evaluate(async () => {
+      const { placeSightFlight } = await import('/scripts/planetaryFixtures.ts');
+      window.session.exploration.synchronizeTime(242);
+      placeSightFlight(window.session.combat.simulation, 'ridge');
+    });
+    const warning = page.getByRole('region', { name: 'Collision guidance' });
+    // Let the new ridge fixture publish before inspecting the first camera's previous warning.
+    await page.waitForFunction(
+      () =>
+        window.session.planetaryReadout.altitude >= 190 &&
+        window.session.planetaryReadout.altitude < 210,
+    );
+    await warning.waitFor();
+    if (view === 'cockpit') await profile('panel');
+    await press('5');
+    await check('Drive', /Braking/);
+    if (view === 'cockpit') await profile('glass');
+    assert(await warning.isVisible());
+    await shot(`warning-${view}`);
+    await press('6');
+    if (view === 'cockpit') await press('PageDown');
+    await panel('Route').getByText('Turn / best').waitFor({ timeout: 2000 });
+    await check('Route', /Turn \/ best.*Clear \/ best/);
+    assert(await warning.isVisible());
+    await press('0');
+    await closed();
+  }
+  for (const [scenario, time, reading] of [
+    ['glacial-wall', 21800, /Fresh snow.*cm/],
+    ['sky-snow', 3090, /BOREAL-012/i],
+  ]) {
+    await page.goto(`${url}/?realm=planetary-lab&scenario=${scenario}&time=${time}`);
+    await primary().waitFor();
+    await press('9');
+    await check('Planet', reading);
+    await shot(scenario);
+  }
+}
+
 async function scales() {
   await mainFlight('solara');
   async function place(scene) {
@@ -894,7 +1096,9 @@ async function arrival(route, auto, world) {
 
 try {
   if (suite === 'decks') await decks();
+  else if (suite === 'fitted-travel') await fittedTravel();
   else if (suite === 'warnings') await warnings();
+  else if (suite === 'pages') await pages();
   else if (suite === 'scales') await scales();
   else if (suite === 'sight') await sight();
   else if (suite === 'priorities') await priorities();

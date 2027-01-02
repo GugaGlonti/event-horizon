@@ -271,8 +271,12 @@ Shields remain available throughout flight.
 Near-surface lift and station pad capture retain their shared procedures.
 
 Run the `continuous` and `autopilot` browser suites for the configured starts.
-Use `main-flight` in Main to check the contextual HUD, the Details control, throttle hold,
+Use `main-flight` in Main to check the contextual HUD, Drive and Route selection, throttle hold,
 braking, route hold, resume and docking at Solara Orbital. Use `main-landing` for Pelagos touchdown and takeoff and `main` for a jump.
+Run `node --import tsx scripts/verifyInstruments.mjs http://127.0.0.1:43170 /tmp/flight-pages pages`
+for all five page selectors, radio and map handoffs, railgun charge and collision priority.
+The replay starts in solo Main, uses fixture poses for the Pelagos and Rime flights,
+then samples snow depth and storm identity in the Planetary Lab.
 See [13.13](../milestones/milestone-13.13.md) for measurements and open tuning questions.
 
 ## Performance
@@ -1759,7 +1763,7 @@ shows a blizzard. Use **Alternate** to select Rime Reach with the keyboard. Retu
 Rime Survey, close the chart and compare the cockpit report with the map. Only **GO**
 should engage the selected route from the chart. Repeat after the front at 985800.
 
-To follow fresh snow, open **Details** on Rime's glacial headwall
+To follow fresh snow, open **Planet** (9) on Rime's glacial headwall
 [before snow](http://127.0.0.1:43170/?realm=planetary-lab&scenario=glacial-wall&time=21600),
 [in the blizzard](http://127.0.0.1:43170/?realm=planetary-lab&scenario=glacial-wall&time=21800)
 and [after clearing](http://127.0.0.1:43170/?realm=planetary-lab&scenario=glacial-wall&time=22050).
@@ -1797,7 +1801,7 @@ and press **F**. Compare the exposed pad with [Arrivals](http://127.0.0.1:43170/
 The terminal should stay clear while the board beside the café reports the blizzard.
 
 To see two storms overlap, open [Boreal at 3,090 s](http://127.0.0.1:43170/?realm=planetary-lab&scenario=sky-snow&time=3090)
-and select **Details**. Look for **BOREAL-012 · PEAK** and about 250 m visibility.
+and select **Planet** (9). Look for **BOREAL-012 · PEAK** and about 250 m visibility.
 Compare [3,200 s](http://127.0.0.1:43170/?realm=planetary-lab&scenario=sky-snow&time=3200)
 with [3,240 s](http://127.0.0.1:43170/?realm=planetary-lab&scenario=sky-snow&time=3240).
 The first cell fades and **BOREAL-013** takes over. Both starts show a 20 m whiteout.
