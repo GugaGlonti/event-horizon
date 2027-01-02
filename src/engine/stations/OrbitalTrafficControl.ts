@@ -21,6 +21,11 @@ export interface GateClock {
 interface MovingBox {
   box: StationBox;
   velocity: Vector3;
+  extent: number;
+}
+
+function movingBox(box: StationBox, velocity: Vector3): MovingBox {
+  return { box, velocity, extent: 0.5 * Math.hypot(...box.size) };
 }
 // Include gate offsets, the approach lead-in and the largest hull at the
 // boundary. The visible route can end outside the nominal traffic radius.
@@ -143,7 +148,7 @@ export class OrbitalTrafficControl {
                   .fromArray(box.center)
                   .sub(this.center.fromArray(prior.center))
                   .divideScalar(dt);
-              hub.boxes.push({ box, velocity });
+              hub.boxes.push(movingBox(box, velocity));
             }
             return hold;
           },
@@ -234,15 +239,25 @@ export class OrbitalTrafficControl {
           hub.held,
         )) {
           const velocity = new Vector3().fromArray(v.velocity);
-          for (const box of orbitalBoxes(v)) hub.boxes.push({ box, velocity });
+          for (const box of orbitalBoxes(v)) hub.boxes.push(movingBox(box, velocity));
         }
       }
-      for (const { box, velocity } of hub.boxes) {
+      const padding = Math.sqrt(3) * radius + 1e-6;
+      for (const { box, velocity, extent } of hub.boxes) {
         this.local
           .copy(this.from)
           .sub(this.center.fromArray(box.center))
           .addScaledVector(velocity, dt);
         this.delta.copy(this.motion).addScaledVector(velocity, -dt);
+        // Bound both endpoints of the relative sweep against the expanded
+        // box's circumsphere before rotating into each moving part's frame.
+        const bound = extent + padding;
+        if (
+          Math.abs(this.local.x) > bound + Math.abs(this.delta.x) ||
+          Math.abs(this.local.y) > bound + Math.abs(this.delta.y) ||
+          Math.abs(this.local.z) > bound + Math.abs(this.delta.z)
+        )
+          continue;
         const fraction = this.contact(box, radius, inside);
         if (fraction === null || (hit && fraction >= hit.fraction)) continue;
         hit = {

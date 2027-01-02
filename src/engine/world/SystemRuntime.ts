@@ -18,11 +18,36 @@ export function orbitalOffset(
   );
 }
 
+export function systemBodyPositionAt(
+  system: StarSystemDefinition,
+  body: CelestialDefinition,
+  time: number,
+  out: Vector3,
+) {
+  out.set(0, 0, 0);
+  const offset = new Vector3();
+  let current: CelestialDefinition | undefined = body;
+  while (current) {
+    out.add(
+      current.orbit
+        ? orbitalOffset(current.orbit, time, offset)
+        : offset.fromArray(current.position ?? [0, 0, 0]),
+    );
+    const parentId: string | undefined = current.parentId;
+    current = parentId ? system.bodies.find((candidate) => candidate.id === parentId) : undefined;
+  }
+  return out;
+}
+
 /** CPU-only system state. Parent relationships are sorted once; vectors are reused. */
 export class SystemRuntime {
   readonly definition: StarSystemDefinition;
   readonly positions = new Map<string, Vector3>();
   private readonly ordered: CelestialDefinition[] = [];
+  private readonly surfaceSites: {
+    body: CelestialDefinition;
+    points: { local: Vector3; position: Vector3 }[];
+  }[] = [];
   time = 0;
 
   constructor(definition: StarSystemDefinition, time = 0) {
@@ -39,32 +64,27 @@ export class SystemRuntime {
     };
     for (const body of definition.bodies) visit(body);
     for (const station of definition.stations ?? []) this.positions.set(station.id, new Vector3());
-    for (const body of definition.bodies)
-      for (const point of [
+    // Catalogue sites are fixed in the body frame. Sample terrain once per
+    // runtime, then move the same navigation vectors with the analytical body.
+    for (const body of definition.bodies) {
+      const points = [
         ...(body.landingZones ?? []),
         ...(body.pointsOfInterest ?? []),
         ...(body.settlements ?? []),
-      ])
-        this.positions.set(point.id, new Vector3());
+      ].map((point) => {
+        const local = surfaceDirection(point.latitude, point.longitude);
+        local.multiplyScalar(body.radius + surfaceHeight(body, local) + 2);
+        const position = new Vector3();
+        this.positions.set(point.id, position);
+        return { local, position };
+      });
+      if (points.length) this.surfaceSites.push({ body, points });
+    }
     this.update(time);
   }
 
   bodyPositionAt(body: CelestialDefinition, time: number, out: Vector3) {
-    out.set(0, 0, 0);
-    const offset = new Vector3();
-    let current: CelestialDefinition | undefined = body;
-    while (current) {
-      out.add(
-        current.orbit
-          ? orbitalOffset(current.orbit, time, offset)
-          : offset.fromArray(current.position ?? [0, 0, 0]),
-      );
-      const parentId: string | undefined = current.parentId;
-      current = parentId
-        ? this.definition.bodies.find((candidate) => candidate.id === parentId)
-        : undefined;
-    }
-    return out;
+    return systemBodyPositionAt(this.definition, body, time, out);
   }
 
   update(time: number) {
@@ -111,23 +131,12 @@ export class SystemRuntime {
       const parent = station.parentId && this.positions.get(station.parentId);
       if (parent) position.add(parent);
     }
-    for (const body of this.ordered) {
+    for (const { body, points } of this.surfaceSites) {
       const center = this.positions.get(body.id);
       if (!center) continue;
       const rotation = bodyRotation(body, time);
-      for (const point of [
-        ...(body.landingZones ?? []),
-        ...(body.pointsOfInterest ?? []),
-        ...(body.settlements ?? []),
-      ]) {
-        const position = this.positions.get(point.id);
-        if (!position) continue;
-        surfaceDirection(point.latitude, point.longitude, position);
-        position
-          .multiplyScalar(body.radius + surfaceHeight(body, position) + 2)
-          .applyQuaternion(rotation)
-          .add(center);
-      }
+      for (const { local, position } of points)
+        position.copy(local).applyQuaternion(rotation).add(center);
     }
   }
 

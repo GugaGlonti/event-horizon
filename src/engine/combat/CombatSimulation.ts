@@ -60,6 +60,7 @@ export class CombatSimulation {
   private readonly solver = new SphereSolver();
   private readonly ai = new ShipAi();
   private readonly bodies: SphereBody[] = [];
+  private readonly sphereObstacles: Obstacle[] = [];
   private readonly direction = new Vector3();
   private readonly end = new Vector3();
   private readonly aim = new Vector3();
@@ -127,6 +128,7 @@ export class CombatSimulation {
     this.events.length = 0;
     this.tracers.length = 0;
     this.obstacles.length = 0;
+    this.sphereObstacles.length = 0;
     this.targetId = null;
     this.impact = 0;
     this.kills = 0;
@@ -494,13 +496,7 @@ export class CombatSimulation {
         this.hitDetected = true;
       }
     }
-    for (const obstacle of this.obstacles) {
-      if (
-        this.environment?.world.definition.bodies.some(
-          (body) => obstacle.id === `body:${body.id}` && body.terrain,
-        )
-      )
-        continue;
+    for (const obstacle of this.sphereObstacles) {
       if (
         !collides(
           COLLISION_LAYERS.projectile,
@@ -731,13 +727,18 @@ export class CombatSimulation {
       ship.position.copy(ship.previous);
       this.bodies.push(ship);
     }
+    // Ships and shots share the same solid spheres for this substep. Terrain
+    // already has its own sweep, so classify bodies once before tracing shots.
+    this.sphereObstacles.length = 0;
     for (const obstacle of this.obstacles) {
       if (
-        !this.environment?.world.definition.bodies.some(
+        this.environment?.world.definition.bodies.some(
           (body) => obstacle.id === `body:${body.id}` && body.terrain,
         )
       )
-        this.bodies.push(obstacle);
+        continue;
+      this.sphereObstacles.push(obstacle);
+      this.bodies.push(obstacle);
     }
     this.solver.solve(this.bodies, dt, this.collision);
     for (const ship of this.ships.values()) {

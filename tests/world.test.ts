@@ -1,6 +1,8 @@
 import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { NavigationComputer } from '@/engine/navigation/NavigationComputer';
+import { bodyRotation, surfaceDirection } from '@/engine/planetary/coordinates';
+import { surfaceHeight } from '@/engine/planetary/terrain';
 import { RenderOrigin } from '@/engine/world/RenderOrigin';
 import { orbitalOffset, SystemRuntime } from '@/engine/world/SystemRuntime';
 import { validateCatalog, validateSystem } from '@/engine/world/validateSystem';
@@ -130,6 +132,30 @@ describe('world coordinates and celestial motion', () => {
     expect(
       direct.positions.get('lyra')?.distanceTo(required(direct.positions.get('pelagos'))),
     ).toBeCloseTo(414000);
+  });
+
+  it('keeps fixed navigation sites on their rotating terrain through time changes', () => {
+    const world = new SystemRuntime(solara());
+    const initial = new Map(world.positions);
+    for (const time of [45268, 0, 3.25]) {
+      world.update(time);
+      for (const body of world.definition.bodies) {
+        const center = required(world.positions.get(body.id));
+        for (const site of [
+          ...(body.landingZones ?? []),
+          ...(body.pointsOfInterest ?? []),
+          ...(body.settlements ?? []),
+        ]) {
+          const up = surfaceDirection(site.latitude, site.longitude);
+          const expected = up
+            .multiplyScalar(body.radius + surfaceHeight(body, up) + 2)
+            .applyQuaternion(bodyRotation(body, time))
+            .add(center);
+          expect(world.positions.get(site.id)).toBe(initial.get(site.id));
+          expect(world.positions.get(site.id)).toEqual(expected);
+        }
+      }
+    }
   });
 
   it('keeps GPU coordinates bounded and round-trips large logical coordinates without mutating them', () => {
