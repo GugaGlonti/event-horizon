@@ -12,6 +12,7 @@ import {
 } from './planetaryFixtures';
 
 const walking = process.env.LOAD_SCENARIO === 'walking';
+const energy = walking && process.env.LOAD_GROUND_FIRE === '1';
 const scenario = verificationScenarios.find((s) => s === process.env.LOAD_SCENARIO);
 const battle = process.env.LOAD_DAYBREAK === 'true';
 const fleets = battle || process.env.LOAD_FLEETS === 'true';
@@ -137,7 +138,18 @@ try {
             paused: false,
             flightMode,
             fire: !walking && !autopilot && scenario !== 'descent',
-            ...(walking ? { walk: { ...neutralWalk, forward: 1, run: true } } : {}),
+            ...(walking
+              ? {
+                  walk: energy
+                    ? {
+                        ...neutralWalk,
+                        aim: true,
+                        triggerHeld: seq >= 48,
+                        weapon: seq === 1 ? 'carry-vulcan' : seq === 48 ? 'fire' : undefined,
+                      }
+                    : { ...neutralWalk, forward: 1, run: true },
+                }
+              : {}),
             ...(autopilot && {
               autopilot: { kind: 'contact', id: 'pelagos', revision: 1 },
             }),
@@ -179,7 +191,25 @@ try {
     const ticks = authority && before ? authority.metrics.ticks - before.ticks : 0;
     sizes.sort((a, b) => a - b);
     ackDelays.sort((a, b) => a - b);
+    const discharges =
+      energy && authority
+        ? [...authority.world.pilots.values()].map(({ walk }) => walk?.access.arsenal.shots ?? 0)
+        : [];
+    if (energy && discharges.some((n) => n < 2)) {
+      console.error(
+        [...(authority?.world.pilots.values() ?? [])].map(({ walk, inputs }) => [
+          walk?.access.arsenal.model,
+          walk?.access.arsenal.shots,
+          walk?.access.arsenal.state,
+          walk?.access.inventoryAccess,
+          inputs.rejected,
+          inputs.ack,
+        ]),
+      );
+      throw Error('Missing sustained fire in load run');
+    }
     results.push({
+      ...(energy && { vulcanShots: discharges }),
       ...(battle && { battleFrames }),
       scenario: walking
         ? 'walking'

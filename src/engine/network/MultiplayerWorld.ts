@@ -1,4 +1,5 @@
 import type { WalkingInput } from '@/engine/characters/CharacterController';
+import { elapseInventory, issueLoadout, type Loadout } from '@/engine/characters/groundWeapons';
 import { ServiceShutter } from '@/engine/characters/publicWing';
 import type { SuitId } from '@/engine/characters/surfacePilot';
 import { CombatSimulation } from '@/engine/combat/CombatSimulation';
@@ -58,6 +59,7 @@ import type { PilotAction } from './walking';
 
 export interface Pilot {
   walk: SharedWalk | null;
+  loadout: Loadout;
   walkingEnabled: boolean;
   suit: SuitId;
   movement: WalkingInput | undefined;
@@ -212,6 +214,7 @@ export class MultiplayerWorld {
     }
     const pilot: Pilot = {
       walk: null,
+      loadout: issueLoadout(),
       walkingEnabled: this.realm.metadata.id === MAIN_REALM_ID,
       suit: 'flight',
       movement: undefined,
@@ -290,6 +293,7 @@ export class MultiplayerWorld {
     replacement.inputs = pilot.inputs;
     replacement.walkingEnabled = pilot.walkingEnabled;
     replacement.suit = pilot.suit;
+    replacement.loadout = pilot.loadout;
     return true;
   }
   checkpoint(id: string, profile: FleetProfile) {
@@ -306,7 +310,9 @@ export class MultiplayerWorld {
     if (!pilot.walkingEnabled) return;
     if (pilot.walk && sameSite(pilot.walk.site, this.simulation, pilot.ship)) return;
     const site = walkSite(this.simulation, pilot.ship);
-    pilot.walk = site ? new SharedWalk(site, pilot.ship, this.system, pilot.suit) : null;
+    pilot.walk = site
+      ? new SharedWalk(site, pilot.ship, this.system, pilot.suit, pilot.loadout)
+      : null;
   }
   pilotAction(id: string, action: PilotAction) {
     const pilot = this.pilots.get(id);
@@ -314,7 +320,7 @@ export class MultiplayerWorld {
     this.syncWalk(pilot);
     if (!pilot.walk?.request(action)) return false;
     if (action.kind === 'suit') pilot.suit = action.suit;
-    else if (action.op !== 'door') {
+    else if (action.op !== 'door' && action.op !== 'refill') {
       pilot.inputs.clear(pilot.ship.controller.flightMode);
       pilot.ship.command.fire = false;
       pilot.movement = undefined;
@@ -402,6 +408,7 @@ export class MultiplayerWorld {
       this.syncWalk(pilot);
       const walking = pilot.walk?.access.away;
       pilot.movement = walking && pilot.connected && !input.paused ? input.walk : undefined;
+      if (!pilot.movement) pilot.walk?.access.arsenal.cancelTrigger();
       const active = pilot.connected && !walking && !ship.transferring && !ship.health.destroyed;
       const command = active
         ? input
@@ -504,11 +511,23 @@ export class MultiplayerWorld {
       for (const door of this.shutters.values()) door.advance(this.time, subDt, true);
       for (const pilot of this.pilots.values()) {
         const walk = pilot.walk;
+        if (!walk?.access.away) elapseInventory(pilot.loadout.inventory, subDt);
         if (!walk) continue;
         const away = walk.access.away;
         walk.step(subDt, pilot.movement);
+        // A mouse sample is a displacement. Held axes still apply to every substep.
+        if (
+          sub === 0 &&
+          (pilot.movement?.lookYaw || pilot.movement?.lookPitch || pilot.movement?.weapon)
+        )
+          pilot.movement = { ...pilot.movement, weapon: undefined, lookYaw: 0, lookPitch: 0 };
         if (away && !walk.access.away) pilot.inputs.clear(pilot.ship.controller.flightMode);
         if (sub === substeps - 1) walk.updateLocation();
+      }
+      for (const source of this.pilots.values()) {
+        if (!source.walk?.access.arsenal.throws.stepped) continue;
+        for (const target of this.pilots.values())
+          if (target !== source) target.walk?.receive(source.walk);
       }
       for (const obstacle of this.simulation.obstacles) {
         const center = this.system.positions.get(obstacle.id.slice(5));

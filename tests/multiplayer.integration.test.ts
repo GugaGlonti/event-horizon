@@ -173,21 +173,212 @@ describe('real authoritative room protocol', () => {
       'snapshot',
       (s) => (own(s)?.walk?.actor?.pose.travel ?? 0) > (first?.travel ?? 0),
     );
-    const token = owner.reconnectionToken;
-    owner.reconnection.enabled = false;
-    owner.connection.close();
-    await new Promise<void>((resolve) => setTimeout(resolve, 100));
-    const restored = await new Client(`ws://127.0.0.1:${game.port}`).reconnect<unknown>(token);
-    clients.push(restored);
-    restored.onMessage('welcome', () => {});
-    restored.onMessage('error', () => {});
+    const intent = (
+      seq: number,
+      weapon?:
+        | 'fire'
+        | 'reload'
+        | 'rifle'
+        | 'melee'
+        | 'pistol'
+        | 'adrenaline'
+        | 'carry-scout'
+        | 'carry-wasp'
+        | 'ready-smoke'
+        | 'carry-nova'
+        | 'release',
+    ) => ({
+      ...neutralInput(seq),
+      paused: false,
+      walk: { ...neutralWalk, aim: true, weapon },
+    });
+    owner.send('input', intent(2));
+    await until<WorldSnapshot>(owner, 'snapshot', (s) => own(s)?.walk?.pistol?.state === 'ready');
+    owner.send('input', intent(3, 'fire'));
+    const hit = await until<WorldSnapshot>(
+      other,
+      'snapshot',
+      (s) => own(s)?.walk?.pistol?.shots === 1,
+    );
+    expect(own(snapshotSchema.parse(hit))?.walk?.pistol?.loaded).toBe(11);
+    owner.send('input', intent(4, 'reload'));
+    await until<WorldSnapshot>(
+      owner,
+      'snapshot',
+      (s) => own(s)?.walk?.pistol?.state === 'reloading',
+    );
+    const reconnectWalker = async (client: Room<unknown>) => {
+      const token = client.reconnectionToken;
+      client.reconnection.enabled = false;
+      client.connection.close();
+      await new Promise<void>((resolve) => setTimeout(resolve, 100));
+      const next = await new Client(`ws://127.0.0.1:${game.port}`).reconnect<unknown>(token);
+      clients.push(next);
+      next.onMessage('welcome', () => {});
+      next.onMessage('error', () => {});
+      return next;
+    };
+    const restored = await reconnectWalker(owner);
     const resumed = await until<WorldSnapshot>(restored, 'snapshot');
     expect(resumed.playerId).toBe(id);
     expect(own(resumed)?.walk?.mode).toBe('walking');
+    expect(own(resumed)?.walk?.pistol?.shots).toBe(1);
+    const reloaded = await until<WorldSnapshot>(
+      restored,
+      'snapshot',
+      (s) => own(s)?.walk?.pistol?.reserve === 47,
+    );
+    expect(own(reloaded)?.walk?.pistol?.loaded).toBe(12);
+    restored.send('input', intent(5, 'rifle'));
+    await until<WorldSnapshot>(
+      other,
+      'snapshot',
+      (s) => own(s)?.walk?.pistol?.active === 'rifle' && own(s)?.walk?.pistol?.state === 'ready',
+    );
+    restored.send('input', intent(6, 'fire'));
+    restored.send('input', intent(6, 'fire'));
+    const rifleShot = await until<WorldSnapshot>(
+      other,
+      'snapshot',
+      (s) => own(s)?.walk?.pistol?.shots === 2,
+    );
+    expect(own(snapshotSchema.parse(rifleShot))?.walk?.pistol).toMatchObject({
+      loaded: 12,
+      reserve: 47,
+      rifleLoaded: 4,
+      rifleReserve: 25,
+    });
+    restored.send('input', intent(7, 'reload'));
+    await until<WorldSnapshot>(
+      restored,
+      'snapshot',
+      (s) => own(s)?.walk?.pistol?.state === 'reloading',
+    );
+    restored.send('input', intent(8, 'melee'));
+    restored.send('input', intent(9, 'pistol'));
+    const back = await until<WorldSnapshot>(
+      other,
+      'snapshot',
+      (s) => own(s)?.walk?.pistol?.active === 'pistol' && own(s)?.walk?.pistol?.state === 'ready',
+    );
+    expect(own(back)?.walk?.pistol).toMatchObject({
+      shots: 2,
+      loaded: 12,
+      reserve: 47,
+      rifleLoaded: 4,
+      rifleReserve: 25,
+    });
+    restored.send('input', intent(10, 'carry-scout'));
+    const changed = await until<WorldSnapshot>(
+      other,
+      'snapshot',
+      (s) =>
+        own(s)?.walk?.pistol?.inventory.carried.rifle === 'scout' &&
+        own(s)?.walk?.pistol?.state === 'ready',
+    );
+    expect(own(snapshotSchema.parse(changed))?.walk?.pistol?.inventory.scout).toBe(12);
+    restored.send('input', intent(11, 'adrenaline'));
+    restored.send('input', intent(11, 'adrenaline'));
+    const boosted = await until<WorldSnapshot>(
+      other,
+      'snapshot',
+      (s) => !!own(s)?.walk?.pistol?.inventory.boost,
+    );
+    expect(own(snapshotSchema.parse(boosted))?.walk?.pistol?.inventory.adrenaline.doses).toBe(2);
+    const again = await reconnectWalker(restored);
+    const after = await until<WorldSnapshot>(again, 'snapshot');
+    expect(after.playerId).toBe(id);
+    const gear = own(snapshotSchema.parse(after))?.walk?.pistol;
+    expect(gear).toMatchObject({
+      shots: 2,
+      rifleLoaded: 4,
+      rifleReserve: 25,
+      inventory: { carried: { rifle: 'scout' }, scout: 12, adrenaline: { doses: 2 } },
+    });
+    expect(gear?.inventory.boost).toBeGreaterThan(0);
+    expect(gear?.inventory.boost).toBeLessThan(own(boosted)?.walk?.pistol?.inventory.boost ?? 0);
+    const held = (seq: number, weapon?: 'fire') => {
+      const input = intent(seq, weapon);
+      again.send('input', { ...input, walk: { ...input.walk, triggerHeld: true } });
+    };
+    let seq = 12;
+    for (const id of ['nova', 'wasp'] as const) {
+      again.send('input', intent(seq++, id === 'nova' ? 'carry-nova' : 'carry-wasp'));
+      await until<WorldSnapshot>(
+        other,
+        'snapshot',
+        (s) =>
+          own(s)?.walk?.pistol?.inventory.carried.pistol === id &&
+          own(s)?.walk?.pistol?.state === 'ready',
+      );
+      held(seq++, 'fire');
+      const repeat = setInterval(() => held(seq++), 50);
+      try {
+        await until<WorldSnapshot>(other, 'snapshot', (s) =>
+          id === 'nova'
+            ? (own(s)?.walk?.pistol?.charge ?? 0) >= 0.42
+            : (own(s)?.walk?.pistol?.shots ?? 0) >= 7,
+        );
+      } finally {
+        clearInterval(repeat);
+      }
+      again.send('input', intent(seq++, 'release'));
+      const fired = await until<WorldSnapshot>(
+        other,
+        'snapshot',
+        (s) => own(s)?.walk?.pistol?.lastModel === id,
+      );
+      const gun = own(snapshotSchema.parse(fired))?.walk?.pistol;
+      expect(gun?.inventory.nova).toBe(7);
+      expect(gun?.inventory.wasp).toBe(30 - ((gun?.shots ?? 0) - 3));
+    }
+    again.send('input', intent(seq++, 'ready-smoke'));
+    await until<WorldSnapshot>(
+      other,
+      'snapshot',
+      (s) => own(s)?.walk?.pistol?.throws?.ready === 'smoke',
+    );
+    held(seq++, 'fire');
+    const cloud = await until<WorldSnapshot>(
+      other,
+      'snapshot',
+      (s) => !!own(s)?.walk?.pistol?.throws?.pool[0]?.active,
+    );
+    const confirmed = own(snapshotSchema.parse(cloud))?.walk?.pistol;
+    expect(confirmed?.throws?.pool).toHaveLength(1);
+    expect(confirmed?.inventory.grenades.smoke).toBe(2);
+    expect(confirmed?.throws?.ready).toBeUndefined();
+    const rejoined = await reconnectWalker(again);
+    const ongoing = await until<WorldSnapshot>(rejoined, 'snapshot');
+    const active = own(snapshotSchema.parse(ongoing))?.walk?.pistol;
+    expect(active?.inventory.grenades.smoke).toBe(2);
+    expect(active?.throws?.pool).toMatchObject([
+      { serial: confirmed?.throws?.serial, kind: 'smoke', active: true },
+    ]);
+    rejoined.send('input', intent(seq++, 'ready-smoke'));
+    await until<WorldSnapshot>(
+      other,
+      'snapshot',
+      (s) => own(s)?.walk?.pistol?.throws?.ready === 'smoke',
+    );
+    rejoined.send('input', intent(seq++, 'melee'));
+    const interrupted = await until<WorldSnapshot>(
+      other,
+      'snapshot',
+      (s) => own(s)?.walk?.pistol?.active === 'melee' && !own(s)?.walk?.pistol?.throws?.ready,
+    );
+    expect(own(interrupted)?.walk?.pistol?.inventory.grenades.smoke).toBe(2);
+    const expired = (s: WorldSnapshot) => {
+      const gun = own(s)?.walk?.pistol;
+      return gun?.inventory.grenades.smoke === 2 && !gun.throws;
+    };
+    await Promise.all(
+      [rejoined, other].map((client) => until<WorldSnapshot>(client, 'snapshot', expired, 15000)),
+    );
     expect(stations?.occupancy.get('solara-orbital/hangar-1')).toBe(id);
-    await restored.leave();
+    await rejoined.leave();
     await other.leave();
-  }, 20000);
+  }, 40000);
 
   it('plans autopilot on the authority and releases it on manual steering and pause', async () => {
     const client = await join('Autopilot test');

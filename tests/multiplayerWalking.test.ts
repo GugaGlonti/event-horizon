@@ -7,6 +7,7 @@ import { createFleet } from '@/engine/fleet/fleetOperations';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { actionSchema, snapshotSchema } from '@/engine/network/protocol';
+import { walkSchema } from '@/engine/network/walking';
 import { bodyRotation, tangentFrame } from '@/engine/planetary/coordinates';
 import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { performGameplayAction } from '@/engine/simulation/shipActions';
@@ -78,6 +79,9 @@ it('brakes a local terrain approach on the server and lets the pilot walk, reboa
   expect(world.pilotAction(pilot.id, exit)).toBe(true);
   advance(world);
   expect(pilot.walk?.access.mode).toBe('walking');
+  const patrol = pilot.walk?.snapshot().patrol;
+  expect(patrol?.health).toBe(100);
+  expect(walkSchema.parse(pilot.walk?.snapshot(false)).patrol).toEqual(patrol);
   expect(world.pilotAction(pilot.id, board)).toBe(true);
   advance(world);
   expect(pilot.walk?.access.mode).toBe('seated');
@@ -352,3 +356,141 @@ it('keeps pilots arriving from different Solara pads relevant in the shared gall
     expect(world.simulation.stations?.occupancy.get(`solara-orbital/port-${p.id}`)).toBe(p.id);
   }
 });
+
+it('applies mouse displacement once across server substeps and packet gaps', () => {
+  const world = new MultiplayerWorld('solara');
+  const pilot = world.addPlayer('pilot', 'Pilot');
+  land(world, pilot);
+  expect(world.pilotAction(pilot.id, exit)).toBe(true);
+  advance(world);
+  const pose = pilot.walk?.access.walker?.pose;
+  if (!pose) throw Error('Missing walker');
+  const start = pose.orbit;
+  const walk = { ...neutralWalk, aim: true, run: true, lookYaw: 0.17, lookPitch: -0.14 };
+  const command = { ...neutralInput(1), paused: false, walk };
+  expect(pilot.inputs.accept({ ...command, walk: { ...walk, lookYaw: 4 } })).toBe(false);
+  expect(pilot.inputs.accept(command)).toBe(true);
+  world.step();
+  world.step();
+  expect(pose.orbit).toBeCloseTo(start + 0.17, 7);
+  expect(pose.aiming).toBe(true);
+  const snapshot = snapshotSchema.parse(world.snapshot(pilot.id, 1e10));
+  expect(snapshot.ships.find((s) => s.id === pilot.id)?.walk?.actor?.pose.aiming).toBe(true);
+  pilot.inputs.accept(neutralInput(2));
+  world.step();
+  expect(pose.aiming).toBe(false);
+});
+
+it('accepts a single press once on authority, cancels stale fire and preserves ammunition after boarding', () => {
+  const world = new MultiplayerWorld('solara');
+  const pilot = world.addPlayer('pilot', 'Pilot');
+  land(world, pilot);
+  expect(world.pilotAction(pilot.id, exit)).toBe(true);
+  advance(world);
+  const send = (seq: number, weapon?: 'fire' | 'reload') =>
+    pilot.inputs.accept({
+      ...neutralInput(seq),
+      paused: false,
+      walk: { ...neutralWalk, aim: true, weapon },
+    });
+  expect(send(1)).toBe(true);
+  advance(world, 1);
+  expect(send(2, 'fire')).toBe(true);
+  expect(send(2, 'fire')).toBe(false);
+  advance(world, 1);
+  expect(pilot.loadout.pistol.loaded).toBe(11);
+  expect(send(3, 'fire')).toBe(true);
+  pilot.inputs.accept(neutralInput(4));
+  advance(world, 1);
+  expect(pilot.loadout.pistol.loaded).toBe(11);
+  send(5, 'reload');
+  world.step();
+  expect(world.pilotAction(pilot.id, board)).toBe(true);
+  advance(world);
+  expect(pilot.loadout.pistol).toEqual({ loaded: 11, reserve: 48 });
+  expect(pilot.walk?.access.arsenal.state).toBe('holstered');
+});
+
+it.each(['helios', 'haven'] as const)(
+  'checks medical and firearm access on the authority at %s',
+  (key) => {
+    const { system, station, ports } = walkingPorts[key];
+    const world = new MultiplayerWorld(system);
+    const owner = world.addPlayer('owner', 'Owner');
+    const other = world.addPlayer('guest', 'Guest');
+    expect(world.simulation.stations?.restorePadLanding(owner.id, station, ports[0])).toBe(true);
+    expect(world.simulation.stations?.restorePadLanding(other.id, station, ports[1])).toBe(true);
+    expect(world.pilotAction(owner.id, exit)).toBe(true);
+    advance(world);
+    const walk = owner.walk;
+    const walker = walk?.access.walker;
+    const wing = walk?.site.station?.wing;
+    const outdoors = walk?.site.outdoors;
+    if (!walker || !wing?.shop || !outdoors || !walk) throw Error('Missing shop');
+    const send = (seq: number, weapon: NonNullable<typeof neutralWalk.weapon>) =>
+      owner.inputs.accept({
+        ...neutralInput(seq),
+        paused: false,
+        walk: { ...neutralWalk, weapon },
+      });
+    outdoors.pilot.health = 40;
+    expect(send(1, 'medshot')).toBe(true);
+    expect(send(1, 'medshot')).toBe(false);
+    advance(world, 1.1);
+    expect(outdoors.pilot.health).toBe(90);
+    expect(send(2, 'adrenaline')).toBe(true);
+    advance(world, 0.8);
+    expect(owner.loadout.inventory.boost).toBeGreaterThan(14);
+    owner.connected = false;
+    owner.inputs.clear();
+    advance(world, 2);
+    owner.connected = true;
+    const bag = owner.loadout.inventory;
+    expect(bag.boost).toBeCloseTo(12.8, 1);
+    expect(bag.adrenaline.doses).toBe(2);
+    expect(bag.medshot.doses).toBe(2);
+    const refill = { kind: 'pilot', op: 'refill' } as const;
+    expect(world.pilotAction(owner.id, refill)).toBe(false);
+    const p = walker.pose.position;
+    const { x, shopX, frontZ } = wing.location;
+    const height = wing.front.body.center.y - wing.front.body.half.y;
+    p.set(x, height, frontZ + 1.6);
+    walker.pose.orbit = 0;
+    expect(world.pilotAction(owner.id, refill)).toBe(true);
+    expect(bag.medshot.doses).toBe(3);
+    expect(bag.adrenaline.doses).toBe(3);
+    expect(bag.adrenaline.remaining).toBeGreaterThan(20);
+    p.set(shopX, height, frontZ + 1.6);
+    expect(walk.access.inventoryAccess).toBe(true);
+    expect(send(3, 'carry-scout')).toBe(true);
+    advance(world, 1);
+    expect(bag.carried.rifle).toBe('scout');
+    const snapshot = snapshotSchema.parse(world.snapshot(other.id, 1e10));
+    expect(
+      snapshot.ships.find((s) => s.id === owner.id)?.walk?.pistol?.inventory.carried.rifle,
+    ).toBe('scout');
+    // Step away before the queued selection reaches the authority.
+    expect(send(4, 'carry-patrol')).toBe(true);
+    p.set(shopX, height, wing.location.z + 1);
+    world.step();
+    expect(bag.carried.pistol).toBe('pistol');
+    const { entryX, entryZ } = walk.access.layout;
+    p.set(entryX + 100, height, entryZ);
+    expect(walk.access.inventoryAccess).toBe(false);
+    expect(send(5, 'store-rifle')).toBe(true);
+    world.step();
+    expect(bag.carried.rifle).toBe('scout');
+    bag.grenades.he = 0;
+    p.set(shopX, height, frontZ + 1.6);
+    expect(send(6, 'restock')).toBe(true);
+    world.step();
+    expect(bag.grenades.he).toBe(0);
+    for (const side of [-1, 1]) {
+      bag.grenades.he = 0;
+      p.set(shopX + side * 4.5, height, wing.location.z - 5.8);
+      expect(send(side === -1 ? 7 : 8, 'restock')).toBe(true);
+      world.step();
+      expect(bag.grenades.he).toBe(5);
+    }
+  },
+);

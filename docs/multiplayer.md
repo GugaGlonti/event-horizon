@@ -84,24 +84,71 @@ spaceport. At any orbital station, each player berth holds one ship. You can
 meet in the public interior through the pressure galleries from separate berths.
 Your berth stays reserved while you walk.
 
-Press **F** to exit. **WASD** moves, **Shift** runs,
+Press **F** to exit. Click the view to look around. Hold the right mouse
+button to aim and press **Q** to swap shoulders. **WASD** moves, **Shift** runs,
 **Space** jumps and **H** cycles protective gear outdoors. The **On foot** marker
 follows the pilot even when they leave their ship behind. Press **F** near your own
 ship to board. See [the controls and suit guide](flight-manual.md#walking-on-open-ground).
 The nearest 12 pilots within 350 m get animated characters. The HUD shows up to ten
 nearby contacts. There is no walking radius around your own ship.
 
-The server checks your seat, hull, landing and berth. Steering, firing, fleet
+The server checks your seat, hull, landing and berth. Steering, ship weapons, fleet
 changes, ship services and departure require reboarding. The ship remains in
 the combat simulation. Exposure continues through menus and connection loss.
 Reconnect within the room’s grace interval (15 seconds by default) to resume a
 surviving visit. Leaving deliberately or losing the room ends it. Online pilots
 use the standard appearance and their current suit. Offline fittings and saves
-stay local. Shared walks do not include EVA, boarding another ship or on-foot combat.
+stay local. Shared walks do not include EVA or boarding another ship.
+
+On foot, tap **Tab** to equip or stow and hold it to choose melee, sidearm,
+longarm or an injector. The wheel blocks attacks while open. Server time,
+exposure and other players continue normally. Click to capture, hold the
+right mouse button to aim, then left-click to fire. Hold for automatic fire
+or release a charged Nova. **R** swaps cells. The room retains each weapon’s
+charge and both reserves during boarding and reconnect grace. Online inventory belongs to
+the current room visit. Other players, friendly crew
+and public facilities are protected. The scored range is a solo exercise.
+
+On foot, the lower wheel sector selects any stocked grenade type.
+The client sends a type selection, aim and trigger intention. The room
+validates stock and release, advances fuses and contact effects, and maps
+nearby fields between the pilots’ deck frames. Confirmed snapshots drive
+grenade poses, warnings and impairment timers. A reconnect uses the
+room’s existing stock and active fields. Match client and server builds.
+Nearby pilots receive warnings, impulses and temporary impairments.
+Explosions and fire cannot directly damage another pilot’s health.
+Ship inputs and weapons are unchanged.
+
+The room owns injector doses, application, cooldowns and Adrenaline timing.
+A reconnect resumes the current inventory. The server checks clinic reach
+and confirms equipment changes against the shop interior or the pilot’s
+own boarding area. Other pilots see the carried models even while holstered.
+Both shops offer information only.
+
+At Pelagos Survey Base, a field visit can include one hostile shepherd.
+The room advances its patrol, perception, weapons and health with the
+walking pilot. The optional `walk.patrol` snapshot carries its pose,
+awareness, health, hit and defeat times and weapon state. Nearby observers
+receive the same patrol state. Each patrol belongs to one field visit and
+engages that pilot. Two-client defeat and reconnect checks remain open
+in [15.9](milestones/milestone-15.md#159-verification-record).
 
 ## Ownership and protocol
 
 Main clients opt into the protocol 34 walking extension with `walking: true` on join.
+Walking commands can include an aim intention and bounded yaw and pitch deltas
+in radians. The server applies each delta once across all physics substeps.
+Holding aim persists between packets until release or timeout. Snapshots carry
+aim and stride direction while aiming. The walking command includes the
+selected shoulder, trigger hold, reload and sway preferences and at most one
+weapon action. The server consumes each action once, validates handling and
+cell charge and resolves laser sweeps, projectiles and melee contacts.
+The protocol 34 walking extension carries model, trigger, burst and cell
+state in the `pistol` snapshot. Use matching client and server builds.
+Remote effects use the latest pulse streak and all live plasma fragments
+with centimetre offsets from the muzzle. These offsets are visual only.
+Pause clears queued fire. Clients present confirmed shots, impacts and
+handling from snapshots without replaying fire during correction.
 The room accepts bounded walking controls and requests for a suit, exit, reversal,
 door or boarding. Only the server changes pilot health, seat state and position.
 Snapshots for participating clients carry the local visit and relevant remote

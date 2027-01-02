@@ -2,6 +2,7 @@ import { boardingLayouts } from '@/engine/characters/boardingLayout';
 import { neutralWalk, type WalkingInput } from '@/engine/characters/CharacterController';
 import { Concourse } from '@/engine/characters/concourse';
 import { BankWalk, landingFrame, portWalk } from '@/engine/characters/fieldWalk';
+import { issueLoadout } from '@/engine/characters/groundWeapons';
 import { AccessPose, ShipBoarding } from '@/engine/characters/peregrineBoarding';
 import { roamingResidentsEnabled } from '@/engine/characters/residentConfig';
 import { fullHealth, type SuitId } from '@/engine/characters/surfacePilot';
@@ -9,10 +10,10 @@ import { walkingBerth } from '@/engine/characters/walkingPorts';
 import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import type { CombatShip } from '@/engine/combat/combatTypes';
 import { STARTER_MODEL } from '@/engine/fleet/definitions';
-import { Vector3 } from '@/engine/math/linear';
+import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
-import { encodePose, type PilotAction, type WalkState } from './walking';
+import { encodePistol, encodePose, type PilotAction, type WalkState } from './walking';
 
 function eligible(ship: CombatShip) {
   return !ship.health.destroyed && !ship.transferring && ship.controller.surface.phase === 'landed';
@@ -77,11 +78,18 @@ export class SharedWalk {
   readonly location = new Vector3();
   private recovery = 0;
   private readonly clear: boolean;
-  constructor(site: WalkSite, ship: CombatShip, world: SystemRuntime, suit: SuitId) {
+  constructor(
+    site: WalkSite,
+    ship: CombatShip,
+    world: SystemRuntime,
+    suit: SuitId,
+    loadout = issueLoadout(),
+  ) {
     this.site = site;
     this.ship = ship;
     this.world = world;
     this.access = new ShipBoarding(ship.id, [], site.deck);
+    this.access.arsenal.loadout = loadout;
     this.clear = site.field?.exitClear() ?? true;
     if (site.outdoors) site.outdoors.pilot.suit = suit;
     this.location.copy(ship.position);
@@ -95,6 +103,7 @@ export class SharedWalk {
       this.recovery = 0;
       return true;
     }
+    if (action.op === 'refill') return access.refill();
     if (action.op === 'door') {
       const walker = access.walker;
       return !!(
@@ -118,17 +127,63 @@ export class SharedWalk {
     if (station?.wing) station.wing.ready = true;
     if (this.access.away)
       station?.step(this.world.time, dt, outdoors?.roaming ? undefined : p, false);
-    if (this.access.mode === 'walking' && p && outdoors?.conditions && !outdoors.sheltered(p)) {
-      outdoors.pilot.expose(outdoors.conditions, dt);
+    if (this.access.mode === 'walking' && p && outdoors) {
+      if (outdoors.conditions && !outdoors.sheltered(p))
+        outdoors.pilot.expose(outdoors.conditions, dt);
       if (!outdoors.pilot.health) {
         outdoors.resetGround();
+        const loadout = this.access.arsenal.loadout;
         this.access = new ShipBoarding(this.ship.id, [], this.site.deck);
+        this.access.arsenal.loadout = loadout;
         this.recovery = 5;
       }
     }
     if (this.access.away) this.access.tick(dt, input);
-    else outdoors?.checkConditions(undefined, dt);
+    else {
+      this.access.arsenal.throws.advance(dt);
+      outdoors?.checkConditions(undefined, dt);
+    }
     if (!this.access.away && outdoors) outdoors.pilot.health = fullHealth;
+  }
+  private readonly inverse = new Quaternion();
+  private readonly fieldPoint = new Vector3();
+  // Resolve only the source's new field tick. Convert through the common
+  // rotating body or orbital frame, never through a client's render origin.
+  receive(source: SharedWalk) {
+    const t = source.access.arsenal.throws;
+    const pose = this.access.walker?.pose;
+    if (!pose || this.access.mode !== 'walking' || !t.stepped) return;
+    const a = source.site.outdoors,
+      b = this.site.outdoors;
+    if (
+      a?.body.id !== b?.body.id ||
+      (!a && this.site.station?.port.station !== source.site.station?.port.station)
+    )
+      return;
+    for (const g of t.pool) {
+      if (!g.serial || (g.active && g.age > 0 && g.kind !== 'gravity' && g.kind !== 'fire'))
+        continue;
+      const p = this.fieldPoint;
+      if (a && b) {
+        const { center, rotation } = b.current().frame;
+        a.bodyPoint(g.point, p).sub(center).applyQuaternion(this.inverse.copy(rotation).invert());
+      } else
+        p.copy(g.point)
+          .applyQuaternion(source.ship.orientation)
+          .add(source.ship.position)
+          .sub(this.ship.position)
+          .applyQuaternion(this.inverse.copy(this.ship.orientation).invert());
+      const field = this.access.arsenal.throws;
+      if (!g.active) {
+        if (pose.position.distanceTo(p) < g.spec.radius + 3) {
+          field.warning = g.kind;
+          field.warningTime = 0.12;
+        }
+        continue;
+      }
+      if (g.kind === 'gravity') field.attractFrom(p);
+      field.affect(pose, g, p, 1 / 30, this.access.pilot.scale, true);
+    }
   }
   updateLocation() {
     const { outdoors } = this.site;
@@ -164,6 +219,31 @@ export class SharedWalk {
       recovered: this.recovery > 0,
     };
     if (!access.away) return state;
+    const patrol = access.encounter?.actors[0];
+    if (patrol && outdoors?.patrolSite && access.mode === 'walking') {
+      state.patrol = {
+        pose: encodePose(patrol.pose),
+        health: patrol.hp,
+        hit: patrol.hit,
+        downAt: patrol.downAt,
+        state: patrol.state,
+        gun: encodePistol(patrol.gun),
+      };
+    }
+    if (
+      access.mode === 'walking' &&
+      (local ||
+        access.arsenal.state !== 'holstered' ||
+        access.arsenal.injection ||
+        access.arsenal.throws.ready ||
+        access.arsenal.throws.live ||
+        access.arsenal.throws.flash ||
+        access.arsenal.throws.emp ||
+        access.arsenal.time - access.arsenal.lastShot < 1.3 ||
+        access.arsenal.bag.carried.pistol !== 'pistol' ||
+        access.arsenal.bag.carried.rifle !== 'rifle')
+    )
+      state.pistol = encodePistol(access.arsenal);
     const wing = station?.wing;
     if (wing?.fraction) state.shutter = wing.fraction;
     // The local visitor draws one worker. Do not send duplicate copies on
