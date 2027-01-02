@@ -323,12 +323,19 @@ Press **C** from chase view to enter the cockpit. All thirteen ships show speed,
 throttle, fuel and ship condition on physical instruments. On a reserved berth approach,
 **M/S REL** is speed relative to the moving pad.
 
-| Builder | Cockpit instruments |
-| --- | --- |
-| Meridian | The Peregrine puts attitude between paired displays. The Osprey adds a patrol panel for visibility and wind. The Swift centers a large speed dial between stopping guidance and the systems panel. |
-| Foundry | The Tern and Mule have separate speed and radar dials. The Gantry shows vertical speed, ground speed and clearance near a planet, then closing speed and alignment on a pad approach. The Nomad shows hold capacity, loaded mass and the tonnes you can still carry with the current fit. |
-| Aster | The Wayfarer reports visibility and Sun elevation. The Finch pairs a low reconnaissance console with a right-hand attitude dial and shows the distance to a nearby surface zone. The Parallax centers a large scope beside gravity, Sun angle and weather readings. |
-| Cinder | The Harrow centers weapon readiness and heat. The Bastion has a twin shield and hull dial beside its center flight display. The Rampart combines a large central scope with separate counters for hostiles and flak reserves. |
+Both views give an impact warning priority over aiming and approach cues. The
+center dot remains visible. Follow the climb or brake instruction when one appears.
+The current lock, route and instrument selection survive the warning. When it clears,
+check the approach director for current clearance or a go-around. Closing on a
+destination alone leaves combat in the foreground. An assigned approach takes
+precedence over the combat target page.
+
+| Builder  | Cockpit instruments                                                                                                                                                                                                                                                                       |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Meridian | The Peregrine puts attitude between paired displays. The Osprey adds a patrol panel for visibility and wind. The Swift centers a large speed dial between stopping guidance and the systems panel.                                                                                        |
+| Foundry  | The Tern and Mule have separate speed and radar dials. The Gantry shows vertical speed, ground speed and clearance near a planet, then closing speed and alignment on a pad approach. The Nomad shows hold capacity, loaded mass and the tonnes you can still carry with the current fit. |
+| Aster    | The Wayfarer reports visibility and Sun elevation. The Finch pairs a low reconnaissance console with a right-hand attitude dial and shows the distance to a nearby surface zone. The Parallax centers a large scope beside gravity, Sun angle and weather readings.                       |
+| Cinder   | The Harrow centers weapon readiness and heat. The Bastion has a twin shield and hull dial beside its center flight display. The Rampart combines a large central scope with separate counters for hostiles and flak reserves.                                                             |
 
 Near a planet or moon, Chase and cockpit share a set of primary instruments. They stay
 visible when you open a computer page. In deep space and on an orbital docking approach,
@@ -338,6 +345,10 @@ Press **Z** in Chase or the cockpit to pin instrument flight near a planet or mo
 You can also click **INST AUTO** above ground speed. **INST PINNED** stays on when you
 switch cameras. Press **Z** again for automatic selection. This changes only the display.
 Your throttle, steering and autopilot route stay as set.
+
+In clear daytime cruise, pin the instruments to check the wind. Wind and visibility
+return automatically on approach, during landing, at night, in poor visibility and
+when significant weather or wind shear is present.
 
 - **Space** stows planetary scales. **Atmospheric** shows the local horizon, altitude
   and speed. Airless worlds omit wind and visibility.
@@ -403,12 +414,12 @@ reveals them. **M**, **Y** and **C** work while the controls are hidden.
 In the cockpit, select **Details** beside the ship name to change the physical navigation
 display. Speed and throttle stay visible along its bottom edge.
 
-| Page | Readings |
-| --- | --- |
-| Drive | Stabilizer, engine power, acceleration, speed limit, fuel burn and estimated range |
-| Route | Destination range, ETA, stopping estimate and approach advice. A ground target adds bearing and elevation. |
-| Weapons | Weapon status, heat, missile and flak reserves, power distribution and component condition |
-| Ops | Contract, progress, destination and wing orders |
+| Page    | Readings                                                                                                   |
+| ------- | ---------------------------------------------------------------------------------------------------------- |
+| Drive   | Stabilizer, engine power, acceleration, speed limit, fuel burn and estimated range                         |
+| Route   | Destination range, ETA, stopping estimate and approach advice. A ground target adds bearing and elevation. |
+| Weapons | Weapon status, heat, missile and flak reserves, power distribution and component condition                 |
+| Ops     | Contract, progress, destination and wing orders                                                            |
 
 Select **Return** for automatic flight and combat instruments. Use **Full HUD** for
 expanded diagnostics, FPS, control hints and additional guidance. In Chase, **Details**

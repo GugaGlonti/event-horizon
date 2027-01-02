@@ -221,10 +221,6 @@
 .slipstream[data-parked] :is([data-flight-reticle], [data-aim]) {
   visibility: hidden;
 }
-.slipstream .slipstream-alert {
-  transform: perspective(160px) rotateX(-15deg);
-  background: linear-gradient(color-mix(in srgb, currentColor 14%, #060c14), #060c14dc);
-}
 
 /* Leave the live camera visible between the ship readouts and the footer. */
 .flight-menu-scene {
@@ -265,7 +261,28 @@
   opacity: 1;
   background: linear-gradient(90deg, #01070e99, #01070e66);
 }
-.slipstream[data-flight-deck]:not([data-combat-lighting])
+/* Glass has no hard panel edge. Keep its numbers legible against bright cloud
+   and leave the gaps between instruments transparent. */
+.slipstream .flight-projection {
+  isolation: isolate;
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 1px 2px #01060e,
+    0 -1px 2px #01060e,
+    1px 0 1px #01060e,
+    -1px 0 1px #01060e;
+}
+.flight-projection::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -12px -18px;
+  background: radial-gradient(ellipse closest-side, #020b15a6 18%, #020b1566 70%, transparent);
+  pointer-events: none;
+}
+/* The precise centre pip stays on the true sight line in every flying state. */
+.slipstream[data-priority="danger"] [data-sight] [data-aim],
+.slipstream[data-priority]:not([data-priority="combat"])
   [data-sight]:not([data-candidate])
   [data-aim] {
   visibility: hidden;

@@ -13,7 +13,13 @@ import { WEAPON_CHOICES } from '../config';
 import { weaponReadout } from '../weaponReadout';
 import { DestructionScreen } from './DestructionScreen';
 
-export function CombatHud({ session, weaponSight = true }: { session: FlightSession; weaponSight?: boolean }) {
+export function CombatHud({
+  session,
+  weaponSight = true,
+}: {
+  session: FlightSession;
+  weaponSight?: boolean;
+}) {
   const fleet = useSyncExternalStore(
     session.fleet.subscribe,
     session.fleet.getSnapshot,

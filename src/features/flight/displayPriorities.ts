@@ -1,6 +1,6 @@
 import type { StationReadout } from '@/engine/stations/telemetry';
 import type { CombatReadout } from '@/stores/combatStore';
-import type { InstrumentDisplay } from './instrumentModes';
+import { type InstrumentDisplay, instrumentEmphasis } from './instrumentModes';
 
 export function combatContact({ dead, hostiles, target, damage }: CombatReadout) {
   return !dead && (hostiles > 0 || target !== null || damage > 0);
@@ -43,13 +43,7 @@ export function displayPriorities(
     routeMarkers: !impact && !director,
     weaponSight: !impact && (engaged || priority === 'cruise'),
     // Project the wind correction during recovery as well as normal final.
-    wind:
-      display.approach ||
-      display.landing ||
-      !!director ||
-      display.manual ||
-      display.lowVisibility ||
-      display.dark,
+    wind: display.approach || display.landing || !!director || instrumentEmphasis(display),
   } as const;
 }
 

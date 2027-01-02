@@ -705,6 +705,14 @@ The approach uses the ground range for the track and slant range for the readout
 The existing camera projection places the assigned waypoint and collision bracket.
 Only the forecast decides impact, severity and recovery.
 
+[`displayPriorities`](../src/features/flight/displayPriorities.ts) reads the same
+instrument mode, station clearance, combat contacts and impact state for FlightHud
+and the fitted atlas. The sight, course, weather, approach, warning caption and
+target screen consume that decision. The presentation has no saved task to restore.
+After a warning it resolves the current inputs again so a revoked lease cannot
+bring back an obsolete final. Camera projection and contact acquisition remain
+independent of which symbols are visible.
+
 The dial normalizes signed selected
 speed against the fitted forward or reverse ceiling. Engine power keeps its own spool.
 `CombatSession.publish` samples the existing ship set within sensor range, rotates offsets

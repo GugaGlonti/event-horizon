@@ -40,8 +40,8 @@ const labelPlacement =
   'group-data-[edge=none]:top-(--marker-label-top) group-data-[edge=none]:bottom-(--marker-label-bottom) group-data-[edge=none]:translate-x-[calc(-50%_+_var(--marker-label-shift))] ' +
   'group-data-[edge=top]:top-(--marker-edge-offset) group-data-[edge=top]:-translate-x-1/2 ' +
   'group-data-[edge=bottom]:bottom-(--marker-edge-offset) group-data-[edge=bottom]:-translate-x-1/2 ' +
-  'group-data-[edge=left]:left-(--marker-edge-offset) group-data-[edge=left]:-translate-y-1/2 group-data-[edge=left]:text-left ' +
-  'group-data-[edge=right]:right-(--marker-edge-offset) group-data-[edge=right]:-translate-y-1/2 group-data-[edge=right]:text-right';
+  'group-data-[edge=left]:left-(--marker-edge-offset) group-data-[edge=left]:top-(--marker-label-y) group-data-[edge=left]:-translate-y-1/2 group-data-[edge=left]:text-left ' +
+  'group-data-[edge=right]:right-(--marker-edge-offset) group-data-[edge=right]:top-(--marker-label-y) group-data-[edge=right]:-translate-y-1/2 group-data-[edge=right]:text-right';
 
 export const NavigationMarkers = memo(function NavigationMarkers({
   session,
@@ -148,8 +148,13 @@ export const NavigationMarkers = memo(function NavigationMarkers({
           const element = node.current;
           if (!element) continue;
           const marker = markers[index];
-          if (!marker || (!routeMarkers && marker.role !== 'suggested' &&
-            marker.id !== LAUNCH_WAYPOINT_MARKER_ID && marker.id !== session.storyPin?.site.station)) {
+          if (
+            !marker ||
+            (!routeMarkers &&
+              marker.role !== 'suggested' &&
+              marker.id !== LAUNCH_WAYPOINT_MARKER_ID &&
+              marker.id !== session.storyPin?.site.station)
+          ) {
             element.toggleAttribute('hidden', true);
             element.removeAttribute('data-contact');
             continue;

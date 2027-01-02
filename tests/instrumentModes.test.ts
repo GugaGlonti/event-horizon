@@ -78,18 +78,30 @@ describe('shared flight display priorities', () => {
 
   it('keeps combat above a passing destination but yields to assigned guidance and final', () => {
     expect(displayPriorities(approach, null, true, false)).toMatchObject({
-      priority: 'combat', targetScreen: true, course: null,
+      priority: 'combat',
+      targetScreen: true,
+      course: null,
     });
     expect(displayPriorities(approach, cleared, true, false).priority).toBe('approach');
     const final = { ...cleared, phase: 'final' } as const;
     for (const display of [spaceDisplay, approach]) {
       expect(displayPriorities(display, final, true, false)).toMatchObject({
-        priority: 'landing', targetScreen: false, course: null,
+        priority: 'landing',
+        targetScreen: false,
+        course: null,
       });
       expect(displayPriorities(display, final, true, true).priority).toBe('danger');
     }
-    expect(displayPriorities(spaceDisplay, null, true, true).targetScreen).toBe(false);
-    expect(displayPriorities(spaceDisplay, null, true, false).targetScreen).toBe(true);
+    expect(displayPriorities(spaceDisplay, null, true, true)).toMatchObject({
+      targetScreen: false,
+      weaponSight: false,
+      routeMarkers: false,
+    });
+    expect(displayPriorities(spaceDisplay, null, true, false)).toMatchObject({
+      targetScreen: true,
+      weaponSight: true,
+      routeMarkers: true,
+    });
   });
 
   it('restores a withdrawal instead of a revoked final or a background lock', () => {
@@ -97,14 +109,17 @@ describe('shared flight display priorities', () => {
     const last = { ...approach, landing: true };
     expect(displayPriorities(last, missed, true, true).priority).toBe('danger');
     expect(displayPriorities(last, missed, true, false)).toMatchObject({
-      priority: 'approach', course: null, targetScreen: false,
+      priority: 'approach',
+      course: null,
+      targetScreen: false,
     });
   });
 
   it('keeps the weather available in poor visibility and a pinned cruise', () => {
     const day = instrumentDisplay(spaceDisplay, daylight, free, null, false);
     expect(displayPriorities(day, null, false, false)).toMatchObject({
-      priority: 'cruise', wind: false,
+      priority: 'cruise',
+      wind: false,
     });
     for (const change of [{ lowVisibility: true }, { dark: true }, { manual: true }]) {
       expect(displayPriorities({ ...day, ...change }, null, false, false).wind).toBe(true);

@@ -824,7 +824,7 @@ function FlightInstruments({
           </div>
           <div
             className={
-              details || combatLighting || !active
+              !danger && (details || (combatLighting && cues.priority === 'combat') || !active)
                 ? 'flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-phosphor-dim'
                 : 'sr-only'
             }
@@ -920,6 +920,7 @@ function FlightInstruments({
                 )}
               </>
             ) : (
+              !danger &&
               !session.autopilotActive &&
               station.phase === 'none' &&
               freeBerthApproach(station.ports).ready && (
