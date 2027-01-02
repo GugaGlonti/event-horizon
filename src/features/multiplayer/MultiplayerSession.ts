@@ -95,6 +95,16 @@ export class MultiplayerSession {
     return true;
   }
 
+  /** The pilot and moving berth must be sampled at the same input tick.
+   * Automatic capture consumes server poses directly, with no prediction lead. */
+  get approachLead() {
+    const { player, stations } = this.combat.simulation;
+    const approach = stations?.leases.get(player.id) ?? stations?.missed.get(player.id);
+    return approach?.manual && !player.controller.flightLocked
+      ? Math.min(MAX_EXTRAPOLATION_SECONDS, this.prediction.pending / this.prediction.tickRate)
+      : 0;
+  }
+
   get fuelBurnRate() {
     return this.network.active && this.network.latest ? this.measuredFuelBurnRate : null;
   }
@@ -152,6 +162,7 @@ export class MultiplayerSession {
         this.launches.delete(ship);
         simulation.ships.delete(id);
         simulation.stations?.leases.delete(id);
+        simulation.stations?.missed.delete(id);
         this.names.delete(id);
       }
     this.names.set('player', useMultiplayerStore.getState().name);
@@ -189,6 +200,8 @@ export class MultiplayerSession {
           : null;
       this.names.set(ship.id, squadLabel(ship.id, state.name));
       const lease = readPadLease(state);
+      if (state.docking.missed) simulation.stations?.missed.set(ship.id, state.docking.missed);
+      else simulation.stations?.missed.delete(ship.id);
       if (lease) simulation.stations?.leases.set(ship.id, lease);
       else simulation.stations?.leases.delete(ship.id);
       if (!own) ship.controller.restore(state.flight);
@@ -322,7 +335,11 @@ export class MultiplayerSession {
       if (!walk && !simulation.player.health.destroyed && !simulation.player.transferring)
         this.prediction.apply(
           command,
-          !paused ? (guide?.(command.flight) ?? undefined) : undefined,
+          !paused
+            ? (simulation.stations?.manualControls(simulation.player, command.flight) ??
+                guide?.(command.flight) ??
+                undefined)
+            : undefined,
         );
       this.network.send(command);
     }

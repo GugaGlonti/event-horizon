@@ -121,9 +121,11 @@ export class InputQueue {
   // The timeout emits neutral controls just like a pause, but only a real pause
   // supersedes the queued route immediately.
   get awaitingGuidanceInput() {
+    return !!this.current.autopilot && this.awaitingFlightInput;
+  }
+  get awaitingFlightInput() {
     return (
       !this.current.paused &&
-      !!this.current.autopilot &&
       this.idle > INPUT_QUEUE_CONFIG.releaseTimeout &&
       this.idle <= INPUT_QUEUE_CONFIG.autopilotExpiry
     );
@@ -159,6 +161,13 @@ export class InputQueue {
         weapon: this.current.weapon,
       };
     return this.current;
+  }
+  // Acknowledge and discard the former owner's buffered commands. Never
+  // rewind the sequence watermark or accept a handover in lieu of a pause.
+  releaseApproachControls() {
+    const latest = this.queue.at(-1) ?? this.current;
+    this.ack = this.newest;
+    this.clear(latest.flightMode, latest.paused);
   }
   clear(flightMode: FlightMode = this.current.flightMode, paused = true) {
     this.queue.length = 0;

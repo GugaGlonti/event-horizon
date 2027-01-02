@@ -228,7 +228,7 @@ describe('authoritative station operations', () => {
       expect(f.a.ship.position.distanceTo(previous)).toBeLessThanOrEqual(
         DOCKING_CONFIG.requestMaxSpeed / 120 + 1e-6,
       );
-      // Guidance can cut the corner once the overhead point is visible.
+      // A centred ship can cross the gate without stopping.
       if (previous.z >= f.pose.approach.z && f.a.ship.position.z <= f.pose.approach.z)
         gateSpeed = f.a.ship.velocity.length();
       expect(f.a.ship.command.fire).toBe(false);
@@ -239,7 +239,7 @@ describe('authoritative station operations', () => {
     expect(f.operations.occupancy.get(`${f.station.id}/${f.port.id}`)).toBe('a');
   });
 
-  it('turns around a hangar wall and cuts in once the berth is visible', () => {
+  it('intercepts the gate before turning in around a hangar wall', () => {
     const f = fixture();
     const start = f.pose.approach.clone().add(new Vector3(-250, 0, -70));
     const incoming = f.pose.approach.clone().sub(start).normalize().multiplyScalar(100);
@@ -253,8 +253,8 @@ describe('authoritative station operations', () => {
     for (let i = 0; i < 120 * 10 && f.operations.state('a').phase === 'approaching'; i++)
       f.operations.step(1 / 120);
     expect(f.operations.state('a').phase).toBe('aligning');
-    expect(f.a.ship.position.distanceTo(f.pose.approach)).toBeGreaterThan(30);
-    expect(f.a.ship.velocity.length()).toBeGreaterThan(20);
+    expect(f.a.ship.position.distanceTo(f.pose.approach)).toBeLessThan(18);
+    expect(f.a.ship.velocity.length()).toBeGreaterThan(0);
     for (let i = 0; i < 120 * 20 && f.operations.state('a').phase !== 'landed'; i++)
       f.operations.step(1 / 120);
     expect(f.operations.state('a').phase).toBe('landed');

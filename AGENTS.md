@@ -300,8 +300,10 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   validated operations. Surface coasting retains radial momentum; damp tangent
   drift without erasing coasting. W/S leave surface mode; reset, relocation and landing
   clear it. Preserve ordinary space controls.
-  Cancel unfinished pad approaches on manual movement, pause or disconnect. Opening the map cancels
-  manual pad requests and preserves approaches under active autopilot.
+  Movement cancels an automatic approach. Shift+Tab requests manual clearance or hands over
+  a cleared approach without changing the assigned berth, leg or motion. Discard old input
+  on handover. Pause or disconnect cancels unfinished approaches.
+  Opening the map cancels manual pad requests and preserves approaches under active autopilot.
   ETA is a 10 Hz estimate of continuing the shared descent profile, not guaranteed arrival time.
 - The versioned protocol transports validated throttle adjustment
   and selected throttle, fuel, surface state, pad reservations and

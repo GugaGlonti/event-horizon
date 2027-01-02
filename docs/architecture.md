@@ -536,9 +536,11 @@ to resume. The shared navigation
 autopilot plans a bounded route to a catalogue contact or a departure waypoint, checks the projected
 flight path and accounts for the destination's motion. For a planetary approach hidden
 by the horizon, `PlanetaryArc` fits a circle to the incoming course and both radial directions.
-It retains the circle offset and entry profile across 0.2-second replans. When there is room
-for a high approach, a radial leg feeds a 27 km quarter turn into cruise up to 5.5 km above
-the padded terrain envelope. Remaining altitude determines progress through the turn.
+It retains the circle offset and entry profile across 0.2-second replans. On high arrivals
+with room to descend, the incoming straight is tangent to the cruise shell up to 5.5 km
+above the padded terrain envelope. Its join angle is `acos(cruiseRadius / startRadius)`.
+The projected path and steering use the same swept spans. Local departures can still
+bank into a tilted circle from the incoming heading.
 Guidance budgets fitted braking on the straight leg and estimates the remaining arc at
 orbital cruise or below. Both legs share the 18-point limit and clearance checks. A descent tied to
 remaining distance can round onto the local vertical when a shallow approach is obstructed.
@@ -577,9 +579,19 @@ control while leveling and fades yaw as the route becomes vertical.
 Arrival holds follow local rotation and orbital velocity. Stations and their
 settlements share a berth approach. The offline simulation and room authority call
 `Autopilot.guideShip` to validate departure and request a berth once the ship is within
-two corridor lengths, below the relative speed limit and has room to brake. Surface arrivals
-aim for the nearest point along the pad entry strip. Station authority rechecks availability,
-fit and corridor clearance.
+two corridor lengths, below the relative speed limit and has room to brake. Both kinds
+of facility use the authored entrance. Station authority checks fit, occupancy and
+clearance, with up to eight intercept turns stored in the moving frame. The approach
+command supplies both the automatic control and the 10 Hz director. Manual clearance
+meters only the requested translation axes through the ordinary flight controller.
+When rising ground blocks a surface intercept, check a bounded set of elevated
+turns against hull, terrain and traffic on both legs. Every turn still leads to the gate.
+An `approach-control` intention identifies the station, berth and requested owner.
+It requires an existing clearance. Preserve the lease and leg, refresh the descent
+offset from the authoritative ship on automatic takeover and discard queued controls
+through the latest accepted sequence. A handover never supplies a pose or touchdown.
+When a lease is lost, the checked escape replaces the target. An automatic retry
+requires a new reservation. Without a clear escape, normal collision response remains active.
 Landable bodies and marked landing zones share a 100 m final approach. A body lock fixes
 the subship point in the rotating body frame. Guidance levels the ship and controls sink
 rate, switching to a body-relative hold when the landing surface is unsafe or obstructed.
@@ -1213,7 +1225,8 @@ or Alt+Enter and follows `fullscreenchange` across browser exits and realm chang
 `FlightInputManager` installs flight key listeners only while piloting and clears held state on
 pause. `FlightSession.attach` owns focus, visibility and discrete shortcuts for maps and the pause
 menu. During flight and jumps it cancels browser navigation on Tab, including Shift+Tab and
-repeats. Only a fresh unmodified Tab can confirm a flight action. `useFlightFocus` wraps focus
+repeats. A fresh Tab confirms the prompt. Shift+Tab requests manual clearance or
+transfers control on a cleared approach. `useFlightFocus` wraps focus
 at the edges of the active map, menu or focused HUD controls. Escape closes a map or toggles
 the pause menu. Active jumps block maps and normal flight controls.
 
@@ -2058,8 +2071,10 @@ moving support frame in place of a terrain anchor. Services require a live ship 
 `landed` with matching occupancy. A surface pad launches vertically. An orbital pad
 uses its authored exit direction and a hull sweep for clearance. A blocked departure
 holds its last clear distance. The lease lasts through takeoff and reconnect grace.
-Manual input, pause or disconnect cancels an unfinished approach. Maps preserve active
-autopilot guidance. Removal and destruction release the lease.
+Steering cancels automatic guidance and retains a hand-flown clearance. Pause and
+disconnect release unfinished approaches. The neutral input timeout drops held axes.
+A short packet gap preserves clearance through the existing one-second route grace period.
+Maps preserve active autopilot guidance. Removal and destruction release the lease.
 
 `FlightSession` offers **Take off** on Tab at every site. Protocol 34 retains its wire
 names for pad actions and the derived `docking` field. Clients read the flight phase

@@ -711,7 +711,7 @@ export class CombatSimulation {
           !other.health.destroyed &&
           other.position.distanceTo(ship.position) < ship.radius + other.radius + 10,
       );
-      ship.controller.step(input, dt);
+      ship.controller.step(this.stations?.manualControls(ship, input) ?? input, dt);
       if (ship.controller.flightLocked || !ship.controller.weaponsEnabled) {
         ship.command.fire = false;
         ship.railgunCharge = 0;

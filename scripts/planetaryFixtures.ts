@@ -453,3 +453,36 @@ export function placeWalkingPilots(world: MultiplayerWorld) {
     ship.sync();
   }
 }
+
+/** One initial condition per route for solo Main and the loopback authority. */
+export function placeBlindArrival(
+  simulation: import('../src/engine/combat/CombatSimulation').CombatSimulation,
+  id: string,
+  route: 'ridge' | 'behind' | 'offset',
+) {
+  const ops = simulation.stations;
+  const ship = simulation.ships.get(id);
+  const station = ops?.facility(route === 'ridge' ? 'rime-regional-0-spaceport' : 'solara-orbital');
+  const port = station?.ports[0];
+  if (!ops || !ship || !station || !port) throw Error('Wrong system for approach');
+  const pose = portPose(ops.world, station, port);
+  const offset =
+    route === 'ridge'
+      ? new Vector3(-1543, -180, -1458)
+      : route === 'behind'
+        ? new Vector3(0, 180, -600)
+        : new Vector3(-250, 0, -70);
+  const position = offset
+    .applyQuaternion(pose.orientation)
+    .add(route === 'offset' ? pose.approach : pose.position);
+  const velocity = new Vector3()
+    .crossVectors(pose.angularVelocity, position.clone().sub(pose.position))
+    .add(pose.velocity);
+  ops.remove(id);
+  ship.controller.relocate(position, pose.orientation, 0, 'travel');
+  ship.controller.resolveMotion(position, velocity);
+  ship.sync();
+  ship.previous.copy(position);
+  ship.previousOrientation.copy(pose.orientation);
+  return station.id;
+}

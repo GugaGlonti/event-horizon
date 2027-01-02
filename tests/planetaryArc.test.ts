@@ -11,7 +11,7 @@ import { FlightController } from '@/engine/simulation/FlightController';
 import { RouteLine } from '@/features/flight/camera/RouteLine';
 
 describe('planetary autopilot', () => {
-  it('brakes straight down from maximum speed before rounding onto the far side of Pelagos', () => {
+  it('takes the outer tangent from maximum speed to the far side of Pelagos', () => {
     const room = new MultiplayerWorld('solara');
     const id = 'pelagos-capital-0';
     const { ship, inputs, autopilot } = room.addPlayer(
@@ -29,7 +29,8 @@ describe('planetary autopilot', () => {
     const hull = ship.health.hull;
     const radial = new Vector3();
     const start = ship.position.clone().sub(center);
-    let turnHeight = 0,
+    let flown = 0,
+      turnHeight = 0,
       levelSeconds = 0,
       peakClimb = 0,
       maxPoints = 0;
@@ -39,10 +40,12 @@ describe('planetary autopilot', () => {
         paused: false,
         autopilot: { kind: 'contact', id, revision: 1 },
       });
+      const before = ship.position.clone();
       room.step();
+      flown += ship.position.distanceTo(before);
       if (seq === 1) {
         // Braking starts on the straight, well before the long normal-speed cruise.
-        expect(autopilot.readout?.brakeIn).toBeLessThan(100_000);
+        expect(autopilot.readout?.brakeIn).toBeLessThan(start.length() / 4);
         expect(autopilot.readout?.seconds).toBeGreaterThan(100);
       }
       if (autopilot.guidanceStage === 'Landed') break;
@@ -56,8 +59,12 @@ describe('planetary autopilot', () => {
         levelSeconds += 1 / room.tickRate;
       maxPoints = Math.max(maxPoints, autopilot.plannedPath.length);
     }
-    expect(turnHeight).toBeGreaterThan(30_000);
-    expect(turnHeight).toBeLessThan(40_000);
+    expect(turnHeight).toBeGreaterThan(0.8 * (start.length() - planet.radius));
+    // Compare actual flight with the unobstructed tangent + great-circle lower bound.
+    const tangent = Math.acos(planet.radius / start.length());
+    const shortest =
+      start.length() * Math.sin(tangent) + planet.radius * (radial.angleTo(start) - tangent);
+    expect(flown).toBeLessThan(1.03 * shortest);
     expect(levelSeconds).toBeGreaterThan(45);
     expect(peakClimb).toBeLessThan(10);
     expect(maxPoints).toBeLessThanOrEqual(AUTOPILOT_MAX_POINTS);

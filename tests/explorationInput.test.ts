@@ -388,19 +388,45 @@ describe('exploration input integration', () => {
     expect(useFlightStore.getState().cameraMode).toBe('chase');
   });
 
-  it('swallows reverse Tab and repeats without confirming a second action', () => {
+  it('requests hand flight on Shift+Tab and ignores repeat before cancellation', () => {
     const before = session.exploration.navigation.targetId;
     key('ShiftLeft');
     expect(key('Tab', false, { shiftKey: true }).defaultPrevented).toBe(true);
     expect(key('Tab', true, { shiftKey: true }).defaultPrevented).toBe(true);
     expect(session.exploration.navigation.targetId).toBe(before);
     release('ShiftLeft');
+    expect(session.stationReadout.approach?.manual).toBe(true);
+    expect(session.controller.flightLocked).toBe(false);
     expect(key('Tab').defaultPrevented).toBe(true);
-    expect(session.exploration.navigation.targetId).toBe(session.stationReadout.stationId);
+    expect(session.stationReadout.phase).toBe('none');
+    expect(session.exploration.navigation.targetId).toBe(before);
     expect(key('Tab', true).defaultPrevented).toBe(true);
     expect(session.autopilotActive).toBe(false);
     expect(key('Tab', false, { ctrlKey: true }).defaultPrevented).toBe(false);
     expect(key('Tab', false, { altKey: true }).defaultPrevented).toBe(false);
+  });
+
+  it('switches approach control with Shift+Tab without carrying over a held key', () => {
+    const change = () => key('Tab', false, { shiftKey: true });
+    change();
+    advance(0.2);
+    const original = session.stationReadout;
+    expect(original.approach?.manual).toBe(true);
+    key('KeyD');
+    advance(0.15);
+    change();
+    advance(0.2);
+    expect(session.stationReadout.approach?.manual).toBe(false);
+    expect(session.controller.flightLocked).toBe(true);
+    expect(session.stationReadout.portId).toBe(original.portId);
+    change();
+    advance(0.2);
+    expect(session.stationReadout.approach?.manual).toBe(true);
+    expect(session.controller.flightLocked).toBe(false);
+    expect(session.combat.simulation.player.command.flight.strafe).toBe(0);
+    release('KeyD');
+    key('Tab');
+    expect(session.stationReadout.phase).toBe('none');
   });
 
   it('guards focus and scrolling only while the pilot owns the keyboard', () => {
@@ -574,8 +600,8 @@ describe('exploration input integration', () => {
       const port = station?.ports[0];
       if (!station || !port) throw new Error('Missing hangar');
       const pose = portPose(world, station, port);
-      const start = pose.position.clone().lerp(pose.approach, 0.5);
-      const inbound = pose.position.clone().sub(start).normalize();
+      const start = pose.overhead.clone().lerp(pose.approach, 0.5);
+      const inbound = pose.overhead.clone().sub(start).normalize();
       const velocity = pose.velocity.clone().addScaledVector(inbound, speed);
       session.controller.relocate(start, pose.orientation, 0, 'travel');
       session.controller.resolveMotion(start, velocity);
@@ -592,7 +618,7 @@ describe('exploration input integration', () => {
       );
       advance(0.25);
       expect(session.stationReadout).toMatchObject({ phase: 'aligning', portId: port.id });
-      advance(14);
+      advance(20);
       expect(session.stationReadout.phase).toBe('landed');
     },
   );
@@ -606,11 +632,11 @@ describe('exploration input integration', () => {
     for (let i = 0; i < 200 && session.stationReadout.phase !== 'final'; i++) advance(0.1);
     expect(session.stationReadout.phase).toBe('final');
     expect(session.stationReadout.speed).toBeLessThanOrEqual(DOCKING_CONFIG.captureMaxSpeed);
-    advance(4);
+    advance(14);
     expect(session.stationReadout.phase).toBe('landed');
   });
 
-  it('descends over a pad without flying out to its approach lights and back', () => {
+  it('intercepts the entrance from high above the pad before landing', () => {
     const world = session.exploration.world;
     const station = world.definition.stations?.find(
       (entry) => entry.id === 'pelagos-capital-0-spaceport',

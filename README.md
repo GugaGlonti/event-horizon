@@ -136,8 +136,8 @@ return to the menu and choose **Resume** to fly. Solo flight pauses in the menu.
 flight continues.
 
 Press <kbd>Alt</kbd>+<kbd>Enter</kbd> to toggle fullscreen, or use **Fullscreen** on the
-realm selector or in the **Esc** menu footer. While piloting, Shift+Tab and held Tab keep focus
-on the ship. A fresh Tab press confirms the HUD action. In menus and maps, Tab and Shift+Tab
+realm selector or in the **Esc** menu footer. While piloting, Shift+Tab requests manual clearance
+or transfers control of a cleared approach. A fresh Tab press confirms the HUD action. In menus and maps, Tab and Shift+Tab
 move between controls.
 
 Hold <kbd>W</kbd> to accelerate, then release to hold speed. Hold <kbd>S</kbd> to brake.
@@ -415,10 +415,143 @@ Plans for species without a model are provisional. A present clip still needs vi
   aim or steering assistance. [Controls and lab starts](docs/playtesting/README.md#chapter-i)
   cover retries, checkpoints and the emergency jump. Cast, sets, combat and sound are provisional.
   The [Chapter I prototype](docs/story/mission-01/README.md) still runs a separate session.
-  [Replacing those shortcuts](docs/milestones/milestone-14.8.md#shared-simulation-integration)
-  comes next. Ground combat, moving-ship crew movement and independent gunnery must also work
-  outside the chapter.
-- **Later** — [15 · Ground Combat & Advanced NPC Behavior](docs/milestones/milestone-13.md#proposed-roadmap).
+  The [integration plan](docs/milestones/milestone-14.8.md#shared-simulation-integration)
+  calls for ground combat, crew movement aboard moving ships and independent gunnery
+  to work both in Chapter I and in free roam.
+- **In progress** — [15 · Ground Combat](docs/milestones/milestone-15.md).
+  The [15.1 Ground Combat Realm](docs/milestones/milestone-15.md#151--ground-combat-realm)
+  opens on foot at a Pelagos training facility with six firing lanes, an obstacle
+  course, an armory and a parked P-8.
+  [15.2 · Mouse controls and aiming](docs/milestones/milestone-15.md#152--mouse-controls-and-aiming)
+  adds free look, over-the-shoulder aiming with the flight crosshair, strafing,
+  cover checks and Chase camera mouse panning. Hold right-click during a run to
+  aim. Release it with Shift held to resume running.
+  [15.3 · Basic pistol](docs/milestones/milestone-15.md#153--basic-pistol)
+  adds a playable jaw-held sidearm in Main, scored practice on Pelagos and the
+  same pistol in the Chapter I escape. Animation, audio and integration checks
+  remain open.
+  [15.4 · Weapon selection and arsenal](docs/milestones/milestone-15.md#154--weapon-selection-and-arsenal)
+  adds a playable on-foot wheel, canine melee, a scoped sniper rifle and
+  automatic reloads.
+  [15.5 · Medical injectors](docs/milestones/milestone-15.md#155--medical-injectors)
+  adds MedShot at lower left and Adrenaline at lower right. Release Tab to
+  inject once. Refill at clinic reception in Port Helios or Pelagos Haven.
+  [15.6 · Weapon ownership](docs/milestones/milestone-15.md#156--weapon-ownership)
+  adds walk-in gun shops beside those clinics. Hold Tab and scroll over
+  a firearm slot in a shop or at your ship’s boarding point to change
+  what you carry. Reception is informational. Trading is deferred.
+  [15.7 · Advanced arsenal and combat overhaul](docs/milestones/milestone-15.md#157--advanced-arsenal-and-combat-overhaul)
+  adds five sidearms and six longarms with replaceable cells, new models,
+  canine handling, effects and sound. Compare laser, plasma and pulse fire
+  at the [spread board](http://127.0.0.1:43170/?realm=ground-combat&scenario=energy)
+  or press E at the [turntable](http://127.0.0.1:43170/?realm=ground-combat&scenario=inspection).
+  [15.8 · Throwables](docs/milestones/milestone-15.md#158--throwables)
+  adds six grenade types. Hold Tab, point down and scroll anywhere on
+  foot. Release Tab, hold right mouse to aim along the arc and click
+  once to throw from the pilot’s mouth. Try the
+  [distance rings](http://127.0.0.1:43170/?realm=ground-combat&scenario=throwables).
+  [15.9 · Ground PvE and enemy AI](docs/milestones/milestone-15.md#159--ground-pve-and-enemy-ai)
+  adds six combat sections on Pelagos. [Launch Duel](http://127.0.0.1:43170/?realm=ground-combat&scenario=duel)
+  and shoot **Ready** to fight one animal opponent. Each section has its own
+  **Abort** button and results board. Try the [Raven flyby](http://127.0.0.1:43170/?realm=ground-combat&scenario=raven)
+  or [watch all 11 weapons in flight](docs/verification/milestone-15/bird-flight.mp4).
+  [Animal traversal](http://127.0.0.1:43170/?realm=ground-combat&scenario=traversal)
+  follows an armed patrol through a doorway, under cover and across ramps
+  and uneven paving. Change **Species** and **Loadout** in the Laboratory.
+  [15.10 · Weapon models, holsters and equipment overhaul](docs/milestones/milestone-15.md#1510--weapon-models-holsters-and-equipment-overhaul)
+  is complete for the eight standard rigs. Compare the [eleven weapons](docs/verification/milestone-15/equipment-arsenal.jpg)
+  and [fitted carriers](docs/verification/milestone-15/equipment-mounts.jpg), or
+  [watch all 88 combinations in motion](docs/verification/milestone-15/equipment-combat.mp4).
+  [Fit measurements](docs/verification/milestone-15/equipment-fit.csv) cover the draw, firing,
+  reload, switching and traversal. Suit-specific fitting is deferred.
+- **In progress** — [16 · Realm Launcher & Unified Asset Library](docs/milestones/milestone-16.md).
+  The [16.1 baseline](docs/verification/milestone-16/README.md) captures 229 scenario
+  starts, 137 production models and 2,949 usage records. [16.2](docs/milestones/milestone-16.md#162--separate-destinations-from-simulation-scopes)
+  separates tool entry from flight. The library and Performance open without a pilot
+  or a room. Existing scenario links and private visit scopes are preserved. Run
+  `npm run benchmark:realms` to compare against the baseline.
+  [16.3](docs/milestones/milestone-16.md#163--group-the-launcher-and-route-search-results)
+  groups the launcher and sends task searches to their tools.
+  [16.4](docs/milestones/milestone-16.md#164--build-one-searchable-catalogue)
+  unifies **Search Assets** across inspectors. Models, characters and walking starts
+  remain available while placements load or if the survey fails.
+  [16.5](docs/milestones/milestone-16.md#165--own-selection-history-and-deep-links-in-one-place)
+  adds All Assets, shared selection and browser history. Switching between Characters
+  and 3D Models keeps the actor and compatible animation.
+  [16.6](docs/milestones/milestone-16.md#166--integrate-production-models-and-the-character-stage)
+  connects both inspectors and motion review to shared results.
+  [16.7](docs/milestones/milestone-16.md#167--integrate-architecture-sites-and-landing-tools)
+  connects kits, assemblies, areas and berths to the catalogue.
+  [16.8](docs/milestones/milestone-16.md#168--connect-inspections-to-playable-tests-and-back)
+  adds **Test in Game** for compatible assets. Check the actor, hull and destination,
+  then return to the same selection and search.
+  [16.9](docs/milestones/milestone-16.md#169--reconcile-usage-reuse-and-statistics)
+  keeps one usage survey across previews and game tests. **Back to ranking** restores
+  the filtered list and selected row. All 252 ranking orders match the baseline.
+  [16.10](docs/milestones/milestone-16.md#1610--verify-parity-and-retire-superseded-navigation)
+  consolidates picker actions and catalogue lookups. The character tracker now opens
+  the selected actor and clip in the library. See [where former tabs and starts moved](docs/playtesting/README.md#finding-a-former-tab-or-scenario).
+  Nine of ten phases are verified. The [release record](docs/milestones/milestone-16.md#acceptance-record)
+  lists the remaining crew frame gaps and repository check failures.
+- **In progress** — [17 · Advanced Weather](docs/milestones/milestone-17.md).
+  Rime, Boreal, Hoarfrost and Hush now have heavy snow and blizzards with visibility
+  down to 20 m. [Try the Rime Survey approach](docs/playtesting/README.md#clouds-and-weather).
+  [17.2 · Seasonal climate changes](docs/milestones/milestone-17.md#172--seasonal-climate-changes)
+  is verified in Main. Open **Details** on approach to see the local season. Winters
+  bring longer snow fronts on frozen planets and summers bring more dust on desert worlds.
+  [17.3 · Persistent storms](docs/milestones/milestone-17.md#173--persistent-independently-evolving-storms)
+  lets you follow the same storm after a jump. **Details** identifies the strongest local
+  cell and shows whether it is growing, at peak strength or fading.
+  [17.4 · Gusts, turbulence and wind shear](docs/milestones/milestone-17.md#174--gusts-turbulence-and-wind-shear)
+  affect manual and automatic approaches. Watch for **WIND SHEAR** beside ground speed
+  in chase and cockpit views.
+  [17.5 · Thunderstorms and lightning](docs/milestones/milestone-17.md#175--thunderstorms-and-lightning)
+  adds cloud and ground strikes to strong rain cells. Listen for thunder about three
+  seconds per kilometre after the flash. [Try a storm over Silver Run](docs/playtesting/README.md#clouds-and-weather).
+  [17.6 · Snow accumulation, drifting and melting](docs/milestones/milestone-17.md#176--snow-accumulation-drifting-and-melting)
+  adds fresh powder to cold ground. Open **Details** below 2 km for depth in centimetres.
+  [Compare Rime before and after the storm](docs/playtesting/README.md#clouds-and-weather).
+  [17.7 · Weather radar and forecasts](docs/milestones/milestone-17.md#177--weather-radar-and-forecasts)
+  adds storm tracks to **M → Planet → Weather**. Check shear and visibility at ETA,
+  compare the next ten minutes and select an alternate before engaging autopilot.
+  [17.8 · Main, multiplayer and performance verification](docs/milestones/milestone-17.md#178--main-multiplayer-and-performance-verification)
+  covers the Rime landing, reconnect and departure with two pilots and compares clear
+  and blizzard frame times over Boreal. Seven of eight phases are verified.
+- **Delivered** — [18 · Instrument Flight & Terrain Awareness](docs/milestones/milestone-18.md).
+  [18.1 · Primary flight instruments](docs/milestones/milestone-18.md#181--primary-flight-instruments-in-chase-and-cockpit)
+  keeps AGL, vertical speed, ground speed, local heading, attitude and the flight path
+  visible in Chase and cockpit. Check the wind strip for visibility and crosswind.
+  [Try a whiteout at Rime Survey](http://127.0.0.1:43170/?realm=character-lab&scenario=rime-survey-approach-snow&time=985618).
+  [18.2 · Automatic modes](docs/milestones/milestone-18.md#182--automatic-modes-and-manual-instrument-selection)
+  follow visibility, daylight, approach and landing in both views. Press **Z** to pin
+  instrument flight or return to automatic selection.
+  [18.3 · Terrain radar](docs/milestones/milestone-18.md#183--forward-looking-terrain-radar-and-collision-prediction)
+  puts terrain, predicted impact and stopping distance on one scale in the upper
+  right of both Chase and cockpit. [Shared collision guidance](docs/milestones/milestone-18.md#shared-collision-guidance)
+  gives Chase, cockpit and the map one warning for the first hazard, with **R · Climb**
+  or **S · Brake** when the maneuver check finds room.
+  [18.4 · Synthetic vision](docs/milestones/milestone-18.md#184--synthetic-vision)
+  traces terrain in green and water in cyan through darkness and whiteouts.
+  Press **T** or click **SV** to toggle the grid without hiding warnings.
+  [18.5 · Proximity warnings and altitude callouts](docs/milestones/milestone-18.md#185--proximity-warnings-and-altitude-callouts)
+  adds spoken warnings and landing heights from 500 to 10 m in all four computer
+  voices. Chase and cockpit share the same captions and collision guidance.
+  [18.6 · Instrument approaches and automatic landing](docs/milestones/milestone-18.md#186--instrument-approaches-and-automatic-landing)
+  gives surface ports and orbital stations one approach director. Use **Shift+Tab**
+  for manual clearance or **Tab** for the displayed automatic approach. Both follow
+  the same entrance, speed targets and escape cues. From space, autopilot approaches
+  a hidden destination along a tangent to the planet’s terrain envelope.
+  [18.7 · Blind flight, multiplayer and performance verification](docs/milestones/milestone-18.md#187--blind-flight-multiplayer-and-performance-verification)
+  records 12 successful Main arrivals, including manual whiteout landings and
+  orbital docking from behind the hull. Press **Shift+Tab** during a cleared
+  approach to hand over without releasing the berth.
+- **Planned** — [19 · HUD & Cockpit Redesign](docs/milestones/milestone-19.md).
+  Protect the center of the sight, simplify flight scales and replace the global
+  Details expansion with focused instrument pages. Chase and fitted cockpits will
+  share one warning and terrain profile. Verify readability in combat, during
+  blind approaches and when the flight path and impact markers overlap.
+- [999 · Unscheduled Features](docs/milestones/milestone-999.md) collects
+  ideas for future milestones, starting with optional throwable features.
 
 <details>
 <summary>Explore completed milestones</summary>

@@ -99,6 +99,10 @@ export class FlightInputManager {
     }
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
+    this.releaseHeld();
+  }
+
+  releaseHeld() {
     this.keys.clear();
     this.clearThrottleShortcut();
     Object.assign(this.input, createFlightInput());

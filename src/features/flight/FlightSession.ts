@@ -900,7 +900,7 @@ export class FlightSession {
           this.pin = null;
           this.trackedShip = null;
           useFlightStore.setState({ planetBraking: null });
-          this.disengageAutopilot();
+          if (!this.disengageAutopilot()) this.cancelPadApproach();
         },
         onMapChange: (open) => {
           if (open) this.visit?.dismiss(true);
@@ -1703,6 +1703,7 @@ export class FlightSession {
       onCamera: store.toggleCamera,
       canReverse: () => atRest() || this.controller.throttleSetting < 0,
       canContinueThrottle: (action) =>
+        !this.stationReadout.approach?.manual &&
         !this.controller.flightLocked &&
         !this.autopilotRequest?.hold &&
         this.controller.fuelFraction > 0 &&
@@ -1710,7 +1711,7 @@ export class FlightSession {
           ? this.controller.speed < this.controller.travelMaxSpeed - 1e-6
           : !atRest()),
       onWeapon: (slot) => this.combat.selectWeapon(slot),
-      onStop: () => this.setAutopilotHold(true),
+      onStop: () => !this.stationReadout.approach?.manual && this.setAutopilotHold(true),
       onResume: () => this.setAutopilotHold(false),
       onManualSteering: () => this.manualAutopilotOverride(),
     });
@@ -2363,9 +2364,10 @@ export class FlightSession {
     if (inFlight && !['BUTTON', 'A', 'SUMMARY'].includes(tag ?? '')) {
       if (event.code === 'Tab') {
         event.preventDefault();
-        if (!event.repeat && !event.shiftKey && !jumping) {
+        if (!event.repeat && !jumping) {
           this.unlockFlightAudio();
-          this.contextAction();
+          if (event.shiftKey) this.changeApproachControl();
+          else this.contextAction();
         }
         return;
       }
@@ -2488,7 +2490,10 @@ export class FlightSession {
   }
   private cancelPadApproach() {
     const pad = this.combat.simulation.stations?.state('player').phase;
-    if (pad && !['none', 'landing', 'landed', 'taking-off'].includes(pad))
+    if (
+      this.combat.simulation.stations?.missed.has('player') ||
+      (pad && !['none', 'landing', 'landed', 'taking-off'].includes(pad))
+    )
       this.shipAction({ kind: 'cancel-landing' });
   }
   private suspendFlight = () => {
@@ -2767,7 +2772,7 @@ export class FlightSession {
   shipAction = (action: GameplayAction, reportFailure = useFlightStore.getState().setNotice) => {
     if (this.visit?.access.away) return false;
     if (this.exploration.jump.busy || this.combat.simulation.player.health.destroyed) return false;
-    if (action.kind !== 'service') {
+    if (action.kind !== 'service' && action.kind !== 'approach-control') {
       this.repairOffer = null;
       this.disengageAutopilot();
     }
@@ -2782,6 +2787,38 @@ export class FlightSession {
     this.publishPlanetary();
     return error === null;
   };
+  changeApproachControl = () => {
+    if (
+      this.exploration.jump.busy ||
+      this.visit?.access.away ||
+      useFlightStore.getState().phase !== 'flying' ||
+      useExplorationStore.getState().overlay
+    )
+      return;
+    const { pad, surfacePhase } = this.landingContext();
+    if (surfacePhase !== 'flying' || !pad.stationId) return;
+    if (pad.approach?.cleared && pad.portId) {
+      this.manager?.releaseHeld();
+      if (
+        this.shipAction({
+          kind: 'approach-control',
+          stationId: pad.stationId,
+          portId: pad.portId,
+          manual: !pad.approach.manual,
+        })
+      ) {
+        // Retire the cruise route without sending a cancellation for its berth.
+        this.autopilotRequest = undefined;
+        this.autopilot.clear();
+        this.publishPlanetary();
+      }
+      return;
+    }
+    if (this.autopilotActive || pad.phase !== 'none' || pad.approach) return;
+    this.manager?.releaseThrottle();
+    this.shipAction({ kind: 'request-pad', manual: true, stationId: pad.stationId });
+  };
+
   private landingContext(
     pad = stationTelemetry(this.combat.simulation, 'player', this.exploration.navigation.targetId),
   ) {
@@ -2806,6 +2843,12 @@ export class FlightSession {
       return {
         kind: 'release-autopilot',
         label: this.autopilotRoute?.stage === 'Landing' ? 'Abort landing' : 'Disengage',
+      } satisfies ContextAction;
+    if (context.pad.approach)
+      return {
+        kind: 'ship',
+        label: context.pad.approach.cleared ? 'Cancel landing' : 'Cancel approach',
+        action: { kind: 'cancel-landing' },
       } satisfies ContextAction;
     const waypoint = this.exploration.departureLock;
     if (departure && !this.exploration.awaitingJumpClearance) {
@@ -3399,7 +3442,7 @@ export class FlightSession {
       if (!this.exploration.jump.busy) {
         const snapshot = this.multiplayer.network.latest;
         if (snapshot) {
-          this.exploration.synchronizeTime(snapshot.time);
+          this.exploration.synchronizeTime(snapshot.time + this.multiplayer.approachLead);
           this.presentation.sample(this.multiplayer.renderClock.time);
         }
         this.presentShip(this.combat.simulation.player, this.position, this.orientation);

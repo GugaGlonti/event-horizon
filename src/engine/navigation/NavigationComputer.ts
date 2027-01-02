@@ -8,7 +8,9 @@ export interface NavigationSnapshot {
   readonly targetId: string | null;
   readonly distance: number;
   readonly surfaceDistance: number;
-  readonly groundTrack: ReturnType<typeof surfaceNavigation> | null;
+  readonly groundTrack:
+    | (ReturnType<typeof surfaceNavigation> & { bodyId: string; name: string })
+    | null;
   readonly bearingX: number;
   readonly bearingY: number;
   readonly behind: boolean;
@@ -52,13 +54,17 @@ export class NavigationComputer {
     const surface = body?.surface && system.definition.bodies.find((b) => b.id === body.parentId);
     const center = surface && system.positions.get(surface.id);
     let groundTrack: NavigationSnapshot['groundTrack'] = null;
-    if (surface && center && target && !center.equals(position)) {
+    if (body && surface && center && target && !center.equals(position)) {
       const local = bodyRotation(surface, system.time, this.inverse).invert();
-      groundTrack = surfaceNavigation(
-        surface.radius,
-        new Vector3().subVectors(position, center).applyQuaternion(local),
-        new Vector3().subVectors(target, center).applyQuaternion(local),
-      );
+      groundTrack = {
+        bodyId: surface.id,
+        name: body.name,
+        ...surfaceNavigation(
+          surface.radius,
+          new Vector3().subVectors(position, center).applyQuaternion(local),
+          new Vector3().subVectors(target, center).applyQuaternion(local),
+        ),
+      };
     }
     this.direction
       .copy(target ?? position)

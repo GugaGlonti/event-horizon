@@ -254,6 +254,14 @@ export class Autopilot {
       this.request.id !== request.id ||
       this.request.kind !== request.kind;
     if (starting) {
+      if (!predict && pilot && simulation) {
+        const operations = simulation.stations;
+        const active = operations?.leases.get(pilot.id) ?? operations?.missed.get(pilot.id);
+        const destination =
+          request.kind === 'contact' && stationForTarget(world.definition.stations, request.id);
+        if (active && (request.hold || !destination || active.stationId !== destination.id))
+          operations?.cancel(pilot.id);
+      }
       const resuming =
         this.request?.hold &&
         this.request.id === request.id &&
@@ -335,8 +343,10 @@ export class Autopilot {
       this.stage = 'Taking off';
       return this.released;
     }
-    if (lease) {
+    if (lease || (pilot && simulation?.stations?.missed.has(pilot.id))) {
       this.stage = 'Landing';
+      const station = simulation?.stations?.facility(lease?.stationId);
+      this.port = station?.ports.find((p) => p.id === lease?.portId)?.name ?? null;
       this.path = [];
       this.seconds = null;
       return this.released;
@@ -466,8 +476,7 @@ export class Autopilot {
         this.plannedAt = world.time;
       } else {
         if (!this.goal) return this.block(this.reason ?? 'Destination unavailable');
-        // Request the berth while still moving. Once inside a clear corridor,
-        // station guidance can finish without routing back to the entry marker.
+        // Hand off to the same checked entrance plan used by a hand-flown clearance.
         if (
           this.portId &&
           this.berth &&
@@ -476,13 +485,16 @@ export class Autopilot {
           !predict &&
           world.time >= this.retryAt
         ) {
-          const { position, velocity } = this.berth;
+          const { approach: position, velocity } = this.berth;
           const range = this.position.distanceTo(position);
           const relative = this.velocity.distanceTo(velocity);
-          const stopping = (relative * relative) / (2 * DOCKING_CONFIG.approachAcceleration);
+          const stopping =
+            (relative * relative) /
+            (2 * Math.min(DOCKING_CONFIG.approachAcceleration, ship.turnAcceleration(relative)));
           const station = stationForTarget(world.definition.stations, request.id);
           if (
             station &&
+            range <= DOCKING_CONFIG.requestRange &&
             withinDockingApproach(this.berth, this.position) &&
             relative < DOCKING_CONFIG.requestMaxSpeed &&
             stopping <= Math.max(range, DOCKING_CONFIG.autoCaptureRange)
@@ -493,7 +505,8 @@ export class Autopilot {
               portId: this.portId,
             });
             this.retryAt = world.time + 1;
-            if (!this.reason) {
+            if (this.reason) simulation.stations?.withdraw(pilot, station, this.portId);
+            if (!this.reason || simulation.stations?.missed.has(pilot.id)) {
               this.stage = 'Landing';
               this.path = [];
               this.seconds = null;
@@ -603,11 +616,11 @@ export class Autopilot {
     if (arc) {
       arc.steer(speed * elapsed, speed, this.direction);
       cruise = Math.min(cruise, arc.speedLimit);
-      // Reach orbital speed before the pull-out. Only the straight part
+      // Reach orbital speed at the tangent. Only the straight part
       // of the approach is available to slow down before the bend.
-      if (!arc.radialDistance) cruise = Math.min(cruise, ship.orbitalSpeed);
-      if (arc.radialDistance && cruise > ship.orbitalSpeed) {
-        brakingRange = Math.max(0, arc.radialDistance - speed * elapsed);
+      if (!arc.straightDistance) cruise = Math.min(cruise, ship.orbitalSpeed);
+      if (arc.straightDistance && cruise > ship.orbitalSpeed) {
+        brakingRange = Math.max(0, arc.straightDistance - speed * elapsed);
         exit = ship.orbitalSpeed;
       }
     } else if (via && this.turn) {
@@ -676,7 +689,7 @@ export class Autopilot {
     if (holding || !cruise) this.seconds = null;
     else if (planning || this.seconds === null)
       this.seconds = arc
-        ? arcSeconds(distance, ship, cruise, angle, arc.radialDistance)
+        ? arcSeconds(distance, ship, cruise, angle, arc.straightDistance)
         : routeSeconds(this.position, [...this.detour, goal], ship, cruise, departure, angle);
     return this.controls;
   }
@@ -798,14 +811,6 @@ export class Autopilot {
           const pose = portPose(world, station, port);
           const entry = pose.approach.clone();
           if (station.surfaceAnchor) {
-            // A ship above a pad can descend over it. Project onto the clear
-            // strip between the overhead point and the outer approach.
-            const normal = pose.up;
-            const run = entry.clone().sub(pose.position);
-            run.addScaledVector(normal, -run.dot(normal));
-            const along = this.position.clone().sub(pose.position).dot(run);
-            if (run.lengthSq())
-              entry.addScaledVector(run, MathUtils.clamp(along / run.lengthSq(), 0, 1) - 1);
             const parent = world.definition.bodies.find((b) => b.id === station.parentId);
             const center = parent && world.positions.get(parent.id);
             if (parent && center) {

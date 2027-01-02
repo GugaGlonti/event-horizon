@@ -21,7 +21,11 @@ import type { FlightController } from '@/engine/simulation/FlightController';
 import type { GameplayAction } from '@/engine/simulation/shipActions';
 import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
 import type { GateClock } from '@/engine/stations/OrbitalTrafficControl';
-import { type PadLease, STATION_SERVICES } from '@/engine/stations/stationTypes';
+import {
+  type MissedApproach,
+  type PadLease,
+  STATION_SERVICES,
+} from '@/engine/stations/stationTypes';
 import { NETWORK_TICK_RATE } from './config';
 import { socialOperation } from './social';
 import { pilotActions, type WalkState, walkingInputSchema, walkSchema } from './walking';
@@ -95,7 +99,18 @@ export const inputSchema = z.strictObject({
 });
 export const gameplayActionSchemas = [
   z.strictObject({ kind: z.literal('takeoff') }),
-  z.strictObject({ kind: z.literal('dock'), stationId: id, portId: id.optional() }),
+  z.strictObject({
+    kind: z.literal('dock'),
+    manual: z.literal(true).optional(),
+    stationId: id,
+    portId: id.optional(),
+  }),
+  z.strictObject({
+    kind: z.literal('approach-control'),
+    stationId: id,
+    portId: id,
+    manual: z.boolean(),
+  }),
   z.strictObject({ kind: z.literal('capture') }),
   z.strictObject({ kind: z.literal('cancel-docking') }),
   z.strictObject({ kind: z.literal('undock') }),
@@ -310,6 +325,17 @@ const eventSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 const dockingStateSchema = z.strictObject({
+  manual: z.literal(true).optional(),
+  turns: z.array(vec).max(8).optional(),
+  missed: z
+    .strictObject({
+      stationId: id,
+      portId: id,
+      manual: z.boolean(),
+      exit: vec.nullable(),
+      elapsed: scalar,
+    })
+    .optional(),
   phase: z.enum([
     'undocked',
     'requested',
@@ -330,6 +356,7 @@ const dockingStateSchema = z.strictObject({
 export function padSnapshot(
   lease: PadLease | undefined,
   surface: Pick<FlightState['surface'], 'phase' | 'timer'>,
+  missed?: MissedApproach,
 ): ShipState['docking'] {
   const phase = !lease
     ? 'undocked'
@@ -343,6 +370,14 @@ export function padSnapshot(
             : 'docking'));
   return {
     phase,
+    ...(lease?.manual && { manual: lease.manual }),
+    ...(lease?.turns?.length && {
+      turns: lease.turns.map((point): [number, number, number] => [...point]),
+    }),
+    ...(missed &&
+      !lease && {
+        missed: { ...missed, exit: missed.exit && ([...missed.exit] as [number, number, number]) },
+      }),
     stationId: lease?.stationId ?? null,
     portId: lease?.portId ?? null,
     timer: lease?.approach ? lease.elapsed : surface.timer,
@@ -360,7 +395,15 @@ export function readPadLease(ship: ShipState): PadLease | null {
       : ship.flight.surface.phase === 'flying'
         ? 'final'
         : null;
-  return { stationId, portId, approach, elapsed: timer, offset: start && [...start] };
+  return {
+    stationId,
+    portId,
+    approach,
+    elapsed: timer,
+    offset: start && [...start],
+    ...(ship.docking.manual && { manual: true }),
+    ...(ship.docking.turns && { turns: ship.docking.turns.map((p) => [...p]) }),
+  };
 }
 
 const integrity = z.number().min(0).max(100);

@@ -396,6 +396,7 @@ export class StarSystemRoom extends Room {
         return;
       case 'takeoff':
       case 'dock':
+      case 'approach-control':
       case 'capture':
       case 'cancel-docking':
       case 'undock':
@@ -410,6 +411,14 @@ export class StarSystemRoom extends Room {
           decodeShipAction(action.data),
         );
         if (error) this.error(client, 'SHIP_ACTION', error);
+        else if (action.data.kind === 'approach-control') {
+          pilot.inputs.releaseApproachControls();
+          pilot.revokedAutopilotRevision = Math.max(
+            pilot.revokedAutopilotRevision,
+            pilot.autopilotRevision,
+          );
+          pilot.autopilot.clear();
+        }
         break;
       }
       case 'ping':

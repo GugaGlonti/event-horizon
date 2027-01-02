@@ -410,7 +410,10 @@ export class MultiplayerWorld {
       // holds speed, and a lost packet must not cancel a surface coast.
       if (!ship.transferring && command.paused && command.flight.throttleAdjust === null)
         ship.controller.clearThrottle();
-      if (command.paused || !active) this.simulation.stations?.cancel(ship.id);
+      // Release all keys at the neutral timeout. Preserve the clearance for
+      // the same bounded packet gap as a cruise route, never an explicit pause.
+      if (!active || (command.paused && !pilot.inputs.awaitingFlightInput))
+        this.simulation.stations?.cancel(ship.id);
       if (!input.paused && pilot.connected && !ship.health.destroyed) hasActive = true;
       ship.targetId = command.targetId;
       const target = ship.targetId && this.simulation.ships.get(ship.targetId);
@@ -605,6 +608,7 @@ export class MultiplayerWorld {
         docking: padSnapshot(
           this.simulation.stations?.leases.get(ship.id),
           ship.controller.surface,
+          this.simulation.stations?.missed.get(ship.id),
         ),
         shields: ship.health.shields,
         hull: ship.health.hull,

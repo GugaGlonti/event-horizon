@@ -11,7 +11,7 @@ import {
 } from 'three';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
-import { dockingGuidancePoint, portPose } from '@/engine/stations/stationGeometry';
+import { portPose } from '@/engine/stations/stationGeometry';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useFlightStore } from '@/stores/flightStore';
 
@@ -52,6 +52,7 @@ export function DockingGuide({ session }: { session: FlightSession }) {
   const lighting = useContext(FlightLightingContext);
   const prepared = useRef(false);
   const group = useRef<Group>(null);
+  const outline = useRef<Group>(null);
   const brackets = useRef<Group>(null);
   const frame = useRef<MeshBasicMaterial>(null);
   const label = useRef<SpriteMaterial>(null);
@@ -87,27 +88,33 @@ export function DockingGuide({ session }: { session: FlightSession }) {
     const root = group.current;
     if (!root || !brackets.current || !frame.current) return;
     root.visible = false;
+    if (outline.current) outline.current.visible = false;
     if (useFlightStore.getState().phase !== 'flying' || session.exploration.jump.busy) return;
     const readout = session.stationReadout;
     if (!prepared.current && lighting && label.current?.map && readout.distance < 16000) {
       prepared.current = lighting.pacing.prepare(gl, scene, camera, root);
     }
-    if (
-      readout.phase !== 'requested' &&
-      readout.phase !== 'approaching' &&
-      readout.phase !== 'aligning' &&
-      readout.phase !== 'final'
-    )
-      return;
+    const approach = readout.approach;
+    if (!approach?.offset || useFlightStore.getState().collisionWarning) return;
     const world = session.renderWorld;
     const station = session.combat.simulation.stations?.facility(readout.stationId);
     const port = station?.ports.find((item) => item.id === readout.portId);
     if (!station || !port) return;
 
     const pose = portPose(world, station, port);
+    const { x, y, z, w } = pose.orientation;
+    root.quaternion.set(x, y, z, w);
     root.position
-      .copy(dockingGuidancePoint(pose, readout.phase, session.position))
+      .fromArray(approach.offset)
+      .applyQuaternion(root.quaternion)
+      .add(pose.position)
       .sub(session.origin.position);
+    if (outline.current && approach.cleared && approach.surface) {
+      outline.current.visible = true;
+      outline.current.position.copy(pose.position).sub(session.origin.position);
+      outline.current.quaternion.copy(root.quaternion);
+      outline.current.scale.setScalar(Math.min(port.clearance[0], port.clearance[2]) * 0.5);
+    }
     camera.getWorldDirection(face.current);
     const depth = offset.current.subVectors(root.position, camera.position).dot(face.current);
     if (depth < 2) return;
@@ -140,18 +147,46 @@ export function DockingGuide({ session }: { session: FlightSession }) {
   });
 
   return (
-    <group ref={group} visible={false}>
-      <group ref={brackets}>
-        <mesh>
-          <bufferGeometry>
-            <bufferAttribute attach="attributes-position" args={[corners, 3]} />
-          </bufferGeometry>
-          <meshBasicMaterial ref={frame} color="#ffbd66" toneMapped={false} depthWrite={false} />
+    <>
+      <group ref={outline} visible={false}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={900}>
+          <ringGeometry args={[0.95, 1, 48]} />
+          <meshBasicMaterial
+            color="#71ffbc"
+            fog={false}
+            transparent
+            opacity={0.85}
+            toneMapped={false}
+            depthWrite={false}
+            depthTest={false}
+          />
         </mesh>
       </group>
-      <sprite position={[4.65, 0, 0]} scale={[5.8, 1.26875, 1]}>
-        <spriteMaterial ref={label} transparent toneMapped={false} depthWrite={false} />
-      </sprite>
-    </group>
+      <group ref={group} visible={false}>
+        <group ref={brackets}>
+          <mesh>
+            <bufferGeometry>
+              <bufferAttribute attach="attributes-position" args={[corners, 3]} />
+            </bufferGeometry>
+            <meshBasicMaterial
+              ref={frame}
+              fog={false}
+              color="#ffbd66"
+              toneMapped={false}
+              depthWrite={false}
+            />
+          </mesh>
+        </group>
+        <sprite position={[4.65, 0, 0]} scale={[5.8, 1.26875, 1]}>
+          <spriteMaterial
+            ref={label}
+            fog={false}
+            transparent
+            toneMapped={false}
+            depthWrite={false}
+          />
+        </sprite>
+      </group>
+    </>
   );
 }

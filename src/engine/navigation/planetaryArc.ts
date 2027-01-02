@@ -65,7 +65,6 @@ export class RouteSpan {
   }
 }
 
-const ENTRY_BEND = 27_000;
 const CRUISE_CLEARANCE = 5500;
 
 type Clear = (from: Vector3, to: Vector3, padding: number) => boolean;
@@ -75,16 +74,16 @@ function taper(distance: number, extent: number) {
   return (1 - x) ** 3 * (1 + x);
 }
 
-/** A spherical cruise with a radial climb/entry and descent. The descent is
+/** A spherical cruise with a tangent arrival from space and a local descent. The descent is
  * anchored to the moving goal, so replanning cannot continually postpone it. */
 export class PlanetaryArc {
   readonly points: Vector3[] = [];
   private readonly spans: RouteSpan[] = [];
   length = 0;
   speedLimit = Infinity;
-  private entry: { run: number; join: number; excess: number } | null = null;
+  private entry: { run: number; join: number; excess: number; descent: number } | null = null;
   // Null for a local approach, zero once the inbound straight has ended.
-  radialDistance: number | null = null;
+  straightDistance: number | null = null;
   private offset = 0;
   private trackRadius = 0;
 
@@ -116,6 +115,13 @@ export class PlanetaryArc {
     if (!initial || !final || cruise * angle < handoff) return false;
     if (this.overhead && !previousArc?.overhead && cruise * angle < 8000) return false;
 
+    // The shortest unobstructed join lies in the centre/start/goal plane.
+    // The tangent triangle has hypotenuse initial and adjacent side cruise.
+    const tangent = Math.acos(Math.min(1, cruise / initial));
+    const inbound = previousArc
+      ? previousArc.straightDistance !== null
+      : initial > cruise + 27000 && cruise * (angle - tangent) > 8000;
+
     // Planes through both endpoints cut circles on the unit sphere. Tilt the
     // great-circle plane toward the incoming course, limiting the extra travel.
     // Keep its signed distance from the centre so the bank survives replans.
@@ -126,7 +132,7 @@ export class PlanetaryArc {
     const half = Math.cos(angle / 2);
     const mid = target.clone().add(up).normalize();
     if (previousArc) this.offset = previousArc.offset;
-    else if (half > 0.001) {
+    else if (!inbound && half > 0.001) {
       const course = new Vector3();
       if (ship.speed > 20) ship.copyVelocity(course);
       else {
@@ -147,7 +153,15 @@ export class PlanetaryArc {
     const along = new Vector3().crossVectors(axis, startRadius);
     this.trackRadius = cruise * startRadius.length();
     const run = this.trackRadius * startRadius.angleTo(target.sub(pole));
-    const descent = Math.min(90000, cruise * 0.7);
+    // Recompute the tangent while approaching the moving goal. Once on
+    // the arc, small altitude errors must not restart the entry manoeuvre.
+    const join =
+      inbound && previousArc?.straightDistance !== 0 && initial > cruise + 1
+        ? Math.min(tangent * cruise, Math.max(0, run - 8000))
+        : 0;
+    const levelRun = run - join;
+    const descent =
+      previousArc?.entry?.descent ?? Math.min(90000, cruise * 0.7, inbound ? levelRun : Infinity);
     // If terrain blocks a shallow final, round onto the local vertical above
     // the site. The quarter circle is tangent to the descent at its upper end.
     const lift = this.overhead ? 2200 : 0;
@@ -160,16 +174,12 @@ export class PlanetaryArc {
         lift
       );
     };
-    // From space, descend on the near side and round onto the local horizon.
-    // Keep a shallow entry for local departures and short, obstructed final legs.
-    const radialEntry = previousArc
-      ? previousArc.radialDistance !== null
-      : initial >= cruise + ENTRY_BEND && run > descent + ENTRY_BEND;
     // Keep the entry fixed across replans. Blend only the tracking error
     // away from the ship, independently of the remaining descent.
     const entry = previousArc?.entry ?? {
       run,
-      excess: radialEntry ? 0 : initial - arrival(run),
+      descent,
+      excess: inbound ? 0 : initial - arrival(run),
       join: Math.min(
         run,
         Math.max(
@@ -192,11 +202,17 @@ export class PlanetaryArc {
           .addScaledVector(along, radius * Math.sin(theta)),
       );
     };
-    const levelRun = radialEntry
-      ? this.addRadialEntry(ship, initial - cruise, cruise, run, lift, add)
-      : run;
-    // The bend already absorbs the height error. Otherwise blend back onto
-    // the profile over the next 16 km, including the last part of the pull-out.
+    if (inbound) this.straightDistance = 0;
+    if (join > 0) {
+      add(levelRun, cruise);
+      const touch = this.points[0];
+      if (!touch) return false;
+      const straight = start.distanceTo(touch);
+      this.straightDistance = straight;
+      // A collinear control sample keeps the long inbound span straight.
+      // Confine interpolation at the tangent to the last few kilometres.
+      if (straight > 5000) this.points.unshift(touch.clone().lerp(start, 5000 / straight));
+    }
     const error = levelRun < run ? 0 : initial - profile(run);
     const follow = (remaining: number) =>
       add(remaining, profile(remaining) + error * taper(run - remaining, Math.min(run, 16000)));
@@ -244,33 +260,6 @@ export class PlanetaryArc {
       this.spans.push(span);
     }
     return true;
-  }
-
-  private addRadialEntry(
-    ship: FlightController,
-    height: number,
-    cruise: number,
-    run: number,
-    lift: number,
-    add: (remaining: number, radius: number) => void,
-  ) {
-    const straight = Math.max(0, height - ENTRY_BEND);
-    this.radialDistance = straight;
-    if (!straight) this.speedLimit = ship.orbitalSpeed;
-    if (height <= 500 || run <= ENTRY_BEND + lift) return run;
-    // Two collinear samples keep the long inbound Hermite span straight.
-    if (straight > 6000) add(run, cruise + ENTRY_BEND + 5000);
-    if (straight > 100) add(run, cruise + ENTRY_BEND);
-    // Parameterize the remaining quarter circle by measured altitude so
-    // replanning during the radial leg cannot advance the turn early.
-    const start = Math.asin(Math.max(0, 1 - height / ENTRY_BEND));
-    const steps = Math.ceil(4 * (1 - (2 * start) / Math.PI));
-    const levelRun = run - ENTRY_BEND * Math.cos(start);
-    for (let i = 1; i <= steps; i++) {
-      const t = start + (Math.PI / 2 - start) * (i / steps);
-      add(levelRun + ENTRY_BEND * Math.cos(t), cruise + ENTRY_BEND * (1 - Math.sin(t)));
-    }
-    return levelRun;
   }
 
   bank(speed: number) {

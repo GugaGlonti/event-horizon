@@ -116,10 +116,23 @@ export type PadApproach = 'requested' | 'approaching' | 'aligning' | 'final';
 export interface PadLease {
   stationId: string;
   portId: string;
+  /** A hand-flown clearance never gives the station control of the ship. */
+  manual?: true;
+  /** Remaining intercept turns, relative to the moving pad. */
+  turns?: Position3[];
   approach: PadApproach | null;
   elapsed: number;
   /** Remaining descent or approved departure offset in pad coordinates. */
   offset: Position3 | null;
+}
+
+/** An escape has no reservation and grants no right to land or use services. */
+export interface MissedApproach {
+  stationId: string;
+  portId: string;
+  manual: boolean;
+  exit: Position3 | null;
+  elapsed: number;
 }
 
 export type PadStatus = 'none' | PadApproach | Exclude<LandingPhase, 'flying'>;

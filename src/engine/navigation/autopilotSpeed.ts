@@ -92,15 +92,15 @@ export function arcSeconds(
   ship: FlightController,
   cruise: number,
   alignment: number,
-  radialDistance: number | null,
+  straightDistance: number | null,
 ) {
   const turn = alignment / (ship.steeringRate * AUTOPILOT_HANDLING.steering);
   const normal = ship.orbitalSpeed;
-  if (radialDistance && cruise > normal)
+  if (straightDistance && cruise > normal)
     return (
       turn +
-      legTime(radialDistance, ship.speed, normal, cruise, ship) +
-      legTime(length - radialDistance, normal, 0, normal, ship) +
+      legTime(straightDistance, ship.speed, normal, cruise, ship) +
+      legTime(length - straightDistance, normal, 0, normal, ship) +
       3
     );
   return turn + legTime(length, ship.speed, 0, cruise, ship) + 3;

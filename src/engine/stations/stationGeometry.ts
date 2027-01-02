@@ -1,10 +1,10 @@
-import { Quaternion, Vector3, type VectorLike } from '@/engine/math/linear';
+import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { sweepSphere } from '@/engine/physics/spheres';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { orbitalOffset, type SystemRuntime } from '@/engine/world/SystemRuntime';
 import { DOCKING_CONFIG } from './config';
 import { solaraId } from './solara';
-import type { LandingSpot, PadStatus, StationDefinition } from './stationTypes';
+import type { LandingSpot, StationDefinition } from './stationTypes';
 
 export function stationPose(world: SystemRuntime, station: StationDefinition) {
   const position = new Vector3().fromArray(station.position);
@@ -111,24 +111,6 @@ export function withinDockingApproach(pose: ReturnType<typeof portPose>, from: V
   return (
     from.distanceToSquared(pose.position) <= 4 * pose.approach.distanceToSquared(pose.position)
   );
-}
-
-export function dockingGuidancePoint(
-  pose: ReturnType<typeof portPose>,
-  phase: PadStatus,
-  from: VectorLike,
-) {
-  if (phase === 'requested' || phase === 'approaching') return pose.approach;
-  if (phase !== 'aligning') return pose.position;
-  // Lower the aim point as the ship centres over the deck. This rounds the
-  // turn into a vertical descent without stopping at a second waypoint.
-  const offset = new Vector3().subVectors(from, pose.position);
-  const height = offset.dot(pose.up);
-  const lateral = offset.addScaledVector(pose.up, -height).length();
-  if (height <= 0) return pose.overhead;
-  return pose.position
-    .clone()
-    .addScaledVector(pose.up, Math.min(DOCKING_CONFIG.overheadHeight, lateral * 1.5));
 }
 
 interface SweepPose extends ReturnType<typeof stationPose> {
@@ -255,14 +237,16 @@ export function traceStation(
       pose = sweepPose(world, station, data);
     local
       .subVectors(start, pose.position)
-      .addScaledVector(pose.velocity, (poseTime === 'end' ? dt : 0) - (nearPass?.elapsed ?? 0))
-      .applyQuaternion(pose.inverse);
-    delta.subVectors(end, start).addScaledVector(pose.velocity, -dt).applyQuaternion(pose.inverse);
+      .addScaledVector(pose.velocity, (poseTime === 'end' ? dt : 0) - (nearPass?.elapsed ?? 0));
+    delta.subVectors(end, start).addScaledVector(pose.velocity, -dt);
+    // The bounding sphere is rotation invariant. Only nearby sweeps need the box frame.
     if (
       sweepSphere(local.x, local.y, local.z, delta.x, delta.y, delta.z, data.extent + radius) ===
       null
     )
       continue;
+    local.applyQuaternion(pose.inverse);
+    delta.applyQuaternion(pose.inverse);
     const minX = Math.min(local.x, local.x + delta.x),
       maxX = Math.max(local.x, local.x + delta.x);
     const minY = Math.min(local.y, local.y + delta.y),

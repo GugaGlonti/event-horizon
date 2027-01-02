@@ -1,20 +1,35 @@
 import type { CombatShip } from '@/engine/combat/combatTypes';
 import { portFits } from '@/engine/fleet/definitions';
 import { MathUtils, Vector3 } from '@/engine/math/linear';
-import { landingVelocity } from '@/engine/planetary/landing';
-import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
+import { planRoute } from '@/engine/navigation/autopilotRoute';
+import { PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import type { FlightInput } from '@/engine/simulation/flightTypes';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
+import {
+  approachCommand,
+  approachPoint,
+  corridor,
+  legHorizon,
+  padOffset,
+  padPoint,
+  precisionInput,
+  relativeMotion,
+} from './approach';
 import { DOCKING_CONFIG } from './config';
 import { OrbitalTrafficControl } from './OrbitalTrafficControl';
 import {
   berthSelectionDistance,
-  dockingGuidancePoint,
   portPose,
   traceStation,
   withinDockingApproach,
 } from './stationGeometry';
-import type { PadLease, PadStatus, StationDefinition, StationService } from './stationTypes';
+import type {
+  MissedApproach,
+  PadLease,
+  PadStatus,
+  StationDefinition,
+  StationService,
+} from './stationTypes';
 
 type PortPose = ReturnType<typeof portPose>;
 
@@ -28,29 +43,16 @@ function corridorSteps(station: StationDefinition, from: Vector3, to: Vector3) {
     : 1;
 }
 
-// Invert d = v² / (2a) + v / k. Leave room to ease into capture after hard braking.
-function closingSpeed(distance: number) {
-  const { approachAcceleration: a, speedPerMetre, requestMaxSpeed } = DOCKING_CONFIG;
-  const blend = a / speedPerMetre;
-  return Math.min(requestMaxSpeed, Math.sqrt(blend * blend + 2 * a * distance) - blend);
-}
-
-function localOffset(point: Vector3, pose: PortPose) {
-  return point
-    .clone()
-    .sub(pose.position)
-    .applyQuaternion(pose.orientation.clone().invert())
-    .toArray();
-}
-
 /** One instance per authoritative system. Exclusive leases are released on destruction/removal. */
 export class StationSimulation {
+  readonly missed = new Map<string, MissedApproach>();
   readonly leases = new Map<string, PadLease>();
   readonly occupancy = new Map<string, string>();
   readonly world: SystemRuntime;
   readonly ships: ReadonlyMap<string, CombatShip>;
   readonly traffic: OrbitalTrafficControl;
   private readonly environment: PlanetaryEnvironment;
+  private readonly padAir = new SurfaceSample();
   constructor(world: SystemRuntime, ships: ReadonlyMap<string, CombatShip>) {
     this.world = world;
     this.ships = ships;
@@ -89,6 +91,7 @@ export class StationSimulation {
       ship.controller.surface.phase !== 'flying'
     )
       return 'Ship is unavailable for landing.';
+    if (!ship.controller.fuelFraction) return 'Fuel depleted.';
     if (this.leases.has(id)) return 'Cancel the existing clearance first.';
     if (!station) return 'Unknown station.';
     const available = station.ports.filter(
@@ -110,10 +113,11 @@ export class StationSimulation {
     if (!nearby.length)
       return `Approach within ${DOCKING_CONFIG.requestRange / 1000} km to request landing.`;
     const withinSpeed = nearby.filter(
-      ({ pose }) => ship.velocity.distanceTo(pose.velocity) < DOCKING_CONFIG.requestMaxSpeed,
+      ({ pose }) => relativeMotion(ship, pose).relative.length() < DOCKING_CONFIG.requestMaxSpeed,
     );
     if (!withinSpeed.length)
-      return `Slow below ${DOCKING_CONFIG.requestMaxSpeed} m/s before engaging automatic landing.`;
+      return `Slow below ${DOCKING_CONFIG.requestMaxSpeed} m/s to request clearance.`;
+    let turns: NonNullable<PadLease['turns']> = [];
     const berth = withinSpeed
       .map(({ port, pose }) => ({
         port,
@@ -140,28 +144,96 @@ export class StationSimulation {
         // A clear line to the clamps from beneath or beside the deck is not
         // a landing corridor. Always reserve room for the descent from above.
         if (!this.clearance(id, pose.overhead, pose.position)) return false;
-        return (
-          this.directPath(id, station, pose, ship.position) ||
-          (this.clearance(id, ship.position, pose.approach) &&
-            this.clearance(
-              id,
-              pose.approach,
-              pose.overhead,
-              corridorSteps(station, pose.approach, pose.overhead),
-            ))
+        const established = corridor(pose, ship.position).inside;
+        if (established)
+          return this.clearance(
+            id,
+            ship.position,
+            pose.overhead,
+            corridorSteps(station, ship.position, pose.overhead),
+          );
+        if (
+          !this.clearance(
+            id,
+            pose.approach,
+            pose.overhead,
+            corridorSteps(station, pose.approach, pose.overhead),
+          )
+        )
+          return false;
+        if (
+          this.clearance(
+            id,
+            ship.position,
+            pose.approach,
+            corridorSteps(station, ship.position, pose.approach),
+          )
+        )
+          return true;
+        // A blocked lane is never bypassed. Use the cruise planner only outside the gate.
+        const radius = ship.radius + DOCKING_CONFIG.hullClearance;
+        if (
+          !traceStation(this.world, ship.position, pose.approach, radius) &&
+          this.environment.trace(ship.position, pose.approach, radius) === null
+        )
+          return false;
+        // A surface ridge may need a short climb before the gate. Sweep both
+        // segments in the same frame and keep the published entrance mandatory.
+        if (station.surfaceAnchor) {
+          for (const lift of [60, 160, 360]) {
+            const crest = ship.position
+              .clone()
+              .lerp(pose.approach, 0.4)
+              .addScaledVector(pose.up, lift);
+            if (
+              this.clearance(
+                id,
+                ship.position,
+                crest,
+                corridorSteps(station, ship.position, crest),
+              ) &&
+              this.clearance(id, crest, pose.approach, corridorSteps(station, crest, pose.approach))
+            ) {
+              turns = [padOffset(crest, pose)];
+              return true;
+            }
+          }
+        }
+        const route = planRoute(
+          this.world,
+          ship.position,
+          ship.velocity,
+          pose.approach,
+          ship.radius,
+          [...this.ships.values()].filter((other) => other !== ship && !other.health.destroyed),
+          [],
+          ship.controller,
+          null,
+          null,
         );
+        if ('reason' in route || !route.path.length || route.path.length > 8) return false;
+        let from = ship.position;
+        for (const point of [...route.path, pose.approach]) {
+          if (!this.clearance(id, from, point, corridorSteps(station, from, point))) return false;
+          from = point;
+        }
+        turns = route.path.map((point) => padOffset(point, pose));
+        return true;
       });
     if (!berth) return 'Landing approach obstructed. Retry when the corridor is clear.';
-    return { ship, station, port: berth.port };
+    return { ship, station, port: berth.port, turns };
   }
 
-  request(id: string, stationId: string, portId?: string): string | null {
+  request(id: string, stationId: string, portId?: string, manual = false): string | null {
     const option = this.checkRequest(id, stationId, portId);
     if (typeof option === 'string') return option;
-    const { ship, station, port } = option;
+    const { ship, station, port, turns } = option;
+    this.missed.delete(id);
     this.occupancy.set(`${station.id}/${port.id}`, id);
     this.leases.set(id, {
       approach: 'requested',
+      ...(manual && { manual: true }),
+      ...(turns.length && { turns }),
       elapsed: 0,
       offset: null,
       stationId: station.id,
@@ -208,7 +280,9 @@ export class StationSimulation {
   /** Only the approach can be cancelled. Keep the pad until takeoff clears the corridor. */
   cancelOnInput(id: string, input: Readonly<FlightInput>) {
     if (
-      this.leases.has(id) &&
+      (this.leases.has(id) || this.missed.has(id)) &&
+      !this.leases.get(id)?.manual &&
+      !this.missed.get(id)?.manual &&
       (input.throttle ||
         input.throttleAdjust ||
         (input.throttlePreset !== null && this.ships.get(id)?.controller.flightMode === 'travel') ||
@@ -224,6 +298,12 @@ export class StationSimulation {
       this.cancel(id);
   }
   remove(id: string) {
+    const missed = this.missed.get(id);
+    if (missed) {
+      this.missed.delete(id);
+      const controller = this.ships.get(id)?.controller;
+      if (controller && !missed.manual) controller.flightLocked = false;
+    }
     const state = this.leases.get(id);
     if (!state) return;
     if (this.ownsPad(id, state)) this.occupancy.delete(`${state.stationId}/${state.portId}`);
@@ -234,14 +314,157 @@ export class StationSimulation {
       ship.controller.flightLocked = false;
     }
   }
-  private directPath(id: string, station: StationDefinition, pose: PortPose, from: Vector3) {
-    // The marker is a way around obstacles. Never require a ship inside the lane to backtrack.
-    return (
-      withinDockingApproach(pose, from) &&
-      from.clone().sub(pose.position).dot(pose.up) >= 0 &&
-      this.clearance(id, from, pose.overhead, corridorSteps(station, from, pose.overhead))
-    );
+  /** Sample alongside the collision sweep, independently of the slower HUD snapshot. */
+  forecastSeconds(ship: CombatShip) {
+    const lease = this.leases.get(ship.id);
+    if (!lease?.approach) return this.missed.has(ship.id) ? Infinity : undefined;
+    const station = this.facility(lease.stationId);
+    const port = station?.ports.find((p) => p.id === lease.portId);
+    if (!station || !port) return;
+    const pose = portPose(this.world, station, port);
+    const final = lease.approach === 'final';
+    return legHorizon(approachCommand(ship, pose, approachPoint(pose, lease), final), final);
   }
+
+  manualControls(ship: CombatShip, input: Readonly<FlightInput>) {
+    const lease = this.leases.get(ship.id);
+    const missed = this.missed.get(ship.id);
+    const state = lease ?? missed;
+    if (!state?.manual || (lease && !lease.approach)) return null;
+    const station = this.facility(state.stationId);
+    const port = station?.ports.find((p) => p.id === state.portId);
+    if (!station || !port) return null;
+    const pose = portPose(this.world, station, port);
+    const target = lease ? approachPoint(pose, lease) : missed?.exit && padPoint(pose, missed.exit);
+    return target ? precisionInput(ship, pose, target, lease?.approach === 'final', input) : null;
+  }
+
+  withdraw(ship: CombatShip, station: StationDefinition, portId: string) {
+    const port = station.ports.find((candidate) => candidate.id === portId);
+    if (!port || this.leases.has(ship.id) || this.missed.has(ship.id)) return;
+    this.abort(ship, { portId }, station, portPose(this.world, station, port));
+  }
+
+  private abort(
+    ship: CombatShip,
+    lease: Pick<PadLease, 'portId' | 'manual'>,
+    station: StationDefinition,
+    pose: PortPose,
+  ) {
+    this.remove(ship.id);
+    this.missed.set(ship.id, {
+      stationId: station.id,
+      portId: lease.portId,
+      manual: !!lease.manual,
+      elapsed: 0,
+      exit: this.escape(ship, station, pose),
+    });
+  }
+
+  private escape(ship: CombatShip, station: StationDefinition, pose: PortPose) {
+    const { lane, height, radial } = corridor(pose, ship.position);
+    const candidates = station.surfaceAnchor
+      ? [
+          ship.position.clone().addScaledVector(pose.up, Math.max(100, 300 - height)),
+          pose.approach.clone().addScaledVector(pose.up, 120),
+        ]
+      : [
+          ...(height < DOCKING_CONFIG.overheadHeight - 5 && radial < 5 ? [pose.overhead] : []),
+          pose.approach.clone().addScaledVector(lane, 120),
+          ship.position.clone().addScaledVector(lane, 80),
+        ];
+    const exit = candidates.find(
+      (point) =>
+        point.distanceTo(ship.position) > 5 &&
+        this.clearance(ship.id, ship.position, point, corridorSteps(station, ship.position, point)),
+    );
+    return exit ? padOffset(exit, pose) : null;
+  }
+
+  private recover(dt: number) {
+    for (const [id, missed] of this.missed) {
+      const ship = this.ships.get(id);
+      const station = this.facility(missed.stationId);
+      const port = station?.ports.find((p) => p.id === missed.portId);
+      if (
+        !ship ||
+        !station ||
+        !port ||
+        ship.health.destroyed ||
+        ship.transferring ||
+        ship.controller.surface.phase !== 'flying'
+      ) {
+        this.remove(id);
+        continue;
+      }
+      const pose = portPose(this.world, station, port);
+      if (ship.position.distanceTo(pose.approach) > DOCKING_CONFIG.approachAbortRange) {
+        this.remove(id);
+        continue;
+      }
+      missed.elapsed += dt;
+      const retry = Math.floor(missed.elapsed) !== Math.floor(missed.elapsed - dt);
+      if (!missed.exit && retry) missed.exit = this.escape(ship, station, pose);
+      if (!missed.exit || !ship.controller.fuelFraction) {
+        ship.controller.flightLocked = false;
+        continue;
+      }
+      const target = padPoint(pose, missed.exit);
+      const cmd = approachCommand(ship, pose, target, false);
+      const arrived = cmd.distance <= 3 && cmd.relative.length() <= 3;
+      if (
+        !this.clearance(id, ship.position, target, corridorSteps(station, ship.position, target))
+      ) {
+        missed.exit = null;
+        ship.controller.flightLocked = false;
+        continue;
+      }
+      if (arrived && !station.surfaceAnchor && target.distanceTo(pose.overhead) < 1) {
+        missed.exit = this.escape(ship, station, pose);
+        continue;
+      }
+      if (missed.manual) continue;
+      if (arrived && retry && missed.elapsed >= 2 && !this.request(id, station.id)) continue;
+      if (!this.fly(ship, station, pose, cmd, dt)) {
+        missed.exit = null;
+        ship.controller.flightLocked = false;
+      }
+    }
+  }
+
+  private fly(
+    ship: CombatShip,
+    station: StationDefinition,
+    pose: PortPose,
+    command: ReturnType<typeof approachCommand>,
+    dt: number,
+  ) {
+    const { relative, frame, desired, acceleration, turnRate, alignment } = command;
+    relative.add(desired.sub(relative).clampLength(0, acceleration * dt));
+    const velocity = relative.clone().add(frame);
+    if (station.surfaceAnchor) this.applyPadAir(ship, velocity, dt);
+    const point = ship.position.clone().addScaledVector(velocity, dt);
+    if (!this.clearance(ship.id, ship.position, point)) return false;
+    ship.controller.lockPose(
+      point,
+      ship.orientation
+        .clone()
+        .slerp(
+          pose.orientation,
+          Math.min(
+            1 - Math.exp(-DOCKING_CONFIG.orientationResponseRate * dt),
+            (turnRate * dt) / Math.max(0.001, alignment),
+          ),
+        ),
+      velocity,
+      relative.length() / DOCKING_CONFIG.requestMaxSpeed,
+    );
+    ship.command.fire = false;
+    ship.railgunCharge = 0;
+    ship.sync();
+    return true;
+  }
+
   private clearance(id: string, from: Readonly<Vector3>, to: Readonly<Vector3>, terrainSteps = 1) {
     const ship = this.ships.get(id);
     if (!ship) return false;
@@ -276,6 +499,36 @@ export class StationSimulation {
       );
     });
   }
+  /** Change only the input owner. A manual final may have moved since capture. */
+  transferControl(id: string, request: { stationId: string; portId: string; manual: boolean }) {
+    const lease = this.leases.get(id);
+    const ship = this.ships.get(id);
+    const station = this.facility(request.stationId);
+    const port = station?.ports.find((candidate) => candidate.id === request.portId);
+    if (
+      !station ||
+      !port ||
+      !ship ||
+      !lease?.approach ||
+      !this.ownsPad(id, lease) ||
+      lease.stationId !== request.stationId ||
+      lease.portId !== request.portId ||
+      ship.controller.surface.phase !== 'flying' ||
+      !!lease.manual === request.manual
+    )
+      return 'Approach control unavailable.';
+    if (request.manual) lease.manual = true;
+    else {
+      delete lease.manual;
+      if (lease.approach === 'final')
+        lease.offset = padOffset(ship.position, portPose(this.world, station, port));
+    }
+    ship.controller.flightLocked = !request.manual;
+    ship.command.fire = false;
+    ship.railgunCharge = 0;
+    return null;
+  }
+
   assist(id: string): string | null {
     const state = this.leases.get(id),
       ship = this.ships.get(id);
@@ -286,31 +539,31 @@ export class StationSimulation {
       !ship ||
       !station ||
       !port ||
-      (state.approach !== 'approaching' && state.approach !== 'aligning') ||
+      state.approach !== 'aligning' ||
       !this.ownsPad(id, state)
     )
       return 'Request landing clearance first.';
     const pose = portPose(this.world, station, port);
     if (ship.position.distanceTo(pose.position) > DOCKING_CONFIG.captureRange)
       return `Final descent requires range below ${DOCKING_CONFIG.captureRange} m.`;
-    if (ship.velocity.clone().sub(pose.velocity).length() > DOCKING_CONFIG.captureMaxSpeed)
+    if (relativeMotion(ship, pose).relative.length() > DOCKING_CONFIG.captureMaxSpeed)
       return `Final descent requires speed below ${DOCKING_CONFIG.captureMaxSpeed} m/s.`;
     if (ship.orientation.angleTo(pose.orientation) > DOCKING_CONFIG.captureMaxAngle) {
       const degrees = Math.round(DOCKING_CONFIG.captureMaxAngle * MathUtils.RAD2DEG);
       return `Align the ship within ${degrees} degrees of the berth.`;
     }
-    const offset = localOffset(ship.position, pose);
+    const offset = padOffset(ship.position, pose);
     const [x, height, z] = offset;
     if (
       height <= 0 ||
-      Math.hypot(x, z) > height * 0.25 ||
+      Math.hypot(x, z) > Math.min(1.5, height * 0.25) ||
       ship.velocity.clone().sub(pose.velocity).dot(pose.up) > 0.01
     )
       return 'Descend from directly above the landing platform.';
     if (!this.clearance(id, ship.position, pose.position)) return 'Final landing path obstructed.';
     state.approach = 'final';
     state.offset = offset;
-    ship.controller.flightLocked = true;
+    ship.controller.flightLocked = !state.manual;
     ship.command.fire = false;
     ship.railgunCharge = 0;
     return null;
@@ -359,7 +612,7 @@ export class StationSimulation {
     const terrainSteps = corridorSteps(station, pose.position, exit);
     if (!this.clearance(id, pose.position, exit, terrainSteps))
       return 'Takeoff corridor obstructed.';
-    state.offset = localOffset(exit, pose);
+    state.offset = padOffset(exit, pose);
     ship.controller.requestTakeoff();
     return null;
   }
@@ -383,6 +636,7 @@ export class StationSimulation {
   }
   step(dt: number) {
     this.traffic.step(dt, this.ships);
+    this.recover(dt);
     const config = DOCKING_CONFIG;
     for (const [id, state] of this.leases) {
       const ship = this.ships.get(id),
@@ -394,77 +648,108 @@ export class StationSimulation {
       }
       const pose = portPose(this.world, station, port);
       if (!this.ownsPad(id, state)) {
-        this.remove(id);
-        continue;
-      }
-      if (state.approach === 'final') {
-        this.descend(ship, state, pose, dt);
+        if (state.approach) this.abort(ship, state, station, pose);
+        else this.remove(id);
         continue;
       }
       if (state.approach) {
         state.elapsed += dt;
         if (
-          state.elapsed > config.approachTimeout ||
+          ship.controller.surface.phase !== 'flying' ||
           ship.position.distanceTo(pose.approach) > config.approachAbortRange
         ) {
           this.remove(id);
+          continue;
+        }
+        if (state.elapsed > config.approachTimeout || !ship.controller.fuelFraction) {
+          this.abort(ship, state, station, pose);
           continue;
         }
         const checkPath =
           state.approach === 'requested' ||
           Math.floor(state.elapsed * 10) !== Math.floor((state.elapsed - dt) * 10);
         if (state.approach === 'requested') state.approach = 'approaching';
-        if (
-          state.approach === 'approaching' &&
-          checkPath &&
-          this.directPath(id, station, pose, ship.position)
-        )
-          state.approach = 'aligning';
-        const target = dockingGuidancePoint(pose, state.approach, ship.position);
-        const delta = target.clone().sub(ship.position);
-        const distance = delta.length();
-        // Keep the incoming velocity through both handoffs. Sideways motion consumes
-        // some of the acceleration budget, so slow down before a tight turn.
-        const relative = ship.velocity.clone().sub(pose.velocity);
-        const closing = distance > 0 ? Math.max(0, relative.dot(delta) / distance) : 0;
-        const drift = Math.max(0, relative.lengthSq() - closing * closing);
-        const speed = closingSpeed(
-          Math.max(0, distance - drift / (2 * config.approachAcceleration)),
-        );
-        const desired = delta.multiplyScalar(distance > 0 ? speed / distance : 0);
-        const change = desired.sub(relative);
-        const acceleration = config.approachAcceleration * dt;
-        if (change.length() > acceleration) change.normalize().multiplyScalar(acceleration);
-        relative.add(change);
-        const velocity = relative.clone().add(pose.velocity);
-        const point = ship.position.clone().addScaledVector(velocity, dt);
-        if (!this.clearance(id, ship.position, point)) {
-          this.cancel(id);
-          continue;
+        const lane = corridor(pose, ship.position);
+        if (state.approach === 'approaching') {
+          if (state.turns?.length && approachPoint(pose, state).distanceTo(ship.position) < 5)
+            state.turns.shift();
+          if (!state.turns?.length && lane.inside) state.approach = 'aligning';
         }
-        ship.controller.lockPose(
-          point,
-          ship.orientation
-            .clone()
-            .slerp(
-              pose.orientation,
-              Math.min(
-                1 - Math.exp(-config.orientationResponseRate * dt),
-                (config.maxTurnRate * dt) /
-                  Math.max(0.001, ship.orientation.angleTo(pose.orientation)),
-              ),
-            ),
-          velocity,
-          relative.length() / config.requestMaxSpeed,
-        );
-        ship.command.fire = false;
-        ship.railgunCharge = 0;
-        ship.sync();
+        // Accept an established short final before commanding a climb back to the overhead.
         if (
           state.approach === 'aligning' &&
-          ship.position.distanceTo(pose.position) < config.autoCaptureRange
+          lane.radial < 1.5 &&
+          lane.height <= config.overheadHeight + 1 &&
+          lane.height > 0
         )
           this.assist(id);
+        const final = state.approach === 'final';
+        const target = approachPoint(pose, state);
+        const offCourse = final
+          ? lane.radial > 4 ||
+            lane.height > config.captureRange + 3 ||
+            (state.manual &&
+              (ship.orientation.angleTo(pose.orientation) > config.captureMaxAngle * 2 ||
+                (lane.height < 3 &&
+                  relativeMotion(ship, pose).sink >
+                    ship.controller.planetaryConfig.landingVerticalSpeed)))
+          : state.approach === 'aligning' &&
+            (lane.along < -15 ||
+              Math.abs(lane.lateral) > 30 ||
+              ((lane.radial > 4 || lane.height > config.captureRange) &&
+                Math.abs(lane.vertical) > 40));
+        if (
+          offCourse ||
+          (checkPath &&
+            (!this.clearance(
+              id,
+              ship.position,
+              target,
+              corridorSteps(station, ship.position, target),
+            ) ||
+              !this.clearance(id, pose.overhead, pose.position) ||
+              (state.approach === 'approaching' &&
+                !this.clearance(
+                  id,
+                  pose.approach,
+                  pose.overhead,
+                  corridorSteps(station, pose.approach, pose.overhead),
+                ))))
+        ) {
+          this.abort(ship, state, station, pose);
+          continue;
+        }
+        if (final) {
+          if (!state.manual) this.descend(ship, state, pose, station, dt);
+          else if (lane.height <= 0.05) {
+            const motion = relativeMotion(ship, pose);
+            const angle = ship.orientation.angleTo(pose.orientation);
+            if (
+              lane.height < -0.5 ||
+              motion.sink < 0 ||
+              lane.radial > 1 ||
+              angle > config.captureMaxAngle ||
+              !this.clearance(id, ship.position, pose.position) ||
+              !ship.controller.touchDown(null, -motion.sink, motion.drift, Math.cos(angle))
+            ) {
+              this.abort(ship, state, station, pose);
+              continue;
+            }
+            state.approach = null;
+            state.offset = null;
+            delete state.manual;
+            ship.controller.lockPose(pose.position, pose.orientation, pose.velocity);
+            ship.sync();
+          }
+          continue;
+        }
+        if (
+          !state.manual &&
+          !this.fly(ship, station, pose, approachCommand(ship, pose, target, false), dt)
+        ) {
+          this.abort(ship, state, station, pose);
+          continue;
+        }
       } else {
         const controller = ship.controller;
         controller.lockPose(pose.position, pose.orientation, pose.velocity);
@@ -489,15 +774,26 @@ export class StationSimulation {
     }
   }
 
+  private applyPadAir(ship: CombatShip, velocity: Vector3, dt: number) {
+    this.environment.sample(ship.position, this.padAir);
+    ship.controller.applySurfaceDrag(velocity, this.padAir, dt);
+  }
+
   /** Follow the same centred, level descent as an unprepared site, in the pad frame. */
-  private descend(ship: CombatShip, lease: PadLease, pose: PortPose, dt: number) {
+  private descend(
+    ship: CombatShip,
+    lease: PadLease,
+    pose: PortPose,
+    station: StationDefinition,
+    dt: number,
+  ) {
     if (!lease.offset) {
-      this.cancel(ship.id);
+      this.abort(ship, lease, station, pose);
       return;
     }
     const offset = new Vector3().fromArray(lease.offset).applyQuaternion(pose.orientation);
     const height = offset.dot(pose.up);
-    const tangent = offset.clone().negate().addScaledVector(pose.up, height);
+    const command = approachCommand(ship, pose, pose.position, true);
     const controller = ship.controller;
     const orientation = ship.orientation
       .clone()
@@ -505,54 +801,54 @@ export class StationSimulation {
         pose.orientation,
         Math.min(
           1,
-          (dt * DOCKING_CONFIG.maxTurnRate) /
-            Math.max(0.001, ship.orientation.angleTo(pose.orientation)),
+          (dt * command.turnRate) / Math.max(0.001, ship.orientation.angleTo(pose.orientation)),
         ),
       );
     const alignment = new Vector3(0, 1, 0).applyQuaternion(orientation).dot(pose.up);
-    const desired = landingVelocity(
-      new Vector3(),
-      tangent,
-      pose.up,
-      height,
-      alignment > 0.99,
-      controller.planetaryConfig,
-    );
-    // Keep the approach velocity continuous across the handoff to final descent.
-    // Work in the moving pad frame, including the rotation at the ship's offset.
-    const incoming = new Vector3()
-      .crossVectors(pose.angularVelocity, offset)
-      .add(pose.velocity)
-      .sub(ship.velocity)
-      .negate();
+    const { desired, relative: incoming, frame: frameVelocity } = command;
     // A very low handoff with sideways drift needs room to turn back toward
     // the centre. Allow braking over half the remaining height in that case.
     const acceleration = MathUtils.clamp(
       incoming.lengthSq() / height,
       DOCKING_CONFIG.finalAcceleration,
-      DOCKING_CONFIG.approachAcceleration,
+      command.acceleration,
     );
-    const relative = incoming.add(desired.sub(incoming).clampLength(0, acceleration * dt));
+    const change = desired.sub(incoming);
+    if (station.surfaceAnchor) {
+      // Correct wind drift with the lateral jets independently of the gentle flare.
+      const vertical = change.dot(pose.up);
+      change
+        .addScaledVector(pose.up, -vertical)
+        .clampLength(0, command.acceleration * dt)
+        .addScaledVector(pose.up, MathUtils.clamp(vertical, -acceleration * dt, acceleration * dt));
+    }
+    const relative = incoming.add(
+      change.clampLength(0, (station.surfaceAnchor ? command.acceleration : acceleration) * dt),
+    );
+    if (station.surfaceAnchor) {
+      this.applyPadAir(ship, relative.add(frameVelocity), dt);
+      relative.sub(frameVelocity);
+    }
     const vertical = relative.dot(pose.up);
     const contact = height + vertical * dt <= 0;
     if (contact) offset.set(0, 0, 0);
     else offset.addScaledVector(relative, dt);
     const point = pose.position.clone().add(offset);
     if (!this.clearance(ship.id, ship.position, point)) {
-      this.cancel(ship.id);
+      this.abort(ship, lease, station, pose);
       return;
     }
     if (contact) {
       const drift = relative.clone().addScaledVector(pose.up, -vertical).length();
-      if (!controller.touchDown(null, vertical, drift, alignment)) {
-        this.cancel(ship.id);
+      if (command.distance > 1 || !controller.touchDown(null, vertical, drift, alignment)) {
+        this.abort(ship, lease, station, pose);
         return;
       }
       lease.approach = null;
       lease.offset = null;
       controller.lockPose(point, pose.orientation, pose.velocity);
     } else {
-      lease.offset = localOffset(point, pose);
+      lease.offset = padOffset(point, pose);
       const velocity = new Vector3()
         .crossVectors(pose.angularVelocity, offset)
         .add(pose.velocity)

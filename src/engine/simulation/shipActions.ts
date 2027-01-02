@@ -2,7 +2,13 @@ import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import type { StationService } from '@/engine/stations/stationTypes';
 export type GameplayAction =
   | { kind: 'takeoff' }
-  | { kind: 'request-pad'; stationId: string; portId?: string | undefined }
+  | {
+      kind: 'request-pad';
+      manual?: true | undefined;
+      stationId: string;
+      portId?: string | undefined;
+    }
+  | { kind: 'approach-control'; stationId: string; portId: string; manual: boolean }
   | { kind: 'final-descent' }
   | { kind: 'cancel-landing' }
   | { kind: 'service'; service: StationService };
@@ -29,7 +35,11 @@ export function performGameplayAction(
         return 'Takeoff clearance obstructed.';
       return ship.controller.requestTakeoff() ? null : 'Takeoff requires a landed ship.';
     case 'request-pad':
-      return stations ? stations.request(id, action.stationId, action.portId) : 'Pad unavailable.';
+      return stations
+        ? stations.request(id, action.stationId, action.portId, action.manual)
+        : 'Pad unavailable.';
+    case 'approach-control':
+      return stations ? stations.transferControl(id, action) : 'Pad unavailable.';
     case 'final-descent':
       return stations ? stations.assist(id) : 'Pad unavailable.';
     case 'cancel-landing':

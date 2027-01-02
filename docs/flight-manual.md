@@ -30,6 +30,7 @@
 | Tab or W      | Resume a held autopilot route                            |
 | N             | Cycle nearby hostile targets                             |
 | Tab           | Confirm HUD action, land, take off or engage autopilot   |
+| Shift + Tab   | Request manual clearance or hand over a cleared approach |
 | L             | Cycle the lane display during a jump                     |
 | C             | Cycle Chase → Cockpit → Rear → Cinematic → Chase         |
 | Left drag     | Orbit the ship in Chase view                             |
@@ -47,8 +48,9 @@ change realms. Press **Alt + Enter** (Option + Return on Mac) to toggle it durin
 Some browsers reserve **Esc** to exit fullscreen. If that happens, press **Esc** again to
 open the flight menu.
 
-Flight ignores **Shift + Tab** and repeated **Tab** events. Press **Tab**
-once to confirm. Tab and Shift + Tab cycle through focused HUD controls, maps and menus.
+Press **Tab** once to confirm the flight prompt. **Shift+Tab** controls approach
+clearance. Holding either shortcut does not repeat it. Tab and Shift+Tab cycle through
+focused HUD controls, maps and menus.
 Your browser and operating system can still handle shortcuts such as switching apps.
 
 The pointer hides after two seconds of inactivity over the flight view. Move the mouse or
@@ -284,10 +286,10 @@ locked, so one press engages autopilot if no other contact is highlighted in the
 - Autopilot looks up to 1.5 seconds ahead, eases into a bank and slows before tight
   bends. Emergency braking keeps full steering authority. Steer manually to take over.
 - A solid green line traces the visible route. Dashes show where the route passes behind
-  a planet or moon. For a far-side port, the ship normally descends straight toward the
-  planet, starts turning at about 35 km altitude and levels out around 5–10 km for the
-  flight around the horizon. If a ridge blocks a shallow approach,
-  the ship can come in from above. The visible line turns amber in the last 1.2 km.
+  a planet or moon. From deep space, the ship aims for a tangent to the planet’s
+  terrain envelope when the destination is beyond the horizon. It brakes on the long
+  straight leg, follows the remaining arc and descends near the destination. A ridge
+  can force a steeper overhead arrival. The line turns amber in the last 1.2 km.
   Navigation estimates travel time including turns and braking, and displays the range to the
   approach or holding point on a direct leg.
 - Port routes end with a pad landing. Autopilot waits and retries
@@ -549,13 +551,13 @@ To land manually, reduce forward speed, level the ship over dry, gentle terrain 
 descend or **R** to rise. Touchdown requires at most 3 m/s vertical speed and 5 m/s ground speed, a
 level attitude and clearance from nearby ships. Survey zones remain navigation targets. The
 planetary HUD shows approach limits and an estimated time for a continuing descent. On final
-approach, ground clearance and vertical speed get larger readouts. The amber mark on the
+approach, check hull clearance separately from AGL. The amber mark on the
 vertical-speed tape shows the current descent limit. Over the last four metres, the ship
 eases down toward the ground or pad. Hold **V** through a manual descent. At **Touchdown**,
 let the gear settle. Once **Landed** appears, press **Tab** to take off.
 With a destination selected, the same key starts the entire route.
 
-All eight orbital stations have three berths. City spaceports have three pads at capitals, two at
+Orbital stations have multiple berths. City spaceports have three pads at capitals, two at
 regional centres and one at outposts. Target a city or its spaceport. Cyan deck lights indicate a
 free berth, green marks yours and orange marks another pilot's reservation. See the
 [approach screenshots and landing checks](ports.md).
@@ -566,22 +568,78 @@ Braking still follows the distance left to fly. On the final leg, the ship start
 the berth heading and tilt within 7.2 km of the pad approach target.
 Manual flight keeps full control of pitch, yaw and roll.
 
-The station authority checks berth compatibility, relative speed and corridor clearance
-before reserving a berth. Autopilot carries its incoming speed into a clear approach and slows
-for turns and the remaining braking distance. It can pass the entry lights above 100 m/s, then
-slows to 3 m/s or less for final descent. Every arrival descends from above the platform.
-Ships arriving from underneath clear the deck edge first. A clear route over the pad
-skips the outer entry marker. Surface departures lift straight up. Orbital departures
-reverse until clear of the structure.
+### Instrument approaches
 
-The guidance brackets tighten during alignment and show closing speed relative to the berth.
-Terrain, station hulls and nearby ships are swept on every guided segment.
-Press **Tab** or steer to abort the approach.
+Within 2.5 km of a free, compatible entrance and below 150 m/s relative speed, press
+**Shift+Tab** or click **Manual clearance** to request a berth. Use **Tab** for the
+displayed automatic landing or engage autopilot on a selected station. Both use the
+same clearance and route. A ship behind a hangar may have to fly around the hull.
+A ship already established in the entrance lane can continue inbound.
+
+Follow the amber cross and the keys beside it. **W/S** command forward and aft in the
+berth frame, **A/D** move left and right, and **R/V** raise and lower the ship.
+The jets meter each pressed axis to the speed profile. Release the keys to match the
+moving frame. You control attitude with the usual pitch, yaw and roll keys. Centre the
+three angle errors before final.
+
+**Handing over.** With **Cleared** showing, press **Shift+Tab** again for **Auto land**
+or **Take control**. You can switch on intercept, during alignment or on final.
+The ship keeps its berth, speed and current leg. The old controls release. Check
+**MAN** or **AUTO** before pressing a movement key again. Online, wait for the
+server to confirm the change. To keep descending manually, hold **V** once **MAN**
+appears. **Tab** cancels clearance. Steering during automatic flight also cancels
+the approach. A go-around has no clearance to transfer.
+
+- **Intercept** points to the next turn or the entrance. The distance to the next fix
+  can be shorter than the range to the berth.
+- **Align** follows the centreline. **LOC** and **GS** show which side of the course
+  you are on and whether you are high or low. In orbit read **LAT** and **VERT**.
+  Compare speed with **TGT**. The surface display gives a crosswind correction and
+  outlines the assigned pad through snow and darkness.
+- **Final** requires alignment over the berth at 3 m/s or less. Arrest drift,
+  check gear and hold **V** through the flare. **H** is height above the assigned
+  berth. The surface height calls use the same reference. Wait for the ship to settle.
+- **Go around** or **Withdraw** replaces the approach if clearance is lost. Follow
+  the escape cue and hold clear. In manual flight, cancel and request a new clearance
+  when ready. Autopilot retries after reaching safety. **Tab** or a diversion ends
+  the retry. A collision warning takes priority. **Blocked** means no escape has
+  passed the clearance checks.
+
+Surface departures lift straight up. Orbital departures reverse until clear of the structure.
 
 Port services repair the hull, recharge shields and refuel where available. Firing and flight
 input are locked at the berth. Press **Tab** to take off or engage another route to depart automatically.
 Landing preserves damage. Services update the authoritative ship state. Other guests see shared port
 occupancy. Menus keep the server running. Landing instruments publish at 10 Hz.
+
+#### Rime Survey in a whiteout
+
+1. Select **Rime Survey** in Vesper. If the entrance is below the ridge, keep
+   the flight path marker above the terrain profile. Use **R** for a climb warning.
+   A red collision instruction takes priority over the amber steering cross.
+2. Request clearance when in range. A climbing intercept can point well above the
+   apron. Follow it until the next fix changes. In the verified night approach the
+   turn came about 1 km from the start, with another 1.5 km to the entrance.
+3. On **Align**, centre **LOC** and **GS**. Correct toward the letter beside **XW**.
+   Watch **Drift** come down. Wind speed alone does not tell you how fast the ship
+   is sliding over the pad.
+4. On **Final**, follow the sink target with **V**. At the 10 m call, AGL can still
+   read about 18 m because the pad is raised. Use **H**, gear and **Touchdown ready**.
+   If clearance is revoked, follow the climb cue to **Hold**. Cancel the old
+   guidance with **Tab** and request fresh clearance before returning manually.
+
+#### Solara Orbital from behind the hangar
+
+1. Select **Solara Orbital**. Check the berth name before lining up. An off-axis
+   arrival can receive a different lane. The first cross can point away from the
+   station as the route clears the outer hull.
+2. Round the hull to the marked entrance. On **Align**, centre **LAT** and **VERT**
+   and match pitch, yaw and roll. Compare **REL** with **TGT**. **Close** measures
+   progress toward the next fix, which can differ from range to the berth.
+3. At the overhead turn the ship slows for vertical capture. Wait for **Final**,
+   descend with **V** and keep drift near zero through **Docking ready**. On a
+   withdrawal follow the exit cue back out of the bay. Wait for a new clearance
+   before turning back in. Services unlock only after the station confirms docking.
 
 Terrain landings require an eligible solid world and suitable dry terrain. Scoria has solid terrain and
 collision and is closed to landings. Press **M** and look under **Planet** to see capitals, regional
