@@ -59,6 +59,7 @@ function status(session: FlightSession, inspection?: SurfaceInspection | null) {
       phase: controller.surface.phase,
       bodyId: surface?.bodyId ?? null,
       altitude: altitude !== undefined && Number.isFinite(altitude) ? altitude : null,
+      freshSnowCm: surface?.freshSnowCm ?? null,
       weather: surface?.weather ? { ...surface.weather } : null,
       zoneId: surface?.zoneId ?? null,
       guidance: surface?.guidance ?? null,

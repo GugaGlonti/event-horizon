@@ -1456,6 +1456,59 @@ See the [9.5.1 record](../milestones/milestone-9.5.1.md) for paired images.
 
 ## Clouds and weather
 
+For radar, open [Rime Survey in a whiteout](http://127.0.0.1:43170/?realm=character-lab&scenario=rime-survey-approach-snow&time=985610).
+Press **M**, select **Rime**, expand **Planet**, toggle **Weather** and select **Rime Survey**.
+Expect low visibility and **SHEAR** at arrival. Select another cell, use **Locate**, then
+inspect **+3 min**. Check that the site clears in the preview while the live ETA still
+shows a blizzard. Use **Alternate** to select Rime Reach with the keyboard. Return to
+Rime Survey, close the chart and compare the cockpit report with the map. Only **GO**
+should engage the selected route from the chart. Repeat after the front at 985800.
+
+To follow fresh snow, open **Details** on Rime's glacial headwall
+[before snow](http://127.0.0.1:43170/?realm=planetary-lab&scenario=glacial-wall&time=21600),
+[in the blizzard](http://127.0.0.1:43170/?realm=planetary-lab&scenario=glacial-wall&time=21800)
+and [after clearing](http://127.0.0.1:43170/?realm=planetary-lab&scenario=glacial-wall&time=22050).
+Expect no fresh layer, then about 4 cm and finally about 8 cm. Check **Low** and
+**Ultra**. The weather clock continues while flying, so compare readings at the same time.
+
+Compare Rime Survey [before the front](http://127.0.0.1:43170/?realm=character-lab&scenario=rime-survey-approach-snow&time=985500)
+and [after the front](http://127.0.0.1:43170/?realm=character-lab&scenario=rime-survey-approach-snow&time=985800).
+The landing rings and street remain clear between drifts. From
+[Arrivals](http://127.0.0.1:43170/?realm=character-lab&scenario=rime-survey-hall&time=985800),
+check the **FRESH** reading by the café and the dry floor beneath it.
+
+For lightning, open [Silver Run by day](http://127.0.0.1:43170/?realm=planetary-lab&scenario=sky-valley&time=515348).
+Press **Shift** once to enable audio. Look ahead for a ground strike about five seconds
+after flight starts. Thunder follows roughly 7.6 seconds later. Try
+[Silver Run at night](http://127.0.0.1:43170/?realm=planetary-lab&scenario=sky-valley&time=479233)
+and press **C** immediately for the cockpit view. Pause and resume after the bolt
+to check that the pending sound clears. Look above the horizon for an in-cloud
+strike on [Thalassa](http://127.0.0.1:43170/?realm=planetary-lab&scenario=sky-rain&time=10182).
+Repeat with **Reduce flash intensity** enabled. Expect the **THUNDERSTORM**
+readout and delayed sound without the flash.
+
+For wind shear, compare [Rime Survey at 710 s](http://127.0.0.1:43170/?realm=character-lab&scenario=rime-survey-approach-snow&time=710)
+with [the same approach at 30 s](http://127.0.0.1:43170/?realm=character-lab&scenario=rime-survey-approach-snow&time=30).
+Check **WIND SHEAR** beside ground speed and switch cameras with **C**. Expect the
+warning in the blizzard and ordinary crosswind without a warning at 30 s. The
+[flight comparison](../milestones/milestone-17.md#174--gusts-turbulence-and-wind-shear)
+uses the pad approach beacon for repeatable descent and recovery measurements.
+
+For a frozen approach, open [Rime Survey in heavy snow](http://127.0.0.1:43170/?realm=character-lab&scenario=rime-survey-approach-snow&time=985578).
+Watch the visibility readout fall to 20 m over roughly 45 seconds. Switch cameras with **C**.
+Leave the ship holding position for another two minutes to see the port reappear.
+For the same front on foot, start at [Pad 1](http://127.0.0.1:43170/?realm=character-lab&scenario=rime-survey-pad-1&time=985610)
+and press **F**. Compare the exposed pad with [Arrivals](http://127.0.0.1:43170/?realm=character-lab&scenario=rime-survey-hall&time=985620).
+The terminal should stay clear while the board beside the café reports the blizzard.
+
+To see two storms overlap, open [Boreal at 3,090 s](http://127.0.0.1:43170/?realm=planetary-lab&scenario=sky-snow&time=3090)
+and select **Details**. Look for **BOREAL-012 · PEAK** and about 250 m visibility.
+Compare [3,200 s](http://127.0.0.1:43170/?realm=planetary-lab&scenario=sky-snow&time=3200)
+with [3,240 s](http://127.0.0.1:43170/?realm=planetary-lab&scenario=sky-snow&time=3240).
+The first cell fades and **BOREAL-013** takes over. Both starts show a 20 m whiteout.
+At [3,600 s](http://127.0.0.1:43170/?realm=planetary-lab&scenario=sky-snow&time=3600)
+the site is clear and the cell label disappears.
+
 In **Planets & Terrain → Clouds and weather**, select **Thalassa · descend through
 storm**. Hold V through the top of the deck, watch the instruments at zero visibility,
 release near 600 m and climb with R. Verify the coastline reappears below the deck, the
@@ -1484,6 +1537,49 @@ turns and rolls. The GPU diagnostic wraps indexed draws in WebGL timer queries f
 frames when the extension is available. Query overhead and tile flushes can distort
 these values. Keep them separate from the 60-second foreground measurements.
 See [Milestone 9.5.2](../milestones/milestone-9.5.2.md) for paired captures and limitations.
+
+### Matched weather checks
+
+Run the [17.8 checks](../milestones/milestone-17.md#178--main-multiplayer-and-performance-verification)
+with the Playwright module and Chrome executable configured as above. Use a dedicated
+default-mode Vite process. In one terminal run the following command.
+
+```sh
+VITE_MULTIPLAYER_URL=ws://127.0.0.1:43229 npm exec -- vite --port 43228 --strictPort
+```
+
+In a second terminal run each command separately. The network replay starts its own
+loopback server, opens two disposable browser contexts in Main and places the landing
+ship at Rime Survey's approach with the observer on Pad 2. It drops the first
+connection while the pilot is outside. Check the per-client clocks, visibility,
+snow depth, storm IDs and cumulative corrections in each `rime.json`.
+
+```sh
+url=http://127.0.0.1:43228/
+SERVER_PORT=43229 node --import tsx scripts/verifyWeather.mjs "$url" test-results/weather/storm
+SERVER_PORT=43229 node --import tsx scripts/verifyWeather.mjs "$url" test-results/weather/control clear
+npm test -- tests/weatherFlights.test.ts tests/storyActivities.test.ts tests/cloudVolume.test.ts
+```
+
+For frame pacing, use AC power and keep Chrome in the foreground. Each fresh launch
+uses High, a 6.5 s warmup, a 45 m/s throttle release threshold and one 60 s sample.
+The deep links select the world clock. Keep GPU timing and captures outside that sample.
+
+```sh
+snow="${url}?realm=planetary-lab&scenario=sky-snow"
+node scripts/playtestAerial.mjs "$snow&time=3600" test-results/weather/clear 60 sky-snow
+node scripts/playtestAerial.mjs "$snow&time=3180" test-results/weather/blizzard 60 sky-snow
+node scripts/playtestAerial.mjs "$snow&time=3180" test-results/weather/gpu gpu sky-snow
+node scripts/playtestAerial.mjs "${url}?realm=planetary-lab&scenario=sky-dusk" test-results/weather/gpu gpu sky-dusk
+```
+
+For the in-cloud reversal, repeat **sky-entry** at 1024 × 690. Hold **V** from
+16 km, switch to **R** at 7.9 km and record the minimum AGL before climbing through
+8.2 km. The ship takes several kilometres to reverse. Run **sky-dusk** at 1366 × 768,
+resize to 1024 × 690 and leave the **Escape** menu open for 2.5 seconds. Check that
+world time stays fixed. Reset the scenario, return to realm selection and check that
+workers and canvases retire. In **Hyperspace & Multiplayer**, jump from Solara to Vesper and
+repeat the exit check. Watch the planetary budget through the tunnel and on exit.
 
 ### Automatic pad landing
 

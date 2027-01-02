@@ -38,10 +38,12 @@ try {
   });
   const address = new URL(url);
   address.searchParams.set('verifyDpr', '1.5');
+  const direct = address.searchParams.get('scenario');
+  if (direct) assert.deepEqual(passes, [direct]);
   await page.goto(address.href);
   const capital = passes.every((id) => id.startsWith('capital-'));
   const realm = capital ? 'capital-lab' : 'planetary-lab';
-  await page.locator(`[data-realm-id="${realm}"]`).click();
+  if (!direct) await page.locator(`[data-realm-id="${realm}"]`).click();
   const ready = (id) =>
     page.waitForFunction((id) => {
       const s = window.eventHorizonLab?.status();
@@ -50,13 +52,24 @@ try {
   await ready(null);
   const status = () => page.evaluate(() => window.eventHorizonLab.status());
   for (const id of passes) {
-    await page.keyboard.press('Escape');
-    await page.getByRole('tab', { name: 'Laboratory', exact: true }).click();
-    await page.getByRole('combobox', { name: 'Scenario', exact: true }).selectOption(id);
-    await page.getByRole('button', { name: 'Start scenario', exact: true }).click();
+    if (!direct) {
+      await page.keyboard.press('Escape');
+      await page.getByRole('tab', { name: 'Laboratory', exact: true }).click();
+      await page.getByRole('combobox', { name: 'Scenario', exact: true }).selectOption(id);
+      await page.getByRole('button', { name: 'Start scenario', exact: true }).click();
+    }
     await ready(id);
     await page.waitForTimeout(6500);
     const start = await status();
+    // Fresh deep links isolate the cold terrain maximum and allocation high-water mark.
+    const cold =
+      direct &&
+      (await page.evaluate(async () => {
+        const { terrainMetrics } = await import(
+          '/src/features/planets/rendering/PlanetTerrain.tsx'
+        );
+        return { terrainMaxMs: terrainMetrics.maxGenerationMs, readyPlusWarmMs: performance.now() };
+      }));
     const canvas = await page.evaluate(() => {
       const gl = document.querySelector('canvas').getContext('webgl2');
       const info = gl.getExtension('WEBGL_debug_renderer_info');
@@ -131,6 +144,7 @@ try {
         await page.screenshot({ path: `${file}-${preset}.jpg`, quality: 94, scale: 'css' });
       }
       await page.setViewportSize({ width: 1280, height: 800 });
+      await page.keyboard.down('Shift');
       await page.keyboard.down('w');
       await page.waitForFunction(() => window.eventHorizonLab.status().speed > 1000, null, {
         timeout: 60000,
@@ -148,6 +162,7 @@ try {
         });
       }
       await page.keyboard.up('w');
+      await page.keyboard.up('Shift');
       metrics = { presets, speeds };
       assert(Math.max(...speeds) > 1000);
     }
@@ -155,13 +170,16 @@ try {
       if (id === 'capital-orbit') await engageDocking(page, 'Port Helios');
       else if (!capital) {
         await page.keyboard.down('w');
-        await page.waitForTimeout(id.startsWith('ice-') ? 530 : 80);
+        if (id === 'sky-snow')
+          await page.waitForFunction(() => window.eventHorizonLab.status().speed >= 45);
+        else await page.waitForTimeout(id.startsWith('ice-') ? 530 : 80);
         await page.keyboard.up('w');
       }
       metrics = await page.evaluate(
         (seconds) =>
-          new Promise((resolve) => {
+          new Promise((resolve, reject) => {
             const dt = [];
+            const conditions = new Set();
             let first,
               previous,
               triangles = 0,
@@ -173,11 +191,13 @@ try {
               missing = 0;
             function frame() {
               const now = performance.now();
+              if (document.hidden || !document.hasFocus()) return reject(Error('Lost foreground'));
               if (first === undefined) first = now;
               if (previous !== undefined) dt.push(now - previous);
               previous = now;
               if (!(dt.length % 15)) {
-                const { rendering: r, speed } = window.eventHorizonLab.status();
+                const { rendering: r, speed, surface } = window.eventHorizonLab.status();
+                if (surface.weather) conditions.add(surface.weather.kind);
                 triangles = Math.max(triangles, r.triangles);
                 draws = Math.max(draws, r.draws);
                 memory = Math.max(memory, r.visualMiB);
@@ -193,6 +213,8 @@ try {
               dt.sort((a, b) => a - b);
               const percentile = (p) => Number(dt[Math.ceil(dt.length * p) - 1].toFixed(2));
               resolve({
+                conditions: [...conditions],
+                elapsedMs: now - first,
                 frames: dt.length,
                 fps: Number(((dt.length * 1000) / (now - first)).toFixed(2)),
                 median: percentile(0.5),
@@ -215,9 +237,29 @@ try {
       await page.screenshot({ path: `${file}-end.jpg`, quality: 94, scale: 'css' });
     }
     const end = await status();
+    const allocation =
+      direct &&
+      (await page.evaluate(async () => {
+        const { visualMetrics } = await import('/src/features/planets/rendering/visualBudget.ts');
+        return visualMetrics.peakBytes;
+      }));
+    if (direct) assert(allocation > 0 && allocation <= 32 * 1024 * 1024);
     await writeFile(
       `${file}.json`,
-      JSON.stringify({ id, canvas, start, end, duration, metrics, errors }, null, 2),
+      JSON.stringify(
+        {
+          id,
+          canvas,
+          start,
+          end,
+          duration,
+          metrics,
+          errors,
+          ...(direct && { cold, allocation, browser: browser.version() }),
+        },
+        null,
+        2,
+      ),
     );
     console.log(
       id,

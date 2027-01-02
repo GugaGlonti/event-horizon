@@ -1,0 +1,654 @@
+{
+  "hardware": "Apple M2 Pro, 32 GiB, AC, macOS 26.6.2",
+  "dpr": 1.5,
+  "runs": {
+    "clear": {
+      "id": "sky-snow",
+      "canvas": [
+        2880,
+        1620,
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        true
+      ],
+      "duration": 60,
+      "metrics": {
+        "conditions": ["clear"],
+        "elapsedMs": 60006.09999999404,
+        "frames": 3470,
+        "fps": 57.83,
+        "median": 16.7,
+        "p95": 26.4,
+        "p99": 39.8,
+        "slow": 58,
+        "triangles": 139596,
+        "draws": 75,
+        "memory": 19.86139233907064,
+        "peakSpeed": 45.48280606504241,
+        "minSteps": 11,
+        "maxSteps": 14,
+        "missing": 0
+      },
+      "errors": [],
+      "cold": {
+        "terrainMaxMs": 2.7999999821186066,
+        "readyPlusWarmMs": 10476
+      },
+      "allocation": 20826179.333333336,
+      "browser": "159.0.8154.113",
+      "start": {
+        "worldSeconds": 3606.724999999902,
+        "graphics": "high",
+        "speed": 0.09287793176664533,
+        "hull": 100,
+        "bodyId": "boreal",
+        "altitude": 1249.5469786458575,
+        "kind": "clear",
+        "intensity": 0,
+        "visibility": 100000,
+        "terrainPatches": 135,
+        "workerFailures": 0
+      },
+      "end": {
+        "worldSeconds": 3668.174999999008,
+        "graphics": "high",
+        "speed": 45.458188913965756,
+        "hull": 100,
+        "bodyId": "boreal",
+        "altitude": 1317.032303519629,
+        "kind": "clear",
+        "intensity": 0,
+        "visibility": 100000,
+        "terrainPatches": 135,
+        "workerFailures": 0
+      }
+    },
+    "blizzard": {
+      "id": "sky-snow",
+      "canvas": [
+        2880,
+        1620,
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        true
+      ],
+      "duration": 60,
+      "metrics": {
+        "conditions": ["blizzard"],
+        "elapsedMs": 60012.90000000596,
+        "frames": 3408,
+        "fps": 56.79,
+        "median": 16.7,
+        "p95": 26.3,
+        "p99": 52.9,
+        "slow": 81,
+        "triangles": 139602,
+        "draws": 77,
+        "memory": 19.86139233907064,
+        "peakSpeed": 45.504861355962916,
+        "minSteps": 10,
+        "maxSteps": 14,
+        "missing": 0
+      },
+      "errors": [],
+      "cold": {
+        "terrainMaxMs": 2.5,
+        "readyPlusWarmMs": 8762.09999999404
+      },
+      "allocation": 20826179.333333336,
+      "browser": "159.0.8154.113",
+      "start": {
+        "worldSeconds": 3186.749999999902,
+        "graphics": "high",
+        "speed": 0.09282796531759474,
+        "hull": 100,
+        "bodyId": "boreal",
+        "altitude": 1249.5453362959297,
+        "kind": "blizzard",
+        "intensity": 0.9836732738861658,
+        "visibility": 20,
+        "terrainPatches": 135,
+        "workerFailures": 0
+      },
+      "end": {
+        "worldSeconds": 3248.2416666656736,
+        "graphics": "high",
+        "speed": 45.490960763077105,
+        "hull": 100,
+        "bodyId": "boreal",
+        "altitude": 1316.9999772789197,
+        "kind": "blizzard",
+        "intensity": 0.9959120355574422,
+        "visibility": 20,
+        "terrainPatches": 135,
+        "workerFailures": 0
+      }
+    },
+    "sunsetGpu": {
+      "id": "sky-dusk",
+      "canvas": [
+        2880,
+        1620,
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        true
+      ],
+      "duration": 0,
+      "metrics": {
+        "available": true,
+        "disjoint": 0,
+        "volume": {
+          "n": 179,
+          "median": 1.60625,
+          "p95": 2.235916
+        },
+        "composite": {
+          "n": 179,
+          "median": 6.005875,
+          "p95": 6.928624
+        }
+      },
+      "errors": [],
+      "cold": {
+        "terrainMaxMs": 4.200000017881393,
+        "readyPlusWarmMs": 9110.5
+      },
+      "allocation": 18239399.333333336,
+      "browser": "159.0.8154.113",
+      "start": {
+        "worldSeconds": 153936.7166666651,
+        "graphics": "high",
+        "speed": 0.12038420534818961,
+        "hull": 100,
+        "bodyId": "elysium",
+        "altitude": 4696.699299100594,
+        "kind": "rain",
+        "intensity": 0.9985458689344539,
+        "visibility": 3230.3522796152706,
+        "terrainPatches": 135,
+        "workerFailures": 0
+      },
+      "end": {
+        "worldSeconds": 153939.78333333106,
+        "graphics": "high",
+        "speed": 0.1203880471845598,
+        "hull": 100,
+        "bodyId": "elysium",
+        "altitude": 4695.2732639260985,
+        "kind": "rain",
+        "intensity": 0.9961272833421899,
+        "visibility": 3237.9415776951187,
+        "terrainPatches": 135,
+        "workerFailures": 0
+      }
+    },
+    "blizzardGpu": {
+      "id": "sky-snow",
+      "canvas": [
+        2880,
+        1620,
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        true
+      ],
+      "duration": 0,
+      "metrics": {
+        "available": true,
+        "disjoint": 0,
+        "volume": {
+          "n": 179,
+          "median": 1.687124,
+          "p95": 4.810583
+        },
+        "composite": {
+          "n": 179,
+          "median": 6.907125,
+          "p95": 9.688791
+        }
+      },
+      "errors": [],
+      "cold": {
+        "terrainMaxMs": 3.0999999940395355,
+        "readyPlusWarmMs": 9226.300000011921
+      },
+      "allocation": 19720835.333333336,
+      "browser": "159.0.8154.113",
+      "start": {
+        "worldSeconds": 3186.749999999902,
+        "graphics": "high",
+        "speed": 0.09282796531759474,
+        "hull": 100,
+        "bodyId": "boreal",
+        "altitude": 1249.5476879829182,
+        "kind": "blizzard",
+        "intensity": 0.9836442183595576,
+        "visibility": 20,
+        "terrainPatches": 135,
+        "workerFailures": 0
+      },
+      "end": {
+        "worldSeconds": 3189.7999999998574,
+        "graphics": "high",
+        "speed": 0.09284661503025325,
+        "hull": 100,
+        "bodyId": "boreal",
+        "altitude": 1249.3274483791308,
+        "kind": "blizzard",
+        "intensity": 0.9862027866887821,
+        "visibility": 20,
+        "terrainPatches": 135,
+        "workerFailures": 0
+      }
+    },
+    "maneuver": {
+      "id": "sky-sun",
+      "canvas": [
+        2049,
+        1152,
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        true
+      ],
+      "duration": 0,
+      "metrics": {
+        "presets": [
+          {
+            "preset": "low",
+            "cloudPixels": 146944,
+            "cloudSteps": 6,
+            "visualMiB": 13.414939244588219
+          },
+          {
+            "preset": "medium",
+            "cloudPixels": 186048,
+            "cloudSteps": 9,
+            "visualMiB": 14.612449010213219
+          },
+          {
+            "preset": "ultra",
+            "cloudPixels": 517440,
+            "cloudSteps": 21,
+            "visualMiB": 21.313765843709312
+          },
+          {
+            "preset": "high",
+            "cloudPixels": 278080,
+            "cloudSteps": 14,
+            "visualMiB": 18.574508031209312
+          }
+        ],
+        "speeds": [
+          1492.3258542105334, 2100.4697437714285, 2827.8777754103266, 3707.2775421500223,
+          4862.135800083827, 6638.099813182614
+        ]
+      },
+      "errors": [],
+      "cold": {
+        "terrainMaxMs": 4.0999999940395355,
+        "readyPlusWarmMs": 8589.5
+      },
+      "allocation": 22349103.333333336,
+      "browser": "159.0.8154.113",
+      "start": {
+        "worldSeconds": 178246.7416666651,
+        "graphics": "high",
+        "speed": 0.12334299696224546,
+        "hull": 100,
+        "bodyId": "elysium",
+        "altitude": 1546.727659804576,
+        "kind": "clear",
+        "intensity": 0,
+        "visibility": 100000,
+        "terrainPatches": 135,
+        "workerFailures": 0
+      },
+      "end": {
+        "worldSeconds": 178269.16666665988,
+        "graphics": "high",
+        "speed": 6759.156163263547,
+        "hull": 100,
+        "bodyId": "elysium",
+        "altitude": 8149.288250397862,
+        "kind": "clear",
+        "intensity": 0,
+        "visibility": 100000,
+        "terrainPatches": 93,
+        "workerFailures": 0
+      }
+    },
+    "sweep": {
+      "id": "sky-entry",
+      "canvas": [
+        2049,
+        1152,
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        true
+      ],
+      "duration": 0,
+      "metrics": {
+        "samples": [
+          ["v", 11920.87120814214, 800.0131216029906, 135, 16.295825322469078],
+          ["v", 8485.453069484618, 797.790012119366, 135, 16.822894414265953],
+          ["v", 5777.253546547552, 794.9385626075075, 135, 17.21819623311361],
+          ["v", 3173.1098854143056, 746.3236749377093, 135, 18.14056714375814],
+          ["v", 1642.2105171048897, 530.2005459361926, 135, 18.601752599080406],
+          ["v", 569.1694257486961, 295.99579723687384, 135, 18.601752599080406],
+          ["r", 2413.1638804247486, 555.2731731290776, 135, 18.601752599080406],
+          ["r", 5567.538784989214, 793.7677538109433, 135, 18.601752599080406],
+          ["r", 9076.344960940769, 797.5602325306442, 135, 18.601752599080406]
+        ]
+      },
+      "errors": [],
+      "cold": {
+        "terrainMaxMs": 6.300000011920929,
+        "readyPlusWarmMs": 13064
+      },
+      "allocation": 19781687.333333336,
+      "browser": "159.0.8154.113",
+      "start": {
+        "worldSeconds": 32646.80833333472,
+        "graphics": "high",
+        "speed": 0.126735782678644,
+        "hull": 100,
+        "bodyId": "thalassa",
+        "altitude": 15999.206934456015,
+        "kind": "rain",
+        "intensity": 0.9945905321377975,
+        "visibility": 3242.782316184048,
+        "terrainPatches": 135,
+        "workerFailures": 0
+      },
+      "end": {
+        "worldSeconds": 32691.258333343776,
+        "graphics": "high",
+        "speed": 797.5752840314075,
+        "hull": 100,
+        "bodyId": "thalassa",
+        "altitude": 9076.344960940769,
+        "kind": "rain",
+        "intensity": 0.5958442441715205,
+        "visibility": 5297.921369913437,
+        "terrainPatches": 135,
+        "workerFailures": 0
+      }
+    }
+  },
+  "stills": [
+    {
+      "id": "coast-night",
+      "worldSeconds": 63006.62499999846,
+      "graphics": "high",
+      "speed": 0.12933348962674426,
+      "hull": 100,
+      "bodyId": "elysium",
+      "altitude": 2496.752612083116,
+      "kind": "rain",
+      "intensity": 0,
+      "visibility": 100000,
+      "terrainPatches": 135,
+      "workerFailures": 0,
+      "errors": []
+    },
+    {
+      "id": "river-mist",
+      "worldSeconds": 36.599999999999625,
+      "graphics": "high",
+      "speed": 0.12432302301786481,
+      "hull": 100,
+      "bodyId": "pelagos",
+      "altitude": 88.17948902980237,
+      "kind": "clear",
+      "intensity": 0,
+      "visibility": 100000,
+      "terrainPatches": 135,
+      "workerFailures": 0,
+      "errors": []
+    },
+    {
+      "id": "sky-above",
+      "worldSeconds": 178246.41666666517,
+      "graphics": "high",
+      "speed": 0.12112172202964305,
+      "hull": 100,
+      "bodyId": "elysium",
+      "altitude": 6396.828555876809,
+      "kind": "clear",
+      "intensity": 0,
+      "visibility": 100000,
+      "terrainPatches": 135,
+      "workerFailures": 0,
+      "errors": []
+    },
+    {
+      "id": "sky-ash",
+      "worldSeconds": 22586.47500000132,
+      "graphics": "high",
+      "speed": 0.11943479431718239,
+      "hull": 100,
+      "bodyId": "pyra",
+      "altitude": 2085.962061655491,
+      "kind": "ash",
+      "intensity": 0.9975145818226209,
+      "visibility": 992.541465941836,
+      "terrainPatches": 135,
+      "workerFailures": 0,
+      "errors": []
+    },
+    {
+      "id": "sky-dust",
+      "worldSeconds": 69836.46666666516,
+      "graphics": "high",
+      "speed": 0.12090045182752798,
+      "hull": 100,
+      "bodyId": "cairn",
+      "altitude": 1846.0249572382045,
+      "kind": "sandstorm",
+      "intensity": 0.9991355607953416,
+      "visibility": 990.947142138028,
+      "terrainPatches": 135,
+      "workerFailures": 0,
+      "errors": []
+    },
+    {
+      "id": "sky-night",
+      "worldSeconds": 142416.57499999847,
+      "graphics": "high",
+      "speed": 0.12190074589021872,
+      "hull": 100,
+      "bodyId": "elysium",
+      "altitude": 3096.7825407119412,
+      "kind": "rain",
+      "intensity": 0.9986508420907112,
+      "visibility": 3230.0236890392816,
+      "terrainPatches": 135,
+      "workerFailures": 0,
+      "errors": []
+    },
+    {
+      "id": "sky-rain",
+      "worldSeconds": 32646.62500000135,
+      "graphics": "high",
+      "speed": 0.1335356853530188,
+      "hull": 100,
+      "bodyId": "thalassa",
+      "altitude": 849.1513934143004,
+      "kind": "rain",
+      "intensity": 0.9948846508786438,
+      "visibility": 3241.8547278065644,
+      "terrainPatches": 135,
+      "workerFailures": 0,
+      "errors": []
+    },
+    {
+      "id": "sky-valley",
+      "worldSeconds": 70636.62499999846,
+      "graphics": "high",
+      "speed": 0.12405575679048997,
+      "hull": 100,
+      "bodyId": "pelagos",
+      "altitude": 296.1809193406134,
+      "kind": "rain",
+      "intensity": 0.9976101389495976,
+      "visibility": 3233.2842905071884,
+      "terrainPatches": 135,
+      "workerFailures": 0,
+      "errors": []
+    }
+  ],
+  "lifecycleDpr": 1,
+  "lifecycle": [
+    {
+      "stage": "sunset",
+      "time": 153933.03333333263,
+      "phase": "flying",
+      "system": "elysium-lab",
+      "jump": "IDLE",
+      "weather": "rain",
+      "bytes": 18041255.333333336,
+      "peak": 18041255.333333336,
+      "pixels": 262272,
+      "steps": 14,
+      "failures": 0
+    },
+    {
+      "stage": "resized",
+      "time": 153934.349999999,
+      "phase": "flying",
+      "system": "elysium-lab",
+      "jump": "IDLE",
+      "weather": "rain",
+      "bytes": 17151839.333333336,
+      "peak": 18041255.333333336,
+      "pixels": 176640,
+      "steps": 14,
+      "failures": 0
+    },
+    {
+      "stage": "pause",
+      "time": 153934.349999999,
+      "phase": "paused",
+      "system": "elysium-lab",
+      "jump": "IDLE",
+      "weather": "rain",
+      "bytes": 17151839.333333336,
+      "peak": 18041255.333333336,
+      "pixels": 176640,
+      "steps": 14,
+      "failures": 0
+    },
+    {
+      "stage": "held",
+      "time": 153934.349999999,
+      "phase": "paused",
+      "system": "elysium-lab",
+      "jump": "IDLE",
+      "weather": "rain",
+      "bytes": 17151839.333333336,
+      "peak": 18041255.333333336,
+      "pixels": 176640,
+      "steps": 14,
+      "failures": 0
+    },
+    {
+      "stage": "reset",
+      "time": 153933.05833333262,
+      "phase": "flying",
+      "system": "elysium-lab",
+      "jump": "IDLE",
+      "weather": "rain",
+      "bytes": 17013671.333333336,
+      "peak": 18041255.333333336,
+      "pixels": 176640,
+      "steps": 14,
+      "failures": 0
+    },
+    {
+      "stage": "retired",
+      "bytes": 2.3283064365386963e-9,
+      "peak": 18041255.333333336,
+      "pixels": 0,
+      "steps": 0,
+      "failures": 0
+    },
+    {
+      "stage": "descending",
+      "time": 32657.42500000355,
+      "phase": "flying",
+      "system": "thalassa-lab",
+      "jump": "IDLE",
+      "weather": "rain",
+      "bytes": 16699139.333333334,
+      "peak": 16699139.333333334,
+      "pixels": 176640,
+      "steps": 14,
+      "failures": 0
+    },
+    {
+      "stage": "climbing",
+      "time": 32673.62500000685,
+      "phase": "flying",
+      "system": "thalassa-lab",
+      "jump": "IDLE",
+      "weather": "rain",
+      "bytes": 17113643.333333336,
+      "peak": 17179179.333333336,
+      "pixels": 176640,
+      "steps": 14,
+      "failures": 0
+    },
+    {
+      "min": 4781.150907032425,
+      "end": 8220.466281841509
+    },
+    {
+      "stage": "retired",
+      "bytes": 2.561137080192566e-9,
+      "peak": 17179179.333333336,
+      "pixels": 0,
+      "steps": 0,
+      "failures": 0
+    },
+    {
+      "stage": "before jump",
+      "time": 41.04999999999983,
+      "phase": "flying",
+      "system": "solara",
+      "jump": "IDLE",
+      "weather": "clear",
+      "bytes": 31400858,
+      "peak": 31400858,
+      "pixels": 0,
+      "steps": 0,
+      "failures": 0
+    },
+    {
+      "stage": "tunnel",
+      "time": 47.72073333333938,
+      "phase": "paused",
+      "system": "solara",
+      "jump": "HYPERSPACE",
+      "weather": "clear",
+      "bytes": 4342425.999999999,
+      "peak": 32460463.333333332,
+      "pixels": 0,
+      "steps": 0,
+      "failures": 0
+    },
+    {
+      "stage": "arrived",
+      "time": 57.37016666666694,
+      "phase": "flying",
+      "system": "vesper",
+      "jump": "COOLDOWN",
+      "weather": "clear",
+      "bytes": 4325375.999999999,
+      "peak": 32460463.333333332,
+      "pixels": 0,
+      "steps": 0,
+      "failures": 0
+    },
+    {
+      "stage": "retired",
+      "bytes": -9.313225746154785e-10,
+      "peak": 32460463.333333332,
+      "pixels": 0,
+      "steps": 0,
+      "failures": 0
+    }
+  ]
+}

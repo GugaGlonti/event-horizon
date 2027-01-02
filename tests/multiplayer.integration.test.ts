@@ -12,6 +12,8 @@ import {
   type WorldSnapshot,
 } from '@/engine/network/protocol';
 import { surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
+import { weatherAt } from '@/engine/planetary/environment';
+import { stormCellsAt } from '@/engine/planetary/stormCells';
 import { terrainHeight } from '@/engine/planetary/terrain';
 import { MAIN_REALM_ID, type RealmId } from '@/engine/realms/realmDirectory';
 import { FUEL_CONFIG, MAX_SUBLIGHT_THROTTLE, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
@@ -961,6 +963,26 @@ describe('real authoritative room protocol', () => {
     const state = await until<WorldSnapshot>(reconnected, 'snapshot');
     expect(state.playerId).toBe(initial.playerId);
     expect(state.players).toBe(1);
+    const room = [...game.rooms].find((candidate) => candidate.roomId === reconnected.roomId);
+    const body = room?.world.system.definition.bodies.find((b) => b.id === 'pelagos');
+    if (!body) throw new Error('Missing authoritative Pelagos');
+    const late = await join('Storm observer');
+    expect(late.roomId).toBe(reconnected.roomId);
+    const joined = await until<WorldSnapshot>(late, 'snapshot');
+    const pilotBody = structuredClone(body);
+    const observerBody = structuredClone(body);
+    const original = stormCellsAt(pilotBody, initial.time).map((cell) => cell.path.id);
+    for (const time of [state.time, joined.time]) {
+      const expected = stormCellsAt(body, time);
+      const cell = expected.find((c) => original.includes(c.path.id));
+      if (!cell) throw new Error('Missing storm after reconnect');
+      const point = new Vector3().copy(cell.center);
+      for (const clientBody of [pilotBody, observerBody]) {
+        expect(stormCellsAt(clientBody, time)).toEqual(expected);
+        expect(weatherAt(clientBody, time, point)).toEqual(weatherAt(body, time, point));
+      }
+    }
+    await late.leave();
     await expect(
       new Client(`ws://127.0.0.1:${game.port}`).reconnect<unknown>(token),
     ).rejects.toThrow();

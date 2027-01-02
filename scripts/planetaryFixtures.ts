@@ -24,29 +24,62 @@ export const verificationScenarios = [
   'coast',
   'forest',
   'ridge',
+  'rime-ridge',
+  'rime-approach',
 ] as const;
+
+/** Vesper at t=242. The ridge crests about 2.2 km ahead in a whiteout. */
+export const rimeRidge = {
+  latitude: -0.20564642,
+  longitude: 4.58921632,
+  heading: 1.5 * Math.PI,
+  speed: 185,
+  altitude: 200,
+};
 export type VerificationScenario = (typeof verificationScenarios)[number];
+
+/** Place the second guest on the adjacent pad before the two-client weather replay. */
+export function placeRimePair(world: MultiplayerWorld, sky: 'storm' | 'clear') {
+  const [, observer] = world.pilots.values();
+  const station = 'rime-regional-0-spaceport';
+  if (world.pilots.size !== 2 || !observer || world.system.definition.id !== 'vesper')
+    throw Error('Expected two guests in Vesper');
+  world.traffic.clear();
+  world.time = sky === 'storm' ? 985679 : 985800;
+  world.system.update(world.time);
+  if (
+    !placeVerificationPilots(world, 'rime-approach') ||
+    !world.simulation.stations?.restorePadLanding(observer.id, station, 'pad-2')
+  )
+    throw Error('Rime Survey approach or observer berth unavailable');
+  return { station, start: world.time };
+}
+
 /** Server-side test fixtures only. No client action can call this function. */
 export function placeVerificationPilots(world: MultiplayerWorld, scenario: VerificationScenario) {
   const { bodies, defaultTargetId } = world.system.definition;
+  const ridge = scenario === 'rime-ridge' ? rimeRidge : null;
+  const survey = scenario === 'rime-approach';
   const body =
-    scenario === 'lunar'
-      ? bodies.find((body) => body.kind === 'moon' && body.landable && body.settlements?.length)
-      : (bodies.find((body) => body.landable) ??
-        bodies.find((body) => body.id === defaultTargetId));
+    ridge || survey
+      ? bodies.find((body) => body.id === 'rime')
+      : scenario === 'lunar'
+        ? bodies.find((body) => body.kind === 'moon' && body.landable && body.settlements?.length)
+        : (bodies.find((body) => body.landable) ??
+          bodies.find((body) => body.id === defaultTargetId));
   const city =
     scenario === 'regional'
       ? body?.settlements?.find((city) => city.kind === 'regional')
       : body?.settlements?.[0];
+  const approach = survey || ['city-approach', 'regional', 'lunar'].includes(scenario);
+  const cityPort = approach || scenario === 'city' || scenario === 'city-pad';
   const zone = body?.landingZones?.[0],
     center = body && world.system.positions.get(body.id),
-    station = ['city', 'city-approach', 'city-pad', 'regional', 'lunar'].includes(scenario)
+    station = cityPort
       ? world.system.definition.stations?.find((s) => s.id === `${city?.id}-spaceport`)
       : world.system.definition.stations?.[0],
     port = station?.ports[0];
-  if (!body || !center) return false;
-  if ((scenario === 'lunar' || scenario === 'regional' || scenario === 'city-approach') && !port)
-    return false;
+  if (!body || !center || (approach && !port)) return false;
   world.encounter.clear();
   for (const [id, ship] of world.simulation.ships)
     if (ship.team === 'hostile') world.simulation.ships.delete(id);
@@ -66,14 +99,15 @@ export function placeVerificationPilots(world: MultiplayerWorld, scenario: Verif
               ? [0.025, 2.22]
               : null;
     const up = surfaceDirection(
-        reference?.[0] ?? zone?.latitude ?? 0,
-        reference?.[1] ?? zone?.longitude ?? 0,
+        ridge?.latitude ?? reference?.[0] ?? zone?.latitude ?? 0,
+        ridge?.longitude ?? reference?.[1] ?? zone?.longitude ?? 0,
       ),
-      orientation = tangentFrame(up);
+      orientation = tangentFrame(up, ridge?.heading);
     const east = new Vector3(1, 0, 0).applyQuaternion(orientation),
       north = new Vector3(0, 0, -1).applyQuaternion(orientation);
     const altitude =
-      scenario === 'river'
+      ridge?.altitude ??
+      (scenario === 'river'
         ? 92
         : scenario === 'coast'
           ? 400
@@ -91,7 +125,7 @@ export function placeVerificationPilots(world: MultiplayerWorld, scenario: Verif
                       ? 13000
                       : scenario === 'low'
                         ? 120
-                        : 5.01;
+                        : 5.01);
     const direction = up
       .clone()
       .multiplyScalar(body.radius)
@@ -111,13 +145,7 @@ export function placeVerificationPilots(world: MultiplayerWorld, scenario: Verif
       new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), body.rotation.tilt),
     );
     const velocity = new Vector3().crossVectors(angularVelocity, point.clone().sub(center));
-    if (
-      ['station', 'hangar', 'city', 'city-approach', 'city-pad', 'regional', 'lunar'].includes(
-        scenario,
-      ) &&
-      station &&
-      port
-    ) {
+    if ((cityPort || scenario === 'station' || scenario === 'hangar') && station && port) {
       const pose = portPose(world.system, station, port);
       point
         .copy(
@@ -141,7 +169,10 @@ export function placeVerificationPilots(world: MultiplayerWorld, scenario: Verif
           ),
         );
     }
-    ship.controller.relocate(point, orientation);
+    if (ridge) {
+      ship.controller.relocate(point, orientation, ridge.speed, 'travel');
+      velocity.add(new Vector3(0, 0, -ridge.speed).applyQuaternion(orientation));
+    } else ship.controller.relocate(point, orientation);
     ship.controller.resolveMotion(point, velocity);
     if (scenario === 'land') {
       ship.controller.travelMode = 'surface';

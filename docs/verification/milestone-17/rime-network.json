@@ -1,0 +1,817 @@
+{
+  "storm": {
+    "samples": [
+      {
+        "stage": "whiteout",
+        "time": 985681.1333333254,
+        "pad": "none",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985680.7666666601,
+            "corrections": 2,
+            "kind": "blizzard",
+            "intensity": 0.8911544376563092,
+            "visibility": 36.439815236099555,
+            "snowCm": 4.596976171305178,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985681.066666659,
+            "corrections": 0,
+            "kind": "blizzard",
+            "intensity": 0.8898616230856581,
+            "visibility": 37.10994356482424,
+            "snowCm": 4.605506160755092,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "holding",
+        "time": 985701.0999999177,
+        "pad": "none",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985701.0666665845,
+            "corrections": 2,
+            "kind": "heavy snow",
+            "intensity": 0.7807552973234259,
+            "visibility": 252.0679773738759,
+            "snowCm": 5.165257233038374,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985701.0333332513,
+            "corrections": 0,
+            "kind": "heavy snow",
+            "intensity": 0.7809837683006999,
+            "visibility": 252.01965527164324,
+            "snowCm": 5.16458804679452,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "landing",
+        "time": 985746.4333330821,
+        "pad": "landed",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985746.2666664161,
+            "corrections": 344,
+            "kind": "snow",
+            "intensity": 0.2504724479750557,
+            "visibility": 11745.121321934124,
+            "snowCm": 6.043059180753524,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985745.4666664191,
+            "corrections": 0,
+            "kind": "snow",
+            "intensity": 0.2638917783440868,
+            "visibility": 11214.844245566357,
+            "snowCm": 6.028112739737412,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "walking",
+        "time": 985750.4333330672,
+        "pad": "landed",
+        "mode": "walking",
+        "clients": [
+          {
+            "time": 985750.3666664008,
+            "corrections": 344,
+            "kind": "snow",
+            "intensity": 0.17982818742512238,
+            "visibility": 15637.594071729787,
+            "snowCm": 6.113355245027856,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985750.3333330676,
+            "corrections": 0,
+            "kind": "snow",
+            "intensity": 0.18041449578510874,
+            "visibility": 15594.70029277474,
+            "snowCm": 6.113305608513627,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "reconnected",
+        "time": 985752.3999997266,
+        "pad": "landed",
+        "mode": "walking",
+        "clients": [
+          {
+            "time": 985752.3333330601,
+            "corrections": 344,
+            "kind": "clear",
+            "intensity": 0.14491417962252529,
+            "visibility": 18700.588176839265,
+            "snowCm": 6.11628379937202,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985752.3333330601,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0.14491417962252529,
+            "visibility": 18700.588176839265,
+            "snowCm": 6.11628379937202,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "departure",
+        "time": 985760.1666663643,
+        "pad": "none",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985760.0333330315,
+            "corrections": 424,
+            "kind": "clear",
+            "intensity": 0.0029871226756474152,
+            "visibility": 91775.64655325691,
+            "snowCm": 6.127749834176442,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985760.1666663643,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0.0004691479751718781,
+            "visibility": 98612.09012767405,
+            "snowCm": 6.127948380233632,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      }
+    ],
+    "maxCells": 4,
+    "maxEvents": 0,
+    "menuElapsed": 2.2999999914318323
+  },
+  "clear": {
+    "samples": [
+      {
+        "stage": "clear",
+        "time": 985802.0999999922,
+        "pad": "none",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985801.7333333269,
+            "corrections": 1,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.889400201401209,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985802.066666659,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.886255965900823,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "holding",
+        "time": 985822.0666665845,
+        "pad": "none",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985821.9666665848,
+            "corrections": 1,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.698545106444342,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          },
+          {
+            "time": 985821.9666665848,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.698545106444342,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          }
+        ]
+      },
+      {
+        "stage": "landing",
+        "time": 985866.3333330862,
+        "pad": "landed",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985866.3333330862,
+            "corrections": 343,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.3011928101898675,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          },
+          {
+            "time": 985866.2666664198,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.301772463018892,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          }
+        ]
+      },
+      {
+        "stage": "walking",
+        "time": 985870.7333330698,
+        "pad": "landed",
+        "mode": "walking",
+        "clients": [
+          {
+            "time": 985870.1666664053,
+            "corrections": 343,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.267862772470159,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          },
+          {
+            "time": 985870.6666664034,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.263515376244544,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          }
+        ]
+      },
+      {
+        "stage": "reconnected",
+        "time": 985872.5333330631,
+        "pad": "landed",
+        "mode": "walking",
+        "clients": [
+          {
+            "time": 985872.4666663967,
+            "corrections": 343,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.24786474983707,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          },
+          {
+            "time": 985872.4666663967,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.24786474983707,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          }
+        ]
+      },
+      {
+        "stage": "departure",
+        "time": 985880.5999996997,
+        "pad": "none",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985880.5666663665,
+            "corrections": 422,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.179569217308147,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          },
+          {
+            "time": 985880.5666663665,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.179569217308147,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          }
+        ]
+      }
+    ],
+    "maxCells": 4,
+    "maxEvents": 0,
+    "menuElapsed": 2.3333333246409893
+  },
+  "stormRepeat": {
+    "samples": [
+      {
+        "stage": "whiteout",
+        "time": 985681.0333333258,
+        "pad": "none",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985680.6999999937,
+            "corrections": 2,
+            "kind": "blizzard",
+            "intensity": 0.8914406371001932,
+            "visibility": 36.29474622284424,
+            "snowCm": 4.595080618097536,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985680.7999999933,
+            "corrections": 0,
+            "kind": "blizzard",
+            "intensity": 0.8910111893340992,
+            "visibility": 36.512866083689765,
+            "snowCm": 4.597923947914172,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "holding",
+        "time": 985701.0333332513,
+        "pad": "none",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985700.999999918,
+            "corrections": 2,
+            "kind": "heavy snow",
+            "intensity": 0.7812120512607856,
+            "visibility": 251.97193590675394,
+            "snowCm": 5.163918860547012,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985700.9666665848,
+            "corrections": 0,
+            "kind": "heavy snow",
+            "intensity": 0.7814401463681792,
+            "visibility": 251.92481799001956,
+            "snowCm": 5.163249674303155,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "landing",
+        "time": 985746.09999975,
+        "pad": "landed",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985745.9666664172,
+            "corrections": 344,
+            "kind": "snow",
+            "intensity": 0.2555192839838968,
+            "visibility": 11539.910436998141,
+            "snowCm": 6.03745426537121,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985745.299999753,
+            "corrections": 0,
+            "kind": "snow",
+            "intensity": 0.26667170906011095,
+            "visibility": 11110.924358937285,
+            "snowCm": 6.024998897857212,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "walking",
+        "time": 985749.6999997366,
+        "pad": "landed",
+        "mode": "walking",
+        "clients": [
+          {
+            "time": 985749.1666664053,
+            "corrections": 344,
+            "kind": "snow",
+            "intensity": 0.20081590231610646,
+            "visibility": 14235.935146608319,
+            "snowCm": 6.097240029432251,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985749.5666664038,
+            "corrections": 0,
+            "kind": "snow",
+            "intensity": 0.1938475467962229,
+            "visibility": 14672.596265286087,
+            "snowCm": 6.104713249938613,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "reconnected",
+        "time": 985751.4333330635,
+        "pad": "landed",
+        "mode": "walking",
+        "clients": [
+          {
+            "time": 985751.3999997303,
+            "corrections": 344,
+            "kind": "snow",
+            "intensity": 0.16156130151621553,
+            "visibility": 17103.258567925885,
+            "snowCm": 6.11489397697142,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985751.3999997303,
+            "corrections": 0,
+            "kind": "snow",
+            "intensity": 0.16156130151621553,
+            "visibility": 17103.258567925885,
+            "snowCm": 6.11489397697142,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "departure",
+        "time": 985759.4999997001,
+        "pad": "none",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985759.3999997005,
+            "corrections": 423,
+            "kind": "clear",
+            "intensity": 0.014924035782619208,
+            "visibility": 69074.07913854605,
+            "snowCm": 6.126806740404722,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985759.4999997001,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0.013041886914084406,
+            "visibility": 71877.46636133637,
+            "snowCm": 6.12695564994768,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      }
+    ],
+    "maxCells": 4,
+    "maxEvents": 0,
+    "menuElapsed": 2.2999999914318323
+  },
+  "stormAfterPadFix": {
+    "samples": [
+      {
+        "stage": "whiteout",
+        "time": 985681.866666656,
+        "pad": "none",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985680.7999999933,
+            "corrections": 2,
+            "kind": "blizzard",
+            "intensity": 0.8910111893340992,
+            "visibility": 36.512866083689765,
+            "snowCm": 4.597923947914172,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985681.4999999907,
+            "corrections": 0,
+            "kind": "blizzard",
+            "intensity": 0.887979903408311,
+            "visibility": 38.13044930236318,
+            "snowCm": 4.61782725662547,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "holding",
+        "time": 985701.0666665845,
+        "pad": "none",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985700.999999918,
+            "corrections": 2,
+            "kind": "heavy snow",
+            "intensity": 0.7812120512607856,
+            "visibility": 251.97193590675394,
+            "snowCm": 5.163918860547012,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985700.999999918,
+            "corrections": 0,
+            "kind": "heavy snow",
+            "intensity": 0.7812120512607856,
+            "visibility": 251.97193590675394,
+            "snowCm": 5.163918860547012,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "landing",
+        "time": 985745.3666664194,
+        "pad": "landed",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985745.299999753,
+            "corrections": 3,
+            "kind": "snow",
+            "intensity": 0.26667170906011095,
+            "visibility": 11110.924358937285,
+            "snowCm": 6.024998897857212,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985745.2666664198,
+            "corrections": 0,
+            "kind": "snow",
+            "intensity": 0.267227037060511,
+            "visibility": 11090.395347082665,
+            "snowCm": 6.024376129482535,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "walking",
+        "time": 985750.9999997318,
+        "pad": "landed",
+        "mode": "walking",
+        "clients": [
+          {
+            "time": 985750.2666664012,
+            "corrections": 3,
+            "kind": "snow",
+            "intensity": 0.18158655185991412,
+            "visibility": 15509.65528543872,
+            "snowCm": 6.1132063354848984,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985750.9666663986,
+            "corrections": 0,
+            "kind": "snow",
+            "intensity": 0.16924297007218253,
+            "visibility": 16454.70510270241,
+            "snowCm": 6.114248702285348,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "reconnected",
+        "time": 985753.3666663896,
+        "pad": "landed",
+        "mode": "walking",
+        "clients": [
+          {
+            "time": 985753.26666639,
+            "corrections": 3,
+            "kind": "clear",
+            "intensity": 0.1281323527869554,
+            "visibility": 20644.221155757303,
+            "snowCm": 6.117673621772354,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985753.1999997236,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0.1293354004697083,
+            "visibility": 20491.542876145544,
+            "snowCm": 6.1175743487438945,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "departure",
+        "time": 985761.3666663598,
+        "pad": "none",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985761.2666663602,
+            "corrections": 3,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 6.129586385205921,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985761.2999996934,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 6.129636021720153,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      }
+    ],
+    "maxCells": 4,
+    "maxEvents": 0,
+    "menuElapsed": 2.3333333246409893
+  },
+  "clearAfterPadFix": {
+    "samples": [
+      {
+        "stage": "clear",
+        "time": 985803.1666666549,
+        "pad": "none",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985801.8333333265,
+            "corrections": 3,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.888456930752119,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          },
+          {
+            "time": 985802.7333333232,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.879967494896617,
+            "cells": ["rime-3046", "rime-3045", "rime-3044", "rime-3043"]
+          }
+        ]
+      },
+      {
+        "stage": "holding",
+        "time": 985822.0333332513,
+        "pad": "none",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985821.9666665848,
+            "corrections": 3,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.698545106444342,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          },
+          {
+            "time": 985821.9666665848,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.698545106444342,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          }
+        ]
+      },
+      {
+        "stage": "landing",
+        "time": 985867.2333330829,
+        "pad": "landed",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985867.0666664168,
+            "corrections": 12,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.294816629061068,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          },
+          {
+            "time": 985867.1666664165,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.293947149815947,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          }
+        ]
+      },
+      {
+        "stage": "walking",
+        "time": 985873.0999997277,
+        "pad": "landed",
+        "mode": "walking",
+        "clients": [
+          {
+            "time": 985873.0666663945,
+            "corrections": 12,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.242647874367915,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          },
+          {
+            "time": 985872.9666663948,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.243517353613042,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          }
+        ]
+      },
+      {
+        "stage": "reconnected",
+        "time": 985875.8333330508,
+        "pad": "landed",
+        "mode": "walking",
+        "clients": [
+          {
+            "time": 985875.4666663855,
+            "corrections": 12,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.221959126933816,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          },
+          {
+            "time": 985875.2666663863,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.223621476331377,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          }
+        ]
+      },
+      {
+        "stage": "departure",
+        "time": 985883.7333330214,
+        "pad": "none",
+        "mode": "seated",
+        "clients": [
+          {
+            "time": 985883.666666355,
+            "corrections": 12,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.153802801653537,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          },
+          {
+            "time": 985883.7333330214,
+            "corrections": 0,
+            "kind": "clear",
+            "intensity": 0,
+            "visibility": 100000,
+            "snowCm": 5.15324868518869,
+            "cells": ["rime-3046", "rime-3045", "rime-3044"]
+          }
+        ]
+      }
+    ],
+    "maxCells": 4,
+    "maxEvents": 0,
+    "menuElapsed": 2.2999999914318323
+  }
+}
