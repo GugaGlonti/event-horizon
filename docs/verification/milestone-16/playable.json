@@ -1,0 +1,95 @@
+{
+  "logs": [
+    {
+      "name": "cancelled loading and late completion",
+      "caller": "scenario/landed-p8",
+      "focus": true,
+      "protectedStorage": "unchanged",
+      "canvases": 0
+    },
+    {
+      "name": "reserved berth, reset and pause return",
+      "caller": "scenario/landed-p8",
+      "focus": true,
+      "protectedStorage": "unchanged",
+      "canvases": 0
+    },
+    {
+      "name": "Pip moving station, pause and reset",
+      "caller": "actor/crew-pip",
+      "focus": true,
+      "protectedStorage": "unchanged",
+      "canvases": 0
+    },
+    {
+      "name": "model inspector and worn ship",
+      "caller": "meridian-peregrine",
+      "focus": true,
+      "protectedStorage": "unchanged",
+      "canvases": 1
+    },
+    {
+      "name": "Walking Scenarios and crowded room",
+      "actor": "crew-socket",
+      "focus": true,
+      "protectedStorage": "unchanged"
+    },
+    {
+      "name": "browser Back into Search Assets",
+      "caller": "scenario/landed-p8",
+      "focus": true,
+      "protectedStorage": "unchanged",
+      "canvases": 1
+    },
+    {
+      "name": "Swift private approach",
+      "caller": "model/meridian-swift",
+      "focus": true,
+      "protectedStorage": "unchanged",
+      "canvases": 0
+    },
+    {
+      "name": "refused parked berth",
+      "caller": "scenario/landed-p8",
+      "focus": true,
+      "protectedStorage": "unchanged",
+      "canvases": 0
+    },
+    {
+      "name": "refused private berth",
+      "caller": "pad/orbital/hangar-1",
+      "focus": true,
+      "protectedStorage": "unchanged",
+      "canvases": 0
+    },
+    {
+      "name": "Walkthrough",
+      "caller": "02/1",
+      "focus": true,
+      "protectedStorage": "unchanged",
+      "canvases": 0
+    },
+    {
+      "name": "Flight",
+      "caller": "site/orbital/all",
+      "focus": true,
+      "protectedStorage": "unchanged",
+      "canvases": 0
+    },
+    {
+      "name": "Boarding",
+      "caller": "pad/orbital/hangar-1",
+      "focus": true,
+      "protectedStorage": "unchanged",
+      "canvases": 0
+    },
+    {
+      "name": "Approach",
+      "caller": "pad/orbital/hangar-1",
+      "focus": true,
+      "protectedStorage": "unchanged",
+      "canvases": 0
+    }
+  ],
+  "errors": []
+}

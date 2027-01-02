@@ -1,0 +1,123 @@
+{
+  "errors": [],
+  "cities": {
+    "helios": {
+      "metrics": {
+        "buildings": 192,
+        "footprint": 2213056.0546875,
+        "graded": 3808455.46875,
+        "preserved": 38110183.59375,
+        "dryLand": 41918639.0625,
+        "extent": 6480,
+        "shares": {
+          "buildings": 505316.6015625,
+          "streets": 630969.43359375,
+          "vegetation": 73255.95703125,
+          "water": 658164.55078125,
+          "other": 345349.51171875
+        }
+      },
+      "options": {
+        "pattern": "branching",
+        "stage": "2",
+        "direction": "north",
+        "density": 70
+      },
+      "preview": {
+        "buildings": 51,
+        "footprint": 1728669.7265625,
+        "graded": 2693598.046875,
+        "preserved": 39225041.015625,
+        "dryLand": 41918639.0625,
+        "extent": 6480,
+        "shares": {
+          "buildings": 254865.234375,
+          "streets": 464879.8828125,
+          "vegetation": 74964.55078125,
+          "water": 658164.55078125,
+          "other": 275795.5078125
+        }
+      },
+      "previewWaitMs": 489
+    },
+    "haven": {
+      "metrics": {
+        "buildings": 132,
+        "footprint": 1114174.7699925923,
+        "graded": 2499895.95763667,
+        "preserved": 8324584.000796683,
+        "dryLand": 10800836.992489548,
+        "extent": 3375.370803095866,
+        "shares": {
+          "buildings": 124589.15876028883,
+          "streets": 216611.2909050975,
+          "vegetation": 61637.83032621421,
+          "water": 571815.9483381133,
+          "other": 139520.54166287847
+        }
+      },
+      "options": {
+        "pattern": "grid",
+        "stage": "2",
+        "direction": "east",
+        "density": 70
+      },
+      "preview": {
+        "buildings": 45,
+        "footprint": 982206.8424499112,
+        "graded": 2369859.644958472,
+        "preserved": 8454620.313474942,
+        "dryLand": 10800836.992489548,
+        "extent": 3375.370803095866,
+        "shares": {
+          "buildings": 76395.36789099881,
+          "streets": 156963.02388931892,
+          "vegetation": 64882.94329857522,
+          "water": 571815.9483381133,
+          "other": 112149.55903290496
+        }
+      },
+      "previewWaitMs": 498
+    },
+    "rime": {
+      "metrics": {
+        "buildings": 94,
+        "footprint": 545093.5815788433,
+        "graded": 1446563.238153388,
+        "preserved": 9969858.772401962,
+        "dryLand": 11416422.010556297,
+        "extent": 3378.8196179363877,
+        "shares": {
+          "buildings": 129973.13402108988,
+          "streets": 222880.2141850856,
+          "vegetation": 5187.311975823096,
+          "water": 0,
+          "other": 187052.92139684476
+        }
+      },
+      "options": {
+        "pattern": "branching",
+        "stage": "2",
+        "direction": "east",
+        "density": 70
+      },
+      "preview": {
+        "buildings": 23,
+        "footprint": 399771.4236889934,
+        "graded": 1070289.5634892166,
+        "preserved": 10346132.447066383,
+        "dryLand": 11416422.010556297,
+        "extent": 3378.8196179363877,
+        "shares": {
+          "buildings": 70783.58169994426,
+          "streets": 162432.5451533859,
+          "vegetation": 5187.311975823096,
+          "water": 0,
+          "other": 161367.9848598401
+        }
+      },
+      "previewWaitMs": 410
+    }
+  },
+  "passed": true
+}

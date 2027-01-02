@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { playAssetArchitecture } from './playAssetArchitecture.mjs';
+import { playAssetInspectors } from './playAssetInspectors.mjs';
+import { playAssetNavigation } from './playAssetNavigation.mjs';
+import { playAssetStatistics } from './playAssetStatistics.mjs';
+import { playAssetTests } from './playAssetTests.mjs';
 
 const [base = 'http://127.0.0.1:43170', suite = 'tour', output = 'test-results/structures'] =
   process.argv.slice(2);
@@ -8,6 +14,12 @@ if (
   !process.env.PLAYWRIGHT_MODULE ||
   ![
     'assets',
+    'search',
+    'playable',
+    'statistics',
+    'navigation',
+    'inspectors',
+    'architecture',
     'usage',
     'sidebar',
     'ports',
@@ -24,7 +36,7 @@ if (
   ].includes(suite)
 )
   throw Error(
-    'Set PLAYWRIGHT_MODULE and select assets, usage, sidebar, ports, elevators, station-elevators, kit-lifts, tour, spaceport, construction, lifetime, catalogue, finishes or performance.',
+    'Set PLAYWRIGHT_MODULE and select assets, search, navigation, playable, statistics, inspectors, architecture, usage, sidebar, ports, elevators, station-elevators, kit-lifts, tour, spaceport, construction, lifetime, catalogue, finishes or performance.',
   );
 const ids = Array.from({ length: 26 }, (_, i) => String(i + 1).padStart(2, '0'));
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
@@ -75,7 +87,8 @@ const report = (x) => {
   logs.push(x);
 };
 async function enter() {
-  await page.locator('[data-realm-id="structure-lab"]').click();
+  await page.locator('[data-launch-id="structure-lab"]').click();
+  await page.getByRole('tab', { name: 'Architecture', exact: true }).click();
   await page
     .getByRole('complementary', { name: 'Parts catalogue' })
     .locator('img')
@@ -166,7 +179,9 @@ async function assets() {
   await panel.getByText(/^Fleet · /).waitFor();
   await panel.getByText('Lab examples · 2').waitFor();
   await press('Escape');
-  await click('Capital Ships');
+  await click('Multi-seat');
+  await page.getByLabel('Asset statistics').getByText('Foundry T-36 Tern').waitFor();
+  await click('Capital');
   assert.equal(await page.getByLabel('Category', { exact: true }).inputValue(), 'capital');
   await page.setViewportSize({ width: 1060, height: 630 });
   await click('Materials');
@@ -183,7 +198,7 @@ async function assets() {
   await ready();
   await stat();
   await click('Distribution');
-  await select('Asset category', 'Spacecraft');
+  await select('Asset category', 'Single-seat');
   await page.getByRole('button', { name: /Peregrine · Assignments · 1/ }).click();
   await panel.getByText(/^Fleet · /).waitFor();
   await press('Escape');
@@ -199,18 +214,110 @@ async function assets() {
   await click('Walking Scenarios');
   await counter('scenario/survey-course');
   await panel.getByText('3 lab roles · Selectable actors').waitFor();
-  await panel.getByRole('button', { name: 'Start ↗' }).click();
+  await panel.getByRole('button', { name: 'Test in Game' }).click();
   await page.locator('[data-walk]').waitFor();
   await shot('assets-course');
-  await click('Back to stage');
+  await click('Back to library');
+  await panel.getByText('3 lab roles · Selectable actors').waitFor();
+  await page.keyboard.press('Escape');
   await ready();
   await click('Return to realm selection');
-  assert.equal(
-    await page.locator('[data-realm-id="character-lab"], [data-realm-id="asset-lab"]').count(),
-    0,
-  );
+  await page.getByRole('button', { name: 'Enter Characters & Walking' }).waitFor();
+  assert.equal(await page.locator('[data-realm-id="asset-lab"]').count(), 0);
   await page.getByRole('button', { name: 'Enter Asset Library' }).waitFor();
   await shot('assets-launcher');
+}
+
+// Fail only the placement survey. The catalogue and all inspectors run normally.
+async function searchAssets() {
+  const panel = page.getByRole('dialog', { name: 'Asset usage' });
+  const result = (key) => panel.locator(`[data-asset-key="${key}"]`);
+  const query = panel.getByLabel('Search usage');
+  const pending = Promise.withResolvers();
+  let requests = 0;
+  let glbs = 0;
+  page.on('request', (request) => {
+    if (request.url().includes('.glb')) glbs++;
+  });
+  const survey = /\/usage\.worker\.ts(?:\?|$)/;
+  await page.route(survey, async (route) => {
+    requests++;
+    await pending.promise;
+    await route.fulfill({
+      contentType: 'text/javascript',
+      body: "self.onmessage = () => self.postMessage({error:'Test survey failure'})",
+    });
+  });
+  await page.setViewportSize({ width: 980, height: 600 });
+  await page.goto(new URL('?realm=assets&tab=statistics&usage=', base).href);
+  await query.waitFor();
+  assert(await query.evaluate((el) => el === document.activeElement));
+  await panel.getByText('Counting placements and assignments…').waitFor();
+  await panel.locator('[data-asset-key]').first().press('End');
+  assert(
+    await panel
+      .locator('[data-asset-key][aria-pressed=true]')
+      .evaluate((el) => el === document.activeElement),
+  );
+  await select('Usage category', 'Sources');
+  await panel.getByText('Sources require the placement survey.').waitFor();
+  await select('Usage category', 'Production models');
+  await query.fill('crew-pip');
+  const pip = result('actor/crew-pip');
+  await pip.click();
+  const unknown = async () => {
+    assert.equal(await panel.locator('[data-placements]').count(), 0);
+    assert.deepEqual((await pip.textContent()).match(/—/g), ['—', '—', '—']);
+    assert(await panel.getByLabel('Sort usage').isDisabled());
+    assert(await panel.getByRole('button', { name: 'Unused' }).isDisabled());
+    assert.equal(await panel.locator('img,canvas').count(), 0);
+  };
+  await unknown();
+  await shot('search-pending');
+  assert(requests > 0);
+  pending.resolve();
+  await panel.getByText(/Test survey failure/).waitFor();
+  await page.unroute(survey);
+  await unknown();
+  await shot('search-failed');
+  assert.equal(await page.locator('canvas').count(), 0);
+  assert.equal(glbs, 0);
+  report({
+    state: 'pending and failed',
+    width: 980,
+    glbs,
+    selected: 'actor/crew-pip',
+    counts: 'unknown',
+  });
+
+  await panel.getByRole('button', { name: '3D Models ↗' }).click();
+  await page.getByLabel('Asset statistics').getByText('Pip', { exact: true }).waitFor();
+  await click('Character stage ↗');
+  await page.getByText('Ready', { exact: true }).waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('actor'), 'crew-pip');
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await click('Search Assets');
+  await select('Usage category', 'Animations');
+  await query.fill('crew-pip happy');
+  const clip = result('clip/crew-pip/Happy');
+  await clip.click();
+  await panel.getByRole('button', { name: 'Retry' }).click();
+  await panel.getByText('Counting placements and assignments…').waitFor();
+  await panel.locator('[data-asset-key="clip/crew-pip/Happy"][data-placements="1"]').waitFor();
+  assert.equal(await clip.getAttribute('aria-pressed'), 'true');
+  assert.equal(await query.inputValue(), 'crew-pip happy');
+  assert.equal(await page.getByLabel('Usage category').inputValue(), 'Animations');
+  await shot('search-retry');
+  await select('Usage category', 'Cities');
+  await query.fill('Port Helios');
+  await panel.locator('summary').first().click();
+  await panel.getByRole('button', { name: 'Source', exact: true }).first().click();
+  const source = await panel
+    .locator('[data-asset-key][aria-pressed=true]')
+    .getAttribute('data-asset-key');
+  assert(source.startsWith('source/') || /^\d{2}\//.test(source));
+  await shot('search-source');
+  report({ state: 'recovered', width: 1600, clip: 'clip/crew-pip/Happy', placements: 1, source });
 }
 
 async function usage() {
@@ -577,7 +684,7 @@ async function tour() {
     .waitFor();
   await shot('compact');
   const headers = page.locator('header');
-  assert.equal(await headers.count(), 2);
+  assert.equal(await headers.count(), 3); // Library, categories and kit controls.
   assert(await headers.evaluateAll((rows) => rows.every((el) => el.scrollWidth <= el.clientWidth)));
 }
 async function spaceport() {
@@ -774,15 +881,28 @@ async function lifetime() {
   await enter();
 }
 async function catalogue() {
+  const { usage, kits } = JSON.parse(
+    gunzipSync(await readFile('docs/verification/milestone-16/inventory.json.gz')).toString(),
+  );
   for (const id of ids) {
     if (id !== '01') await choose(id);
     const parts = page.getByRole('complementary', { name: 'Parts catalogue' });
-    await parts.locator('img').nth(5).waitFor();
+    const cards = parts.locator('button[data-inspector-key]');
+    await cards.first().waitFor();
+    const keys = await cards.evaluateAll((nodes) => nodes.map((n) => n.dataset.inspectorKey));
+    const expected = Object.values(usage).filter(
+      (r) => r.kind === 'Parts' && r.kit.id === id && r.kit.variant === 0,
+    );
+    for (const part of expected) assert(keys.includes(part.key), part.key);
+    assert.equal(new Set(keys).size, keys.length);
+    await parts
+      .locator('img')
+      .nth(keys.length - 1)
+      .waitFor();
     await shot(`exploded-${id}`);
-    const cards = parts.locator('button[aria-pressed]');
-    assert.equal(await cards.count(), 6);
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < keys.length; i++) {
       await cards.nth(i).click();
+      assert.equal(await cards.nth(i).getAttribute('aria-pressed'), 'true');
       await page.waitForFunction(() => document.querySelector('footer')?.textContent.includes('×'));
       await wait(95);
     }
@@ -797,7 +917,7 @@ async function catalogue() {
         .getByRole('complementary', { name: 'Kit layout' })
         .locator('button[aria-pressed]')
         .allTextContents();
-      assert(variants.length >= 2);
+      for (const variant of kits[id]) assert(variants.includes(variant), `${id} / ${variant}`);
       report([id, variants]);
       for (const variant of variants) {
         await click(variant);
@@ -871,6 +991,7 @@ async function sample(id) {
     frames: frames.length,
     draws: average(1),
     triangles: average(2),
+    rafMedian: sorted[Math.floor(frames.length * 0.5)].toFixed(1),
     rafP95: sorted[Math.floor(frames.length * 0.95)].toFixed(1),
   });
 }
@@ -913,8 +1034,16 @@ async function performanceRun() {
 }
 try {
   if (suite === 'performance') await page.addInitScript(counters);
-  await page.goto(base);
-  await enter();
+  if (suite === 'playable') await playAssetTests({ page, base, shot, report });
+  else if (suite === 'statistics') await playAssetStatistics({ page, base, shot, report });
+  else if (suite === 'navigation') await playAssetNavigation({ page, base, shot, report });
+  else if (suite === 'architecture') await playAssetArchitecture({ page, base, shot, report });
+  else if (suite === 'inspectors') await playAssetInspectors({ page, base, shot, report });
+  else if (suite === 'search') await searchAssets();
+  else {
+    await page.goto(base);
+    await enter();
+  }
   await page.mouse.move(8, 8);
   if (suite === 'assets') await assets();
   if (suite === 'usage') await usage();

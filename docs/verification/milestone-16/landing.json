@@ -1,0 +1,111 @@
+{
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "errors": [],
+  "views": {
+    "helios-3": {
+      "draws": 104,
+      "triangles": 313904,
+      "geometries": 107,
+      "textures": 26,
+      "room": "Pad 03",
+      "berth": "pad-3"
+    },
+    "helios-support": {
+      "draws": 91,
+      "triangles": 316584,
+      "geometries": 110,
+      "textures": 30,
+      "room": "Pad 03",
+      "berth": "pad-3"
+    },
+    "helios-Boarding-walking": {
+      "draws": 141,
+      "triangles": 322999,
+      "geometries": 200,
+      "textures": 40,
+      "room": "Pad 03",
+      "berth": "pad-3"
+    },
+    "helios-Approach-walking": {
+      "draws": 137,
+      "triangles": 320435,
+      "geometries": 255,
+      "textures": 46,
+      "room": "Pad 03",
+      "berth": "pad-3"
+    },
+    "empty-edited": {
+      "draws": 53,
+      "triangles": 107116,
+      "geometries": 59,
+      "textures": 17,
+      "room": "Spot 01",
+      "berth": "spot-1"
+    },
+    "manta-osprey": {
+      "draws": 84,
+      "triangles": 277576,
+      "geometries": 86,
+      "textures": 18,
+      "room": "Manta Pad 06",
+      "berth": "hangar-5"
+    },
+    "manta-Boarding-walking": {
+      "draws": 92,
+      "triangles": 230946,
+      "geometries": 149,
+      "textures": 32,
+      "room": "Manta Pad 06",
+      "berth": "hangar-5"
+    },
+    "manta-Approach-walking": {
+      "draws": 99,
+      "triangles": 260956,
+      "geometries": 160,
+      "textures": 39,
+      "room": "Manta Pad 06",
+      "berth": "hangar-5"
+    }
+  },
+  "landing": [
+    {
+      "host": "helios",
+      "port": "pad-3",
+      "model": "peregrine",
+      "mode": "Boarding",
+      "authored": "Approach · 100  ·  180  ·  1916 m",
+      "draft": "Approach · 100.5  ·  180  ·  1916 m",
+      "returned": true
+    },
+    {
+      "host": "helios",
+      "port": "pad-3",
+      "model": "peregrine",
+      "mode": "Approach",
+      "authored": "Approach · 100  ·  180  ·  1916 m",
+      "draft": "Approach · 100.5  ·  180  ·  1916 m",
+      "returned": true
+    },
+    {
+      "host": "orbital",
+      "port": "hangar-5",
+      "model": "osprey",
+      "mode": "Boarding",
+      "authored": "Approach · -15.2  ·  55  ·  294 m",
+      "draft": "Approach · -14.7  ·  55  ·  294 m",
+      "returned": true
+    },
+    {
+      "host": "orbital",
+      "port": "hangar-5",
+      "model": "osprey",
+      "mode": "Approach",
+      "authored": "Approach · -15.2  ·  55  ·  294 m",
+      "draft": "Approach · -14.7  ·  55  ·  294 m",
+      "returned": true
+    }
+  ]
+}

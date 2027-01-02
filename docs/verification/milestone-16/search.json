@@ -1,0 +1,19 @@
+{
+  "logs": [
+    {
+      "state": "pending and failed",
+      "width": 980,
+      "glbs": 0,
+      "selected": "actor/crew-pip",
+      "counts": "unknown"
+    },
+    {
+      "state": "recovered",
+      "width": 1600,
+      "clip": "clip/crew-pip/Happy",
+      "placements": 1,
+      "source": "source/heliosGeometry/Passenger terminal"
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,45 @@
+{
+  "logs": [
+    {
+      "part": "08/2/Approach lights",
+      "installed": "installed/eclipse/portParts/Approach lights#berth-1",
+      "kitFraming": "pixel match",
+      "siteFraming": "pose match",
+      "surveyRetry": true,
+      "history": true
+    },
+    {
+      "layouts": [
+        "terminal",
+        "route",
+        "port",
+        "campus",
+        "wheel",
+        "boarding",
+        "reception",
+        "medical",
+        "engineering",
+        "relay",
+        "access"
+      ]
+    },
+    {
+      "area": "site/helios/port",
+      "sites": [
+        "helios",
+        "haven",
+        "rime",
+        "orbital",
+        "eclipse",
+        "foundry",
+        "vesper-outpost",
+        "meridian-orbital",
+        "pelagia-orbital",
+        "ignis-orbital",
+        "elysion-orbital"
+      ],
+      "canvases": 0
+    }
+  ],
+  "errors": []
+}

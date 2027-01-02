@@ -1,0 +1,9 @@
+{
+  "logs": [
+    "Floor 3 · E → 4 · 1–4 Choose floor   /   66 draws · 52k tris · 37 geo · 8 tex · X 0.0 m · Y 12.00 m · Z -3.5 m",
+    "Floor 1 · E → 2 · 1–4 Choose floor   /   40 draws · 51k tris · 37 geo · 8 tex · X 0.0 m · Y 0.00 m · Z -3.5 m",
+    "Floor 2 · E → 1 · 1–2 Choose floor   /   65 draws · 72k tris · 36 geo · 8 tex · X 0.0 m · Y 8.00 m · Z -3.5 m",
+    "Floor 1 · E → 2 · 1–2 Choose floor   /   70 draws · 73k tris · 39 geo · 9 tex · X 0.8 m · Y 0.00 m · Z -3.5 m"
+  ],
+  "errors": []
+}

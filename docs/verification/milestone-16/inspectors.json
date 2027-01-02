@@ -1,0 +1,19 @@
+{
+  "logs": [
+    {
+      "actor": "crew-pip",
+      "clip": "Walk",
+      "productionPoseChanged": true,
+      "comparison": "play, pause, step and return",
+      "rig": "rig/crew-pip",
+      "species": "Cowl / Slither"
+    },
+    {
+      "pilot": "save, seated draft, production, stage, cancel, reopen",
+      "combat": "Fire rifle · recoil",
+      "factory": "meridian-peregrine",
+      "canvasesAtExit": 0
+    }
+  ],
+  "errors": []
+}

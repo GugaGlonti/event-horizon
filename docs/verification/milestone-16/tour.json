@@ -1,0 +1,14 @@
+{
+  "logs": [
+    "01 Passenger Gallery   /   103 draws · 152k tris · 41 geo · 9 tex · X 0.0 m · Y 0.00 m · Z -1.0 m",
+    "02 Rooms & Concourses   /   217 draws · 317k tris · 97 geo · 9 tex · X 0.0 m · Y 0.00 m · Z -14.0 m",
+    "03 Doors & Airlocks   /   70 draws · 115k tris · 97 geo · 9 tex · X 0.0 m · Y 0.00 m · Z -32.5 m",
+    "04 Vertical Access   /   313 draws · 312k tris · 289 geo · 9 tex · X 0.0 m · Y 0.00 m · Z -49.1 m",
+    "05 Service Corridors   /   279 draws · 293k tris · 289 geo · 9 tex · X 0.0 m · Y 3.20 m · Z -69.3 m",
+    "06 Furniture & Interiors   /   179 draws · 205k tris · 289 geo · 9 tex · X 0.0 m · Y 3.20 m · Z -81.1 m",
+    "07 Workshops & Machinery   /   188 draws · 265k tris · 289 geo · 9 tex · X 0.0 m · Y 3.20 m · Z -93.4 m",
+    "08 Hangars & Landing Pads   /   133 draws · 177k tris · 289 geo · 9 tex · X 0.0 m · Y 3.20 m · Z -105.2 m",
+    "09 Exterior Architecture   /   116 draws · 163k tris · 317 geo · 9 tex · X 0.0 m · Y 3.20 m · Z -129.3 m"
+  ],
+  "errors": []
+}

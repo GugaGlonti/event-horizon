@@ -30,7 +30,18 @@ const choose = async (name, value) => {
   await field.blur();
 };
 const shot = (name) => page.screenshot({ path: join(out, `${name}.jpg`), quality: 92 });
-const storage = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+// Kit, site, survey and assembly orbits persist per tab. Keep checking all other keys.
+const storage = () =>
+  page.evaluate(() =>
+    JSON.stringify([
+      localStorage,
+      Object.fromEntries(
+        Object.entries(sessionStorage).filter(
+          ([key]) => !/^event-horizon:assets:camera:v1:(kit|site|terrain|assembly)\//.test(key),
+        ),
+      ),
+    ]),
+  );
 const ready = async () => {
   await page.locator('aside[aria-busy="false"] [data-footprint]').waitFor();
   await page.locator('[data-terrain-mode] canvas').waitFor();
@@ -60,7 +71,8 @@ const measurement = () =>
   });
 try {
   await page.goto(url);
-  await page.locator('[data-realm-id="structure-lab"]').click();
+  await page.locator('[data-launch-id="structure-lab"]').click();
+  await page.getByRole('tab', { name: 'Architecture', exact: true }).click();
   await page.locator('[aria-label="Parts catalogue"] img').nth(5).waitFor();
   const before = await storage();
   await tab('Cities');

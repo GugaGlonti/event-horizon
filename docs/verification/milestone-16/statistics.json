@@ -1,0 +1,49 @@
+{
+  "logs": [
+    {
+      "cancelledPendingVisit": true,
+      "starts": 2,
+      "stops": 2,
+      "replies": 1,
+      "unchanged": true
+    },
+    {
+      "key": "clip/crew-plumbline/Idle",
+      "action": "inspect",
+      "rows": 80,
+      "restored": ["filters", "sort", "scroll", "focus"]
+    },
+    {
+      "key": "actor/crew-pip",
+      "action": "where",
+      "rows": 1,
+      "restored": ["filters", "sort", "scroll", "focus"]
+    },
+    {
+      "key": "actor/crew-pip",
+      "action": "inspect",
+      "rows": 1,
+      "restored": ["filters", "sort", "scroll", "focus"]
+    },
+    {
+      "key": "13/2/Parts case",
+      "action": "where",
+      "rows": 1,
+      "restored": ["filters", "sort", "scroll", "focus"]
+    },
+    {
+      "key": "08",
+      "action": "helios",
+      "rows": 18,
+      "restored": ["filters", "sort", "scroll", "focus"]
+    },
+    {
+      "playback": "landed-p8",
+      "starts": 2,
+      "stops": 2,
+      "replies": 1,
+      "unchanged": true
+    }
+  ],
+  "errors": []
+}

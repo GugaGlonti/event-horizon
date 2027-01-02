@@ -207,7 +207,8 @@ try {
       ]),
     );
 
-  await page.locator('[data-realm-id="structure-lab"]').click();
+  await page.locator('[data-launch-id="structure-lab"]').click();
+  await page.getByRole('tab', { name: 'Architecture', exact: true }).click();
   await page.locator('[aria-label="Parts catalogue"] img').nth(5).waitFor();
   assert.deepEqual(
     await page
@@ -274,15 +275,28 @@ try {
     await page.getByRole('button', { name: /Inspect landing spots/i }).click();
     await ready();
     assert.equal(await selected('Environment'), 'helios');
-    assert.equal((await choices('Hull')).length, 12);
+    const hulls = await choices('Hull');
+    assert.deepEqual(hulls.sort(), [
+      'bastion',
+      'finch',
+      'gantry',
+      'harrow',
+      'mule',
+      'nomad',
+      'osprey',
+      'parallax',
+      'peregrine',
+      'rampart',
+      'swift',
+      'tern',
+      'wayfarer',
+    ]);
     await choose('Landing spot', 'pad-3');
     await capture('helios-3');
     assert.equal((await read()).berth, 'pad-3');
     await page.getByLabel('Walkable surfaces').check();
     await click('Top');
     await capture('helios-support');
-    await click('Test boarding');
-    await ready();
     const roundTrip = async (id, port) => {
       await page.getByRole('button', { name: 'F · Exit ship' }).waitFor();
       await page.keyboard.press('f');
@@ -304,7 +318,56 @@ try {
       await page.keyboard.press('Escape');
       await ready();
     };
-    await roundTrip('helios', 'pad-3');
+    report.landing = [];
+    async function workflows(id, host, port, model) {
+      const marks = page.getByRole('checkbox', { name: 'Marks', exact: true });
+      const original = await marks.isChecked();
+      await marks.click();
+      const approach = page.locator('aside p').filter({ hasText: /^Approach ·/ });
+      const authored = await approach.textContent();
+      await click('Edit');
+      const x = page.getByLabel('Approach X', { exact: true });
+      await x.fill(String(Number(await x.inputValue()) + 0.5));
+      await click('Apply placement');
+      const draft = await approach.textContent();
+      assert.notEqual(draft, authored);
+      await page.getByText(/· Draft/).waitFor();
+      for (const mode of ['Boarding', 'Approach']) {
+        await click(mode === 'Boarding' ? 'Test boarding' : 'Test landing');
+        if (mode === 'Approach') {
+          await page.waitForFunction(
+            () =>
+              window.eventHorizonLab?.status().scenarioId === 'landing-approach' &&
+              window.eventHorizonLab.status().padStatus === 'aligning',
+          );
+          await shot(`${id}-inbound`);
+          await page.waitForFunction(
+            () => window.eventHorizonLab?.status().surface.phase === 'landed',
+            null,
+            { timeout: 90000 },
+          );
+        }
+        await ready();
+        const state = await read();
+        assert.equal(state.scenarioId, `landing-${mode.toLowerCase()}`);
+        assert.equal(state.model, model);
+        assert.equal(state.berth, port);
+        await roundTrip(`${id}-${mode}`, port);
+        assert.equal(await selected('Environment'), host);
+        assert.equal(await selected('Landing spot'), port);
+        assert.equal(await field('Hull').inputValue(), model);
+        assert.equal(await marks.isChecked(), !original);
+        await page.getByText(/· Draft/).waitFor();
+        assert.equal(await approach.textContent(), draft);
+        report.landing.push({ host, port, model, mode, authored, draft, returned: true });
+      }
+      await click('Reset spot');
+      await ready();
+      assert.equal(await marks.isChecked(), original);
+      assert.equal(await approach.textContent(), authored);
+      assert.equal(await page.getByText(/· Draft/).count(), 0);
+    }
+    await workflows('helios', 'helios', 'pad-3', 'peregrine');
     await choose('Environment', 'landing-studio');
     await ready();
     await page.setViewportSize({ width: 980, height: 600 });
@@ -327,19 +390,7 @@ try {
     await choose('Hull', 'osprey');
     await capture('manta-osprey');
     assert.equal((await read()).model, 'osprey');
-    await click('Test landing');
-    await page.waitForFunction(
-      () =>
-        window.eventHorizonLab?.status().scenarioId === 'landing-approach' &&
-        window.eventHorizonLab.status().padStatus === 'aligning',
-    );
-    await shot('manta-inbound');
-    await page.waitForFunction(
-      () => window.eventHorizonLab?.status().surface.phase === 'landed',
-      null,
-      { timeout: 90000 },
-    );
-    await roundTrip('manta', 'hangar-5');
+    await workflows('manta', 'orbital', 'hangar-5', 'osprey');
     await click('Open station ↗');
     await ready();
     assert.equal(await selected('Station'), 'orbital');
@@ -368,7 +419,12 @@ try {
         if (id === 'eclipse' || id === 'foundry') await scope('hangar', 'Authored');
       } else if (id !== 'helios') await choose('City', id);
       await ready();
-      await choose('Bookmark', '1');
+      if (id === 'eclipse' || id === 'foundry') {
+        // The second hangar bookmark is a walkable berth on both authored stations.
+        await bookmark('Berth exterior');
+        await click('Noclip');
+      } else if (id in stationSystems && id !== 'orbital') await bookmark('Berth approach');
+      else await choose('Bookmark', '1');
       await page.getByRole('button', { name: 'Noclip', pressed: true }).waitFor();
       await page.keyboard.press('c');
       assert.equal((await read()).camera, 'chase');

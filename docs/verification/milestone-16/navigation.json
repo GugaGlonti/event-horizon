@@ -1,0 +1,30 @@
+{
+  "logs": [
+    {
+      "catalogue": "keyboard, scroll, focus, history, reload, Escape",
+      "survey": "late",
+      "clip": "clip/crew-pip/Walk"
+    },
+    {
+      "actor": "crew-pip",
+      "compatible": "Walk",
+      "stageOnly": "Trot",
+      "modal": "closed first"
+    },
+    {
+      "aliases": ["structure-lab", "character-lab"],
+      "site": "eclipse",
+      "bookmark": "Observation window"
+    },
+    {
+      "spot": "declined exit and Back, then reset"
+    },
+    {
+      "storage": "blocked",
+      "stale": "corrected",
+      "historyState": "preserved",
+      "model": "aster-wayfarer"
+    }
+  ],
+  "errors": []
+}
