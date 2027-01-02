@@ -39,7 +39,6 @@ import {
 import { CollisionReadout } from '@/features/flight/components/CollisionReadout';
 import { ContextActionControl } from '@/features/flight/components/ContextActionControl';
 import { FlightMenu } from '@/features/flight/components/FlightMenu';
-import { FpsCounter } from '@/features/flight/components/FpsCounter';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { formatBurnRate, getFuelRange } from '@/features/flight/flightInstruments';
 import { landingPad } from '@/features/flight/proximity';
@@ -207,7 +206,6 @@ export function FlightHud(props: FlightHudProps) {
     <>
       {wreck && (
         <>
-          <FpsCounter />
           <CombatHud session={session} />
           {session.developerTools && <FlightTestPanel session={session} {...testSetup} destroyed />}
         </>
@@ -420,7 +418,6 @@ function FlightInstruments({
     ));
   const walkingHud = away && (
     <>
-      {!pauseMenuOpen && <FpsCounter />}
       {testPanel}
       {access}
       {directed?.phase === 'gameplay' && !session.visit?.focus && !pauseMenuOpen && (
@@ -635,7 +632,6 @@ function FlightInstruments({
           />
         ) : null)}
       {!away && testPanel}
-      {!away && !busy && details && <FpsCounter />}
       <CollisionGuidance ref={guidanceRef} />
       <HyperspaceLaneMap exploration={session.exploration} />
       <header

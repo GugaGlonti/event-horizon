@@ -7,8 +7,6 @@ import type { DisplayPriorities } from '@/features/flight/displayPriorities';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { cockpitSurfaceCue, surfaceInstruments } from '@/features/planets/descentTape';
 import { PlanetaryInstruments } from '@/features/planets/PlanetaryInstruments';
-import { useMultiplayerStore } from '@/stores/multiplayerStore';
-import { useRenderStatsStore } from '@/stores/renderStatsStore';
 export function PlanetaryHud({
   session,
   planet,
@@ -28,7 +26,6 @@ export function PlanetaryHud({
   recessed: boolean;
   primary: boolean;
 }) {
-  const debug = useMultiplayerStore((s) => s.debug);
   const surface = planet
     ? surfaceInstruments(planet, passing, !!session.autopilotStation)
     : 'hidden';
@@ -37,7 +34,7 @@ export function PlanetaryHud({
     (details ||
       session.automaticGear ||
       (recessed ? cockpitSurfaceCue(planet, passing) : surface !== 'hidden'));
-  if (!showSurface && !station && !(import.meta.env.DEV && debug)) return null;
+  if (!showSurface && !station) return null;
   const freeBerths = station?.phase === 'none' ? freeBerthApproach(station.ports) : null;
   const manualApproach = !session.autopilotActive && (!planet || planet.phase === 'flying');
   return (
@@ -190,42 +187,6 @@ export function PlanetaryHud({
           )}
         </div>
       )}
-      {import.meta.env.DEV && debug && <FlightStatistics />}
     </section>
-  );
-}
-
-function FlightStatistics() {
-  const rtt = useMultiplayerStore((s) => s.rtt),
-    tickRate = useMultiplayerStore((s) => s.tickRate),
-    corrections = useMultiplayerStore((s) => s.corrections);
-  const stats = useRenderStatsStore();
-  return (
-    <div className="mt-2 text-[10px] text-phosphor-dim">
-      RTT {Math.round(rtt)} ms / {tickRate} Hz / corrections {corrections} / {stats.fps.toFixed(0)}{' '}
-      FPS / {stats.frameMs.toFixed(1)} ms / {stats.drawCalls} calls / {stats.triangles} tris /{' '}
-      {stats.geometries} geo / {stats.textures} tex / terrain {stats.patches} live {stats.cache}{' '}
-      cache / build {stats.generationMs.toFixed(1)} ms / detail {stats.visualMiB.toFixed(1)} MiB /
-      scenery {stats.sceneryCells}:{stats.sceneryInstances} / blocks {stats.cityBlocks} / worker
-      errors {stats.workerFailures}
-      <div>
-        local {stats.scenery.local} / regional {stats.scenery.regional} / batches{' '}
-        {stats.scenery.visibleBatches} / wanted {stats.scenery.wanted} / missing{' '}
-        {stats.scenery.missing} / pending {stats.scenery.pending} / cache {stats.scenery.cache} /
-        capped {stats.scenery.dropped} / generation {stats.scenery.generationMs.toFixed(1)} ms /
-        latency {stats.scenery.latencyMs.toFixed(1)} ms / batching{' '}
-        {stats.scenery.batchMs.toFixed(1)} ms
-      </div>
-      <InstrumentButton
-        variant="hud"
-        className="ml-2"
-        onClick={() => useRenderStatsStore.setState({ captureRequest: stats.captureRequest + 1 })}
-      >
-        Capture 60s
-      </InstrumentButton>
-      <output aria-label="Visual benchmark result" className="block max-w-lg select-text break-all">
-        {stats.captureResult}
-      </output>
-    </div>
   );
 }
