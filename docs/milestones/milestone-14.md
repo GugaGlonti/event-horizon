@@ -40,8 +40,8 @@ shared system first whenever an authored action needs a new mechanic.
   back to the objective. Confirm one owner steps each entity once per tick. Remove any
   separate mission path that computes gameplay results. Sharing a controller class alone
   leaves this check open if a mission still decides hits, health or travel independently.
-- [ ] Exercise ground combat, moving-ship crew movement and independent gunnery with
-  the story disabled, then repeat with a mission active. Match site, loadout, starting
+- [ ] Exercise [ground combat](milestone-15.md), moving-ship crew movement and independent
+  gunnery with the story disabled, then repeat with a mission active. Match site, loadout, starting
   state, seed and fixed-tick commands. Compare collisions, poses, weapon events, damage,
   AI responses, occupancy and travel results. Identify intentional authored differences.
 - [ ] Direct the same live entities through normal playback, skip and checkpoint retry.

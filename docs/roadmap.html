@@ -127,7 +127,7 @@
     .entry-end { display: grid; justify-items: end; gap: 8px }
     .code { color: var(--tone); font-size: 16px }
     .entry-end .count { font-size: 13px }
-    [data-state=planned] { --tone: var(--muted) }
+    [data-state=planned], [data-state=unscheduled] { --tone: var(--muted) }
     [data-state=active] { --tone: var(--amber) }
     [data-state=complete] { --tone: var(--mint) }
     #detail { position: sticky; top: 16px; overflow: hidden; scroll-margin-top: 12px }
@@ -142,6 +142,7 @@
     .check-title { margin-top: 22px }
     #tasks { padding: 3px 26px 8px }
     .task { display: flex; align-items: center; gap: 13px; min-height: 44px; padding: 10px 0; cursor: pointer; font-size: 14px }
+    div.task { cursor: default }
     .task + .task { border-top: 1px solid #1b322c }
     .task input { width: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--mint); cursor: pointer }
     .phase-id { color: var(--muted); font-size: 14px }
@@ -281,7 +282,7 @@
           <h2 id="heading">Milestone details</h2>
           <p id="summary"></p>
           <div class="row metrics check-title">
-            <span class="label">Phase checklist</span>
+            <span class="label" id="list-title">Phase checklist</span>
             <span id="part" class="count"></span>
           </div>
           <progress id="bar" aria-label="Selected milestone progress"></progress>
@@ -384,7 +385,7 @@
       },
       {
         id: '13.14', title: 'Flight Computer & Voice Integration', doc: 'milestones/milestone-13.14.md',
-        summary: 'SERENA, ATHENA, ATLAS and ECHO each have nine calls in Main. Audition ATHENA from Port Helios to Rime Survey first, then compare all four voices over the same flight before recording the full journey library.',
+        summary: 'SERENA, ATHENA, ATLAS and ECHO each have 19 calls in Main. Audition ATHENA from Port Helios to Rime Survey first, then compare all four voices over the same flight before recording the full journey library.',
         phases: {
           '13.14.1': 'Computer settings and announcement priorities',
           '13.14.2': 'The complete journey',
@@ -455,7 +456,7 @@
         awaitingMain: {
           feature: 'Chapter I · Playable prototype',
           location: 'Chapter I · Clearing', test: '?realm=story-lab&scenario=mission-01-clearing',
-          next: 'Move ground combat, crew movement, gunnery and travel into the shared simulation.',
+          next: 'Verify guard fire on shared terrain and move companion routes to shared crew movement. Replace the chapter’s separate gunnery and travel logic.',
         },
         completed: ['14.8.1'],
         summary: 'Chapter I is playable through blackout. Replace prototype gameplay paths with shared systems and verify both modes before final cinematic production and release.',
@@ -472,15 +473,193 @@
         },
       },
       {
-        id: '15', title: 'Ground Combat & Advanced NPC Behavior',
+        id: '15', title: 'Ground Combat',
         checklistId: '16', // Preserve browser checks saved before renumbering.
-        doc: 'milestones/milestone-13.md#proposed-roadmap',
-        summary: 'Extend Mission 01 ground combat to wider encounters, from a patrol noticing the pilot to a coordinated response.',
+        // Keep browser checks attached to the same work after phase expansions and reordering.
+        checkKeys: { '15.2.8': '15.2', '15.3.11': '15.3', '15.4.12': '15.5', '15.5.1': '15.4' },
+        doc: 'milestones/milestone-15.md',
+        started: true,
+        completed: [
+          '15.1.1', '15.1.2', '15.1.3', '15.1.4', '15.1.5', '15.1.6', '15.1.7', '15.1.8',
+          '15.2.1', '15.2.2', '15.2.3', '15.2.4', '15.2.5', '15.2.6', '15.2.7', '15.2.8',
+          '15.3.1', '15.3.2', '15.3.4', '15.3.5', '15.3.6', '15.3.7', '15.3.9', '15.3.10',
+          '15.4.1', '15.4.4', '15.4.6', '15.4.7', '15.4.8', '15.4.9', '15.4.11',
+          '15.5.1', '15.5.2', '15.5.3', '15.5.4', '15.5.5',
+          '15.6.1', '15.6.2', '15.6.3', '15.6.4',
+          '15.7.1', '15.7.2', '15.7.3', '15.7.8', '15.7.9',
+          '15.8.1', '15.8.3', '15.8.4', '15.8.5', '15.8.6', '15.8.8', '15.8.9', '15.8.10',
+          '15.9.1', '15.9.2', '15.9.5', '15.9.7', '15.9.8', '15.9.9',
+          '15.10.1', '15.10.2', '15.10.3', '15.10.4', '15.10.5', '15.10.6', '15.10.7', '15.10.8', '15.10.9', '15.10.10',
+        ],
+        summary: 'On foot, hold Tab to choose melee, a firearm, MedShot or Adrenaline. Refill both injectors at the clinics in Port Helios and Pelagos Haven. Scroll through owned firearms beside your parked ship or inside a gun shop. Shop counters provide information only. Try all 11 energy weapons at the 15.7 spread board and turntable. Suit clearance, animation, effects, sound and multiplayer checks remain open. 15.8 is playable. Point down on the wheel and scroll through six grenade types anywhere on foot. Hold right mouse for the arc and click once to throw from the mouth. Throw animation and integration checks remain open. 15.9 is playable. Shoot Ready to start or Abort to stop any of six exercises. Duel supports seven opponents including a slithering cobra. All 11 guns have been checked on eight rigs. Try Raven flyby to see takeoff, a banked attack pass and landing with any of the 11 guns. Animal traversal tests a doorway, low cover, ramps and broken ground with all 88 weapon and rig combinations. Equipment transitions, full section playthroughs and multiplayer checks remain open. 15.10 is complete for all 88 combinations of 11 weapons and eight standard rigs. Inspect the models on the turntable or switch weapons during a reload to see the new draw and stow motion. Suit-specific fitting is deferred.',
         phases: {
-          combat: 'Expand on-foot combat and damage beyond Mission 01',
-          awareness: 'Give NPCs perception and patrol behavior',
-          response: 'Coordinate movement and cover in encounters',
-          recovery: 'Test failure, recovery and return to flight',
+          '15.1.1': 'Ground Combat Realm launcher and isolated session',
+          '15.1.2': 'Training facility and central yard on Pelagos',
+          '15.1.3': 'Landing pad and P-8 boarding',
+          '15.1.4': 'Six firing lanes with static targets from 5 to 200 m',
+          '15.1.5': 'Obstacle course and cover geometry',
+          '15.1.6': 'Walkable armory and equipment displays',
+          '15.1.7': 'Free exploration, five starts, reset and environment presets',
+          '15.1.8': 'Collision diagnostics, browser checks and performance baseline',
+          '15.2.1': 'Mouse capture, cursor release and input recovery',
+          '15.2.2': 'Free look during on-foot exploration',
+          '15.2.3': 'Over-the-shoulder aiming and shoulder switching',
+          '15.2.4': 'Strafing, backpedaling and independent facing',
+          '15.2.5': 'Reuse the flight crosshair and check for obstructed aim',
+          '15.2.6': 'Mouse settings and accessibility',
+          '15.2.7': 'Chase camera mouse panning without dragging',
+          '15.2.8': 'Unarmed aiming exercises, diagnostics and Main verification',
+          '15.3.1': 'Service pistol model, jaw grip and harness holster',
+          '15.3.2': 'Draw, holster and switch between Ready and Aiming',
+          '15.3.3': 'Animate weapon handling, recoil and reloading',
+          '15.3.4': 'Semi-automatic fire and projectile flight under local gravity',
+          '15.3.5': 'Accuracy, recoil and spread during movement',
+          '15.3.6': 'Barrel clearance, projectile collision and cover',
+          '15.3.7': 'Ammunition, manual reloads, resupply and weapon HUD',
+          '15.3.8': 'Firing effects, impact sounds and visual feedback',
+          '15.3.9': 'Damage and confirmed hit markers with server authority',
+          '15.3.10': 'Six scored firing lanes, reactive targets and course drills',
+          '15.3.11': 'Verify the pistol in Main, the range, multiplayer and Mission 01',
+          '15.4.1': 'Tap Tab to equip or holster and hold Tab for the weapon wheel',
+          '15.4.2': 'Melee, sidearm and longarm slots alongside the two injectors',
+          '15.4.3': 'Canine bites, scratches, defensive stance and leaping attacks',
+          '15.4.4': 'Integrate the service pistol as the first sidearm',
+          '15.4.5': 'Harness-mounted bolt-action sniper rifle and longarm handling',
+          '15.4.6': 'Rifle scope with 2×, 4× and 8× magnification and rangefinder',
+          '15.4.7': 'Separate ammo reserves, manual reloads and auto-reload on empty',
+          '15.4.8': 'Stow and draw weapons while preserving magazines and cooldowns',
+          '15.4.9': 'Compare weapon statistics and ammunition in the wheel',
+          '15.4.10': 'Sniper targets to 1,000 m, melee drills and armory loadouts',
+          '15.4.11': 'Weapon wheel, scope, reload and accessibility settings',
+          '15.4.12': 'Verify the arsenal in Main, the range, multiplayer and Mission 01',
+          '15.5.1': 'MedShot healing and temporary Adrenaline boosts',
+          '15.5.2': 'Separate Health and Adrenaline slots with use on Tab release',
+          '15.5.3': 'Harness injection and automatic return to the previous weapon',
+          '15.5.4': 'Dose counts, cooldowns, active boost timer and use restrictions',
+          '15.5.5': 'Resupply at clinics and training dispensers, save doses and verify use',
+          '15.6.1': 'Walk-in gun shops with weapon displays and a clinic-style information counter',
+          '15.6.2': 'Own multiple weapons and carry at most one sidearm and one longarm',
+          '15.6.3': 'Change equipment inside gun stores or outside beside your parked ship',
+          '15.6.4': 'Hold Tab and scroll through Unequipped and owned weapons in each category',
+          '15.6.5': 'Show the holstered sidearm and strap the longarm to the pilot’s back',
+          '15.6.6': 'Save ownership and verify loadouts and multiplayer access',
+          '15.7.1': 'Replace ground ammunition with energy cells for laser, plasma and pulse weapons',
+          '15.7.2': 'Five energy sidearms including a rotating revolver and machine pistol',
+          '15.7.3': 'Six longarms including a plasma shotgun, assault rifle and scoped sniper rifle',
+          '15.7.4': 'Distinct weapon models, illuminated cells, jaw grips and harnesses',
+          '15.7.5': 'Overhaul canine handling, recoil, weapon cycling and cell replacement animations',
+          '15.7.6': 'Beam and projectile effects, local illumination and material-specific impacts',
+          '15.7.7': 'Weapon sounds, charging cues, indoor reflections and distance attenuation',
+          '15.7.8': 'Balance handling, accuracy, damage and energy use across the arsenal',
+          '15.7.9': 'Armory turntable, recoil and spread tests, moving targets and night drills',
+          '15.7.10': 'Migrate saved loadouts and verify Main, multiplayer and Mission 01',
+          '15.8.1': 'Sixth wheel slot for scrolling through all carried throwables in the field',
+          '15.8.2': 'Aim with a trajectory arc and click to throw from the mouth at a capped distance',
+          '15.8.3': 'High explosive grenades with blast damage and cover protection',
+          '15.8.4': 'Fire grenades with temporary burning areas',
+          '15.8.5': 'EMP grenades that briefly disable energy weapons',
+          '15.8.6': 'Separate grenade counts, resupply and saved inventory',
+          '15.8.7': 'Verify throws in the range, Main, multiplayer and Mission 01',
+          '15.8.8': 'Smoke grenades obscure sightlines while letting shots pass through',
+          '15.8.9': 'Gravity grenades pull nearby characters and objects inward',
+          '15.8.10': 'Flash grenades with cover, facing and reduced flash settings',
+          '15.9.1': 'Walk from the Pelagos training yard to six dedicated PvE sections',
+          '15.9.2': 'Shootable start and abort buttons, countdowns and encounter resets',
+          '15.9.3': 'Animal opponents from six families with species-specific movement and rigs',
+          '15.9.4': 'Enemy weapons, melee, reloading, throwables and medical injectors',
+          '15.9.5': 'Individual patrols, sight, hearing, navigation, cover and search behavior',
+          '15.9.6': 'Duel, Firefight, Survival, Compound assault, Ambush and Extraction',
+          '15.9.7': 'Enemy health, hit reactions, defeat and pilot recovery',
+          '15.9.8': 'Physical scoreboards with combat results and objective progress',
+          '15.9.9': 'Laboratory controls and overlays for enemy perception, paths and spawns',
+          '15.9.10': 'Verify shared PvE in Main, the Ground Combat Realm, Mission 01 and multiplayer',
+          '15.10.1': 'Measure weapon and carrier proportions and capture reference views',
+          '15.10.2': 'Review Viper, Horizon and their carriers before refining the other nine weapons',
+          '15.10.3': 'Give all five sidearms distinct, slimmer silhouettes',
+          '15.10.4': 'Refine all six longarms with recognizable barrels, optics and housings',
+          '15.10.5': 'Fit open-frame sidearm holsters with retention straps and release clips',
+          '15.10.6': 'Fit slim magnetic longarm mounts and contoured harness plates',
+          '15.10.7': 'Refine materials, beveled edges, vents, fasteners and inspection markings',
+          '15.10.8': 'Animate latches, cell changes, cooling vents and charging mechanisms',
+          '15.10.9': 'Check all 88 weapon and rig combinations through movement, combat and flight',
+          '15.10.10': 'Verify visual quality, shared gameplay, multiplayer and rendering performance',
+        },
+      },
+      {
+        id: '16', title: 'Realm Launcher & Unified Asset Library', doc: 'milestones/milestone-16.md',
+        checklistId: 'realm-library', // Ground Combat retains the historical 16 namespace.
+        started: true,
+        completed: ['16.1', '16.2', '16.3', '16.4', '16.5', '16.6', '16.7', '16.8', '16.9'],
+        summary: 'Open the selected actor and clip from the tracker. All 2,949 usage records and 252 ranking orders match the baseline. Frame gaps after departure and repository check failures still block release.',
+        phases: {
+          '16.1': 'Capture the compatibility baseline',
+          '16.2': 'Separate destinations from simulation scopes',
+          '16.3': 'Group the launcher and route search results',
+          '16.4': 'Build one searchable catalogue',
+          '16.5': 'Own selection, history and deep links in one place',
+          '16.6': 'Integrate production models and the character stage',
+          '16.7': 'Integrate architecture, sites and landing tools',
+          '16.8': 'Connect inspections to playable tests and back',
+          '16.9': 'Reconcile usage, reuse and statistics',
+          '16.10': 'Verify parity and retire superseded navigation',
+        },
+      },
+      {
+        id: '17', title: 'Advanced Weather', doc: 'milestones/milestone-17.md',
+        completed: ['17.2', '17.3', '17.4', '17.5', '17.6', '17.7', '17.8'],
+        summary: 'Seasonal weather, persistent storms and gusts are live in Main. Watch for wind shear on approach. Overlapping storms can sustain a 20 m whiteout on the four frozen planets. Strong rain cells produce lightning and distance-delayed thunder. Fresh snow drifts and thaws. Check Details below 2 km for depth. Planetary radar tracks storm cells and forecasts landing conditions, shear and clearing windows. Two Main guests verified a Rime landing and reconnect. Compare clear and blizzard frame times over Boreal.',
+        phases: {
+          '17.1': 'Heavy snow and blizzards on all four frozen planets, including whiteouts',
+          '17.2': 'Seasonal climate changes',
+          '17.3': 'Persistent, independently evolving storms',
+          '17.4': 'Gusts, turbulence and wind shear',
+          '17.5': 'Thunderstorms and lightning',
+          '17.6': 'Snow accumulation, drifting and melting',
+          '17.7': 'Weather radar and forecasts',
+          '17.8': 'Main, multiplayer and performance verification',
+        },
+      },
+      {
+        id: '18', title: 'Instrument Flight & Terrain Awareness', doc: 'milestones/milestone-18.md',
+        completed: ['18.1', '18.2', '18.3', '18.4', '18.5', '18.6', '18.7'],
+        summary: 'Chase and cockpit share primary instruments and five automatic display modes in Main. Press Z to pin instrument flight or return to automatic selection. Terrain, impact and braking share one scale. Synthetic vision traces terrain and water through darkness and weather. Press T or click SV to toggle the grid. All four computer voices announce proximity warnings and landing heights. Chase and cockpit share captions and the same tested climb or brake cue. Press Shift+Tab to fly the same surface or orbital approach by hand that autopilot flies with Tab. Press Shift+Tab again to hand over without releasing the berth. All 12 Main arrivals landed. See the flight record for multiplayer recovery and performance measurements.',
+        phases: {
+          '18.1': 'Primary flight instruments in Chase and cockpit',
+          '18.2': 'Automatic modes and manual instrument selection',
+          '18.3': 'Forward-looking terrain radar and collision prediction',
+          '18.4': 'Synthetic vision',
+          '18.5': 'Proximity warnings and altitude callouts',
+          '18.6': 'Instrument approaches and automatic landing',
+          '18.7': 'Blind flight, multiplayer and performance verification',
+        },
+      },
+      {
+        id: '19', title: 'HUD & Cockpit Redesign', doc: 'milestones/milestone-19.md',
+        completed: ['19.1'],
+        summary: 'Chase and fitted cockpits now share display priorities. In Main, the brake cue interrupted combat in both views and the sight returned with the same lock, route and instrument pin. Compare the five pairs of before and after views in the plan. Next come the adaptive sight, open scales, focused pages, fitted displays and warning refinements.',
+        phases: {
+          '19.1': 'Shared display priorities and visual language',
+          '19.2': 'Adaptive sight and protected center',
+          '19.3': 'Open flight instruments and approach guidance',
+          '19.4': 'Contextual Chase HUD and instrument pages',
+          '19.5': 'Fitted cockpits and projected glass',
+          '19.6': 'One warning and one flight path profile',
+          '19.7': 'Main flight, readability and performance verification',
+        },
+      },
+      {
+        id: '999', title: 'Unscheduled Features', doc: 'milestones/milestone-999.md',
+        unscheduled: true,
+        summary: 'Ideas for future milestones across Event Horizon. These throwable ideas are outside 15.8 and do not count toward completion.',
+        phases: {
+          '999.1': 'Sticky grenades — Attach to surfaces and moving objects.',
+          '999.2': 'Remote charges — Place a charge and trigger it later.',
+          '999.3': 'Proximity mines — Activate when an enemy enters the detection area.',
+          '999.4': 'Holographic decoy — Project a running copy of the pilot to draw attention.',
+          '999.5': 'Shield grenade — Deploy temporary protective cover.',
+          '999.6': 'Throwable camera — Inspect a room remotely before entering.',
+          '999.7': 'Grenade combinations — Explore deliberate interactions such as a gravity pull followed by a high explosive blast.',
+          '999.8': 'Quick throw — Press G to throw the last selected type without opening the wheel.',
         },
       },
       {
@@ -606,10 +785,10 @@
     ];
 
     const byId = id => document.getElementById(id);
-    const labels = { all: 'All', planned: 'Planned', active: 'In progress', complete: 'Complete' };
+    const labels = { all: 'All', planned: 'Planned', active: 'In progress', complete: 'Complete', unscheduled: 'Unscheduled' };
     const storageKey = 'event-horizon:roadmap:checks:v1';
-    const checkedKey = (item, key) => `${item.checklistId ?? item.id}/${key}`;
-    const validKeys = new Set(roadmap.flatMap(item =>
+    const checkedKey = (item, key) => `${item.checklistId ?? item.id}/${item.checkKeys?.[key] ?? key}`;
+    const validKeys = new Set(roadmap.filter(item => !item.unscheduled).flatMap(item =>
       Object.keys(item.phases).map(key => checkedKey(item, key))));
     const changes = new Map();
     let filter = 'all';
@@ -662,19 +841,26 @@
       byId('summary').textContent = item.summary;
       const link = byId('reference');
       link.href = item.doc;
-      link.textContent = item.doc.includes('#proposed-roadmap') ? 'View proposed scope ↗' :
+      link.textContent = item.unscheduled ? 'View unscheduled ideas ↗' :
         item.shipped ? 'View documentation ↗' : 'View implementation plan ↗';
+      byId('list-title').textContent = item.unscheduled ? 'Ideas for later' : 'Phase checklist';
+      byId('bar').hidden = byId('save').hidden = !!item.unscheduled;
       const tasks = byId('tasks');
       tasks.replaceChildren();
       for (const [key, title] of Object.entries(item.phases)) {
-        const row = document.createElement('label');
+        const row = document.createElement(item.unscheduled ? 'div' : 'label');
         row.className = 'task';
         row.innerHTML = '<input type="checkbox"><span class="phase-id"></span><span class="task-name"></span>';
         const input = row.querySelector('input');
-        input.checked = checked(item, key);
         row.querySelector('.phase-id').textContent = key.startsWith(`${item.id}.`) ? key : '';
         row.querySelector('.phase-id').hidden = !row.querySelector('.phase-id').textContent;
         row.querySelector('.task-name').textContent = title;
+        tasks.append(row);
+        if (item.unscheduled) {
+          input.remove();
+          continue;
+        }
+        input.checked = checked(item, key);
         input.addEventListener('change', () => {
           const id = checkedKey(item, key);
           if (input.checked === defaultCheck(item, key)) changes.delete(id);
@@ -682,16 +868,25 @@
           saveChecks();
           refresh(true);
         });
-        tasks.append(row);
       }
     }
 
     function refresh(keepSelection = false) {
-      const counts = { all: roadmap.length, planned: 0, active: 0, complete: 0 };
+      const counts = { all: roadmap.length, planned: 0, active: 0, complete: 0, unscheduled: 0 };
       let done = 0;
       for (const item of roadmap) {
         const keys = Object.keys(item.phases);
         item.total = keys.length;
+        if (item.unscheduled) {
+          item.status = 'unscheduled';
+          counts.unscheduled++;
+          item.button.dataset.state = item.status;
+          item.button.querySelector('progress').hidden = true;
+          item.button.querySelector('.count').textContent = item.total + ' ideas';
+          item.button.setAttribute('aria-label',
+            'Milestone ' + item.id + ', ' + item.title + ', ' + item.total + ' ideas');
+          continue;
+        }
         item.done = keys.filter(key => checked(item, key)).length;
         item.status = item.done === item.total ? 'complete' : (item.done || item.started) ? 'active' : 'planned';
         counts[item.status]++;
@@ -731,6 +926,11 @@
       if (!matches.includes(selected)) select(matches[0]);
       byId('detail').dataset.state = selected.status;
       byId('state').textContent = labels[selected.status];
+      if (selected.unscheduled) {
+        byId('part').textContent = selected.total + ' ideas';
+        byId('update').textContent = selected.title + ', ' + selected.total + ' unscheduled ideas.';
+        return;
+      }
       byId('part').textContent = selected.done + ' / ' + selected.total + ' · ' +
         percent(selected.done, selected.total);
       updateBar(byId('bar'), selected.done, selected.total);

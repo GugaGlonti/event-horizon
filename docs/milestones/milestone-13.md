@@ -919,8 +919,8 @@ The character stage supplies no collision or support correction for these poses.
 | **[13.10 · Galaxy-Wide Lighting](milestone-13.10.md)**               | Cross from sunlight into a shaded hangar and follow powered lights on foot or in flight                                                         | Share light and shadow rules across environments. Preserve walking, power and flight authority.             |
 | **[13.11 · Galaxy-Wide Rendering Performance](milestone-13.11.md)**  | Smoother flight, docking and walking at fixed High                                                                                              | Verify frame times and visible detail across Test Realms. Keep gameplay and lighting intact.                |
 | **[14 · Mission Framework & Real-Time Cinematics](milestone-14.md)** | Shared mission rules, dialogue, direction, checkpoints and authoring tools                                                                      | Reuse player and NPC rigs, rooms, interaction targets and animated radio portraits.                         |
-| **[14.8 · Mission 01](milestone-14.8.md)**                           | Deliver the Chapter I opening through the crash and blackout.                                                                                   | Extend walking for one armed escape, a moving shuttle interior and a rear turret.                           |
-| **15 · Ground Combat & Advanced NPC Behavior**                       | On-foot encounters, combat reactions, tactics and more complex crew behavior                                                                    | Build on tested walking, perception, obstruction and ownership rules.                                       |
+| **[14.8 · Mission 01](milestone-14.8.md)**                           | Deliver the Chapter I opening through the crash and blackout.                                                                                   | Use shared ground combat for the escape. Stage the shuttle boarding and rear turret sequence.               |
+| **[15 · Ground Combat](milestone-15.md)**                            | On-foot weapon selection, aiming, MedShot and Adrenaline                                                                                        | Build on shared walking and pilot health. Test in the Ground Combat Realm and Main.                         |
 
 Keep existing flight, trade, contracts and multiplayer available. Start walking in a disposable
 solo Test Realm, then enable verified ship and site combinations in offline Main. Multiplayer
@@ -1018,7 +1018,7 @@ with keyboard controls and a third-person follow camera. Keep the desktop-only e
 | Menu or conversation     | Tab, Shift+Tab, Enter, Escape   | Traverse controls, confirm or dismiss. Restore the previous input owner on close.              |
 
 Keep these bindings scoped. E still yaws during flight. Escape keeps its existing map and
-pause behavior. Leave crouch and weapon actions unbound until a route needs them.
+pause behavior. Define on-foot weapon controls in [Milestone 15](milestone-15.md).
 
 1. Add a pure fixed-step character controller with swept volumes fitted to each species,
    relative velocity, orientation, support reference and grounded state. For the dogs, cover

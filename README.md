@@ -566,11 +566,11 @@ Plans for species without a model are provisional. A present clip still needs vi
   records 12 successful Main arrivals, including manual whiteout landings and
   orbital docking from behind the hull. Press **Shift+Tab** during a cleared
   approach to hand over without releasing the berth.
-- **Planned** — [19 · HUD & Cockpit Redesign](docs/milestones/milestone-19.md).
-  Protect the center of the sight, simplify flight scales and replace the global
-  Details expansion with focused instrument pages. Chase and fitted cockpits will
-  share one warning and terrain profile. Verify readability in combat, during
-  blind approaches and when the flight path and impact markers overlap.
+- **In progress** — [19 · HUD & Cockpit Redesign](docs/milestones/milestone-19.md).
+  [19.1 · Shared display priorities](docs/milestones/milestone-19.md#191--shared-display-priorities-and-visual-language)
+  gives collision guidance priority in Chase and the fitted cockpit. Braking clear
+  restores the current task without losing the target or instrument pin. The adaptive
+  sight, graduated scales and replacement for Details are planned.
 - [999 · Unscheduled Features](docs/milestones/milestone-999.md) collects
   ideas for future milestones, starting with optional throwable features.
 
