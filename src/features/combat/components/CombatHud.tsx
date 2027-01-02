@@ -58,36 +58,27 @@ export function CombatHud({
   if (phase !== 'flying') return null;
   return (
     <>
-      {weaponSight && !rearView && readout.weapon === 3 && readout.weaponsEnabled && (
-        <svg
-          role="img"
-          aria-label={
-            readout.weaponCharge > 0
-              ? `Railgun charge ${Math.round(readout.weaponCharge * 100)}%`
-              : readout.weaponCooldown > 0
-                ? 'Railgun reloading'
-                : 'Hold Space to charge'
-          }
-          viewBox="-50 -50 100 100"
-          fill="none"
-          className="absolute top-1/2 left-1/2 size-24 -translate-1/2 text-instrument drop-shadow-[0_1px_2px_black]"
-        >
-          <circle r="42" stroke="currentColor" opacity=".5" strokeDasharray="1 4" />
-          <circle
-            r="42"
-            pathLength="1"
-            transform="rotate(-90)"
-            strokeWidth="3"
+      {weaponSight &&
+        !rearView &&
+        readout.weapon === 3 &&
+        readout.weaponsEnabled &&
+        readout.weaponCharge > 0 && (
+          <svg
+            role="img"
+            aria-label={`Railgun charge ${Math.round(readout.weaponCharge * 100)}%`}
+            viewBox="0 0 56 6"
+            className="absolute top-[calc(50%+44px)] left-1/2 h-1.5 w-14 -translate-x-1/2 text-instrument drop-shadow-[0_1px_2px_black]"
             stroke="currentColor"
-            strokeDasharray={`${readout.weaponCharge} 1`}
-          />
-          {readout.weaponCharge === 0 && (
-            <text y="-29" textAnchor="middle" fill="currentColor" fontSize="10">
-              {readout.weaponCooldown > 0 ? 'RELOAD' : 'SPACE'}
-            </text>
-          )}
-        </svg>
-      )}
+          >
+            <path d="M0 3H56" opacity=".4" />
+            <path
+              d="M0 3H56"
+              pathLength="1"
+              strokeWidth="3"
+              strokeDasharray={`${readout.weaponCharge} 1`}
+            />
+          </svg>
+        )}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 border-4 border-instrument"
@@ -97,25 +88,22 @@ export function CombatHud({
         <>
           <div
             aria-hidden="true"
-            className="absolute size-14 -translate-1/2 text-marker-combat-locked"
+            data-combat-lock=""
+            className="absolute size-14 -translate-1/2 text-marker-combat-locked [&_[data-contact-core]]:hidden"
             style={{ left: marker.x, top: marker.y }}
           >
             <ContactMarkerSymbol state="locked" className="size-full" />
-            <span className="absolute top-full left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--color-space)]">
-              {marker.aft
-                ? offscreenLabel
-                : marker.edge
-                  ? 'CONTACT'
-                  : missileLock
-                    ? 'LOCKED'
-                    : 'HOSTILE'}
-            </span>
+            {(marker.edge || missileLock) && (
+              <span className="absolute top-[calc(100%+22px)] left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--color-space)]">
+                {marker.aft ? offscreenLabel : marker.edge ? 'CONTACT' : 'LOCKED'}
+              </span>
+            )}
           </div>
           {!rearView && marker.leadX !== null && marker.leadY !== null && (
             <div
               role="img"
               aria-label={readout.weapon === 3 ? 'Railgun aim point' : 'Aim lead indicator'}
-              className="absolute size-3 -translate-1/2 rotate-45 border border-instrument"
+              className="absolute size-2 -translate-1/2 rotate-45 border-[1.5px] border-instrument shadow-[0_0_2px_black]"
               style={{ left: marker.leadX, top: marker.leadY }}
             />
           )}

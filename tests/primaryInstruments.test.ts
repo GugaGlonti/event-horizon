@@ -131,6 +131,18 @@ describe('primary planetary instruments', () => {
     expect(stationTelemetry(world.simulation, pilot.id, null).surfacePad).toBeNull();
   });
 
+  it('keeps a downward steering cue on the visible glass without moving an upward bearing', () => {
+    const projection = new PathProjection();
+    const camera = new PerspectiveCamera();
+    projection.project(new Vector3(1, -2, -10), camera, 600, 87, 48);
+    expect(projection.edge).toBe(true);
+    expect(projection.y).toBeCloseTo(48);
+    expect(projection.x).toBeCloseTo(24);
+    projection.project(new Vector3(0, 1, -10), camera, 600, 87, 48);
+    expect(projection.edge).toBe(false);
+    expect(projection.y).toBeCloseTo(-60);
+  });
+
   it('keeps the path marker camera-relative and distinguishes offscreen, aft and stopped flight', () => {
     const projection = new PathProjection();
     const camera = new PerspectiveCamera();

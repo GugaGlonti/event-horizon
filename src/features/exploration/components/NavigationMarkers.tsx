@@ -15,11 +15,13 @@ import {
   type NavigationMarker,
   PLANET_MARKER_SIZE,
 } from '@/features/exploration/planetMarkers';
-import type { Deck } from '@/features/flight/cockpit/deck';
+import { near, sightLabelOffset } from '@/features/flight/camera/sightLayout';
+import { type Deck, windshield } from '@/features/flight/cockpit/deck';
 import type { CollisionGuidanceView } from '@/features/flight/components/CollisionGuidance';
 import { FlightReticle } from '@/features/flight/components/FlightReticle';
 import { GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { useCombatStore } from '@/stores/combatStore';
 import { useFlightStore } from '@/stores/flightStore';
 
 type MarkerDistances = readonly { id: string; distance: number }[];
@@ -86,7 +88,9 @@ export const NavigationMarkers = memo(function NavigationMarkers({
       // Preserve the reticle corridor when a radio message fills the lower deck.
       instrumentInset.current = Math.min(
         boundsParent.clientHeight / 2 - 60,
-        deck ? boundsParent.clientHeight * 0.35 : boundsParent.clientHeight - panel.offsetTop,
+        deck
+          ? boundsParent.clientHeight * (0.5 - windshield[deck][5] / 900)
+          : boundsParent.clientHeight - panel.offsetTop,
       );
       const bounds = wing.getBoundingClientRect();
       const viewport = boundsParent.getBoundingClientRect();
@@ -97,11 +101,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
         return rect;
       });
       rightPanel.current.left = bounds.left - viewport.left;
-      // In a fitted cockpit the navigation plot sits on the same side of the glass.
-      rightPanel.current.bottom =
-        deck && panel.offsetHeight > 0
-          ? Math.max(bounds.bottom - viewport.top, panel.offsetTop + panel.offsetHeight)
-          : bounds.bottom - viewport.top;
+      rightPanel.current.bottom = bounds.bottom - viewport.top;
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -123,6 +123,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
   );
 
   useImperativeHandle(ref, () => {
+    const nose = { x: 0, y: 0 };
     let lastDistances: MarkerDistances | undefined;
     let lastSelectedId: string | null = null;
     let lastAutopilotId: string | null = null;
@@ -138,11 +139,15 @@ export const NavigationMarkers = memo(function NavigationMarkers({
       present(markers, distances, viewport, autopilotId, reticle) {
         scope.current?.toggleAttribute('hidden', !reticle);
         scope.current?.toggleAttribute('data-candidate', !!reticle?.candidate);
-        if (reticle) dots.current?.setAttribute('d', reticle.dots);
+        nose.x = viewport.width / 2;
+        nose.y = viewport.height / 2;
         layer.current?.toggleAttribute('hidden', !markers.length);
         let selectedId: string | null = null;
         let selectedSymbol: HTMLSpanElement | null = null;
-        const impact = guidanceRef.current?.impactPoint;
+        const impact = guidanceRef.current?.hazardPoint ?? null;
+        const velocity = guidanceRef.current?.velocityPoint ?? null;
+        if (reticle) dots.current?.setAttribute('d', impact ? '' : reticle.dots);
+        const combatLock = useCombatStore.getState().marker;
         const locked = markers.find((marker) => marker.role === 'selected');
         for (const { index, node, symbol, arrow, name, distance } of slots) {
           const element = node.current;
@@ -168,6 +173,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
           const covered = marker.x > rightEdge;
           const edge = covered ? 'right' : (marker.edge ?? 'none');
           let x = Math.min(marker.x, rightEdge);
+          let shortLabel = false;
           if (edge === 'bottom') {
             // The aft arrow and its label share the lower boundary with the weather strip.
             const margin = PLANET_MARKER_SIZE.width / 2 + 8;
@@ -181,18 +187,45 @@ export const NavigationMarkers = memo(function NavigationMarkers({
               if (x + margin > rect.left && x - margin < rect.right)
                 x = x < viewport.width / 2 ? rect.left - margin : rect.right + margin;
             }
-            x = Math.max(margin, Math.min(viewport.width - margin, x));
+            if (deck) {
+              // Aft labels cannot push the arrow through a pillar on narrow windscreens.
+              const limit =
+                windshield[deck][1] * Math.min(viewport.width / 1600, viewport.height / 900) - 12;
+              shortLabel = Math.abs(x - nose.x) + margin > limit;
+              x = nose.x + Math.max(-limit, Math.min(limit, x - nose.x));
+            } else x = Math.max(margin, Math.min(viewport.width - margin, x));
           }
           element.style.transform = `translate3d(${x}px, ${marker.y}px, 0)`;
           if (edge !== 'none' && arrow.current)
             arrow.current.style.transform = `rotate(${marker.angle}deg)`;
           // Give impact the sight without changing the lock, range or Tab candidate.
-          const overlapsImpact =
-            edge === 'none' &&
-            impact &&
-            Math.abs(marker.x - impact.x) < 40 &&
-            Math.abs(marker.y - impact.y) < 40;
-          element.toggleAttribute('hidden', !!overlapsImpact);
+          const margin = element.hidden && element.dataset.contact === marker.id ? 46 : 40;
+          element.toggleAttribute('hidden', edge === 'none' && near(marker, impact, margin));
+          const compact = element.hasAttribute('data-open') ? 36 : 30;
+          element.toggleAttribute(
+            'data-open',
+            edge === 'none' && (near(marker, nose, compact) || near(marker, velocity, compact)),
+          );
+          // A second candidate can sit behind the selected ship. Retain its
+          // Tab label and dot, and give the common bearing one set of brackets.
+          const foreground = combatLock ?? (marker.role === 'suggested' ? locked : null);
+          if (symbol.current) {
+            const overlap = symbol.current.hidden ? 40 : 34;
+            symbol.current.hidden =
+              edge === 'none' &&
+              !!foreground &&
+              !foreground.edge &&
+              near(marker, foreground, overlap);
+          }
+          // A short lower strip can put an aft label back across the sight.
+          // Keep the edge arrow. The route and range remain in navigation.
+          element.toggleAttribute(
+            'data-arrow-only',
+            shortLabel ||
+              (edge === 'bottom' &&
+                Math.abs(x - nose.x) < PLANET_MARKER_SIZE.width / 2 + 40 &&
+                marker.y - nose.y < (element.hasAttribute('data-arrow-only') ? 110 : 104)),
+          );
           if (element.dataset.edge !== edge) element.dataset.edge = edge;
           if (edge === 'right' || edge === 'left') {
             // A side label extends inward from the arrow. Lift the text clear of the
@@ -214,11 +247,34 @@ export const NavigationMarkers = memo(function NavigationMarkers({
               Math.abs(marker.x - locked.x) < PLANET_MARKER_SIZE.width &&
               Math.abs(marker.y - locked.y) < PLANET_MARKER_SIZE.height;
             const abovePanel = viewport.height - instrumentInset.current;
-            let showAbove = overlapsLock || marker.y + 72 > abovePanel;
+            let showAbove =
+              overlapsLock ||
+              marker.y + 72 > abovePanel ||
+              (!!combatLock && near(marker, combatLock, 65));
             const missionLabel =
               session.storyPin?.site.station === marker.id && marker.role === 'selected';
             element.style.setProperty('--marker-label-shift', `${labelX - marker.x}px`);
-            let offset = marker.role === 'suggested' ? 22 : 40;
+            let offset = sightLabelOffset(
+              marker.y,
+              labelX,
+              labelMargin,
+              showAbove,
+              nose,
+              velocity,
+              impact,
+            );
+            if (!showAbove && marker.y + offset + 32 > abovePanel) {
+              showAbove = true;
+              offset = sightLabelOffset(
+                marker.y,
+                labelX,
+                labelMargin,
+                true,
+                nose,
+                velocity,
+                impact,
+              );
+            }
             // Keep the true bearing. Move only the two-line label clear of the flight gauges.
             for (const rect of obstacles.current) {
               if (labelX + labelMargin < rect.left || labelX - labelMargin > rect.right) continue;
@@ -286,7 +342,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
         lastAutopilotId = autopilotId;
       },
     };
-  }, [slots, session, guidanceRef, routeMarkers]);
+  }, [slots, session, guidanceRef, routeMarkers, deck]);
 
   return (
     <>
@@ -297,27 +353,6 @@ export const NavigationMarkers = memo(function NavigationMarkers({
         aria-hidden="true"
         className="group pointer-events-none absolute inset-0"
       >
-        <svg
-          aria-hidden="true"
-          data-aim=""
-          viewBox="-80 -80 160 160"
-          className="absolute top-1/2 left-1/2 size-[clamp(112px,17vh,164px)] -translate-1/2 text-phosphor drop-shadow-[0_1px_2px_#000]"
-          stroke="currentColor"
-          fill="none"
-        >
-          <g opacity=".8">
-            <path
-              d="M-46 -38A60 60 0 0 0 -46 38M46 -38A60 60 0 0 1 46 38"
-              strokeDasharray="1 3"
-              strokeWidth="4"
-            />
-            <path
-              d="M-68 0h14m108 0h14M-50 -40l5 4m90 0l5 -4M-50 40l5 -4m90 0l5 4"
-              strokeWidth="2"
-            />
-          </g>
-          <path d="M-5 -54l5 5 5 -5" stroke="var(--color-instrument)" strokeWidth="2" />
-        </svg>
         <svg aria-hidden="true" className="absolute inset-0 size-full text-phosphor/70">
           <path
             ref={dots}
@@ -340,7 +375,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
             key={index}
             ref={node}
             hidden
-            className={`group absolute top-0 left-0 [--marker-edge-offset:16px] data-waypoint:[--marker-edge-offset:34px] data-[lock=auto]:text-marker-autopilot data-waypoint:data-[lock=none]:text-marker-travel-ready data-waypoint:data-[lock=manual]:text-marker-travel-locked ${markerColors}`}
+            className={`group absolute top-0 left-0 data-open:[&_[data-contact-core]]:hidden [--marker-edge-offset:16px] data-waypoint:[--marker-edge-offset:34px] data-[lock=auto]:text-marker-autopilot data-waypoint:data-[lock=none]:text-marker-travel-ready data-waypoint:data-[lock=manual]:text-marker-travel-locked ${markerColors}`}
           >
             <span ref={symbol} aria-hidden="true" className="absolute top-0 left-0 size-0">
               <span className="absolute hidden group-data-[edge=none]:block group-data-waypoint:block">
@@ -371,7 +406,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
             </span>
             <span
               style={{ width: PLANET_MARKER_SIZE.width }}
-              className={`absolute text-center group-data-mission:bg-space/85 [text-shadow:0_1px_3px_#000,0_0_4px_#000,0_0_8px_#000] ${labelPlacement}`}
+              className={`absolute text-center group-data-arrow-only:hidden group-data-mission:bg-space/85 [text-shadow:0_1px_3px_#000,0_0_4px_#000,0_0_8px_#000] ${labelPlacement}`}
             >
               <span
                 ref={name}

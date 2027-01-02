@@ -11,23 +11,26 @@ import {
   MANEUVER_GATE_TIMES,
   MAX_TRAJECTORY_GATES,
 } from '@/features/flight/camera/CollisionProjection';
+import { GateClearance, near, type SightPoint } from '@/features/flight/camera/sightLayout';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import type { CameraMode } from '@/stores/flightStore';
+import type { FlightPathView } from './FlightPath';
 
 export interface CollisionGuidanceView {
-  readonly impactPoint: Readonly<Vector2> | null;
-  hide(): void;
+  readonly hazardPoint: Readonly<Vector2> | null;
+  readonly velocityPoint: SightPoint | null;
+  hide(velocity: SightPoint | null): void;
   present(
     session: FlightSession,
     camera: PerspectiveCamera,
     viewport: CollisionViewport,
-    mode: CameraMode,
+    mode: 'chase' | 'cockpit',
+    path: FlightPathView | null | undefined,
   ): void;
 }
 
 const gateOutline = 'M-14 -14H-29V-4M14 -14H29V-4M-29 4V14H-14M29 4V14H14';
-const impactOutline = 'M-8 -14H-18V-5M8 -14H18V-5M-18 5V14H-8M18 5V14H8M-6 -6L6 6M-6 6L6 -6';
-const braceOutline = 'M-34 -12v-11h11 M23 -23h11v11 M34 12v11H23 M-23 23h-11V12';
+const impactOutline = 'M-7 -7L7 7M-7 7L7 -7';
+const braceOutline = 'M-20 -6v12M20 -6v12';
 const maneuverGate = 'M-16 3 -12 -3h6 M16 3 12 -3H6';
 const maneuverLimit = 'M-7 -10h6l6 6v8l-6 6h-6';
 
@@ -46,6 +49,7 @@ export const CollisionGuidance = memo(function CollisionGuidance({
   ref: Ref<CollisionGuidanceView>;
 }) {
   const layer = useRef<HTMLDivElement>(null);
+  const bearingMark = useRef<SVGGElement>(null);
   const impactMark = useRef<SVGGElement>(null);
   const heldGates = useRef<SVGGElement>(null);
   const rangeMark = useRef<SVGPathElement>(null);
@@ -71,22 +75,34 @@ export const CollisionGuidance = memo(function CollisionGuidance({
     const shipOrientation = new Quaternion();
     const impact = new Vector2();
     const trafficPoints = traffic.map(() => new Vector2());
-    let impactVisible = false;
+    const nose = new Vector2();
+    const gateClearance = gates.map(() => new GateClearance());
+    const heldClearance = MANEUVER_GATE_TIMES.map(() => new GateClearance());
+    let velocity: SightPoint | null = null;
+    let hazardPoint: Vector2 | null = null;
 
-    const hide = () => {
-      impactVisible = false;
+    const hide = (point: SightPoint | null) => {
+      velocity = point;
+      if (hazardPoint) {
+        show(bearingMark.current, false);
+        show(impactMark.current, false);
+      }
+      hazardPoint = null;
       if (layer.current) layer.current.hidden = true;
     };
 
     return {
-      get impactPoint() {
-        return impactVisible ? impact : null;
+      get hazardPoint() {
+        return hazardPoint;
+      },
+      get velocityPoint() {
+        return velocity;
       },
       hide,
-      present(session, camera, viewport, mode) {
+      present(session, camera, viewport, mode, path) {
         const forecast = session.collisionForecast;
-        if (!forecast || !layer.current || mode === 'rear' || mode === 'cinematic') {
-          hide();
+        if (!forecast || !layer.current) {
+          hide(path?.project(camera, viewport, null) ?? null);
           return;
         }
         const { warning, hazard } = forecast;
@@ -98,10 +114,24 @@ export const CollisionGuidance = memo(function CollisionGuidance({
         layer.current.toggleAttribute('data-imminent', severity === 'imminent');
         layer.current.toggleAttribute('data-critical', critical);
 
-        impactVisible =
+        const impactVisible =
           warning !== null &&
           projection.project(forecast.end, impact) &&
-          projection.onScreen(impact, critical ? 38 : 24);
+          projection.onScreen(impact, critical ? 24 : 14);
+        nose.set(viewport.width / 2, viewport.height / 2);
+        const bearing =
+          !!warning && !impactVisible && projection.hazardBearing(forecast.end, impact);
+        show(bearingMark.current, bearing);
+        if (bearing) {
+          const angle = (Math.atan2(impact.y - nose.y, impact.x - nose.x) * 180) / Math.PI;
+          bearingMark.current?.setAttribute(
+            'transform',
+            `translate(${impact.x} ${impact.y}) rotate(${angle})`,
+          );
+        }
+        const hit = impactVisible || bearing ? impact : null;
+        hazardPoint = hit;
+        velocity = path?.project(camera, viewport, hit) ?? null;
         show(impactMark.current, impactVisible);
         if (impactVisible) markAt(impactMark.current, impact);
 
@@ -118,37 +148,60 @@ export const CollisionGuidance = memo(function CollisionGuidance({
           mode,
         );
 
+        let previous: SightPoint | null = null;
         for (const { index, node } of gates) {
           const element = node.current;
           const gate = projection.gates[index];
-          const visible = index < projection.gateCount && gate !== undefined;
+          const visible =
+            index < projection.gateCount &&
+            gate !== undefined &&
+            !!gateClearance[index]?.allows(
+              gate.point,
+              33 * gate.scale + 2,
+              nose,
+              hit,
+              velocity,
+              previous,
+              critical,
+            );
           show(element, visible);
-          if (!element || !visible) continue;
+          if (!element || !visible || !gate) continue;
+          previous = gate.point;
           element.setAttribute(
             'transform',
             `translate(${gate.point.x} ${gate.point.y}) rotate(${projection.gateAngle}) scale(${gate.scale})`,
           );
-          const final = impactVisible && index === projection.gateCount - 1;
-          element.toggleAttribute('data-impact-gate', final);
-          element.setAttribute(
-            'opacity',
-            String(final ? 0.9 : (critical ? 0.5 : 0.74) - index * 0.09),
-          );
+          element.setAttribute('opacity', String((critical ? 0.48 : 0.68) - index * 0.08));
         }
 
         projection.maneuver(maneuver, session.position, forecast.velocity, hazard);
         const holdPoint = projection.maneuverHazard;
-        show(heldHazard.current, holdPoint.visible);
-        if (holdPoint.visible) markAt(heldHazard.current, holdPoint.point);
+        const showHold =
+          holdPoint.visible && !near(holdPoint.point, hit, 30) && !near(holdPoint.point, nose, 16);
+        show(heldHazard.current, showHold);
+        if (showHold) markAt(heldHazard.current, holdPoint.point);
         heldGates.current?.toggleAttribute('data-blocked', Boolean(maneuver?.held.obstruction));
+        previous = null;
         for (const [index, gate] of projection.maneuverGates.entries()) {
           const element = heldGates.current?.children[index];
-          element?.setAttribute('visibility', gate.visible ? 'visible' : 'hidden');
-          if (gate.visible)
-            element?.setAttribute(
-              'transform',
-              `translate(${gate.point.x} ${gate.point.y}) rotate(${gate.angle}) scale(${cockpit ? 0.8 : 1})`,
+          const visible =
+            gate.visible &&
+            !!heldClearance[index]?.allows(
+              gate.point,
+              cockpit ? 15 : 18,
+              nose,
+              hit,
+              velocity,
+              previous,
+              critical,
             );
+          element?.setAttribute('visibility', visible ? 'visible' : 'hidden');
+          if (!visible) continue;
+          previous = gate.point;
+          element?.setAttribute(
+            'transform',
+            `translate(${gate.point.x} ${gate.point.y}) rotate(${gate.angle}) scale(${cockpit ? 0.8 : 1})`,
+          );
         }
         const range = projection.maneuverRange;
         show(rangeMark.current, range.visible);
@@ -170,7 +223,9 @@ export const CollisionGuidance = memo(function CollisionGuidance({
             visible =
               projection.project(shipPosition, point) &&
               projection.onScreen(point, 14) &&
-              (!impactVisible || point.distanceToSquared(impact) > 40 ** 2) &&
+              !near(point, nose, 16) &&
+              !near(point, velocity, 26) &&
+              !near(point, hit, 40) &&
               (!holdPoint.visible || point.distanceToSquared(holdPoint.point) > 24 ** 2) &&
               (!lastTrafficPoint || point.distanceToSquared(lastTrafficPoint) > 48 ** 2);
             if (visible) {
@@ -205,7 +260,8 @@ export const CollisionGuidance = memo(function CollisionGuidance({
           <g
             key={index}
             ref={node}
-            className="text-phosphor data-impact-gate:text-inherit"
+            data-trajectory=""
+            className="text-phosphor"
             visibility="hidden"
           >
             <use href={`#${gateId}`} className="stroke-space/85" strokeWidth="3" />
@@ -219,6 +275,7 @@ export const CollisionGuidance = memo(function CollisionGuidance({
           </g>
         ))}
         <g
+          data-held=""
           ref={heldGates}
           className="stroke-traffic/80 data-blocked:stroke-instrument/85"
           strokeWidth="1.45"
@@ -241,10 +298,13 @@ export const CollisionGuidance = memo(function CollisionGuidance({
           strokeWidth="1.5"
           visibility="hidden"
         />
-        <g ref={impactMark} stroke="currentColor" visibility="hidden">
-          <path d={impactOutline} className="stroke-space" strokeWidth="4.5" />
-          <path d={impactOutline} strokeWidth="1.8" />
-          <path d="M0 -3 3 0 0 3 -3 0Z" fill="currentColor" stroke="none" />
+        <g ref={bearingMark} data-hazard-bearing="" visibility="hidden">
+          <path d="M-6 -8L8 0L-6 8Z" fill="currentColor" className="stroke-space" strokeWidth="2" />
+          <circle r="2" className="fill-space" />
+        </g>
+        <g data-impact="" ref={impactMark} stroke="currentColor" visibility="hidden">
+          <path d={impactOutline} className="stroke-space" strokeWidth="5.5" />
+          <path d={impactOutline} strokeWidth="2.6" />
           <g className="hidden group-data-critical:block">
             <path d={braceOutline} className="stroke-space" strokeWidth="6" />
             <path d={braceOutline} strokeWidth="3" />

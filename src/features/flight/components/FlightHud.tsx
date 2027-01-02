@@ -600,7 +600,9 @@ function FlightInstruments({
           <FlightPath
             session={session}
             ref={pathRef}
+            instruments={deck ? gauges : null}
             emphasized={instrumentEmphasis(display)}
+            pitch={pitch}
             guide={!!cues.course}
           />
           <PrimaryInstruments

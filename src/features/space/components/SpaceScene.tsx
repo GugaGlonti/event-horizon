@@ -49,7 +49,7 @@ export default function SpaceScene({
     import.meta.env.DEV &&
     session.developerTools &&
     new URLSearchParams(location.search).has('renderProfile');
-  const world = <FlightWorld pathRef={pathRef} session={session} onReady={onReady} />;
+  const world = <FlightWorld session={session} onReady={onReady} />;
   const pixelRatio = useSceneStore((state) => state.graphics.dpr);
   return (
     <SceneCanvas
@@ -82,7 +82,7 @@ export default function SpaceScene({
       </FlightLightingContext.Provider>
       {children}
       <AutopilotPath session={session} />
-      <CollisionGuidanceProjection session={session} guidanceRef={guidanceRef} />
+      <CollisionGuidanceProjection pathRef={pathRef} session={session} guidanceRef={guidanceRef} />
       <PlanetMarkersProjection session={session} markersRef={markersRef} />
       <RemotePilotProjection session={session} />
     </SceneCanvas>

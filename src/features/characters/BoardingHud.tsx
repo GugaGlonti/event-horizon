@@ -11,7 +11,7 @@ import {
 import { grenades } from '@/engine/characters/throwableTypes';
 import { PortraitName } from '@/features/fleet/Portrait';
 import { RepairShip } from '@/features/fleet/RepairShip';
-import { FlightReticle } from '@/features/flight/components/FlightReticle';
+import { WalkingReticle } from '@/features/flight/components/FlightReticle';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useMouseStore } from '@/stores/mouseStore';
 import { useSceneStore } from '@/stores/sceneStore';
@@ -371,7 +371,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
         !selected &&
         !field.emp &&
         !melee &&
-        (gun.scoped ? <RifleScope visit={visit} /> : crosshair && <FlightReticle />)}
+        (gun.scoped ? <RifleScope visit={visit} /> : crosshair && <WalkingReticle />)}
       {walking && !selected && melee && gun.drawn && (
         <aside
           aria-label="Canine melee"
