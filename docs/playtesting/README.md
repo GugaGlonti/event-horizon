@@ -40,6 +40,137 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
 The `panels` browser suite exercises scenario selectors and resets in flight realms.
 The `controls` suite checks the Main HUD, arena encounters, on-foot controls and chamber shortcuts.
 
+## Ground Combat
+
+Open **Ground Combat** or [launch Free exploration](http://127.0.0.1:43170/?realm=ground-combat&scenario=free)
+on the development server. You start outside the armory at the Solara Ground Training
+Facility. The P-8 is parked behind you. This solo visit uses a disposable fleet.
+
+[Launch Duel](http://127.0.0.1:43170/?realm=ground-combat&scenario=duel)
+or walk west from the armory yard for sections A–E. Approach F from the
+east side of the pad. Step inside an entrance, capture the mouse, hold
+right mouse and shoot the green **Ready** button. Move clear of the board
+during the three-second countdown. Shoot **Abort** to clear the exercise
+or shoot blue **Complete** to retry. The board keeps your last result.
+For Extraction, reach the P-8, board with **F** and take off with **Tab**.
+
+For [Raven flyby](http://127.0.0.1:43170/?realm=ground-combat&scenario=raven),
+shoot **Ready** and step right into the centre aisle. Leave the raven alive
+for about seven seconds to see the full pass. It needs a clear approach
+and at least nine metres of separation to launch. Change **Loadout**
+to try another gun. **DUELS=flight** checks the full cycle with a pistol.
+
+[Animal traversal](http://127.0.0.1:43170/?realm=ground-combat&scenario=traversal)
+opens beside the east lane. A grizzly carrying Horizon passes through
+the doorway, ducks under the canopy, climbs and descends the ramps and
+crosses the broken paving. Follow along the outside stripe. The patrol
+turns around at each end. Shooting nearby or wounding the animal starts
+normal combat. Pick **Species** and **Loadout** to observe another rig.
+**DUELS=traversal** checks the outward route and turn in the browser.
+
+Under **Esc → Laboratory → Ground PvE · opponents and diagnostics**,
+choose a count, species, loadout or difficulty and start the scenario.
+Try Day, Night or Rain. The five overlays show health, awareness, vision,
+paths and spawn points. Leave the defaults for the six-section browser
+replay. **DUELS=1** plays the shepherd, jaguar and grizzly. **DUELS=rigs**
+plays the cobra, gorilla, raven and crocodile. **EXTRACT=1** checks
+boarding and departure with one surviving melee opponent.
+
+- Use **WASD** to walk, **Shift** to run, **Space** to jump and the **arrow keys** to
+  orbit the camera. **C** recenters the view. Fire from the line at the nine
+  lanes from 5 to 1,000 m. Check accuracy, points and projectile travel time.
+  Reset the scenario to clear scores.
+- Capture the mouse. On foot, tap **Tab** to draw or holster. Hold **Tab** for
+  200 ms, move left for the pistol, right for the rifle or up for melee, then
+  release. Center or **Esc** cancels. **1** selects the carried sidearm.
+  Hold left mouse for Wasp, Raptor or Vulcan. Hold Nova for at least 0.42 s
+  and release. A Tempest click fires up to three pulses. Click once per
+  shot for the other models. Press **R** to swap cells or fire until empty
+  for automatic reload. Press **E** by a dispenser to refill both reserves.
+- At the [turntable](http://127.0.0.1:43170/?realm=ground-combat&scenario=inspection),
+  press **E** to enter or leave inspection. In the armory, hold **Tab** and
+  scroll over a firearm sector. Release to equip it. At the
+  [spread board](http://127.0.0.1:43170/?realm=ground-combat&scenario=energy),
+  compare Cerberus fragments, sustained recoil and instant Spectre hits.
+  Repeat with the Night preset. See [measurements and remaining checks](../milestones/milestone-15.md#157-verification-record).
+  Run `npm run verify:realms -- http://127.0.0.1:43170 energy` for both
+  lighting passes or `npx tsx scripts/measureArsenal.ts` for handling data.
+  For loopback load use `LOAD_SCENARIO=walking LOAD_GROUND_FIRE=1 LOAD_SECONDS=6 npm run test:load -- 2 8 16`.
+- Try [Throwables · distance rings](http://127.0.0.1:43170/?realm=ground-combat&scenario=throwables).
+  Hold Tab, point straight down and scroll. Release Tab. Hold right mouse
+  to aim and click once. The markers sit 4, 8, 12 and 16 m from the start.
+  Use the armory for enclosed bounces, the raised course for downhill
+  throws and the three dummies for blast falloff. Refill at the armory
+  supply points. Reset the scenario to clear active effects.
+- Start at the [Sniper range](http://127.0.0.1:43170/?realm=ground-combat&scenario=precision).
+  Scope with right mouse and scroll through 2×, 4× and 8×. Aim above the
+  300, 500 and 1,000 m plates to compensate for gravity. Adjust sway and
+  sensitivity in **Esc → Controls → Ground Combat**.
+- In [Melee practice](http://127.0.0.1:43170/?realm=ground-combat&scenario=melee),
+  click for a bite, click again after the cooldown for a scratch or hold
+  for 0.55 s and release for a charged bite. Sprint forward and click to leap.
+- Start at [Armory and first aid](http://127.0.0.1:43170/?realm=ground-combat&scenario=armory)
+  with 40 HP. Hold Tab and point lower left for MedShot or lower right for
+  Adrenaline. Release and watch the dose count and cooldown. **E** at First
+  Aid restores both supplies. Inside the armory, scroll over either firearm
+  slot to browse owned models and **Unequipped**. Walk out to check the lock.
+- Follow amber arrows east to climb the stairs and descend the ramp. Use the marked
+  route around the low tunnel. Follow the mint lines through the armory to Pad 01.
+  At the exit marker press **F** to board the P-8 and **Tab** to take off.
+- In **Esc → Laboratory** choose a scenario and **Day**, **Night** or **Rain**, then
+  **Start scenario**. **Reset scenario** restores the active start and environment.
+  **Ship arrival** starts seated on the pad. For a full landing, choose **Approach and
+  landing**, press **Tab** for autopilot and **F** after landing to exit.
+- On foot, choose **Walking collision and paw contacts** under **Visual overlay**.
+  Amber outlines show obstacles, mint outlines show the pilot and yellow dots mark
+  the four support probes while grounded.
+- Click the view to capture the mouse. Hold the right button to aim and press
+  **Q** to switch shoulders. Hold **Shift + W** and right-click mid-run. The
+  pilot should aim and slow down. Release the right button to resume running.
+  Press **Alt** to release the cursor. For a cover check, stand behind the
+  equipment counter and aim at lane 02. The crosshair
+  stays on the target while **BLOCKED** indicates that the barrel path is
+  obstructed. Strafe away from the counter to clear it.
+- **Visual overlay → On-foot aim, cover and facing** shows the camera position,
+  sight distance, aim point, range from the muzzle, pilot heading and the first
+  obstruction. Positions use metres in the current walking frame. Repeat at
+  [night on lane 01](http://127.0.0.1:43170/?realm=ground-combat&scenario=range&time=36900).
+
+Run the [15.1 visit](../milestones/milestone-15.md#1518--diagnostics-browser-checks-and-performance)
+and [15.2 aiming checks](../milestones/milestone-15.md#1528--aiming-exercises-diagnostics-and-verification)
+with the browser prerequisites below. Use the port printed by Vite. The aiming
+checks need a desktop browser that grants pointer lock. Add **PISTOL=1** for
+[15.3](../milestones/milestone-15.md#153--basic-pistol) live fire, reloading
+and resupply at the range or saved ammunition in Main. The **arsenal** replay
+checks Viper, Horizon and melee in one visit. Add **ARSENAL=1** to the Main pistol
+check to verify weapon switching and both cells. Repeat the Main check
+with **MAIN_SITE=orbital** for Solara Orbital.
+
+Run **inventory** for the injured pilot, injector slots, armory collection
+and field restrictions. **SUPPLIES=1** extends the Main walk at either
+clinic port. Equip and fire Spectre beside the ship, use Adrenaline, refill
+at reception, read the gun shop counter, equip Lancer and reload the visit
+before walking back to board.
+
+```bash
+npm run verify:realms -- http://127.0.0.1:43170 ground-combat
+npm run verify:realms -- http://127.0.0.1:43170 ground-aim
+PISTOL=1 npm run verify:realms -- http://127.0.0.1:43170 ground-aim
+npm run verify:realms -- http://127.0.0.1:43170 arsenal
+npm run verify:realms -- http://127.0.0.1:43170 inventory
+npm run verify:realms -- http://127.0.0.1:43170 throwables
+npm run verify:realms -- http://127.0.0.1:43170 ground-pve
+DUELS=1 npm run verify:realms -- http://127.0.0.1:43170 ground-pve
+DUELS=rigs npm run verify:realms -- http://127.0.0.1:43170 ground-pve
+DUELS=flight npm run verify:realms -- http://127.0.0.1:43170 ground-pve
+DUELS=traversal npm run verify:realms -- http://127.0.0.1:43170 ground-pve
+EXTRACT=1 npm run verify:realms -- http://127.0.0.1:43170 ground-pve
+THROWS=1 SUPPLIES=1 MAIN_SITE=haven npm run verify:realms -- http://127.0.0.1:43170 solo-walk
+SUPPLIES=1 MAIN_SITE=helios npm run verify:realms -- http://127.0.0.1:43170 solo-walk
+SUPPLIES=1 MAIN_SITE=haven npm run verify:realms -- http://127.0.0.1:43170 solo-walk
+ARSENAL=1 PISTOL=1 MOUSE_LOOK=1 MAIN_SITE=helios npm run verify:realms -- http://127.0.0.1:43170 solo-walk
+```
+
 ## Combat Arena
 
 Launch [Patrol zones](http://127.0.0.1:43170/?realm=combat-arena&scenario=patrol) in development.

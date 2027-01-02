@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
+import { standard } from '@/engine/characters/appearance';
 import { boardingLayouts } from '@/engine/characters/boardingLayout';
 import { localDialogue } from '@/engine/characters/crewDialogue';
 import { CrewRadio, type RadioView } from '@/engine/characters/crewRadio';
@@ -65,6 +66,7 @@ import {
   CHARACTER_LAB_ID,
   COMBAT_ARENA_ID,
   FLEET_LAB_ID,
+  GROUND_COMBAT_ID,
   STORY_LAB_ID,
 } from '@/engine/realms/realmDirectory';
 import type { RealmDefinition, RealmScenario } from '@/engine/realms/realmTypes';
@@ -914,6 +916,7 @@ export class FlightSession {
   ) {
     this.realm = realm;
     usePlanetaryStore.setState({ display: spaceDisplay });
+    const training = this.developerTools && realm.metadata.id === GROUND_COMBAT_ID;
     const characterLab =
       this.developerTools &&
       (realm.metadata.id === CHARACTER_LAB_ID || realm.metadata.id === 'structure-lab');
@@ -959,6 +962,7 @@ export class FlightSession {
             lab: studio ? 'preview' : scenario?.id === 'resume' ? 'resume' : 'fresh',
           }
         : undefined,
+      training ? standard : undefined,
     );
     const local = this.fleet.getSnapshot().profile;
     if (
@@ -998,7 +1002,7 @@ export class FlightSession {
     const initialSystem = realm.systems.find((s) => s.id === savedSystem)?.id ?? startSystemId;
     if (
       !saved &&
-      (characterLab || (storyLab && !this.fleet.restored)) &&
+      (training || characterLab || (storyLab && !this.fleet.restored)) &&
       scenario?.parked &&
       scenario.location.kind === 'berth'
     ) {
@@ -1442,7 +1446,8 @@ export class FlightSession {
     const site = activeShip(profile).site;
     const berth =
       this.developerTools &&
-      (this.realm.metadata.id === CHARACTER_LAB_ID ||
+      (this.realm.metadata.id === GROUND_COMBAT_ID ||
+        this.realm.metadata.id === CHARACTER_LAB_ID ||
         this.realm.metadata.id === 'structure-lab' ||
         !!this.storyMission) &&
       this.scenario?.location.kind === 'berth' &&
@@ -1841,7 +1846,7 @@ export class FlightSession {
           ? undefined
           : Math.min(speed, this.controller.travelMaxSpeed);
     this.controller.relocate(this.currentPosition, this.currentOrientation, initialSpeed);
-    if (initialSpeed !== undefined && this.scenario?.initialTarget)
+    if (setup && this.scenario?.initialTarget)
       this.exploration.selectTarget(this.scenario.initialTarget);
     this.labHold = undefined;
     if (setup && initialSpeed === undefined) {

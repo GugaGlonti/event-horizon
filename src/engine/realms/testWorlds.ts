@@ -11,6 +11,7 @@ import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
 import { characterStarts } from './characterLab';
+import { groundCombat } from './groundCombat';
 import { CHARACTER_LAB_ID, FLEET_LAB_ID, type RealmId } from './realmDirectory';
 import type { RealmScenario } from './realmTypes';
 import { weatherPasses } from './weatherPasses';
@@ -664,6 +665,8 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
   scenarios: readonly RealmScenario[];
 } {
   switch (id) {
+    case 'ground-combat':
+      return groundCombat(bodySystem('solara', 'pelagos', 0));
     case 'flight-range': {
       const system = range('flight-range', 'Kepler Flight Range');
       const pelagos = bodySystem('solara', 'pelagos', 1);

@@ -94,6 +94,7 @@ export function prepareFlightSession(
       (import.meta.env.DEV &&
         (realm.metadata.id === CHARACTER_LAB_ID ||
           realm.metadata.id === 'structure-lab' ||
+          realm.metadata.id === 'ground-combat' ||
           realm.metadata.id === 'story-lab')),
     resumeVisit,
   );

@@ -81,6 +81,14 @@ Follow the scout, interceptor or squadron marker to engage a patrol. Open **Test
 to change ships or switch to target practice, duel, dogfight, survival, custom encounters or asteroids.
 Flight Range stays clear for handling and weapon tests.
 
+[Ground Combat](docs/playtesting/README.md#ground-combat) starts on foot outside the armory
+on Pelagos. Follow amber arrows to the obstacle course or mint lines back to your P-8.
+Click the view to capture the mouse. On foot, tap **Tab** to draw or holster.
+Hold **Tab**, move left for the pistol, right for the rifle or up for melee,
+then release. Hold right mouse to aim and scroll to zoom the rifle scope.
+Left-click to attack. **R** reloads and **E** refills both reserves at an
+armory dispenser. Try **Sniper range** or **Melee practice** in **Esc → Laboratory**.
+
 The read-only [Performance](docs/playtesting/README.md#performance) view compares saved
 rendering results, frame profiles and screenshots. Its [3D trajectories](docs/playtesting/README.md#3d-trajectories)
 map recorded timings or geometry counts onto saved flight paths.

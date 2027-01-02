@@ -1,4 +1,5 @@
 import { STARTER_MODEL } from '@/engine/fleet/definitions';
+import { encodePistol } from '@/engine/network/walking';
 import { CHARACTER_LAB_ID, FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
 import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -67,9 +68,67 @@ function status(session: FlightSession, inspection?: SurfaceInspection | null) {
     padStatus: session.stationReadout?.phase ?? 'none',
     ...(session.storyMission ||
     session.realm.metadata.id === CHARACTER_LAB_ID ||
+    session.realm.metadata.id === 'ground-combat' ||
     session.realm.metadata.id === 'structure-lab'
       ? {
           pilot: session.visit?.access.mode,
+          pve: session.rangeResults?.map((b) => ({
+            id: b.section.id,
+            phase: b.phase,
+            countdown: b.countdown,
+            outcome: b.outcome,
+            stats: { ...b.stats },
+          })),
+          opponents: session.visit?.access.encounter?.actors.map((a) => ({
+            family: a.orders.family,
+            state: a.state,
+            hp: a.hp,
+            x: a.x,
+            z: a.z,
+            y: a.pose.position.y,
+            crouch: a.pose.crouch,
+            incline: a.pose.incline,
+            weapon: a.gun.model,
+            height: a.pose.airborneHeight,
+            flight: a.flight?.phase,
+            airShots: a.flight?.airShots,
+            shots: a.gun.shots,
+          })),
+          pilotHealth: session.visit?.access.arsenal.health,
+          collection: session.visit?.access.inventoryAccess,
+          pistol: session.visit?.access.walker ? encodePistol(session.visit.access.arsenal) : null,
+          trajectory: session.visit?.access.arsenal.throws.ready
+            ? {
+                distance: session.visit.access.arsenal.throws.distance,
+                mouth: session.visit.access.arsenal.throws.path[0]?.toArray(),
+                point: session.visit.access.arsenal.throws.preview.point.toArray(),
+                bounces: session.visit.access.arsenal.throws.preview.bounces,
+                dots: session.visit.access.arsenal.throws.count,
+              }
+            : null,
+          plates: session.visit?.deck.range?.plates.map(
+            ({ id, hp, hits, shots, bulls, score, travel, damage, attempts }) => ({
+              damage,
+              attempts,
+              id,
+              hp,
+              hits,
+              shots,
+              bulls,
+              score,
+              travel,
+            }),
+          ),
+          aim: session.visit?.access.walker?.pose.aiming
+            ? {
+                shoulder: session.visit.shoulder,
+                point: session.visit.sight.point.toArray(),
+                eye: session.visit.sight.eye.toArray(),
+                blocked: session.visit.sight.blocked,
+                distance: session.visit.sight.distance,
+                fov: session.visit.walkingFov,
+              }
+            : null,
           room: session.visit?.room,
           wing: session.visit?.station?.wing
             ? {
@@ -83,6 +142,7 @@ function status(session: FlightSession, inspection?: SurfaceInspection | null) {
           door: session.visit?.station?.door.fraction,
           destination: session.visit?.destination ?? null,
           footY: session.visit?.access.walker?.pose.position.y,
+          footSpeed: session.visit?.access.walker?.pose.speed,
           boundary: session.visit?.access.walker?.blocked,
           residents: session.visit?.station?.residents.map((r) => ({
             id: r.id,

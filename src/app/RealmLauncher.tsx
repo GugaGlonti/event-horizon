@@ -199,7 +199,9 @@ export function RealmLauncher() {
                         : (setup.heading * Math.PI) / 180,
                   },
                 }
-              : preset,
+              : preset && realm.metadata.id === 'ground-combat' && setup?.combatSetup
+                ? { ...preset, combatSetup: setup.combatSetup }
+                : preset,
             setup?.trialShip,
             realm.metadata.id,
             setup?.opponentShip,

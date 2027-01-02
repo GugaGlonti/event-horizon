@@ -9,6 +9,7 @@ import {
   CHARACTER_LAB_ID,
   COMBAT_ARENA_ID,
   FLEET_LAB_ID,
+  GROUND_COMBAT_ID,
   MAIN_REALM_ID,
   REALMS,
   type RealmId,
@@ -55,6 +56,7 @@ export function validateRealm(realm: RealmDefinition) {
   for (const scenario of realm.scenarios) {
     const system = realm.systems.find((entry) => entry.id === scenario.systemId);
     const characterLab =
+      realm.metadata.id === GROUND_COMBAT_ID ||
       realm.metadata.id === CHARACTER_LAB_ID ||
       realm.metadata.id === 'structure-lab' ||
       realm.metadata.id === STORY_LAB_ID;
@@ -76,10 +78,15 @@ export function validateRealm(realm: RealmDefinition) {
       throw Error('Cast starts require a parked Port Helios trial.');
     const anchor = scenario.walkingStart;
     if (
+      scenario.pilotHealth !== undefined &&
+      (!anchor || !(scenario.pilotHealth > 0 && scenario.pilotHealth <= 100))
+    )
+      throw Error('Invalid starting pilot health');
+    if (
       anchor &&
       (!scenario.parked ||
         ![anchor.x, anchor.z, anchor.yaw, anchor.orbit, anchor.pitch].every(Number.isFinite) ||
-        anchor.pitch < -0.12 ||
+        anchor.pitch < -0.95 ||
         anchor.pitch > 1.05)
     )
       throw new Error('A walking start requires a parked ship and a valid deck anchor.');
@@ -155,7 +162,12 @@ export function validateRealm(realm: RealmDefinition) {
       throw new Error('Invalid continuous flight trial.');
     if (
       scenario.initialTarget !== undefined &&
-      (scenario.continuousStart === undefined ||
+      ((scenario.continuousStart === undefined &&
+        !(
+          metadata.id === GROUND_COMBAT_ID &&
+          scenario.location.kind === 'berth' &&
+          scenario.initialTarget === scenario.location.station
+        )) ||
         !navigationContacts(system).some((contact) => contact.id === scenario.initialTarget))
     )
       throw new Error('Invalid flight trial navigation target.');

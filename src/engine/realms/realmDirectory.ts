@@ -1,3 +1,4 @@
+export const GROUND_COMBAT_ID = 'ground-combat';
 export const COMBAT_ARENA_ID = 'combat-arena';
 export const CHARACTER_LAB_ID = 'character-lab';
 export const FLEET_LAB_ID = 'fleet-lab';
@@ -126,6 +127,17 @@ export const REALMS = [
     multiplayer: false,
     hyperspace: false,
     combat: true,
+    persistence: 'DISPOSABLE',
+  },
+  {
+    id: GROUND_COMBAT_ID,
+    name: 'Ground Combat',
+    category: 'TEST',
+    purpose: 'Practice melee, sidearms and longarms on Pelagos, resupply and fly the P-8.',
+    type: 'Arsenal training · Pelagos',
+    multiplayer: false,
+    hyperspace: false,
+    combat: false,
     persistence: 'DISPOSABLE',
   },
   {

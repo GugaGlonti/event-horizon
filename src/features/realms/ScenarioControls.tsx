@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { families, opponents } from '@/engine/characters/groundEnemy';
+import { firearms, models } from '@/engine/characters/groundWeapons';
 import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
-import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
+import { fleetGroups, SHIP_MODELS } from '@/engine/fleet/definitions';
+import { trainingTimes } from '@/engine/realms/groundCombat';
 import type { RealmScenario, ScenarioSetup } from '@/engine/realms/realmTypes';
 import { factoryPayload, flightRangeShip } from '@/engine/realms/realmWorlds';
 import { travelLimit } from '@/engine/simulation/config';
@@ -11,6 +14,7 @@ import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { saveInspection } from './inspectionStorage';
 import { panelInput } from './TestRealmPanel';
 
+const defaultShip = flightRangeShip();
 const menuInput =
   'mt-1 block w-full border border-line bg-space px-3 py-2 text-phosphor outline-focus';
 
@@ -63,6 +67,7 @@ export function ScenarioControls({
   compact = false,
 }: ScenarioProps & { compact?: boolean }) {
   const scenario = session.scenario;
+  const ground = session.realm.metadata.id === 'ground-combat';
   const arena = session.realm.metadata.id === 'combat-arena';
   const offline = useOfflineLab();
   const input = compact ? panelInput : menuInput;
@@ -71,29 +76,54 @@ export function ScenarioControls({
   const [opponentShip, setOpponentShip] = useState(setup?.opponentShip ?? '');
   const [fits] = useState(() =>
     arena || session.realm.metadata.id === 'flight-range'
-      ? [undefined, ...(Object.keys(SHIP_MODELS) as ShipModelId[])].map((model) => {
-          const hull = flightRangeShip(model);
-          return {
-            cargo: arena && model ? factoryPayload(model) : 0,
-            id: model ?? '',
-            name: hull.name,
-            speed: (travelLimit(hull.flight) / 1000).toFixed(1),
-          };
-        })
+      ? fleetGroups.map(({ label, models }) => ({
+          label,
+          ships: models.map((id) => {
+            const hull = flightRangeShip(id);
+            return {
+              cargo: arena ? factoryPayload(id) : 0,
+              id,
+              name: `${hull.name} · ${SHIP_MODELS[id].role}`,
+              speed: (travelLimit(hull.flight) / 1000).toFixed(1),
+            };
+          }),
+        }))
       : [],
   );
-  const loaded = arena && (
-    <optgroup label="Maximum cargo">
-      {fits.map(
-        ({ id, name, cargo }) =>
-          cargo > 0 && (
-            <option key={id} value={`${id}:loaded`}>
-              {name} · {cargo} t cargo
-            </option>
-          ),
-      )}
-    </optgroup>
-  );
+  function factoryOptions(showSpeed: boolean) {
+    return fits.map(({ label, ships }) => (
+      <optgroup key={label} label={label}>
+        {ships.map(({ id, name, speed }) => (
+          <option key={id} value={id}>
+            {name}
+            {showSpeed ? ` · ${speed} km/s` : ''}
+          </option>
+        ))}
+      </optgroup>
+    ));
+  }
+  const loaded =
+    arena &&
+    fits.map(({ label, ships }) => (
+      <optgroup key={label} label={`${label} · Maximum cargo`}>
+        {ships.map(
+          ({ id, name, cargo }) =>
+            cargo > 0 && (
+              <option key={id} value={`${id}:loaded`}>
+                {name} · {cargo} t cargo
+              </option>
+            ),
+        )}
+      </optgroup>
+    ));
+  const combat = setup?.combatSetup ?? scenario?.combatSetup;
+  const [species, setSpecies] = useState<string>(combat?.family ?? '');
+  const [weapon, setWeapon] = useState<string>(combat?.weapon ?? '');
+  const [count, setCount] = useState(String(setup?.combatSetup?.count ?? ''));
+  const [difficulty, setDifficulty] = useState(String(setup?.combatSetup?.difficulty ?? 1));
+  const [overlays, setOverlays] = useState<readonly string[]>(setup?.combatSetup?.overlays ?? []);
+  const family = families.find((f) => f === species);
+  const model = weapon === 'melee' ? 'melee' : models.find((m) => m === weapon);
   const [time, setTime] = useState(setup?.time?.toString() ?? '');
   const [altitude, setAltitude] = useState(setup?.altitude?.toString() ?? '');
   const [heading, setHeading] = useState(setup?.heading?.toString() ?? '');
@@ -147,8 +177,13 @@ export function ScenarioControls({
           className={input}
           value={selected}
           onChange={(event) => {
+            const next = session.realm.scenarios.find((s) => s.id === event.target.value);
+            if (next?.combatSetup || selectedPreset?.combatSetup) {
+              setSpecies(next?.combatSetup?.family ?? '');
+              setWeapon(next?.combatSetup?.weapon ?? '');
+            }
             setSelected(event.target.value);
-            setTime('');
+            if (!ground) setTime('');
             setAltitude('');
             setHeading('');
             setAsteroids('');
@@ -188,11 +223,10 @@ export function ScenarioControls({
             value={trialShip}
             onChange={(event) => setTrialShip(event.target.value)}
           >
-            {fits.map(({ id, name, speed }) => (
-              <option key={id} value={id}>
-                {name} · {speed} km/s
-              </option>
-            ))}
+            <option value="">
+              {defaultShip.name} · {(travelLimit(defaultShip.flight) / 1000).toFixed(1)} km/s
+            </option>
+            {factoryOptions(true)}
             {loaded}
           </select>
         </label>
@@ -206,34 +240,115 @@ export function ScenarioControls({
             onChange={(event) => setOpponentShip(event.target.value)}
           >
             <option value="">Corsair</option>
-            {fits.map(
-              ({ id, name }) =>
-                id && (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ),
-            )}
+            {factoryOptions(false)}
             {loaded}
           </select>
         </label>
       )}
-      {session.realm.systems.some(
-        (system) => system.id === selectedPreset?.systemId && system.bodies.length > 0,
-      ) && (
-        <label className={compact && !surfaceSetup ? 'col-span-full' : undefined}>
-          {compact ? 'World time (s)' : 'World time override (s)'}
-          <input
-            type="number"
-            min="0"
-            max="1000000"
-            step="any"
-            placeholder={compact ? String(selectedPreset?.time ?? 0) : 'Scenario default'}
+      {ground && !compact && (
+        <details className="col-span-full border border-line p-2">
+          <summary className="cursor-pointer text-instrument">
+            Ground PvE · opponents and diagnostics
+          </summary>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <label>
+              Enemy count
+              <select className={input} value={count} onChange={(e) => setCount(e.target.value)}>
+                <option value="">Scenario default</option>
+                {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Species
+              <select
+                className={input}
+                value={species}
+                onChange={(e) => setSpecies(e.target.value)}
+              >
+                <option value="">Mixed</option>
+                {families.map((f) => (
+                  <option key={f} value={f}>
+                    {opponents[f].name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Loadout
+              <select className={input} value={weapon} onChange={(e) => setWeapon(e.target.value)}>
+                <option value="">Scenario default</option>
+                <option value="melee">Melee</option>
+                {models.map((m) => (
+                  <option key={m} value={m}>
+                    {firearms[m].name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Difficulty
+              <select
+                className={input}
+                value={difficulty}
+                onChange={(e) => setDifficulty(e.target.value)}
+              >
+                <option value="0.65">Recruit</option>
+                <option value="1">Standard</option>
+                <option value="1.45">Veteran</option>
+              </select>
+            </label>
+            {['Health', 'Awareness', 'Vision cones', 'Paths', 'Spawns'].map((label) => (
+              <label key={label} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={overlays.includes(label)}
+                  onChange={(e) =>
+                    setOverlays(
+                      e.target.checked ? [...overlays, label] : overlays.filter((x) => x !== label),
+                    )
+                  }
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </details>
+      )}
+      {ground ? (
+        <label className="col-span-full">
+          Environment
+          <select
             className={input}
-            value={time}
+            value={time || String(trainingTimes.Day)}
             onChange={(event) => setTime(event.target.value)}
-          />
+          >
+            {Object.entries(trainingTimes).map(([name, value]) => (
+              <option key={name} value={value}>
+                {name}
+              </option>
+            ))}
+          </select>
         </label>
+      ) : (
+        session.realm.systems.some(
+          (system) => system.id === selectedPreset?.systemId && system.bodies.length > 0,
+        ) && (
+          <label className={compact && !surfaceSetup ? 'col-span-full' : undefined}>
+            {compact ? 'World time (s)' : 'World time override (s)'}
+            <input
+              type="number"
+              min="0"
+              max="1000000"
+              step="any"
+              placeholder={compact ? String(selectedPreset?.time ?? 0) : 'Scenario default'}
+              className={input}
+              value={time}
+              onChange={(event) => setTime(event.target.value)}
+            />
+          </label>
+        )
       )}
       {asteroidSetup && (
         <label className={compact ? 'col-span-full' : undefined}>
@@ -296,6 +411,17 @@ export function ScenarioControls({
           disabled={!validSetup}
           onClick={() =>
             onScenario(selected, {
+              ...(ground
+                ? {
+                    combatSetup: {
+                      ...(family ? { family } : {}),
+                      ...(model ? { weapon: model } : {}),
+                      ...(count ? { count: Number(count) } : {}),
+                      difficulty: Number(difficulty),
+                      overlays,
+                    },
+                  }
+                : {}),
               ...(chooseShip && trialShip ? { trialShip } : {}),
               ...(chooseOpponent && opponentShip ? { opponentShip } : {}),
               ...(time !== '' ? { time: Number(time) } : {}),
@@ -313,8 +439,9 @@ export function ScenarioControls({
       </div>
       {!compact && (
         <p className="text-phosphor-dim sm:col-span-2">
-          Scenario setup places the ship at the authored start. Flight from there uses the normal
-          controls.
+          {ground
+            ? 'Click to capture the mouse. Hold right-click to aim, left-click once per shot and press R to reload. Use E beside the armory counters to refill. Reset the scenario for a fresh score.'
+            : 'Scenario setup places the ship at the authored start. Flight from there uses the normal controls.'}
         </p>
       )}
       {compact && !offline && (

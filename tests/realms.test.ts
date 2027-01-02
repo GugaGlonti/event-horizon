@@ -48,6 +48,7 @@ describe('realm catalogue', () => {
       'capital-lab': 'Cities & Weather',
       'docking-lab': 'Landing & Docking',
       'combat-arena': 'Combat Arena',
+      'ground-combat': 'Ground Combat',
       'transition-range': 'Hyperspace & Multiplayer',
       sandbox: 'Sandbox',
     });
@@ -180,7 +181,7 @@ it('keeps Main progress separate from disposable test activity and bounds recent
   expect(pauseWhenUnfocused(MAIN_REALM_ID)).toBe(false);
   rememberPauseWhenUnfocused('docking-lab', false);
   expect(pauseWhenUnfocused('docking-lab')).toBe(false);
-  expect(recentRealms()).toEqual(['sandbox', 'transition-range', 'combat-arena', 'docking-lab']);
+  expect(recentRealms()).toEqual(['sandbox', 'transition-range', 'ground-combat', 'combat-arena']);
 });
 
 it('serializes a complete foreground benchmark and tags captures interrupted by hidden frames', () => {

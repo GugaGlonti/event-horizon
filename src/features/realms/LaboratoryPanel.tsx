@@ -147,6 +147,10 @@ export function LaboratoryPanel({ session, onScenario, setup }: ScenarioProps) {
             onChange={(event) => useSceneStore.setState({ labDebugMode: event.target.value })}
           >
             <option value="">Standard rendering</option>
+            {session.realm.metadata.id === 'ground-combat' && (
+              <option value="walking">Walking collision and paw contacts</option>
+            )}
+            <option value="aim">On-foot aim, cover and facing</option>
             <option value="terrain-lod">Terrain LOD</option>
             <option value="terrain">Terrain wireframe</option>
             <option value="city-lod">City LOD</option>

@@ -25,6 +25,7 @@ export const cardDescriptions: Record<LauncherCard['id'], string> = {
   'capital-lab': 'Fly over the capital in changing light and weather.',
   'docking-lab': 'Practice approaches to hangars, berths and surface pads.',
   'combat-arena': 'Hunt patrols, survive waves or dodge asteroids.',
+  'ground-combat': 'Practice melee, pistol and sniper shots on Pelagos.',
   'transition-range': 'Jump between Solara, Vesper and Aether with other pilots.',
   sandbox: 'Set up experiments near Pelagos and Solara Orbital.',
 };

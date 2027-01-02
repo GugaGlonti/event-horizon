@@ -73,6 +73,18 @@ function shortcuts(session: FlightSession): Binding[] {
         ['N / X', 'Cycle targets or clear the lock'],
         ['1–4 / Space', 'Select a weapon and fire'],
       ];
+    case 'ground-combat':
+      return [
+        ['WASD / Shift', 'Walk or run'],
+        ['Click / Alt', 'Capture or release mouse look'],
+        ['Right mouse / Q', 'Aim or swap shoulders'],
+        ['Tab on foot', 'Tap to equip or stow · hold for weapon wheel'],
+        ['Click / R', 'Attack or reload · scroll to zoom in scope'],
+        ['Arrows / C', 'Look around or recenter'],
+        ['Space', 'Jump'],
+        ['F', 'Board or exit the P-8'],
+        ['Tab in ship', 'Approach or take off'],
+      ];
     case 'character-lab':
       if (!visit) return approach;
       return [
