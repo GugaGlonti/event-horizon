@@ -1,10 +1,15 @@
 import { useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
+import { useContext, useRef } from 'react';
 import {
   DynamicDrawUsage,
   type InstancedBufferAttribute,
   type InstancedBufferGeometry,
+  type Mesh,
 } from 'three';
+import { applyViewAir } from '@/engine/rendering/airPath';
+import { useAtmosphericBatch } from '@/engine/rendering/atmosphericBatch';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
+import type { FlightSession } from '@/features/flight/FlightSession';
 import type { EngineTrail } from '../engineTrail';
 import { exhaustColorGLSL } from '../shipEffects';
 
@@ -74,7 +79,15 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-export function EngineTrailBatch({ trail }: { trail: EngineTrail }) {
+export function EngineTrailBatch({
+  trail,
+  session,
+}: {
+  trail: EngineTrail;
+  session: FlightSession;
+}) {
+  const field = useContext(FlightLightingContext);
+  const mesh = useRef<Mesh>(null);
   const geometry = useRef<InstancedBufferGeometry>(null);
   const start = useRef<InstancedBufferAttribute>(null);
   const end = useRef<InstancedBufferAttribute>(null);
@@ -96,8 +109,10 @@ export function EngineTrailBatch({ trail }: { trail: EngineTrail }) {
     start.current.needsUpdate = end.current.needsUpdate = true;
     flow.current.needsUpdate = tint.current.needsUpdate = true;
   });
+  useAtmosphericBatch(session, mesh, 30, 'aStart', 'aEnd');
   return (
     <mesh
+      ref={mesh}
       userData-profileGroup={import.meta.env.DEV && 'effects'}
       frustumCulled={false}
       renderOrder={30}
@@ -131,6 +146,7 @@ export function EngineTrailBatch({ trail }: { trail: EngineTrail }) {
         />
       </instancedBufferGeometry>
       <shaderMaterial
+        onBeforeCompile={(shader) => applyViewAir(shader, field)}
         vertexShader={vertexShader}
         fragmentShader={fragmentShader}
         transparent

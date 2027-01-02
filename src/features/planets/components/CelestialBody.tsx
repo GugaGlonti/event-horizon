@@ -24,6 +24,8 @@ import { inlandLakes } from '@/engine/planetary/inlandWater';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { planetCoverInputs } from '@/engine/rendering/planetCover';
 import {
+  celestialOrder,
+  cloudTopFraction,
   coveredSky,
   coveredWater,
   oceanEnvelope,
@@ -117,6 +119,10 @@ export function CelestialBody({
   const surfaceMaterial = useRef<ShaderMaterial>(null);
   const ocean = useRef<Mesh>(null);
   const seaDepth = useRef<Mesh>(null);
+  const skyMask = useRef<Mesh>(null);
+  const skyShell = useRef<Mesh>(null);
+  const rings = useRef<Mesh>(null);
+  const cloudShell = useRef<Mesh>(null);
   const renderer = useThree((state) => state.gl);
   const stencil = useMemo(() => renderer.getContext().getContextAttributes()?.stencil, [renderer]);
   const covered = Boolean(preferFineAtlas && stencil);
@@ -142,7 +148,7 @@ export function CelestialBody({
   const lighting = useMemo(() => stellarUniforms(star), [star]);
   const art = ENVIRONMENT_ART[environmentArt(body)];
   const lights = useContext(CityGlow);
-  const cloudTop = air.uAirHeight.value * 0.8;
+  const cloudTop = air.uAirHeight.value * cloudTopFraction;
   const clouds = body.kind !== 'gas-giant' && cloudTop > 0 ? (body.climate?.cloudCover ?? 0) : 0;
   const lakes = useMemo(
     () =>
@@ -363,9 +369,20 @@ export function CelestialBody({
         }
       }
     }
+    const distance = air.uAirEye.value.length() * body.radius;
+    if (skyMask.current)
+      skyMask.current.renderOrder = celestialOrder(distance, camera.far, 'coverage');
+    if (skyShell.current)
+      skyShell.current.renderOrder = celestialOrder(distance, camera.far, 'sky');
+    if (rings.current) rings.current.renderOrder = celestialOrder(distance, camera.far, 'rings');
+    // The active weather pass still composites over nearby surface effects.
+    if (cloudShell.current)
+      cloudShell.current.renderOrder = preferFineAtlas
+        ? 2
+        : celestialOrder(distance, camera.far, 'clouds');
     const apparent = projectedRadius(
       body.radius,
-      air.uAirEye.value.length() * body.radius,
+      distance,
       focalPixels(size.height, camera.projectionMatrix.elements[5]),
     );
     const samples = atmosphereMaterial.current?.uniforms.uAirSamples;
@@ -432,7 +449,7 @@ export function CelestialBody({
           />
         </mesh>
         {clouds > 0 && (
-          <mesh scale={1 + cloudTop} renderOrder={2}>
+          <mesh ref={cloudShell} scale={1 + cloudTop}>
             <primitive object={geometry} attach="geometry" />
             <shaderMaterial
               vertexShader={celestialVertex}
@@ -506,7 +523,7 @@ export function CelestialBody({
       {body.rings && (
         <group rotation={[0, 0, body.rotation.tilt]}>
           <group rotation={[-Math.PI / 2 + body.rings.tilt, 0, 0]}>
-            <mesh renderOrder={1} userData-celestialRing={true}>
+            <mesh ref={rings} userData-celestialRing={true}>
               <ringGeometry args={[body.rings.inner, body.rings.outer, 192]} />
               <shaderMaterial
                 vertexShader={celestialVertex}
@@ -571,7 +588,7 @@ export function CelestialBody({
       {covered && air.uAirHeight.value > 0 && !isStar && (
         <mesh
           scale={1 + air.uAirHeight.value}
-          renderOrder={-4.01}
+          ref={skyMask}
           onAfterRender={() => {
             if (viewer) viewer.visibility.coverageDraws++;
           }}
@@ -587,7 +604,7 @@ export function CelestialBody({
         </mesh>
       )}
       {air.uAirHeight.value > 0 && !isStar && (
-        <mesh scale={1 + air.uAirHeight.value} renderOrder={-4}>
+        <mesh ref={skyShell} scale={1 + air.uAirHeight.value}>
           <primitive object={geometry} attach="geometry" />
           <shaderMaterial
             vertexShader={celestialVertex}
@@ -604,7 +621,7 @@ export function CelestialBody({
         </mesh>
       )}
       {isStar && (
-        <mesh scale={1.54} renderOrder={-4}>
+        <mesh ref={skyShell} scale={1.54}>
           <primitive object={geometry} attach="geometry" />
           <shaderMaterial
             vertexShader={celestialVertex}

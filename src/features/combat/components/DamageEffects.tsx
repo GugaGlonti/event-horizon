@@ -14,7 +14,10 @@ import {
   Vector3,
 } from 'three';
 import { isCapital } from '@/engine/combat/capital';
+import { applyViewAir } from '@/engine/rendering/airPath';
+import { effectOrder, useAtmosphericBatch } from '@/engine/rendering/atmosphericBatch';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
+import { orbitalEffectOrder } from '@/engine/rendering/planetDepth';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useFlightStore } from '@/stores/flightStore';
 import { ArmourPreparation } from '../armourPreparation';
@@ -221,6 +224,11 @@ export function DamageEffects({
       }
       wreckFrame(wreck, m, session);
       if (!m.visible) continue;
+      const point = session.origin.toLogical(m.position, p);
+      m.renderOrder = effectOrder(
+        orbitalEffectOrder(session.renderWorld, session.origin, camera, point),
+        9,
+      );
       const age =
         wreck.local && session.destruction ? session.destruction.age : sim.time - wreck.time;
       const scale = wreck.uniforms.uScale.value,
@@ -263,6 +271,7 @@ export function DamageEffects({
     s.armour.finish(sim.time, reducedMotion);
     if (field) s.preparation.prepare(gl, scene, camera, field.pacing, hulls);
   }, -0.05);
+  useAtmosphericBatch(session, shields, 17);
   return (
     <group name="Hull responses" userData-profileGroup={import.meta.env.DEV && 'effects'}>
       <instancedMesh
@@ -285,6 +294,7 @@ export function DamageEffects({
           />
         </sphereGeometry>
         <shaderMaterial
+          onBeforeCompile={(shader) => applyViewAir(shader, field, true)}
           side={DoubleSide}
           forceSinglePass
           vertexShader={shieldVertex}
@@ -302,7 +312,12 @@ export function DamageEffects({
         frustumCulled={false}
       >
         <octahedronGeometry args={[1, 0]} />
-        <meshStandardMaterial metalness={0.63} roughness={0.39} emissive="#371b0c" />
+        <meshStandardMaterial
+          onBeforeCompile={(shader) => applyViewAir(shader, field)}
+          metalness={0.63}
+          roughness={0.39}
+          emissive="#371b0c"
+        />
       </instancedMesh>
       {s.state.fragments.map(({ key, body: f }, i) => (
         <mesh
@@ -333,6 +348,7 @@ export function DamageEffects({
             />
           </bufferGeometry>
           <shaderMaterial
+            onBeforeCompile={(shader) => applyViewAir(shader, field)}
             vertexShader={wreckVertex}
             fragmentShader={wreckFragment}
             uniforms={f.uniforms}

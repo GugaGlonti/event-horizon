@@ -1,3 +1,4 @@
+import { PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from '@/engine/math/linear';
 import { terrainHeight } from '@/engine/planetary/terrain';
@@ -10,8 +11,11 @@ import {
   type TerrainPatch,
   terrainSplitKeys,
 } from '@/engine/planetary/terrainLod';
+import { celestialOrder, orbitalEffectOrder } from '@/engine/rendering/planetDepth';
+import { RenderOrigin } from '@/engine/world/RenderOrigin';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
+import { GAME_CONFIG } from '@/features/flight/config';
 import {
   graphicsOptions,
   graphicsPresets,
@@ -30,6 +34,81 @@ const pelagos = system?.bodies.find((body) => body.id === 'pelagos');
 const star = system?.bodies.find((body) => body.kind === 'star');
 if (!system || !pelagos?.terrain || !star) throw new Error('Solara fixture unavailable.');
 const resolution = pelagos.terrain.patchResolution;
+
+describe('celestial transparency', () => {
+  const far = GAME_CONFIG.camera.far;
+
+  it('keeps orbital windows behind the sky from below and in front from orbit', () => {
+    const world = new SystemRuntime(system);
+    const centre = world.positions.get(pelagos.id);
+    const station = world.positions.get('solara-orbital');
+    if (!centre || !station) throw new Error('Missing Solara Orbital.');
+    const up = station.clone().sub(centre).normalize();
+    const camera = new PerspectiveCamera(62, 1, 0.1, far);
+    const origin = new RenderOrigin();
+    const eye = centre.clone().addScaledVector(up, pelagos.radius + 4600);
+    camera.position.copy(eye);
+    const order = orbitalEffectOrder(world, origin, camera, station);
+    expect(order).toBeLessThan(celestialOrder(eye.distanceTo(centre), far, 'coverage'));
+    origin.update(eye);
+    origin.toRender(eye, camera.position);
+    expect(orbitalEffectOrder(world, origin, camera, station)).toBeCloseTo(order, 12);
+    const nearby = eye.clone().addScaledVector(up, 500);
+    expect(orbitalEffectOrder(world, origin, camera, nearby)).toBe(0);
+    origin.toRender(station.clone().addScaledVector(up, -500), camera.position);
+    expect(orbitalEffectOrder(world, origin, camera, station)).toBe(0);
+  });
+
+  it('detects an intervening atmospheric limb with both endpoints in space', () => {
+    const world = new SystemRuntime(system);
+    const centre = world.positions.get(pelagos.id);
+    if (!centre) throw new Error('Missing Pelagos.');
+    const origin = new RenderOrigin();
+    const camera = new PerspectiveCamera(62, 1, 0.1, far);
+    const target = centre.clone().add(new Vector3(100_000, pelagos.radius + 5000, 0));
+    camera.position.copy(target);
+    camera.position.x -= 200_000;
+    expect(orbitalEffectOrder(world, origin, camera, target)).toBeLessThan(
+      celestialOrder(camera.position.distanceTo(centre), far, 'sky'),
+    );
+    camera.position.y += 15_000;
+    target.y += 15_000;
+    expect(orbitalEffectOrder(world, origin, camera, target)).toBe(0);
+  });
+
+  it.each(SYSTEMS.filter((system) => system.bodies.some((body) => body.rings)))(
+    'composites rings behind the foreground sky in $name',
+    (system) => {
+      const world = new SystemRuntime(system);
+      for (const giant of system.bodies.filter((body) => body.rings)) {
+        const centre = world.positions.get(giant.id);
+        if (!centre) throw new Error(giant.id);
+        for (const observer of system.bodies) {
+          if (!observer.atmosphere || observer === giant) continue;
+          const origin = world.positions.get(observer.id);
+          if (!origin) throw new Error(observer.id);
+          // Look straight up at the giant from just above the facing surface.
+          const local = observer.radius + 320;
+          const remote = origin.distanceTo(centre) - local;
+          const rings = celestialOrder(remote, far, 'rings');
+          expect(rings).toBeGreaterThan(celestialOrder(remote, far, 'sky'));
+          expect(rings).toBeLessThan(celestialOrder(local, far, 'sky'));
+        }
+      }
+    },
+  );
+
+  it('keeps distant clouds behind both passes of a nearer sky as the camera moves', () => {
+    for (const distance of [180_000, 1_000_000, 12_000_000]) {
+      const remote = distance + 2_000_000;
+      const clouds = celestialOrder(remote, far, 'clouds');
+      const mask = celestialOrder(distance, far, 'coverage');
+      expect(clouds).toBeGreaterThan(celestialOrder(remote, far, 'sky'));
+      expect(clouds).toBeLessThan(mask);
+      expect(mask).toBeLessThan(celestialOrder(distance, far, 'sky'));
+    }
+  });
+});
 
 describe('camera-aware terrain coverage', () => {
   it.each(['pelagos', 'rime'])('reaches each preset’s terrain depth near %s', (id) => {

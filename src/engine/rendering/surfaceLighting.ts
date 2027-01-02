@@ -1,4 +1,5 @@
 import { Color, type MeshStandardMaterial, ShaderChunk, Vector3, Vector4 } from 'three';
+import { applyViewAir, viewAirUniforms } from '@/engine/rendering/airPath';
 
 import { fixtureInputs } from './fixtureLighting';
 import { fixtureShader } from './fixtureShader';
@@ -43,6 +44,7 @@ export function createSurfaceLight(viewer?: SurfaceLightSource) {
     : fixtureInputs();
   return {
     ...lamps,
+    ...viewAirUniforms(),
     ...shadowInputs(viewer),
     uStarDirection: { value: new Vector3(1, 0, 0) },
     uStarColor: { value: new Color() },
@@ -91,10 +93,11 @@ const directional = ShaderChunk.lights_fragment_begin
   .replace(/DirectionalLight directionalLight;[\s\S]*?#pragma unroll_loop_end/, '$&\n    }');
 
 export function lightSurface(
-  shader: Pick<Shader, 'fragmentShader' | 'uniforms'>,
+  shader: Pick<Shader, 'fragmentShader' | 'vertexShader' | 'uniforms'>,
   light: SurfaceLight,
 ) {
   Object.assign(shader.uniforms, light);
+  applyViewAir(shader, light);
   shader.fragmentShader =
     `
     ${starShadowGLSL}

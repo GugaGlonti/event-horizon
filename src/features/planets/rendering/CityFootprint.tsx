@@ -12,8 +12,9 @@ import { hasMarina, MARINA } from '@/engine/planetary/cityPlan';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 import { iceLabs } from '@/engine/planetary/rimeStreet';
 import { havenBands, havenSurface } from '@/engine/planetary/urbanWater';
+import { applyViewAir } from '@/engine/rendering/airPath';
 import { smoothLod } from '@/engine/rendering/renderLod';
-import type { GridLighting } from './CityLights';
+import { cityOverlayOrder, type GridLighting } from './CityLights';
 import { cityCircuits, districtCircuit } from './cityCircuits';
 import type { CityRenderLayout } from './planetGenerationJobs';
 import { reserveVisualBytes } from './visualBudget';
@@ -162,6 +163,7 @@ export function CityFootprint({
     if (!object?.parent || !u?.uOrbit || !u.uSupply || !u.uNight) return;
     const orbit = smoothLod(32000, 85000, object.parent.position.distanceTo(camera.position));
     object.visible = admitted.current && orbit > 0;
+    object.renderOrder = cityOverlayOrder(grid.incident, camera.far);
     if (u.uRoof) u.uRoof.value = roofLight;
     u.uOrbit.value = orbit;
     u.uSupply.value = grid.supply.value;
@@ -171,6 +173,7 @@ export function CityFootprint({
     <mesh ref={mesh}>
       <primitive object={geometry} attach="geometry" />
       <shaderMaterial
+        onBeforeCompile={(shader) => applyViewAir(shader, grid.incident)}
         ref={paint}
         transparent
         depthWrite={false}

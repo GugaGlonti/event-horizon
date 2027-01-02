@@ -10,10 +10,13 @@ import {
   Mesh,
   MeshStandardMaterial,
   PerspectiveCamera,
+  Points,
   Quaternion,
   Vector3,
 } from 'three';
+import { updateViewAir } from '@/engine/rendering/airPath';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
+import { orbitalEffectOrder } from '@/engine/rendering/planetDepth';
 import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
 import {
   DetailTransition,
@@ -80,6 +83,7 @@ function Station({ entry, session }: { entry: StationResidency; session: FlightS
     hull = useRef<InstancedMesh>(null);
   const detail = useMemo(() => new DetailTransition(), []);
   const detailsMaterials = useRef<Material[]>([]);
+  const orbitalEffects = useRef<(Mesh | Points)[]>([]);
   const solara = station.id === solaraId;
   const site = solara
     ? 'orbital'
@@ -90,6 +94,19 @@ function Station({ entry, session }: { entry: StationResidency; session: FlightS
         : null;
   const fixtures = useRef<Group>(null);
   const surface = station.type === 'surface';
+  useLayoutEffect(() => {
+    if (surface) return;
+    // Include the moving apron traffic as well as the station's own windows.
+    const effects: (Mesh | Points)[] = [];
+    group.current?.traverse((node) => {
+      if (!(node instanceof Mesh || node instanceof Points)) return;
+      if (!Array.isArray(node.material) && node.material.transparent) effects.push(node);
+    });
+    orbitalEffects.current = effects;
+    return () => {
+      orbitalEffects.current = [];
+    };
+  }, [surface]);
   const extent = useMemo(
     () =>
       station.boxes.reduce(
@@ -230,6 +247,18 @@ function Station({ entry, session }: { entry: StationResidency; session: FlightS
     const pixels = projectedRadius(extent, distance, focal);
     const coverage = smoothLod(0.54, 2.25, pixels);
     object.visible = coverage > 0;
+    if (object.visible && surface && anchor.parent)
+      updateViewAir(
+        anchor.light,
+        anchor.parent,
+        session.renderWorld.positions.get(anchor.parent.id),
+        session.origin.position,
+        camera.position,
+      );
+    if (object.visible && orbitalEffects.current.length) {
+      const order = orbitalEffectOrder(session.renderWorld, session.origin, camera, pose.position);
+      for (const effect of orbitalEffects.current) effect.renderOrder = order;
+    }
     if (object.visible)
       anchor.update(
         session.renderWorld,

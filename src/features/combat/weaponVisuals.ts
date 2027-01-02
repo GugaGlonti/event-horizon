@@ -131,8 +131,10 @@ export const ribbonVertex = /* glsl */ `
       float len=length(along);
       along=len<.000001?vec2(1.,0.):-along/len;
       p=mix(a,b,position.x*.5+.5);
-      float r=max(radius,-p.z*.0036);
-      if(mode>1.5)r=max(radius,-p.z*.0024);
+      // The minimum visible width is in screen space. Magnifying a distant
+      // fight must not turn each subpixel round into a ship-sized flare.
+      float pixelScale=min(1.,1.66/projectionMatrix[1][1]);
+      float r=max(radius,-p.z*pixelScale*(mode>1.5?.0024:.0036));
       vec2 across=vec2(-along.y,along.x);
       float face=1.-smoothstep(.0001,.05,len/max(.01,a.z*b.z));
       p.xy+=across*position.y*r;

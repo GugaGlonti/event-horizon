@@ -1,125 +1,21 @@
-import { Color, Vector3 } from 'three';
-import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
+import { clearAirScattering } from '@/engine/rendering/airPath';
 import { planetOcclusion } from '@/engine/rendering/planetCover';
-import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { stellarShadow } from './stellarLighting';
 import { valleyMist } from './valleyMist';
 
-export function atmosphereUniforms(body: CelestialDefinition) {
-  const atmosphere = body.atmosphere;
-  const height = atmosphere?.height ?? ((atmosphere?.scale ?? 1) - 1) * body.radius;
-  const dusty = body.archetype === 'desert' || body.archetype === 'volcanic';
-  const tint = new Color(atmosphere?.color ?? '#8bb9df');
-  const aerosol = atmosphere?.scattering?.aerosol ?? (dusty ? 0.48 : 0.036);
-  const molecular = atmosphere?.scattering?.rayleigh ?? (dusty ? 0.54 : 0.53);
-  // Normalize optical lengths by radius. Coefficients describe relative optical depth at sea level.
-  return {
-    uAurora: {
-      value:
-        body.id === 'elysium'
-          ? 1
-          : body.archetype === 'frozen'
-            ? 0.84
-            : body.kind === 'gas-giant'
-              ? 0.6
-              : 0,
-    },
-    uAirEye: { value: new Vector3() },
-    uHorizonTint: { value: new Color(ENVIRONMENT_ART[environmentArt(body)].shade) },
-    uAirHeight: { value: height / body.radius },
-    uAirScale: { value: (atmosphere?.scaleHeight ?? (height || 1) / 4) / body.radius },
-    uRayleigh: {
-      value: new Vector3(tint.r * 0.76, tint.g * 0.91, tint.b * 1.16).multiplyScalar(
-        (atmosphere?.strength ?? 0) * molecular * (atmosphere?.density ?? 1),
-      ),
-    },
-    uAerosol: { value: (atmosphere?.strength ?? 0) * aerosol * (atmosphere?.density ?? 1) },
-    uAerosolTint: {
-      value: new Color(
-        atmosphere?.scattering?.aerosolColor ??
-          (dusty ? (atmosphere?.color ?? '#be9d7e') : '#f8ead8'),
-      ),
-    },
-  };
-}
-
-export const raySphere = /* glsl */ `
-  vec2 sphereInterval(vec3 eye, vec3 ray, float radius) {
-    float b = dot(eye, ray);
-    // Perpendicular distance avoids subtracting two large squared distances at orbital range.
-    vec3 offset = cross(eye, ray);
-    float h = radius * radius - dot(offset, offset);
-    if (h <= 0.) return vec2(1., -1.);
-    float span = sqrt(h);
-    return vec2(-b - span, -b + span);
-  }
-`;
+export { atmosphereUniforms, raySphere } from '@/engine/rendering/airPath';
 
 export const atmosphereScattering = /* glsl */ `
-  uniform vec3 uAirEye, uRayleigh, uAerosolTint, uHorizonTint;
-  uniform float uAirHeight, uAirScale, uAerosol;
-  ${raySphere}
+  ${clearAirScattering}
   ${valleyMist}
 
-  vec2 densityAt(float height) {
-    float edge = 1. - smoothstep(uAirHeight * .74, uAirHeight, height);
-    return exp(-max(0., height) / uAirScale * vec2(1., 2.25)) * edge;
-  }
-
-  vec3 extinction(vec2 optical) {
-    return uRayleigh * optical.x + vec3(uAerosol * 1.2 * optical.y);
-  }
-
-  vec3 airLighting(float radius, float zenith, vec2 density) {
-    // Curvature limits the slant column even for a tangent ray.
-    float limit = sqrt(uAirScale * .65);
-    vec2 column = density / max(limit, zenith + limit);
-    float horizon = -sqrt(max(0., 1. - 1. / pow(max(1., radius), 2.)));
-    float sunlight = smoothstep(horizon - .012, horizon + .035, zenith);
-    return exp(-extinction(column) * .72) * sunlight;
-  }
-
-  // The viewing angle is fixed along the entire ray, including at the limb.
-  vec2 scatteringPhase(float cosine) {
-    float rayleigh = .74 * (1. + cosine * cosine);
-    const float g = .76;
-    float mie = (1. - g * g) / pow(max(.055, 1. + g * g - 2. * g * cosine), 1.5);
-    return vec2(rayleigh, mie);
-  }
-
-  vec3 scatterSource(vec2 phase, vec2 density) {
-    float rayleigh = phase.x, mie = phase.y;
-    return uRayleigh * (density.x * rayleigh)
-      + uAerosolTint * (uAerosol * density.y * mie * .32);
-  }
-
-  // Analytic endpoint density approximation for opaque geometry. The sky integrates the full ray.
   void airTransfer(vec3 delta, vec3 sun, out vec3 transmission, out vec3 inscatter) {
-    transmission = vec3(1.);
-    inscatter = vec3(0.);
-    if (uAirHeight <= 0.) return;
+    if (!clearAirTransfer(delta, sun, transmission, inscatter)) return;
     float distance = length(delta);
     vec3 ray = delta / max(1e-8, distance);
-    vec2 interval = sphereInterval(uAirEye, ray, 1. + uAirHeight);
-    float start = max(0., interval.x);
-    float lengthInAir = min(distance, interval.y) - start;
-    if (lengthInAir <= 0.) return;
-    vec3 end = uAirEye + ray * (start + lengthInAir);
-    vec3 mid = uAirEye + ray * (start + lengthInAir * .5);
-    float midRadius = length(mid);
-    vec2 midDensity = densityAt(midRadius - 1.);
-    vec2 density = (densityAt(length(end) - 1.) + midDensity * 2.
-      + densityAt(length(uAirEye + ray * start) - 1.)) * .25;
-    float airDistance = lengthInAir / uAirScale;
-    // Keep contrast in nearby terrain while still accumulating extinction over the horizon.
-    vec3 optical = extinction(density * airDistance) * mix(.62,1.,smoothstep(.18,2.7,airDistance));
-    vec3 transmittance = exp(-optical);
-    vec3 highlight = scatterSource(scatteringPhase(dot(ray, sun)), density) / max(extinction(density), vec3(.0001));
-    vec3 haze = highlight * airLighting(midRadius, dot(normalize(mid), sun), midDensity) * .45
-      + uHorizonTint*.048 + uRayleigh * .063;
     vec4 mist = valleyInscatter(uAirEye,ray,distance,sun);
-    transmission = transmittance * (1.-mist.a);
-    inscatter = haze * (1. - transmittance) * (1.-mist.a) + mist.rgb;
+    transmission *= 1.-mist.a;
+    inscatter = inscatter * (1.-mist.a) + mist.rgb;
   }
 
   vec3 aerialPerspective(vec3 color, vec3 delta, vec3 sun) {

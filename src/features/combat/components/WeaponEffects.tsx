@@ -9,6 +9,7 @@ import {
   type InstancedBufferGeometry,
   type InstancedMesh,
   Matrix4,
+  type Mesh,
   Quaternion,
   type ShaderMaterial,
   Vector3,
@@ -16,6 +17,8 @@ import {
 import { capitalTypes, isCapital } from '@/engine/combat/capital';
 import type { CombatShip } from '@/engine/combat/combatTypes';
 import { COMBAT_ENTITY_LIMITS } from '@/engine/combat/config';
+import { applyViewAir } from '@/engine/rendering/airPath';
+import { useAtmosphericBatch } from '@/engine/rendering/atmosphericBatch';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { GunSleeves, sleeveProfile } from '../gunSleeves';
@@ -93,6 +96,7 @@ export function WeaponEffects({
   const collars = useRef<InstancedMesh>(null);
   const missiles = useRef<InstancedMesh>(null),
     coils = useRef<InstancedMesh>(null);
+  const pathsMesh = useRef<Mesh>(null);
   const geometry = useRef<InstancedBufferGeometry>(null),
     material = useRef<ShaderMaterial>(null);
   useFrame(({ camera }) => field?.flashes.begin(camera.position), -0.1);
@@ -293,9 +297,11 @@ export function WeaponEffects({
         }
       }
   });
+  useAtmosphericBatch(session, pathsMesh, 29, 'aTail', 'aHead');
+  useAtmosphericBatch(session, coils, 28);
   return (
     <group name="Weapon paths" userData-profileGroup={import.meta.env.DEV && 'effects'}>
-      <mesh frustumCulled={false} renderOrder={29}>
+      <mesh ref={pathsMesh} frustumCulled={false} renderOrder={29}>
         <instancedBufferGeometry ref={geometry} instanceCount={0}>
           <bufferAttribute attach="attributes-position" args={[plane, 3]} />
           <bufferAttribute attach="index" args={[indices, 1]} />
@@ -316,6 +322,7 @@ export function WeaponEffects({
           />
         </instancedBufferGeometry>
         <shaderMaterial
+          onBeforeCompile={(shader) => applyViewAir(shader, field, true)}
           ref={material}
           uniforms={s.uniforms}
           vertexShader={ribbonVertex}
@@ -335,7 +342,12 @@ export function WeaponEffects({
         frustumCulled={false}
       >
         <latheGeometry args={[sleeveProfile, 12]} />
-        <meshStandardMaterial metalness={0.5} roughness={0.35} emissive="#171e28" />
+        <meshStandardMaterial
+          onBeforeCompile={(shader) => applyViewAir(shader, field)}
+          metalness={0.5}
+          roughness={0.35}
+          emissive="#171e28"
+        />
       </instancedMesh>
       <instancedMesh
         ref={missiles}
@@ -343,6 +355,7 @@ export function WeaponEffects({
         frustumCulled={false}
       >
         <meshStandardMaterial
+          onBeforeCompile={(shader) => applyViewAir(shader, field)}
           vertexColors
           metalness={0.44}
           roughness={0.38}
@@ -358,6 +371,7 @@ export function WeaponEffects({
       >
         <torusGeometry args={[1, 0.06, 6, 32]} />
         <meshBasicMaterial
+          onBeforeCompile={(shader) => applyViewAir(shader, field, true)}
           transparent
           blending={AdditiveBlending}
           depthWrite={false}

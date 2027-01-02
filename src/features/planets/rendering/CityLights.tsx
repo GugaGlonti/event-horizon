@@ -9,7 +9,9 @@ import {
   type ShaderMaterial,
 } from 'three';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
+import { applyViewAir } from '@/engine/rendering/airPath';
 import { FixtureBank } from '@/engine/rendering/fixtureLighting';
+import { celestialOrder } from '@/engine/rendering/planetDepth';
 import type { SurfaceLight } from '@/engine/rendering/surfaceLighting';
 import { useFixtureBank } from '@/engine/rendering/useFixtureBank';
 import { cityCircuits, cityLights, LIGHT_STRIDE } from './cityCircuits';
@@ -21,6 +23,15 @@ export interface GridLighting {
   time: { value: number };
   night: { value: number };
   faction: { value: number };
+}
+
+// Distant planets switch to orbital clouds in the celestial queue.
+// Keep the powered points and both styles of street map under that layer.
+export function cityOverlayOrder(light: SurfaceLight, far: number, local = 0) {
+  const radius = light.uPathRadius.value;
+  return radius
+    ? celestialOrder(light.uAirEye.value.length() * radius, far, 'surface') + local * 1e-10
+    : local;
 }
 
 export function CityLights({
@@ -57,7 +68,8 @@ export function CityLights({
       lamps.geometry.dispose();
     };
   }, [lamps]);
-  useFrame(({ size, gl }) => {
+  useFrame(({ size, gl, camera }) => {
+    if (frame.current) frame.current.renderOrder = cityOverlayOrder(grid.incident, camera.far, -4);
     const u = ref.current?.uniforms;
     if (!u?.uSupply || !u.uNight || !u.uScale || !u.uTime) return;
     lamps.bank.supply = grid.supply.value;
@@ -72,6 +84,7 @@ export function CityLights({
     <points ref={frame} renderOrder={-4}>
       <primitive object={lamps.geometry} attach="geometry" />
       <shaderMaterial
+        onBeforeCompile={(shader) => applyViewAir(shader, grid.incident, true)}
         ref={ref}
         uniforms={uniforms}
         transparent

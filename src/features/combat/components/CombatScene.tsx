@@ -25,6 +25,7 @@ import { AsteroidInstances } from './AsteroidInstances';
 import { CapitalVessel } from './CapitalVessel';
 import { DamageEffects } from './DamageEffects';
 import { ExplosionEffects } from './ExplosionEffects';
+import { useShipAtmosphere } from './useShipAtmosphere';
 import { WeaponEffects } from './WeaponEffects';
 
 function EnemySlot({
@@ -49,6 +50,7 @@ function EnemySlot({
   guestHulls?: Map<string, Group> | undefined;
 }) {
   const model = useRef<Group>(null);
+  useShipAtmosphere(session, model);
   // An unfitted guest flies the same starter hull as FlightWorld. Empty
   // slots and NPCs must not acquire a production model.
   type Appearance = ShipFit | 'starter' | undefined;

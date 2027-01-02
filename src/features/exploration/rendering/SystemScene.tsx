@@ -22,6 +22,7 @@ import {
   Vector3,
 } from 'three';
 import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
+import { updateViewAir } from '@/engine/rendering/airPath';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { oceanSegments } from '@/engine/rendering/planetDepth';
 import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
@@ -270,6 +271,8 @@ export function SystemScene({ session }: { session: FlightSession }) {
       traceRendering('destination-ready', world.definition.id);
     }
     const bodyCenter = bodyId ? world.positions.get(bodyId) : null;
+    if (field)
+      updateViewAir(field, localBody, bodyCenter, session.origin.position, camera.position);
     const localAir = localBody?.atmosphere;
     const density = localAir ? (inspection?.density ?? readout.density) : 0;
     const shot = session.direction?.view.shot ?? '';

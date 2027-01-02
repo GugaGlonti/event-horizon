@@ -18,6 +18,7 @@ import {
   InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
+  type Mesh,
   type MeshStandardMaterial,
   PerspectiveCamera,
   PlaneGeometry,
@@ -39,6 +40,7 @@ import {
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 import { foundationRadius } from '@/engine/planetary/foundations';
 import { urbanPlan } from '@/engine/planetary/urbanPlan';
+import { applyViewAir, updateViewAir } from '@/engine/rendering/airPath';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { traceRendering } from '@/engine/rendering/renderDiagnostics';
 import {
@@ -60,7 +62,7 @@ import { useSceneStore } from '@/stores/sceneStore';
 import { BUILDING_TEMPLATES, createBuildingKit } from './buildingGeometry';
 import { CityFootprint } from './CityFootprint';
 import { Marina, ParkRows, PavingGeometry, ScorchedLots } from './CityLandscape';
-import { CityLights, type GridLighting } from './CityLights';
+import { CityLights, cityOverlayOrder, type GridLighting } from './CityLights';
 import { cityCircuits, districtCircuit, gridDrill, gridSupply } from './cityCircuits';
 import { cityConstruction, disposeConstruction, roadMatrix } from './cityConstruction';
 import { CityGlow, populateGlow, updateGlow } from './cityGlow';
@@ -430,7 +432,8 @@ function City({
     roads = useRef<InstancedMesh>(null),
     shadows = useRef<InstancedMesh>(null),
     shadowPaint = useRef<ShaderMaterial>(null),
-    footprint = useRef<ShaderMaterial>(null);
+    footprint = useRef<ShaderMaterial>(null),
+    outlineMesh = useRef<Mesh>(null);
   const [active, setActive] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [intact, setLayout] = useState<CityRenderLayout | null>(null);
@@ -776,6 +779,7 @@ function City({
     );
     // The orbital meshes project horizontal roofs. Use the same attenuated ray as their batches.
     const incident = anchor.light;
+    updateViewAir(incident, body, center, session.origin.position, camera.position);
     const cosine = Math.max(0, scratch.up.dot(incident.uStarDirection.value));
     roofLight
       .copy(incident.uStarColor.value)
@@ -789,6 +793,8 @@ function City({
       .copy(scratch.sun)
       .applyQuaternion(scratch.inverse.copy(object.quaternion).invert());
     if (footprint.current?.uniforms.uDay) footprint.current.uniforms.uDay.value = daylight.value;
+    if (outlineMesh.current)
+      outlineMesh.current.renderOrder = cityOverlayOrder(incident, camera.far);
     if (footprint.current?.uniforms.uOrbit) {
       const distance = object.position.distanceTo(camera.position);
       footprint.current.uniforms.uOrbit.value = smoothRange(32000, 85000, distance);
@@ -832,10 +838,11 @@ function City({
         <CityFootprint layout={layout} grid={grid} city={city} roofLight={roofLight} />
       )}
       {outline && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}>
+        <mesh ref={outlineMesh} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}>
           <primitive object={outline} attach="geometry" />
           <shaderMaterial
             ref={footprint}
+            onBeforeCompile={(shader) => applyViewAir(shader, grid.incident)}
             transparent
             depthWrite={false}
             uniforms={{
@@ -992,18 +999,20 @@ function City({
         </instancedMesh>
       )}
       {active && station && (
-        <SurfaceTraffic session={session} stationId={station.id} seed={city.seed} />
+        <SurfaceTraffic grid={grid} session={session} stationId={station.id} seed={city.seed} />
       )}
     </group>
   );
 }
 /** Distant non-solid traffic only; it never enters exclusive pad or final approach volumes. */
 function SurfaceTraffic({
+  grid,
   session,
   stationId,
   seed,
 }: {
   session: FlightSession;
+  grid: GridLighting;
   stationId: string;
   seed: number;
 }) {
@@ -1038,7 +1047,12 @@ function SurfaceTraffic({
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, 3]} frustumCulled={false}>
       <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial color="#7999a4" emissive="#ad7134" emissiveIntensity={0.5} />
+      <meshStandardMaterial
+        onBeforeCompile={(shader) => applyViewAir(shader, grid.incident)}
+        color="#7999a4"
+        emissive="#ad7134"
+        emissiveIntensity={0.5}
+      />
     </instancedMesh>
   );
 }

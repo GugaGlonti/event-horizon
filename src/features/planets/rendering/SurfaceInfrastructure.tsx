@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useContext, useEffect, useMemo, useRef } from 'react';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -10,6 +10,8 @@ import {
   Vector3,
 } from 'three';
 import { bodyRotation } from '@/engine/planetary/coordinates';
+import { applyViewAir } from '@/engine/rendering/airPath';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import {
   advanceBlend,
   focalPixels,
@@ -29,6 +31,7 @@ export function SurfaceInfrastructure({
   session: FlightSession;
   generation: PlanetGeneration;
 }) {
+  const field = useContext(FlightLightingContext);
   const mesh = useRef<Mesh>(null),
     geometry = useMemo(() => new BufferGeometry(), []);
   const paint = useRef<MeshBasicMaterial>(null);
@@ -91,6 +94,7 @@ export function SurfaceInfrastructure({
         color="#484d45"
         side={DoubleSide}
         onBeforeCompile={(shader) => {
+          applyViewAir(shader, field);
           shader.uniforms.uSun = sun;
           shader.vertexShader = shader.vertexShader
             .replace(

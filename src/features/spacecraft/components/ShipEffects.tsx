@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { type ComponentProps, type RefObject, useMemo, useRef } from 'react';
+import { type ComponentProps, type RefObject, useContext, useMemo, useRef } from 'react';
 import {
   AdditiveBlending,
   type Group,
@@ -8,6 +8,8 @@ import {
   Vector2,
   Vector4,
 } from 'three';
+import { applyViewAir } from '@/engine/rendering/airPath';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import type { EngineLighting } from '../engineLighting';
@@ -117,6 +119,7 @@ function EffectBatch({
   effectTimeRef: RefObject<number> | undefined;
 }) {
   const material = useRef<ShaderMaterial>(null);
+  const field = useContext(FlightLightingContext);
   const emitter = useRef<Mesh>(null);
   const engineLighting = flight?.engineLighting;
   const uniforms = useMemo(
@@ -220,6 +223,7 @@ function EffectBatch({
         />
       </instancedBufferGeometry>
       <shaderMaterial
+        onBeforeCompile={(shader) => applyViewAir(shader, field, true)}
         ref={material}
         uniforms={uniforms}
         vertexShader={shipEffectVertex}

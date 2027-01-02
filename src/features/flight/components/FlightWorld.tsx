@@ -725,7 +725,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         reducedMotion={reducedMotion}
         trail={trail}
       />
-      <EngineTrailBatch trail={trail} />
+      <EngineTrailBatch trail={trail} session={session} />
       <HyperspaceTunnel
         sky={sky}
         session={session}

@@ -207,6 +207,7 @@ export function createAnchorLighting(
   const sunlight = new Vector3();
   return {
     light,
+    parent,
     update(
       runtime: SystemRuntime,
       point: Pick<LogicalVector, 'x' | 'y' | 'z'>,

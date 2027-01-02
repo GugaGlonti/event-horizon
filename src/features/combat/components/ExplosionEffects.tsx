@@ -6,12 +6,15 @@ import {
   DynamicDrawUsage,
   type InstancedBufferAttribute,
   type InstancedBufferGeometry,
+  type Mesh,
   NormalBlending,
   Vector3,
 } from 'three';
 import { carrier, isCapital } from '@/engine/combat/capital';
 import type { CombatEffect } from '@/engine/combat/combatTypes';
 import { COMBAT_ENTITY_LIMITS } from '@/engine/combat/config';
+import { applyViewAir } from '@/engine/rendering/airPath';
+import { useAtmosphericBatch } from '@/engine/rendering/atmosphericBatch';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import type { TransientLighting } from '@/engine/rendering/transientLighting';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -32,6 +35,7 @@ function createBatch(instances: number) {
     count: 0,
     centers: new Float32Array(instances * 4),
     shapes: new Float32Array(instances * 4),
+    mesh: { current: null as Mesh | null },
     geometry: null as InstancedBufferGeometry | null,
     range: { start: 0, count: 0 },
   };
@@ -182,8 +186,13 @@ function createEffects() {
 }
 
 function BlastBatch({ batch, layer }: { batch: Batch; layer: 'cloud' | 'glow' | 'spark' }) {
+  const field = useContext(FlightLightingContext);
   return (
-    <mesh frustumCulled={false} renderOrder={layer === 'cloud' ? 11 : layer === 'glow' ? 12 : 13}>
+    <mesh
+      ref={batch.mesh}
+      frustumCulled={false}
+      renderOrder={layer === 'cloud' ? 11 : layer === 'glow' ? 12 : 13}
+    >
       <instancedBufferGeometry
         ref={(geometry) => {
           batch.geometry = geometry;
@@ -204,6 +213,11 @@ function BlastBatch({ batch, layer }: { batch: Batch; layer: 'cloud' | 'glow' | 
         />
       </instancedBufferGeometry>
       <shaderMaterial
+        onBeforeCompile={
+          layer === 'cloud'
+            ? (shader) => applyViewAir(shader, field)
+            : (shader) => applyViewAir(shader, field, true)
+        }
         vertexShader={layer === 'spark' ? sparkVertex : blastVertex}
         fragmentShader={layer === 'spark' ? sparkFragment : blastFragment}
         blending={layer === 'cloud' ? NormalBlending : AdditiveBlending}
@@ -273,6 +287,9 @@ export function ExplosionEffects({
     upload(glows);
     upload(sparks);
   });
+  useAtmosphericBatch(session, batches.clouds.mesh, 11, 'aCentre');
+  useAtmosphericBatch(session, batches.glows.mesh, 12, 'aCentre');
+  useAtmosphericBatch(session, batches.sparks.mesh, 13, 'aCentre');
   return (
     <>
       <BlastBatch batch={batches.clouds} layer="cloud" />
