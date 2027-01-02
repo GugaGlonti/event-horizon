@@ -1,0 +1,29 @@
+{
+  "runtime": "v22.20.0",
+  "platform": "darwin",
+  "measurement": "Single process: server plus bots; binary transport payload sizes exclude WebSocket/TCP headers. JSON sizes are diagnostic.",
+  "results": [
+    {
+      "scenario": "walking",
+      "fleets": false,
+      "flightMode": "travel",
+      "players": 2,
+      "seconds": 6,
+      "simulatedOneWayLatencyMs": 0,
+      "actualTickHz": 30.16,
+      "meanTickMs": 1.593,
+      "maxTickMs": 8.624084000000039,
+      "overruns": 0,
+      "cpuPercentOneCore": 10.6,
+      "rssMiB": 187.9,
+      "rssDeltaMiB": -13.1,
+      "meanBinaryMessageBytes": 5317,
+      "perClientDownKiBPerSecond": 103.8,
+      "perClientUpKiBPerSecond": 7.4,
+      "meanSnapshotJsonBytes": 7271,
+      "p95SnapshotJsonBytes": 10917,
+      "perClientJsonKiBPerSecond": 142,
+      "p95InputAckMs": 38
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "suite": "solo-walk",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "event-horizon",
+      "readyMs": 4547
+    },
+    {
+      "shipLoadout": true,
+      "boost": true
+    },
+    {
+      "clinic": "Pelagos Haven",
+      "at": {
+        "x": -65.21946389095415,
+        "z": -105.2552206102912,
+        "yaw": 0,
+        "orbit": 0,
+        "pitch": 0.235
+      },
+      "refilled": true
+    },
+    {
+      "shop": "Pelagos Haven",
+      "counter": true,
+      "scout": true
+    },
+    {
+      "id": "event-horizon",
+      "readyMs": 2985
+    },
+    {
+      "site": "Pelagos Haven",
+      "station": "pelagos-regional-2-spaceport",
+      "port": "pad-1",
+      "reloaded": true
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

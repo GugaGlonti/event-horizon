@@ -1,0 +1,16 @@
+{
+  "scenario": "Survival",
+  "machine": "Apple M2 Pro",
+  "node": "v22.20.0",
+  "diagnostics": false,
+  "rendering": false,
+  "opponents": 10,
+  "hz": 120,
+  "attempts": 12,
+  "warmup": 2,
+  "activeTicks": 1200,
+  "meanMs": 0.575564916666665,
+  "p95Ms": 0.7772090000000844,
+  "peakMs": 1.119166999999834,
+  "remainingActors": 0
+}

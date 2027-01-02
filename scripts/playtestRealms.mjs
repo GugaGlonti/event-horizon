@@ -8,12 +8,17 @@ import { compareNetworkLighting } from './compareNetworkLighting.mjs';
 import { engageDocking } from './engageDocking.mjs';
 import { playMainEndurance } from './mainRealmEndurance.mjs';
 import { measureExposure } from './measureExposure.mjs';
+import { playArsenal, playEnergy, playInventory } from './playArsenal.mjs';
 import { playArtificialLighting } from './playArtificialLighting.mjs';
 import { playDynamicShadows } from './playDynamicShadows.mjs';
 import { playExcursions } from './playExcursions.mjs';
 import { playExposure } from './playExposure.mjs';
 import { playGalaxyLighting } from './playGalaxyLighting.mjs';
+import { playGroundAim } from './playGroundAim.mjs';
+import { playGroundCombat } from './playGroundCombat.mjs';
+import { playGroundPve } from './playGroundPve.mjs';
 import { playIndirectLighting } from './playIndirectLighting.mjs';
+import { playThrowables } from './playThrowables.mjs';
 import { driveBoostRoute, playPlanetaryRoutes } from './playtestPlanetaryRoutes.mjs';
 import { beginCpuSamples, collectProfile } from './renderReport.mjs';
 
@@ -22,6 +27,13 @@ assert(sharedReply && pip.radio.replies.includes(sharedReply.id));
 const [base = 'http://127.0.0.1:43170', suite = 'smoke', output = 'test-results/realms'] =
   process.argv.slice(2);
 const suites = [
+  'ground-aim',
+  'arsenal',
+  'ground-pve',
+  'throwables',
+  'energy',
+  'inventory',
+  'ground-combat',
   'controls',
   'arena',
   'continuous',
@@ -134,6 +146,7 @@ const labs = [
   'capital-lab',
   'docking-lab',
   'combat-arena',
+  'ground-combat',
   'transition-range',
   'sandbox',
 ];
@@ -296,7 +309,21 @@ async function jump(page, destination) {
 
 try {
   const page = await openPage();
-  if (suite === 'links') {
+  if (suite === 'ground-pve') {
+    await playGroundPve(page, { enter, scenario, from, leave, report, output, menu, restart });
+  } else if (suite === 'throwables') {
+    await playThrowables(page, { enter, scenario, menu, restart, from, leave, report, output });
+  } else if (suite === 'energy') {
+    await playEnergy(page, { enter, scenario, menu, restart, from, leave, report, output });
+  } else if (suite === 'inventory') {
+    await playInventory(page, { enter, scenario, from, hold, leave, report, output });
+  } else if (suite === 'arsenal') {
+    await playArsenal(page, { enter, scenario, from, hold, leave, report, output });
+  } else if (suite === 'ground-aim') {
+    await playGroundAim(page, { enter, from, hold, menu, leave, report, output });
+  } else if (suite === 'ground-combat') {
+    await playGroundCombat(page, { enter, from, hold, menu, restart, leave, report, output });
+  } else if (suite === 'links') {
     const params = () => new URL(page.url()).searchParams;
     const tab = (name) => page.getByRole('tab', { name, exact: true }).click();
     const kit = page.locator('[aria-label="Construction kit"] button[value="04"]');
@@ -1256,6 +1283,8 @@ try {
       orbital: 'Solara Orbital',
     }[process.env.MAIN_SITE ?? 'orbital'];
     assert(site, 'Unsupported MAIN_SITE');
+    const supplies = process.env.SUPPLIES === '1';
+    if (supplies) assert(['Port Helios', 'Pelagos Haven'].includes(site));
     const regional = site === 'Pelagos Haven' || site === 'Rime Survey';
     const walking = page.getByText(/WASD Walk/);
     await enter(page, mainId);
@@ -1298,10 +1327,141 @@ try {
     const before = await read();
     assert(before.parked);
     const destination =
-      site === 'Pelagos Haven' ? 'clinic' : site === 'Rime Survey' ? 'relay' : 'apron';
+      supplies || site === 'Pelagos Haven' ? 'clinic' : site === 'Rime Survey' ? 'relay' : 'apron';
     await press('f');
     await walking.waitFor();
     await shot('on-foot');
+    const selectGear = async (sector, dx, dy, scroll = 0) => {
+      await page.mouse.move(683, 384);
+      await page.keyboard.down('Tab');
+      await page.locator('[data-weapon-wheel="center"]').waitFor();
+      await page.mouse.move(683 + dx, 384 + dy);
+      const wheel = page.locator(`[data-weapon-wheel="${sector}"]`);
+      await wheel.waitFor();
+      if (scroll) await page.mouse.wheel(0, scroll);
+      await delay(310);
+      const text = await wheel.textContent();
+      await page.keyboard.up('Tab');
+      await delay(1450);
+      return text;
+    };
+    const emptyLoadout = site === 'Solara Orbital' && process.env.MOUSE_LOOK !== '1';
+    if (emptyLoadout) {
+      assert.match(await selectGear('throwables', 0, 100, -120), /FLASH3 \/ 3 IN STOCK< 6 of 6 >/);
+      await page.keyboard.down('Tab');
+      await page
+        .locator('[data-weapon-wheel="center"] [data-slot="throwables"][aria-current="true"]')
+        .waitFor();
+      await page.locator('[data-weapon-wheel="center"] [data-throwable="flash"]').waitFor();
+      await shot('flash-center');
+      await page.keyboard.up('Tab');
+      await page.locator('[data-weapon-wheel]').waitFor({ state: 'hidden' });
+      await press('Tab');
+      assert.match(await selectGear('left', -100, 0, -120), /NO SIDEARM/);
+      assert.match(await selectGear('right', 100, 0, -120), /NO LONGARM/);
+      await shot('no-firearms');
+      await page.keyboard.down('Tab');
+      await page.locator('[data-weapon-wheel="center"] [data-center-icon="empty"]').waitFor();
+      await shot('unarmed-center');
+      await page.keyboard.up('Tab');
+      await page.locator('[data-weapon-wheel]').waitFor({ state: 'hidden' });
+    }
+    if (supplies) {
+      assert.match(await selectGear('left', -100, 0, 120), /SPECTRE/);
+      await page.getByLabel('Spectre', { exact: true }).waitFor();
+      await page.mouse.click(683, 384);
+      await page.waitForFunction(() => !!document.pointerLockElement);
+      await page.mouse.down({ button: 'right' });
+      await delay(800);
+      await page.mouse.click(683, 384);
+      await delay(280);
+      await shot('spectre');
+      assert.equal(await page.locator('[data-pistol-ammo]').textContent(), '15 / 48');
+      await page.mouse.up({ button: 'right' });
+      await press('Alt');
+      await page.waitForFunction(() => !document.pointerLockElement);
+      await press('Tab');
+      await delay(600);
+      await selectGear('adrenaline', 65, 90);
+      await page.getByLabel('Injector status').waitFor();
+      report.checks.push({ shipLoadout: true, boost: true });
+    }
+    if (process.env.MOUSE_LOOK === '1') {
+      // No laboratory bridge. Check the visible sight and browser pointer owner.
+      await page.mouse.click(683, 384);
+      await page.waitForFunction(() => document.pointerLockElement?.tagName === 'CANVAS');
+      await page.keyboard.down('Shift');
+      await page.keyboard.down('w');
+      await delay(350);
+      await page.mouse.down({ button: 'right' });
+      const sight = page.locator('[data-flight-reticle]:visible');
+      await sight.waitFor();
+      await page.keyboard.up('w');
+      await page.keyboard.up('Shift');
+      await page.mouse.move(683, 260, { steps: 6 });
+      await press('q');
+      for (const key of ['a', 'd', 's', 'w']) {
+        await page.keyboard.down(key);
+        await delay(450);
+        await page.keyboard.up(key);
+        await delay(190);
+      }
+      assert.equal((await sight.boundingBox()).width, 76);
+      await shot('main-aim');
+      if (process.env.PISTOL === '1') {
+        const ammo = page.locator('[data-pistol-ammo]');
+        assert.equal(await ammo.textContent(), '12 / 48');
+        await page.mouse.down({ button: 'left' });
+        await delay(600);
+        await page.mouse.up({ button: 'left' });
+        assert.equal(await ammo.textContent(), '11 / 48');
+        await press('r');
+        await page.getByLabel('Reload', { exact: true }).waitFor();
+        await page.getByLabel('Reload', { exact: true }).waitFor({ state: 'hidden' });
+        assert.equal(await ammo.textContent(), '12 / 47');
+        await shot('main-pistol');
+      }
+      await page.mouse.up({ button: 'right' });
+      await sight.waitFor({ state: 'hidden' });
+      if (process.env.ARSENAL === '1') {
+        const choose = async (x, y, id) => {
+          await page.keyboard.down('Tab');
+          await page.locator('[data-weapon-wheel="center"]').waitFor();
+          await page.mouse.move(x, y);
+          await page.locator(`[data-weapon-wheel="${id}"]`).waitFor();
+          await page.keyboard.up('Tab');
+          await delay(1650);
+        };
+        await choose(805, 260, 'right');
+        const rifle = page.getByLabel('Horizon', { exact: true });
+        await rifle.waitFor();
+        await page.mouse.down({ button: 'right' });
+        await page.getByLabel('Rifle scope').waitFor();
+        await page.mouse.wheel(0, -100);
+        await delay(560);
+        await page.mouse.click(805, 260);
+        await delay(400);
+        assert.equal(await rifle.locator('[data-pistol-ammo]').textContent(), '4 / 25');
+        await page.mouse.up({ button: 'right' });
+        await choose(805, 135, 'top');
+        await page.getByLabel('Canine melee').waitFor();
+        await page.mouse.click(805, 135);
+        await delay(620);
+        await press('1');
+        await delay(960);
+        assert.equal(await page.locator('[data-pistol-ammo]').textContent(), '12 / 47');
+        await shot('main-arsenal');
+        report.checks.push({ rifle: true, melee: true, sidearmRestored: true });
+      }
+      await press('Alt');
+      await page.waitForFunction(() => !document.pointerLockElement);
+      report.checks.push({
+        mouseLook: true,
+        aimOverridesRun: true,
+        reticle: 76,
+        shoulderSwitch: true,
+      });
+    }
     // Main offers no automation bridge. Read the pilot's visible range to the exit point.
     async function walk(key, metres, sign = 1, run = false) {
       if (run) await page.keyboard.down('Shift');
@@ -1379,13 +1539,37 @@ try {
       const p = await position();
       assert(Math.abs(goal - p[axis]) < 0.66, JSON.stringify({ p, goal, axis }));
     };
+    // A final position correction can leave the pilot facing back out of
+    // the room. Finish turning before recentering the camera for the next leg.
+    const reverseCamera = async () => {
+      const p = await position();
+      const turn = Math.acos(Math.cos(p.yaw - p.orbit - Math.PI));
+      if (turn > 0.001) {
+        await page.keyboard.down('s');
+        await delay((turn / 5.5) * 1000 + 100);
+        await page.keyboard.up('s');
+        await delay(350);
+      }
+      await press('c');
+      await delay(480);
+    };
     // Each regional terminal has one shared desk. Express its approach and
     // cross aisle in the frame of the pad assigned by the station.
-    const padX = before.parked.port === 'pad-1' ? -50 : 50;
+    const padX =
+      site === 'Port Helios'
+        ? 100 * (Number(before.parked.port.slice(-1)) - 2)
+        : before.parked.port === 'pad-1'
+          ? -50
+          : 50;
     const service =
       site === 'Rime Survey'
         ? { cross: -73.5, x: 71 - padX, z: -84, dialog: 'Survey relay' }
-        : { cross: -94, x: -115 - padX, z: -105.35, dialog: 'Clinic reception' };
+        : {
+            cross: -94,
+            x: (site === 'Port Helios' ? -104 : -115) - padX,
+            z: -105.35,
+            dialog: 'Clinic reception',
+          };
     const door = async () => {
       if (site !== 'Rime Survey') return;
       await button(page, 'E · Open pressure door').waitFor();
@@ -1442,23 +1626,83 @@ try {
       await page.getByText(/Guide · /).waitFor();
       await shot('minimap');
       assert.equal((await read()).parked.destination, destination);
-      if (regional) {
+      if (regional || supplies) {
         await stationLeg('x', 19.8);
         await stationLeg('z', service.cross);
         await stationLeg('x', service.x);
         await stationLeg('z', service.z);
-        await press('c');
-        await delay(450);
+        await reverseCamera();
         await button(page, `E · ${service.dialog}`).waitFor();
         await press('e');
         await page.getByRole('dialog', { name: service.dialog }).waitFor();
         await shot('desk');
+        if (supplies) {
+          await page
+            .getByText(/Adrenaline 3.3/)
+            .first()
+            .waitFor();
+          await press('Escape');
+          await page.getByRole('dialog', { name: service.dialog }).waitFor({ state: 'hidden' });
+          await page.waitForFunction(
+            (k) => JSON.parse(localStorage.getItem(k)).loadout.inventory.adrenaline.doses === 3,
+            key,
+          );
+          if (process.env.THROWS === '1') {
+            assert.match(await selectGear('throwables', 0, 100, -120), /FLASH/);
+            await page.getByLabel('Throwables', { exact: true }).waitFor();
+            await page.mouse.click(683, 384);
+            await page.waitForFunction(() => !!document.pointerLockElement);
+            await page.mouse.down({ button: 'right' });
+            await delay(500);
+            assert.equal(await page.locator('[data-flight-reticle]:visible').count(), 0);
+            await shot('clinic-arc');
+            await page.mouse.down();
+            await delay(560);
+            await page.mouse.up();
+            await page.mouse.up({ button: 'right' });
+            await press('Alt');
+            await page.waitForFunction(() => !document.pointerLockElement);
+            await page.waitForFunction(
+              (k) => JSON.parse(localStorage.getItem(k)).loadout.inventory.grenades.flash === 2,
+              key,
+            );
+            report.checks.push({ fieldThrow: 'flash', stock: 2 });
+          }
+          const clinic = await position();
+          const restored = await read();
+          assert.equal(restored.loadout.inventory.adrenaline.doses, 3);
+          assert.equal(restored.loadout.inventory.carried.pistol, 'patrol');
+          report.checks.push({ clinic: site, at: clinic, refilled: true });
+          await page.getByLabel('Walking route').selectOption('gun-shop');
+          await stationLeg('z', service.cross, true);
+          service.x += 17;
+          await stationLeg('x', service.x, true);
+          await stationLeg('z', service.z, true);
+          await button(page, 'E · Gun shop counter').waitFor();
+          await shot('shop');
+          await press('e');
+          await page.getByRole('dialog', { name: 'Gun shop counter' }).waitFor();
+          await shot('counter');
+          await press('Escape');
+          await position();
+          const after = await read();
+          assert.equal(after.credits, restored.credits);
+          assert.deepEqual(after.loadout.inventory.carried, restored.loadout.inventory.carried);
+          for (const slot of ['pistol', 'rifle'])
+            assert.deepEqual(after.loadout[slot], restored.loadout[slot]);
+          assert.match(await selectGear('right', 100, 0, 120), /LANCER/);
+          await page.getByLabel('Lancer', { exact: true }).waitFor();
+          await press('Tab');
+          await page.getByLabel('Walking route').selectOption('clinic');
+          await delay(1050);
+          report.checks.push({ shop: site, counter: true, scout: true });
+        }
       } else {
         await stationLeg('x', 18);
         await page.getByText(/Guide · .*Public apron/i).waitFor();
         await shot('ramp-guide');
       }
-      if (destination !== 'apron') await press('Escape');
+      if (!supplies && destination !== 'apron') await press('Escape');
     }
     await menu(page, 'Flight');
     assert.equal(await page.getByRole('tab', { name: 'Multiplayer' }).count(), 0);
@@ -1469,6 +1713,33 @@ try {
     await walking.waitFor();
     await shot('resumed');
     const saved = await read();
+    if (emptyLoadout) {
+      assert.deepEqual(saved.loadout.inventory.carried, { pistol: null, rifle: null });
+      await press('1');
+      await delay(550);
+      assert.equal(await page.locator('[data-pistol-ammo]').count(), 0);
+      report.checks.push({ emptyLoadoutRestored: true });
+    }
+    if (process.env.PISTOL === '1' && process.env.MOUSE_LOOK === '1') {
+      if (process.env.ARSENAL === '1')
+        assert.deepEqual(saved.loadout.rifle, { loaded: 4, reserve: 25 });
+      assert.deepEqual(saved.loadout.pistol, { loaded: 12, reserve: 47 });
+      await press('1');
+      await delay(620);
+      assert.equal(await page.locator('[data-pistol-ammo]').textContent(), '12 / 47');
+      report.checks.push({ pistol: true, reloadedMagazine: true, restored: true });
+    }
+    if (supplies) {
+      assert.deepEqual(saved.loadout.inventory.carried, { pistol: 'patrol', rifle: 'scout' });
+      assert.equal(saved.loadout.inventory.patrol, 15);
+      assert.equal(saved.loadout.inventory.scout, 12);
+      if (process.env.THROWS === '1') {
+        assert.equal(saved.loadout.inventory.grenades.flash, 2);
+        assert.equal(saved.loadout.inventory.throwable, 'flash');
+        report.checks.push({ restoredFlash: 2 });
+      }
+      report.checks.push({ spectre: 15, lancer: 12 });
+    }
     assert.equal(saved.activeId, before.activeId);
     assert.deepEqual(saved.fitting, before.fitting);
     assert.equal(saved.credits, before.credits);
@@ -1476,10 +1747,10 @@ try {
     assert.equal(saved.parked.station, before.parked.station);
     assert.equal(saved.parked.port, before.parked.port);
     if (site !== 'Solara Orbital') {
-      if (!regional) assert(saved.parked.anchor.x > 17);
+      if (!regional && !supplies) assert(saved.parked.anchor.x > 17);
       assert.equal(saved.parked.destination, destination);
       await page.getByText(/Guide · /).waitFor();
-      if (regional) {
+      if (regional || supplies) {
         const restored = saved.parked.anchor;
         for (const axis of ['x', 'z']) {
           assert(
@@ -1492,14 +1763,13 @@ try {
           );
         }
         await stationLeg('z', service.cross, true);
-        await press('c');
-        await delay(450);
+        await reverseCamera();
         await stationLeg('x', 19.8);
         await stationLeg('z', -4.6);
       }
       await walk('d', 8.55, -1);
       await door();
-      if (regional) {
+      if (regional || supplies) {
         await page.keyboard.down('d');
         await page.getByText(/F · Board Peregrine/).waitFor();
         await delay(910);
@@ -1514,6 +1784,10 @@ try {
     await press('Tab');
     await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).parked === null, key);
     await page.getByText(/^LANDED /).waitFor({ state: 'hidden' });
+    if (process.env.PISTOL === '1' && process.env.MOUSE_LOOK === '1')
+      assert.deepEqual((await read()).loadout.pistol, { loaded: 12, reserve: 47 });
+    if (supplies && process.env.THROWS === '1')
+      assert.equal((await read()).loadout.inventory.grenades.flash, 2);
     report.checks.push({
       site,
       station: saved.parked.station,

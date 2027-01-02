@@ -1,0 +1,65 @@
+{
+  "suite": "ground-pve",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "ground-combat",
+      "readyMs": 2900
+    },
+    {
+      "before": {
+        "id": "extraction",
+        "phase": "Active",
+        "countdown": 8.156669784042947e-15,
+        "outcome": "",
+        "stats": {
+          "time": 12.016666666666625,
+          "kills": 0,
+          "shots": 0,
+          "hits": 0,
+          "damage": 0,
+          "received": 0,
+          "medshots": 0,
+          "grenades": 0,
+          "melee": 0,
+          "wave": 1
+        }
+      },
+      "opponents": [
+        {
+          "family": "feline",
+          "state": "Engage",
+          "hp": 100,
+          "x": 31.257514872339037,
+          "z": 3.8433741271167308,
+          "shots": 0
+        }
+      ],
+      "after": {
+        "id": "extraction",
+        "phase": "Complete",
+        "countdown": 8.156669784042947e-15,
+        "outcome": "Departed",
+        "stats": {
+          "time": 12.074999999999955,
+          "kills": 0,
+          "shots": 0,
+          "hits": 0,
+          "damage": 0,
+          "received": 0,
+          "medshots": 0,
+          "grenades": 0,
+          "melee": 0,
+          "wave": 1
+        }
+      },
+      "phase": "taking-off"
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

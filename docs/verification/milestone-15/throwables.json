@@ -1,0 +1,115 @@
+{
+  "suite": "throwables",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "ground-combat",
+      "readyMs": 3449
+    },
+    {
+      "id": "ground-combat",
+      "scenario": "throwables",
+      "readyMs": 2195
+    },
+    {
+      "time": "Day",
+      "results": [
+        {
+          "kind": "he",
+          "error": 0,
+          "bounces": 2,
+          "landed": [13.603311528437894, -1.3307367469333997, -36.807745892858115],
+          "remaining": 4
+        },
+        {
+          "kind": "fire",
+          "error": 0,
+          "bounces": 0,
+          "landed": [13.503943506465252, -1.320822351321764, -34.620683957915844],
+          "remaining": 2
+        },
+        {
+          "kind": "emp",
+          "error": 0,
+          "bounces": 0,
+          "landed": [13.503943506465252, -1.320822351321764, -34.620683957915844],
+          "remaining": 2
+        },
+        {
+          "kind": "smoke",
+          "error": 0,
+          "bounces": 0,
+          "landed": [13.420683274962297, -0.4772439897569839, -32.78814991527673],
+          "remaining": 2
+        },
+        {
+          "kind": "gravity",
+          "error": 0,
+          "bounces": 0,
+          "landed": [13.503943506465252, -1.320822351321764, -34.620683957915844],
+          "remaining": 1
+        },
+        {
+          "kind": "flash",
+          "error": 0,
+          "bounces": 2,
+          "landed": [13.605320957366231, -1.3223062675528676, -36.851972852727805],
+          "remaining": 2
+        }
+      ]
+    },
+    {
+      "time": "Night",
+      "results": [
+        {
+          "kind": "he",
+          "error": 0,
+          "bounces": 2,
+          "landed": [13.603311528437894, -1.3307367469333997, -36.807745892858115],
+          "remaining": 4
+        },
+        {
+          "kind": "fire",
+          "error": 0,
+          "bounces": 0,
+          "landed": [13.503943506465252, -1.320822351321764, -34.620683957915844],
+          "remaining": 2
+        },
+        {
+          "kind": "emp",
+          "error": 0,
+          "bounces": 0,
+          "landed": [13.503943506465252, -1.320822351321764, -34.620683957915844],
+          "remaining": 2
+        },
+        {
+          "kind": "smoke",
+          "error": 0,
+          "bounces": 0,
+          "landed": [13.420683274962297, -0.4772439897569839, -32.78814991527673],
+          "remaining": 2
+        },
+        {
+          "kind": "gravity",
+          "error": 0,
+          "bounces": 0,
+          "landed": [13.503943506465252, -1.320822351321764, -34.620683957915844],
+          "remaining": 1
+        },
+        {
+          "kind": "flash",
+          "error": 0,
+          "bounces": 2,
+          "landed": [13.605320957366231, -1.3223062675528676, -36.851972852727805],
+          "remaining": 2
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

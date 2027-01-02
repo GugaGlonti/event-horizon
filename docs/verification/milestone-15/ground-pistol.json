@@ -1,0 +1,138 @@
+{
+  "suite": "ground-aim",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "ground-combat",
+      "readyMs": 2562
+    },
+    {
+      "aimOverridesRun": true,
+      "stableTarget": true,
+      "strafe": true,
+      "backpedal": true,
+      "jump": true,
+      "cover": true
+    },
+    {
+      "lane": 1,
+      "point": [-15.013401637189208, -0.2855984414978317, -53]
+    },
+    {
+      "lane": 2,
+      "point": [-8.952312358993161, -0.2811614457680723, -58]
+    },
+    {
+      "lane": 3,
+      "point": [-2.961223080797119, -0.30237991578236395, -73]
+    },
+    {
+      "lane": 4,
+      "point": [3.0298661973989014, -0.35760019836448664, -98]
+    },
+    {
+      "lane": 5,
+      "point": [9.020955475594945, -0.31712323797867104, -148]
+    },
+    {
+      "lane": 6,
+      "point": [15.012044753790992, -0.47722994334963753, -248]
+    },
+    {
+      "pistol": true,
+      "coverImpact": true,
+      "semiAutomatic": true,
+      "reload": true,
+      "resupply": true,
+      "plates": [
+        {
+          "id": "01",
+          "hp": 75,
+          "hits": 1,
+          "shots": 1,
+          "bulls": 1,
+          "score": 10
+        },
+        {
+          "id": "02",
+          "hp": 75,
+          "hits": 1,
+          "shots": 1,
+          "bulls": 1,
+          "score": 10
+        },
+        {
+          "id": "03",
+          "hp": 75,
+          "hits": 1,
+          "shots": 1,
+          "bulls": 1,
+          "score": 10
+        },
+        {
+          "id": "04",
+          "hp": 75,
+          "hits": 1,
+          "shots": 1,
+          "bulls": 0,
+          "score": 8
+        },
+        {
+          "id": "05",
+          "hp": 75,
+          "hits": 1,
+          "shots": 1,
+          "bulls": 0,
+          "score": 8
+        },
+        {
+          "id": "06",
+          "hp": 100,
+          "hits": 0,
+          "shots": 1,
+          "bulls": 0,
+          "score": 0
+        },
+        {
+          "id": "07",
+          "hp": 100,
+          "hits": 0,
+          "shots": 0,
+          "bulls": 0,
+          "score": 0
+        },
+        {
+          "id": "08",
+          "hp": 100,
+          "hits": 0,
+          "shots": 0,
+          "bulls": 0,
+          "score": 0
+        },
+        {
+          "id": "09",
+          "hp": 100,
+          "hits": 0,
+          "shots": 0,
+          "bulls": 0,
+          "score": 0
+        }
+      ]
+    },
+    {
+      "map": true,
+      "pause": true,
+      "toggle": true,
+      "board": true,
+      "takeoff": true,
+      "sharedReticle": true,
+      "chase": true
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

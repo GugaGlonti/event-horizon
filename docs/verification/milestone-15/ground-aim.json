@@ -1,0 +1,57 @@
+{
+  "suite": "ground-aim",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "ground-combat",
+      "readyMs": 2844
+    },
+    {
+      "aimOverridesRun": true,
+      "stableTarget": true,
+      "strafe": true,
+      "backpedal": true,
+      "jump": true,
+      "cover": true
+    },
+    {
+      "lane": 1,
+      "point": [-15.012178556392195, -0.28239106983182116, -53]
+    },
+    {
+      "lane": 2,
+      "point": [-8.951089278196148, -0.2873911618888366, -58]
+    },
+    {
+      "lane": 3,
+      "point": [-2.960000000000106, -0.30239104648270265, -73]
+    },
+    {
+      "lane": 4,
+      "point": [3.0310892781959144, -0.32739117522216643, -98]
+    },
+    {
+      "lane": 5,
+      "point": [9.022178556391959, -0.3773911617014643, -148]
+    },
+    {
+      "lane": 6,
+      "point": [15.013267834588005, -0.47737770064889773, -248]
+    },
+    {
+      "map": true,
+      "pause": true,
+      "toggle": true,
+      "board": true,
+      "takeoff": true,
+      "sharedReticle": true,
+      "chase": true
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

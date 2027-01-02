@@ -1,0 +1,46 @@
+{
+  "suite": "solo-walk",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "event-horizon",
+      "readyMs": 4065
+    },
+    {
+      "shipLoadout": true,
+      "boost": true
+    },
+    {
+      "clinic": "Port Helios",
+      "at": {
+        "x": -204.1364638909406,
+        "z": -105.21680394362451,
+        "yaw": -0.07637882716849813,
+        "orbit": 0,
+        "pitch": 0.235
+      },
+      "refilled": true
+    },
+    {
+      "shop": "Port Helios",
+      "counter": true,
+      "scout": true
+    },
+    {
+      "id": "event-horizon",
+      "readyMs": 3126
+    },
+    {
+      "site": "Port Helios",
+      "station": "pelagos-capital-0-spaceport",
+      "port": "pad-3",
+      "reloaded": true
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

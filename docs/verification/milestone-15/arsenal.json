@@ -1,0 +1,50 @@
+{
+  "suite": "arsenal",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "ground-combat",
+      "readyMs": 2935
+    },
+    {
+      "id": "ground-combat",
+      "scenario": "precision",
+      "readyMs": 2965
+    },
+    {
+      "autoReload": true,
+      "medPackLocked": true,
+      "cameraStill": true,
+      "slowMotion": true
+    },
+    {
+      "distance": 300,
+      "zoom": 2,
+      "travel": 0.3333333333333144,
+      "damage": 100
+    },
+    {
+      "distance": 500,
+      "zoom": 4,
+      "travel": 0.5583333333333016,
+      "damage": 100
+    },
+    {
+      "distance": 1000,
+      "zoom": 8,
+      "travel": 1.1166666666666032,
+      "damage": 100
+    },
+    {
+      "chargedBite": 35,
+      "pistol": [12, 36],
+      "rifle": [2, 25]
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

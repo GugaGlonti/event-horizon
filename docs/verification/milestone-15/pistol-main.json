@@ -1,0 +1,37 @@
+{
+  "suite": "solo-walk",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "event-horizon",
+      "readyMs": 3999
+    },
+    {
+      "mouseLook": true,
+      "aimOverridesRun": true,
+      "reticle": 76,
+      "shoulderSwitch": true
+    },
+    {
+      "id": "event-horizon",
+      "readyMs": 3476
+    },
+    {
+      "pistol": true,
+      "reloadedMagazine": true,
+      "restored": true
+    },
+    {
+      "site": "Port Helios",
+      "station": "pelagos-capital-0-spaceport",
+      "port": "pad-3",
+      "reloaded": true
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

@@ -1,0 +1,298 @@
+{
+  "suite": "ground-pve",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "ground-combat",
+      "readyMs": 2795
+    },
+    {
+      "id": "ground-combat",
+      "scenario": "duel",
+      "readyMs": 2531
+    },
+    {
+      "id": "duel",
+      "opponents": [
+        {
+          "family": "feline",
+          "state": "Investigate",
+          "hp": 100,
+          "x": -39.99803695559195,
+          "z": 4.411258841197778,
+          "shots": 0
+        }
+      ],
+      "abort": "Ready"
+    },
+    {
+      "id": "ground-combat",
+      "scenario": "firefight",
+      "readyMs": 2124
+    },
+    {
+      "id": "firefight",
+      "opponents": [
+        {
+          "family": "feline",
+          "state": "Investigate",
+          "hp": 100,
+          "x": -75.99805110892521,
+          "z": 4.34346002336719,
+          "shots": 0
+        },
+        {
+          "family": "dog",
+          "state": "Patrol",
+          "hp": 100,
+          "x": -86.98984387791512,
+          "z": 6,
+          "shots": 0
+        },
+        {
+          "family": "reptile",
+          "state": "Patrol",
+          "hp": 100,
+          "x": -65.10531531208966,
+          "z": 6,
+          "shots": 0
+        },
+        {
+          "family": "bird",
+          "state": "Patrol",
+          "hp": 100,
+          "x": -87.94926100341156,
+          "z": -5,
+          "shots": 0
+        },
+        {
+          "family": "primate",
+          "state": "Patrol",
+          "hp": 100,
+          "x": -64.16837647642818,
+          "z": -5,
+          "shots": 0
+        }
+      ],
+      "abort": "Ready"
+    },
+    {
+      "id": "ground-combat",
+      "scenario": "survival",
+      "readyMs": 2109
+    },
+    {
+      "id": "survival",
+      "opponents": [
+        {
+          "family": "feline",
+          "state": "Investigate",
+          "hp": 100,
+          "x": -111.99810809969895,
+          "z": 4.395780239659087,
+          "shots": 0
+        },
+        {
+          "family": "dog",
+          "state": "Patrol",
+          "hp": 100,
+          "x": -122.98980861871324,
+          "z": 6,
+          "shots": 0
+        }
+      ],
+      "abort": "Ready"
+    },
+    {
+      "id": "ground-combat",
+      "scenario": "compound",
+      "readyMs": 2108
+    },
+    {
+      "id": "compound",
+      "opponents": [
+        {
+          "family": "feline",
+          "state": "Engage",
+          "hp": 100,
+          "x": -147.99828227596373,
+          "z": 4.291139955307099,
+          "shots": 1
+        },
+        {
+          "family": "dog",
+          "state": "Patrol",
+          "hp": 100,
+          "x": -158.990371793492,
+          "z": 6,
+          "shots": 0
+        },
+        {
+          "family": "reptile",
+          "state": "Patrol",
+          "hp": 100,
+          "x": -137.12816986553804,
+          "z": 6,
+          "shots": 0
+        },
+        {
+          "family": "bird",
+          "state": "Patrol",
+          "hp": 100,
+          "x": -159.94907882180163,
+          "z": -5,
+          "shots": 0
+        },
+        {
+          "family": "primate",
+          "state": "Patrol",
+          "hp": 100,
+          "x": -136.2033140060264,
+          "z": -5,
+          "shots": 0
+        },
+        {
+          "family": "bear",
+          "state": "Engage",
+          "hp": 100,
+          "x": -151.87347138646794,
+          "z": 7.112496632857997,
+          "shots": 0
+        },
+        {
+          "family": "feline",
+          "state": "Engage",
+          "hp": 100,
+          "x": -144.09346997465076,
+          "z": 7.323481901052074,
+          "shots": 1
+        },
+        {
+          "family": "dog",
+          "state": "Engage",
+          "hp": 100,
+          "x": -159.5117992566964,
+          "z": -12.34397387687904,
+          "shots": 1
+        }
+      ],
+      "abort": "Ready"
+    },
+    {
+      "id": "ground-combat",
+      "scenario": "ambush",
+      "readyMs": 2474
+    },
+    {
+      "id": "ambush",
+      "opponents": [
+        {
+          "family": "feline",
+          "state": "Investigate",
+          "hp": 100,
+          "x": -183.9981643364519,
+          "z": 4.317299676486768,
+          "shots": 0
+        },
+        {
+          "family": "dog",
+          "state": "Investigate",
+          "hp": 100,
+          "x": -194.11778380420765,
+          "z": 4.236717825098265,
+          "shots": 0
+        },
+        {
+          "family": "reptile",
+          "state": "Patrol",
+          "hp": 100,
+          "x": -173.1172993706601,
+          "z": 6,
+          "shots": 0
+        },
+        {
+          "family": "bird",
+          "state": "Patrol",
+          "hp": 100,
+          "x": -195.94926100341144,
+          "z": -5,
+          "shots": 0
+        },
+        {
+          "family": "primate",
+          "state": "Patrol",
+          "hp": 100,
+          "x": -172.11510921897266,
+          "z": -4.950246910469539,
+          "shots": 0
+        },
+        {
+          "family": "bear",
+          "state": "Engage",
+          "hp": 100,
+          "x": -195.2062974093218,
+          "z": -12.559034631005526,
+          "shots": 0
+        }
+      ],
+      "abort": "Ready"
+    },
+    {
+      "id": "ground-combat",
+      "scenario": "extraction",
+      "readyMs": 2177
+    },
+    {
+      "id": "extraction",
+      "opponents": [
+        {
+          "family": "feline",
+          "state": "Investigate",
+          "hp": 100,
+          "x": 38.00198454022026,
+          "z": 11.343460204464378,
+          "shots": 0
+        },
+        {
+          "family": "dog",
+          "state": "Patrol",
+          "hp": 100,
+          "x": 27.01017375392688,
+          "z": 13,
+          "shots": 0
+        },
+        {
+          "family": "reptile",
+          "state": "Patrol",
+          "hp": 100,
+          "x": 48.894714334842625,
+          "z": 13,
+          "shots": 0
+        },
+        {
+          "family": "bird",
+          "state": "Patrol",
+          "hp": 100,
+          "x": 26.050775444437118,
+          "z": 2,
+          "shots": 0
+        },
+        {
+          "family": "primate",
+          "state": "Patrol",
+          "hp": 100,
+          "x": 49.83165826472847,
+          "z": 2,
+          "shots": 0
+        }
+      ],
+      "abort": "Ready"
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

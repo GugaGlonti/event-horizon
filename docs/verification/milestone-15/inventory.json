@@ -1,0 +1,35 @@
+{
+  "suite": "inventory",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "ground-combat",
+      "readyMs": 2751
+    },
+    {
+      "id": "ground-combat",
+      "scenario": "armory",
+      "readyMs": 2145
+    },
+    {
+      "milestone": "15.5",
+      "healed": 90,
+      "boost": true,
+      "repeatBlocked": true,
+      "resupply": true
+    },
+    {
+      "milestone": "15.6",
+      "collection": true,
+      "emptySlots": true,
+      "cancel": true,
+      "fieldLocked": true
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

@@ -1,0 +1,86 @@
+{
+  "suite": "ground-combat",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "id": "event-horizon",
+      "readyMs": 3716
+    },
+    {
+      "id": "ground-combat",
+      "readyMs": 2176
+    },
+    {
+      "reset": "free",
+      "heapMiB": 50.2332763671875
+    },
+    {
+      "area": "yard",
+      "graphics": "high",
+      "frames": 153,
+      "draws": 66,
+      "triangles": 154070,
+      "ms": [16.69999999999891, 33.399999999999636, 50]
+    },
+    {
+      "visit": "on-foot",
+      "lanes": 6,
+      "takeoff": true
+    },
+    {
+      "reset": "approach",
+      "heapMiB": 52.528202056884766
+    },
+    {
+      "area": "approach",
+      "graphics": "high",
+      "frames": 180,
+      "draws": 95,
+      "triangles": 164808,
+      "ms": [16.69999999999709, 16.79999999998836, 16.80000000000291]
+    },
+    {
+      "visit": "continuous",
+      "lanes": 6,
+      "takeoff": true
+    },
+    {
+      "reset": "ship",
+      "heapMiB": 56.947479248046875
+    },
+    {
+      "reset": "course",
+      "heapMiB": 57.68599319458008
+    },
+    {
+      "area": "course-rain",
+      "graphics": "high",
+      "frames": 181,
+      "draws": 77,
+      "triangles": 171720,
+      "ms": [16.699999999982538, 16.70000000001164, 16.800000000017462]
+    },
+    {
+      "reset": "range",
+      "heapMiB": 57.356998443603516
+    },
+    {
+      "area": "range-night",
+      "graphics": "high",
+      "frames": 181,
+      "draws": 53,
+      "triangles": 129070,
+      "ms": [16.699999999982538, 16.70000000001164, 16.800000000017462]
+    },
+    {
+      "id": "ground-combat",
+      "readyMs": 1998
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}
