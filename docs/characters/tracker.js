@@ -341,7 +341,7 @@
         ${Object.entries(c.options)
           .map(([k, v]) => `<p><b>${cap(k)}</b> · ${esc(v.join(', '))}</p>`)
           .join('')}</section>
-      <section class="panel"><h3>Environmental equipment</h3>
+      <section class="panel"><h3>On-foot equipment</h3><p>${esc(c.gear)}</p><h3>Environmental equipment</h3>
         ${Object.values(c.suits)
           .map(
             (s) =>
@@ -386,19 +386,15 @@
       </details>`;
   }
   function modelSection(c) {
+    const solo = c.id === 'kulula' || c.id === 'guga';
     const artwork =
-      c === pilot
-        ? 'canine-lineup.webp'
-        : c.id === 'kulula'
-          ? 'kulula.jpg'
-          : `roster-${c.faction}.jpg`;
-    const reel =
-      c.faction === 'dogs'
+      c === pilot ? 'canine-lineup.webp' : solo ? `${c.id}.jpg` : `roster-${c.faction}.jpg`;
+    const reel = solo
+      ? c.id
+      : c.faction === 'dogs'
         ? c === pilot || sites(c).length
           ? 'canine-motion'
-          : c.id === 'kulula'
-            ? 'kulula'
-            : 'crew-lineups'
+          : 'crew-lineups'
         : c.model?.source === 'assets-source/bears.py'
           ? 'bears'
           : null;
