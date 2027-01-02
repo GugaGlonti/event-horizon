@@ -641,6 +641,114 @@ async function priorities() {
   await check('restored-cockpit', 'combat');
 }
 
+async function scales() {
+  await mainFlight('solara');
+  async function place(scene) {
+    return page.evaluate(async (scene) => {
+      const { placeScaleFlight } = await import('/scripts/planetaryFixtures.ts');
+      const s = window.session;
+      s.exploration.synchronizeTime(30);
+      const data = placeScaleFlight(s.combat.simulation, scene);
+      s.exploration.selectTarget(data.id);
+      return data;
+    }, scene);
+  }
+  await place('climb');
+  await primary().waitFor();
+  await wait(2800);
+  for (const scene of ['climb', 'descent', 'drift', 'gear']) {
+    const lift = scene === 'climb' ? 'r' : 'v';
+    await page.keyboard.down(lift);
+    const data = await place(scene);
+    await wait(320);
+    await page.keyboard.up(lift);
+    await wait(150);
+    for (const camera of ['chase', 'cockpit']) {
+      const row = await primary().evaluate((el, id) => {
+        const s = window.session;
+        const p = s.planetaryReadout;
+        const marker = document.querySelector(`[data-contact="${id}"]`);
+        // biome-ignore lint/performance/useDomNodeTextContent: Count only visible route labels.
+        const labels = document.body.innerText.match(/port helios/gi)?.length ?? 0;
+        // biome-ignore lint/performance/useDomNodeTextContent: Inspect the visible tape indications.
+        const readings = el.innerText;
+        return {
+          labels,
+          readings,
+          course: document.querySelector('[aria-label^="Course "]')?.ariaLabel,
+          marker: marker?.dataset.edge,
+          gear: s.automaticGear,
+          agl: p.altitude,
+          vs: p.verticalSpeed,
+          speed: p.groundSpeed,
+        };
+      }, data.id);
+      console.log(scene, camera, JSON.stringify({ ...data, ...row }));
+      results.push({ scene, camera, ...data, ...row });
+      await shot(`${scene}-${camera}`);
+      if (scene === 'climb' || scene === 'descent') {
+        assert.equal(row.labels, 1);
+        assert.match(row.readings, /PORT HELIOS(?: SPACEPORT)?\s+[\d.]+ KM/i);
+        assert.match(row.course, scene === 'climb' ? /right/ : /left/);
+        assert.match(row.readings, scene === 'climb' ? /V\/S \+/ : /V\/S -/);
+        assert(row.vs * (scene === 'climb' ? 1 : -1) > 0);
+        if (scene === 'descent') assert(['right', 'left', 'top', 'bottom'].includes(row.marker));
+      } else {
+        assert.equal(row.gear, scene === 'drift');
+        assert.match(row.readings, scene === 'drift' ? /GEAR ↓ DOWN/ : /GEAR ↑ UP/);
+        assert(row.speed < 1);
+        assert(data.slope > 1);
+      }
+      if (scene === 'climb') {
+        const inst = button('Instrument flight'),
+          vision = button('Synthetic vision');
+        assert.equal(await inst.getAttribute('aria-pressed'), 'false');
+        await inst.click();
+        assert.equal(await inst.getAttribute('aria-pressed'), 'true');
+        await press('z');
+        assert.equal(await inst.getAttribute('aria-pressed'), 'false');
+        const initial = await vision.getAttribute('aria-pressed');
+        await vision.click();
+        assert.notEqual(await vision.getAttribute('aria-pressed'), initial);
+        await press('t');
+        assert.equal(await vision.getAttribute('aria-pressed'), initial);
+        assert.match(await vision.textContent(), /auto/i);
+      }
+      if (camera === 'chase') {
+        await press('c');
+        await page.locator('[data-flight-deck]').waitFor();
+        await wait(370);
+      } else {
+        for (let i = 0; i < 3; i++) await press('c');
+        await page.locator('[data-flight-deck]').waitFor({ state: 'detached' });
+        await wait(200);
+      }
+    }
+  }
+  await place('climb');
+  await wait(680);
+  await press('z');
+  await press('Tab');
+  await page.waitForFunction(() => window.session.autopilotActive);
+  for (const camera of ['chase', 'cockpit']) {
+    if (camera === 'cockpit') {
+      await press('c');
+      await page.locator('[data-flight-deck]').waitFor();
+    }
+    await wait(400);
+    const pin = button('Instrument flight');
+    assert.equal(await pin.getAttribute('aria-pressed'), 'true');
+    assert(await page.getByText('Autopilot', { exact: true }).first().isVisible());
+    const labels = await page.evaluate(
+      // biome-ignore lint/performance/useDomNodeTextContent: Count only visible route labels.
+      () => document.body.innerText.match(/port helios/gi)?.length ?? 0,
+    );
+    await shot(`pinned-${camera}`);
+    assert.equal(labels, 1);
+    results.push({ scene: 'pinned', camera, labels, autopilot: true });
+  }
+}
+
 async function arrival(route, auto, world) {
   const systemId = route === 'ridge' ? 'vesper' : 'solara',
     time = route === 'ridge' ? 76280 : 30;
@@ -787,6 +895,7 @@ async function arrival(route, auto, world) {
 try {
   if (suite === 'decks') await decks();
   else if (suite === 'warnings') await warnings();
+  else if (suite === 'scales') await scales();
   else if (suite === 'sight') await sight();
   else if (suite === 'priorities') await priorities();
   else if (suite === 'bench') await bench();

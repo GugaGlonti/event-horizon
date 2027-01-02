@@ -6,6 +6,7 @@ import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary
 import { daylightAt, weatherAt } from '@/engine/planetary/environment';
 import { describeSurface } from '@/engine/planetary/surfaceDescription';
 import { surfaceHeight, terrainHeight, terrainNormal } from '@/engine/planetary/terrain';
+import { heliosStation } from '@/engine/stations/helios';
 import { portPose, stationPose } from '@/engine/stations/stationGeometry';
 export const verificationScenarios = [
   'deep',
@@ -554,4 +555,55 @@ export function placeBlindArrival(
   ship.previous.copy(position);
   ship.previousOrientation.copy(pose.orientation);
   return station.id;
+}
+
+/** Pose only. Use the actual Pelagos slope, body rotation and Port Helios contact. */
+export function placeScaleFlight(
+  simulation: import('../src/engine/combat/CombatSimulation').CombatSimulation,
+  scene: 'climb' | 'descent' | 'drift' | 'gear' | 'ridge',
+) {
+  const world = simulation.stations?.world;
+  const body = world?.definition.bodies.find((item) => item.id === 'pelagos');
+  const center = world?.positions.get('pelagos');
+  const port = world?.positions.get(heliosStation);
+  if (!world || !body || !center || !port) throw Error('Expected Port Helios in Solara');
+  const rotation = bodyRotation(body, world.time);
+  const local = port.clone().sub(center).applyQuaternion(rotation.clone().invert()).normalize();
+  // The wooded Pelagos track rises 129 m over the first 800 m.
+  const ridge = scene === 'ridge';
+  const up = ridge
+    ? surfaceDirection(0.007, 2.248)
+    : local
+        .clone()
+        .multiplyScalar(body.radius)
+        .add(new Vector3(0, 0, 36000).applyQuaternion(tangentFrame(local)))
+        .normalize();
+  const low = scene === 'drift' || scene === 'gear';
+  const altitude = ridge ? 110 : scene === 'drift' ? 22 : scene === 'gear' ? 87 : 2100;
+  const height = surfaceHeight(body, up);
+  if (height !== terrainHeight(body, up))
+    throw Error('Expected dry ground under the flight scales');
+  const position = up
+    .clone()
+    .multiplyScalar(body.radius + height + altitude)
+    .applyQuaternion(rotation)
+    .add(center);
+  const heading = ridge ? -Math.PI / 3 : scene === 'descent' ? -1.7 : 0.18;
+  const orientation = rotation.clone().multiply(tangentFrame(up, heading));
+  const spin = new Vector3(0, body.rotation.speed, 0).applyQuaternion(
+    new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), body.rotation.tilt),
+  );
+  const speed = low ? 0 : 150;
+  const velocity = new Vector3()
+    .crossVectors(spin, position.clone().sub(center))
+    .add(
+      new Vector3(0, low ? -1 : scene === 'climb' ? 25 : -31, -speed).applyQuaternion(orientation),
+    );
+  const ship = simulation.player;
+  ship.controller.relocate(position, orientation, speed, 'travel');
+  ship.controller.resolveMotion(position, velocity);
+  ship.sync();
+  ship.previous.copy(position);
+  ship.previousOrientation.copy(orientation);
+  return { id: heliosStation, slope: (Math.acos(up.dot(terrainNormal(body, up))) * 180) / Math.PI };
 }

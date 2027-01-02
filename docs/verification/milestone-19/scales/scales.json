@@ -1,0 +1,122 @@
+{
+  "browser": "159.0.8154.113",
+  "errors": [],
+  "results": [
+    {
+      "scene": "climb",
+      "camera": "chase",
+      "id": "pelagos-capital-0-spaceport",
+      "slope": 1.5713756648609345,
+      "labels": 1,
+      "readings": "10\n16\nGND\n12.9 M/S\n1500\n3000\nAGL\n2118 M\n\nV/S +50.7 M/S\n\nLIMIT -605 M/S\n\nPORT HELIOS SPACEPORT\n35.8 KM\nWIND\n4.7 M/S\nXW -3.8 M/S · CORRECT R",
+      "course": "Course 000°, right 10°",
+      "marker": "bottom",
+      "gear": false,
+      "agl": 2117.9803480424257,
+      "vs": 50.68730569462878,
+      "speed": 12.945976818638712
+    },
+    {
+      "scene": "climb",
+      "camera": "cockpit",
+      "id": "pelagos-capital-0-spaceport",
+      "slope": 1.5713756648609345,
+      "labels": 1,
+      "readings": "2\nGND\n0.4 M/S\n1500\n3000\nAGL\n2155 M\n\nV/S +53.0 M/S\n\nLIMIT -611 M/S\n\nPORT HELIOS SPACEPORT\n35.8 KM\nWIND\n4.8 M/S\nXW -3.9 M/S · CORRECT R",
+      "course": "Course 000°, right 10°",
+      "marker": "none",
+      "gear": false,
+      "agl": 2155.338427541441,
+      "vs": 52.95741987756453,
+      "speed": 0.3868487921881686
+    },
+    {
+      "scene": "descent",
+      "camera": "chase",
+      "id": "pelagos-capital-0-spaceport",
+      "slope": 1.5713756648609345,
+      "labels": 1,
+      "readings": "12\n18\nGND\n14.6 M/S\n1500\n3000\nAGL\n2082 M\n\nV/S -51.6 M/S\n\nLIMIT -600 M/S\n\nPORT HELIOS SPACEPORT\n35.9 KM\nWIND\n4.8 M/S\nXW -1.5 M/S · CORRECT R",
+      "course": "Course 000°, left 97°",
+      "marker": "bottom",
+      "gear": false,
+      "agl": 2081.6905517562864,
+      "vs": -51.56841937565607,
+      "speed": 14.641039477660277
+    },
+    {
+      "scene": "descent",
+      "camera": "cockpit",
+      "id": "pelagos-capital-0-spaceport",
+      "slope": 1.5713756648609345,
+      "labels": 1,
+      "readings": "0\n3\nGND\n1.1 M/S\n1500\n3000\nAGL\n2055 M\n\nV/S -53.6 M/S\n\nLIMIT -596 M/S\n\nPORT HELIOS SPACEPORT\n35.9 KM\nWIND\n4.8 M/S\nXW -1.5 M/S · CORRECT R",
+      "course": "Course 000°, left 97°",
+      "marker": "bottom",
+      "gear": false,
+      "agl": 2055.0479321377275,
+      "vs": -53.55104009182105,
+      "speed": 1.0535637136143925
+    },
+    {
+      "scene": "drift",
+      "camera": "chase",
+      "id": "pelagos-capital-0-spaceport",
+      "slope": 1.5713756648609345,
+      "labels": 1,
+      "readings": "2\nDRIFT\n0.2 M/S\n\nHULL CLR 17 M\n\nGEAR ↓ DOWN\n\n10\n25\nAGL\n19 M\n\nV/S -16.0 M/S\n\nLIMIT -21.2 M/S\n\nWIND\n8.7 M/S\nXW -6.9 M/S · CORRECT R",
+      "gear": true,
+      "agl": 18.592119512807017,
+      "vs": -15.994679207655638,
+      "speed": 0.1795532047930041
+    },
+    {
+      "scene": "drift",
+      "camera": "cockpit",
+      "id": "pelagos-capital-0-spaceport",
+      "slope": 1.5713756648609345,
+      "labels": 0,
+      "readings": "2\nDRIFT\n0.2 M/S\n\nHULL CLR 7.9 M\n\nGEAR ↓ DOWN\n\n6\n12\nAGL\n9.4 M\n\nV/S -10.7 M/S\n\nLIMIT -10.5 M/S\n\nWIND\n8.7 M/S\nXW -6.8 M/S · CORRECT R",
+      "gear": true,
+      "agl": 9.421028337138182,
+      "vs": -10.654197915776926,
+      "speed": 0.20214627538272048
+    },
+    {
+      "scene": "gear",
+      "camera": "chase",
+      "id": "pelagos-capital-0-spaceport",
+      "slope": 1.5713756648609345,
+      "labels": 1,
+      "readings": "2\nDRIFT\n0.2 M/S\n\nHULL CLR 80 M\n\nGEAR ↑ UP\n\n60\n120\nAGL\n81 M\n\nV/S -26.5 M/S\n\nLIMIT -53.2 M/S\n\nWIND\n8.5 M/S\nXW -6.7 M/S · CORRECT R",
+      "gear": false,
+      "agl": 81.22389534447007,
+      "vs": -26.504257450681287,
+      "speed": 0.1760805154763161
+    },
+    {
+      "scene": "gear",
+      "camera": "cockpit",
+      "id": "pelagos-capital-0-spaceport",
+      "slope": 1.5713756648609345,
+      "labels": 0,
+      "readings": "2\nDRIFT\n0.2 M/S\n\nHULL CLR 65 M\n\nGEAR ↑ UP\n\n50\n80\nAGL\n66 M\n\nV/S -30.7 M/S\n\nLIMIT -47.6 M/S\n\nWIND\n8.5 M/S\nXW -6.7 M/S · CORRECT R",
+      "gear": false,
+      "agl": 66.26043676355874,
+      "vs": -30.721563254822847,
+      "speed": 0.19337032525218834
+    },
+    {
+      "scene": "pinned",
+      "camera": "chase",
+      "labels": 1,
+      "autopilot": true
+    },
+    {
+      "scene": "pinned",
+      "camera": "cockpit",
+      "labels": 1,
+      "autopilot": true
+    }
+  ]
+}
