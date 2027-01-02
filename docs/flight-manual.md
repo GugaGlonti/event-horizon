@@ -1163,8 +1163,29 @@ spacecraft at the dealership, retrieve stored ships, install owned parts, save a
 preview paint, and pay for repairs, fuel, shields and ammunition. Each stored ship stays at
 its facility. Patrol kills pay 620 credits. Practice targets and PvP do not award credits.
 
-The catalogue spans 12 original spacecraft from four manufacturers. Flight, weapons,
-equipment, power and ballast all use shared simulation rules. Offline Main stores its fleet
+The shipyard lists each model by **class**, **role** and **specialty**. For example, the
+M-42 Mule is a Single-seat freighter built for industrial hauling.
+
+- **Single-seat** covers 12 flyable models from four manufacturers. Each has one pilot seat.
+- **Multi-seat** ships carry multiple characters and have at least two pilot seats.
+  The Foundry T-36 Tern is the first of these ships.
+- **Capital** includes the Daybreak carrier and Halberd destroyer. Both are NPC ships in
+  the fleet engagement.
+
+**T-36 Tern crew controls**
+
+In solo flight, press **B** to stand. The ship keeps flying, so set a safe course first.
+Use **WASD** to walk and the **arrow keys** to look around. Press **E** when the seat you
+want appears in the prompt. Both front seats have flight controls. The rear gun sits to
+starboard beside the ramp. Use the arrows to aim, hold **Tab** to track a hostile in the
+rear arc and press **Space** to fire. Press **B** to leave the gunner station.
+
+While landed, use **F** from a flight seat for the usual boarding or disembarkation
+sequence. The ramp opens and closes automatically. In Mission 01, KL-9 flies the
+shuttle and you take the rear station automatically when you reach it. Online pilots
+can fly and board their own Terns. Shared online crew stations are unavailable.
+
+Flight, weapons, equipment, power and ballast all use shared simulation rules. Offline Main stores its fleet
 in this browser. Multiplayer uses separate authoritative fleets. **Use persistent multiplayer
 fleet** is selected by default in Main. Clear it to connect as a guest. The standalone
 authority stores fleets at `data/fleet.sqlite`. Set `SERVER_FLEET_DB` to use another location.

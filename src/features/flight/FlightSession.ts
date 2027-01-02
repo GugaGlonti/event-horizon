@@ -142,6 +142,7 @@ import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { usePlanetaryStore } from '@/stores/planetaryStore';
 import { useSceneStore } from '@/stores/sceneStore';
 import { useStationStore } from '@/stores/stationStore';
+import { ShuttleControls } from './shuttleControls';
 
 const shipConfirmations: Partial<Record<GameplayAction['kind'], string>> = {
   'request-pad': 'Landing clearance requested',
@@ -600,7 +601,7 @@ export class FlightSession {
     return this.wreck;
   }
   get canOrbitCamera() {
-    if (this.visit?.access.away) return false;
+    if (this.cabinActive || this.visit?.access.away) return false;
     return !this.inspection && !this.destruction && !this.exploration.jump.busy;
   }
   private awaitingRespawn = false;
@@ -736,6 +737,23 @@ export class FlightSession {
   private fleetClock = 0;
   private fleetRewardEvent = 0;
   private fleetLanded = false;
+  private cabin = new ShuttleControls();
+  get shuttle() {
+    return !this.multiplayer.enabled && this.combat.simulation.player.config.fit?.model === 'tern'
+      ? this.cabin
+      : null;
+  }
+  get cabinActive() {
+    return (
+      !!this.shuttle?.away &&
+      !this.exploration.jump.busy &&
+      !this.visit?.access.away &&
+      !this.direction?.owns
+    );
+  }
+  get flightEye() {
+    return this.shuttle?.station === 'copilot' ? copilotEye : this.currentModel?.camera;
+  }
   get currentModel() {
     const fit = this.combat.simulation.player.config.fit;
     return fit ? shipModel(fit.model) : null;
@@ -1203,7 +1221,11 @@ export class FlightSession {
     this.multiplayer.network.onFleet = (reply) => {
       const before = this.fleet.getSnapshot().profile?.activeId;
       this.fleet.receive(reply);
-      if (before && before !== reply.profile.activeId) this.resetVersion++;
+      if (before && before !== reply.profile.activeId) {
+        this.cabin = new ShuttleControls();
+        this.syncPilotKeys();
+        this.resetVersion++;
+      }
       if (reply.message && reply.requestId) useFlightStore.getState().setNotice(reply.message);
       if (reply.ok === false) this.awaitingRespawn = false;
     };
@@ -1858,6 +1880,7 @@ export class FlightSession {
       });
     }
     window.addEventListener('keydown', this.onNavigationKey);
+    window.addEventListener('keyup', this.releaseCabinKey);
     window.addEventListener('click', this.unlockFlightAudio);
     window.addEventListener('blur', this.onBlur);
     window.addEventListener('focus', this.onFocus);
@@ -1870,6 +1893,7 @@ export class FlightSession {
         return;
       }
       window.removeEventListener('keydown', this.onNavigationKey);
+      window.removeEventListener('keyup', this.releaseCabinKey);
       window.removeEventListener('click', this.unlockFlightAudio);
       window.removeEventListener('blur', this.onBlur);
       window.removeEventListener('focus', this.onFocus);
@@ -1911,7 +1935,10 @@ export class FlightSession {
       import.meta.env.DEV &&
       this.realm.metadata.id === 'structure-lab' &&
       !this.scenario?.structureFlight;
-    this.manager?.setKeyboardBlocked(inspecting || blocked || !!this.visit?.access.away);
+    if (blocked) this.cabin.clear();
+    this.manager?.setKeyboardBlocked(
+      inspecting || blocked || !!this.visit?.access.away || this.cabinActive,
+    );
     this.visit?.listen(
       !!this.manager &&
         !blocked &&
@@ -2365,6 +2392,8 @@ export class FlightSession {
     flight.toggleCamera();
   };
 
+  private releaseCabinKey = (event: KeyboardEvent) => this.cabin.release(event);
+
   private onNavigationKey = (event: KeyboardEvent) => {
     if (this.conversation || this.background || event.defaultPrevented || event.isComposing) return;
     if (
@@ -2436,6 +2465,19 @@ export class FlightSession {
       return;
     }
     if (inFlight && !jumping) {
+      if (
+        this.shuttle &&
+        !this.visit?.access.away &&
+        !this.inspection &&
+        (this.cabinActive || event.code === 'KeyB')
+      ) {
+        event.preventDefault();
+        if (this.shuttle.press(event.code, event.repeat)) {
+          this.resetVersion++;
+          this.syncPilotKeys();
+        }
+        return;
+      }
       const view = this.radioView;
       const slot = ['Digit5', 'Digit6', 'Digit7', 'Digit8'].indexOf(event.code);
       if (view?.call && event.code === 'Digit0') {
@@ -2661,6 +2703,7 @@ export class FlightSession {
     this.combat.audio.stop();
   }
   private releaseManualControls() {
+    this.cabin.clear();
     this.endSpeech(true);
     this.reticleTarget = null;
     // Autopilot owns its approach. A pause packet revokes the route on the server,
@@ -2741,6 +2784,8 @@ export class FlightSession {
   reset = () => this.resetFlight('manual');
 
   private resetFlight(reason: 'manual' | 'respawn' | 'disconnect') {
+    this.cabin = new ShuttleControls();
+    this.syncPilotKeys();
     if (reason !== 'disconnect' && this.direction?.owns) {
       this.direction.reset();
       this.syncPilotKeys();
@@ -3508,7 +3553,8 @@ export class FlightSession {
     const input = this.sampleFlight();
     const parked = this.visit?.access.away;
     const guidance = parked ? undefined : this.guideAutopilot(input);
-    this.combat.step(guidance ?? input, !parked && !!this.manager?.firing, dt);
+    if (this.cabinActive) this.cabin.step(this.combat.simulation, dt);
+    this.combat.step(guidance ?? input, !parked && !this.cabinActive && !!this.manager?.firing, dt);
     if (this.storyMissions.length) {
       if (this.fleet.story?.active) this.observeDrive();
       else this.activities.step();
@@ -3686,3 +3732,5 @@ export class FlightSession {
     this.updateFlightAudio(delta);
   }
 }
+
+const copilotEye = [0.85, 0.32, -2.04] as const;

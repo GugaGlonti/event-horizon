@@ -120,6 +120,7 @@ export class CombatShip {
   missiles = 0;
   flak = 0;
   cooldown = 0;
+  tailCooldown = 0;
   railgunCharge = 0;
   weapon: WeaponSlot = 1;
   barrel = 0;

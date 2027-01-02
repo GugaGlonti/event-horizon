@@ -364,6 +364,32 @@ function FlightInstruments({
   if (directed && session.direction?.owns && ready && !pauseMenuOpen)
     return <DirectionHud direction={session.direction} />;
   const away = session.visit?.access.away;
+  const cabin = session.cabinActive;
+  const shuttle = session.shuttle;
+  const crewHud = shuttle && !away && !pauseMenuOpen && !mapOpen && !busy && phase === 'flying' && (
+    <section
+      className="pointer-events-none absolute inset-0 z-10 font-mono text-xs uppercase text-instrument"
+      aria-label="Shuttle stations"
+    >
+      {shuttle.station === 'gunner' && (
+        <span className="absolute top-1/2 left-1/2 -translate-1/2 text-3xl text-phosphor">⊕</span>
+      )}
+      <p
+        className={`absolute inset-x-0 mx-auto w-fit bg-console/90 px-3 py-1 ${cabin ? 'bottom-[9%]' : 'top-[14%]'}`}
+      >
+        {shuttle.station === 'gunner' && !session.controller.weaponsEnabled
+          ? 'Rear gun offline · B leave seat'
+          : shuttle.prompt}
+      </p>
+    </section>
+  );
+  if (cabin)
+    return (
+      <>
+        {crewHud}
+        <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
+      </>
+    );
   const cameraLabel = cameraMode === 'rear' ? 'rear view' : cameraMode;
   const jumpCamera =
     busy &&
@@ -1027,7 +1053,9 @@ function FlightInstruments({
           />
         </div>
       </Activity>
-      {!dead && session.combat.combatEnabled && <CombatHud session={session} weaponSight={cues.weaponSight} />}
+      {!dead && session.combat.combatEnabled && (
+        <CombatHud session={session} weaponSight={cues.weaponSight} />
+      )}
       <RenderingDiagnostics />
       <HyperspaceStatus exploration={session.exploration} />
       {jumpCamera}
@@ -1049,6 +1077,7 @@ function FlightInstruments({
   return (
     <>
       {walkingHud}
+      {crewHud}
       <Activity mode={away ? 'hidden' : 'visible'}>{flightHud}</Activity>
       {!away && <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />}
     </>

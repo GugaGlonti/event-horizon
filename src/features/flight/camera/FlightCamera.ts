@@ -110,7 +110,7 @@ export class FlightCamera {
     const model = session.currentModel;
     const offset =
       mode === 'cockpit'
-        ? (model?.camera ?? config.cockpitOffset)
+        ? (session.flightEye ?? model?.camera ?? config.cockpitOffset)
         : (model?.chase ?? config.chaseOffset);
     const reset = mode !== this.mode || session.resetVersion !== this.resetVersion;
     const cinematic = mode === 'cinematic';

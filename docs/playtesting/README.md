@@ -862,6 +862,14 @@ launcher exposes the sealed course, blocked boarding test, Silver Run start and 
 
 Use **Shipyard & Fleet** for disposable ship purchases, refits, a worn-hull
 service case, emergency insurance, and repeatable space and Pelagos trajectories.
+In **Laboratory → Scenario**, **Single-seat** groups the 12 single-pilot hulls.
+Under **Multi-seat**, choose **T-36 Tern · flight and weapons** or its atmospheric
+approach. Press **B**, walk aft with **W**, and take the rear gun with **E**. Check
+that the arrows move the sight independently. Leave with **B**, walk forward and
+take the copilot seat with **E**. **Capital** opens the Daybreak versus Halberd setup. You fly the Peregrine and
+call the fleet through **Operations → Task force**. **Fleet services** groups the
+shipyard, repair and recovery starts.
+
 Use Combat Arena for patrols and target practice. For two-player testing, run the authority on loopback
 with `SERVER_TEST_REALMS=true` and join the same named instance from both browsers. Those fleets
 use temporary server storage. The Main fleet retains separate credits and configuration.

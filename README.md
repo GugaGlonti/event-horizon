@@ -107,7 +107,10 @@ or **Rime Survey** in **Layout**, then enter **Explore on foot** to ride it.
 ## Controls
 
 Press **C** from chase view to see your ship’s [cockpit instruments](docs/flight-manual.md#instruments-and-collision-warnings).
-All twelve ships have distinct flight decks. Move the pointer to the top of the cockpit
+The 13 flyable ships include the **Foundry T-36 Tern**, the first Multi-seat shuttle.
+In solo flight, press **B** to leave your seat, use **WASD** and the arrows to explore the cabin,
+and press **E** near either flight station or the rear gun.
+Move the pointer to the top of the cockpit
 to reveal the panel controls. **Details** restores the full instrument overlay.
 
 | Keys                        | Flying                             | Keys                      | Actions                      |

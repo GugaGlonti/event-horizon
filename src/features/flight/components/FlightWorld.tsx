@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { type Group, PerspectiveCamera, Vector3 } from 'three';
+import { tailMount } from '@/engine/combat/tailGun';
 import { STARTER_MODEL, shipModel } from '@/engine/fleet/definitions';
 import { FrameCapture } from '@/engine/rendering/FrameCapture';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
@@ -489,7 +490,10 @@ export function FlightWorld({
     const jump = session.exploration.jump;
     if (ship.current) {
       ship.current.visible =
-        (cameraMode !== 'cockpit' || !!session.inspection || !!session.visit?.access.away) &&
+        (cameraMode !== 'cockpit' ||
+          session.cabinActive ||
+          !!session.inspection ||
+          !!session.visit?.access.away) &&
         !session.combat.simulation.player.health.destroyed &&
         session.renderPosition.distanceToSquared(session.renderViewer) < 3000 ** 2;
       ship.current.position.copy(session.renderPosition);
@@ -578,12 +582,37 @@ export function FlightWorld({
       const inspection = session.inspection;
       if (!session.canOrbitCamera) cameraController.orbit.reset();
       const walking = !!session.visit?.access.away;
-      const near = walking ? 0.03 : GAME_CONFIG.camera.near;
+      const cabin = session.cabinActive ? session.shuttle : null;
+      const near = walking || cabin ? 0.03 : GAME_CONFIG.camera.near;
       if (camera.near !== near) {
         camera.near = near;
         camera.updateProjectionMatrix();
       }
-      if (walking) {
+      if (cabin) {
+        const pose = cabin.walking?.pose;
+        const { x, y } = cabin.gun;
+        const yaw = pose ? pose.orbit : Math.PI - Math.atan(x);
+        const pitch = pose ? pose.pitch : Math.atan2(y, Math.hypot(1, x));
+        if (pose) camera.position.set(pose.position.x, pose.position.y + 0.83, pose.position.z);
+        else {
+          const lens = tailMount.length + 0.11;
+          camera.position.set(-x * lens, tailMount.height + y * lens, tailMount.z + lens);
+        }
+        camera.position.applyQuaternion(session.orientation).add(session.renderPosition);
+        camera.rotation.set(pitch, yaw, 0, 'YXZ');
+        camera.quaternion.premultiply(session.orientation);
+        const fov = pose ? 79 : 55;
+        if (camera.fov !== fov) {
+          camera.fov = fov;
+          camera.updateProjectionMatrix();
+        }
+        if (!pose && ship.current) {
+          const pivot = ship.current.getObjectByName('TailAzimuth');
+          const barrel = pivot?.getObjectByName('TailElevation');
+          if (pivot) pivot.rotation.y = yaw - Math.PI;
+          if (barrel) barrel.rotation.x = -pitch;
+        }
+      } else if (walking) {
         const lens = session.direction?.directing ? session.direction.view.fov : 51;
         if (camera.fov !== lens) {
           camera.fov = lens;
@@ -640,11 +669,15 @@ export function FlightWorld({
       pathRef?.current?.project(camera);
       if (cockpit.current) {
         cockpit.current.visible =
-          cameraMode === 'cockpit' && !walking && !session.inspection && !player.health.destroyed;
+          cameraMode === 'cockpit' &&
+          !walking &&
+          !cabin &&
+          !session.inspection &&
+          !player.health.destroyed;
         cockpit.current.quaternion.copy(session.orientation);
         if (jump.busy) cockpit.current.quaternion.multiply(session.journey.cockpitRotation);
         cockpit.current.position
-          .fromArray(session.currentModel?.camera ?? GAME_CONFIG.camera.cockpitOffset)
+          .fromArray(session.flightEye ?? GAME_CONFIG.camera.cockpitOffset)
           .applyQuaternion(cockpit.current.quaternion)
           .add(session.renderPosition);
         if (jump.busy) cockpit.current.position.add(session.journey.shipOffset);

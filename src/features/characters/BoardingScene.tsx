@@ -152,7 +152,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
       !deck.current ||
       !platformRef.current ||
       !rig.current ||
-      !seat.current ||
+      (!seat.current && layout.model !== 'tern') ||
       !barrier.current ||
       !shade.current ||
       !(camera instanceof PerspectiveCamera)
@@ -249,15 +249,20 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
     const inside = !access.away && !session.inspection && cameraMode === 'cockpit' && !fittedDeck;
     mask?.set(inside);
     suit.current?.update(access.away ? visit.outdoors?.pilot.suit : undefined);
-    actor.visible = access.away || inside || !!owner?.visible;
-    if (seat.current.parent) seat.current.parent.visible = inside || !!owner?.visible;
+    actor.visible = !session.cabinActive && (access.away || inside || !!owner?.visible);
+    if (seat.current?.parent) seat.current.parent.visible = inside || !!owner?.visible;
     const scale = access.pilot.scale;
     actor.scale.setScalar(scale);
-    seat.current.scale.setScalar(scale);
+    seat.current?.scale.setScalar(scale);
     shade.current.scale.setScalar(scale);
     actor.position.copy(p.position);
     actor.position.x += session.direction?.view.blocking?.pilot ?? 0;
-    actor.rotation.set(p.incline, p.yaw, p.bank, 'YXZ');
+    // The cradles are symmetric about the aisle. Keep the common ground route
+    // and mirror only the last step between the aisle and the occupied seat.
+    const starboard =
+      session.shuttle?.station === 'copilot' && !walker && p.position.z < -0.9 && !pose.groundRun;
+    if (starboard) actor.position.x = -actor.position.x;
+    actor.rotation.set(p.incline, starboard ? -p.yaw : p.yaw, p.bank, 'YXZ');
     barrier.current.visible = visit.obstructed;
     const approach = access.approach;
     shade.current.visible = access.away && (!!walker || p.position.y < 0.1);
@@ -332,6 +337,17 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         visit.outdoors.current().city?.transit?.aboard(view.walk.position);
       const inLift = visit.station?.mantaLifts?.aboard(view.walk.position);
       walkingCamera.track(view.walk, reduced, dt, view.walk.position.y, scale, aboard || inLift);
+    } else if (layout.model === 'tern') {
+      // Trail the pilot through the open doorway, keeping the camera under the lintel.
+      const outside = Math.min(1, Math.max(0, (p.position.z - 1.6) / 2.8));
+      target.copy(actor.position);
+      target.y += 0.49;
+      eye.set(
+        actor.position.x * (0.34 + 0.66 * outside),
+        p.position.y + 1.23,
+        p.position.z + 1.95 + outside * 0.48,
+      );
+      if (!approach.returning) walkingCamera.startFromShip();
     } else {
       target.copy(p.position);
       target.y += 0.43;
@@ -415,7 +431,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         {roamingResidentsEnabled && state.status === 'ready' && visit.outdoors && (
           <StreetResidents asset={state.asset} session={session} visit={visit} reduced={reduced} />
         )}
-        {!visit.outdoors && <SeatCradle seat={seat} layout={layout} />}
+        {layout.model !== 'tern' && !visit.outdoors && <SeatCradle seat={seat} layout={layout} />}
         <group ref={rig} dispose={null}>
           {pilot && <primitive object={pilot.scene} />}
         </group>
@@ -431,7 +447,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         name="lab:visit"
         ref={platformRef}
       >
-        {visit.outdoors && <SeatCradle seat={seat} layout={layout} />}
+        {layout.model !== 'tern' && visit.outdoors && <SeatCradle seat={seat} layout={layout} />}
         {visit.station && (
           <>
             {session.direction && <SceneEffects direction={session.direction} />}

@@ -27,6 +27,7 @@ import { COMBAT_ENTITY_LIMITS, ENCOUNTER_CONFIG, TARGETING_CONFIG } from './conf
 import { impactDamage } from './damage';
 import { FleetBattle } from './FleetBattle';
 import { ShipAi } from './ShipAi';
+import { tailMount } from './tailGun';
 import {
   leadTime,
   nearestAhead,
@@ -143,6 +144,7 @@ export class CombatSimulation {
     player.health.shields = player.config.defense.shields;
     player.health.invulnerability = protection;
     player.cooldown = 0;
+    player.tailCooldown = 0;
     player.weapon = 1;
     player.hitFlash = 0;
     player.shieldHit = false;
@@ -289,6 +291,46 @@ export class CombatSimulation {
       .addScaledVector(target.velocity, point.distanceTo(target.position) / speed)
       .normalize()
       .multiplyScalar(speed);
+    this.battery(ship, point, velocity, damage, speed);
+  }
+
+  fireTail(x: number, y: number) {
+    const ship = this.player;
+    if (
+      ship.config.fit?.model !== 'tern' ||
+      ship.tailCooldown > 0 ||
+      ship.health.destroyed ||
+      ship.transferring ||
+      !ship.controller.weaponsEnabled ||
+      !Number.isFinite(x + y) ||
+      Math.abs(x) > tailMount.horizontal ||
+      Math.abs(y) > tailMount.vertical ||
+      this.projectiles.length >= COMBAT_ENTITY_LIMITS.projectiles
+    )
+      return false;
+    const direction = new Vector3(-x, y, 1).normalize().applyQuaternion(ship.orientation);
+    const point = new Vector3(0, tailMount.height, tailMount.z)
+      .applyQuaternion(ship.orientation)
+      .add(ship.position)
+      .addScaledVector(direction, tailMount.length);
+    this.battery(
+      ship,
+      point,
+      direction.multiplyScalar(850).add(ship.velocity),
+      tailMount.damage,
+      850,
+    );
+    ship.tailCooldown = 0.114;
+    return true;
+  }
+
+  private battery(
+    ship: CombatShip,
+    point: Vector3,
+    velocity: Vector3,
+    damage: number,
+    speed: number,
+  ) {
     this.projectiles.push({
       kind: 'gun',
       gun: 'battery',
@@ -668,10 +710,11 @@ export class CombatSimulation {
       ship.hitFlash = Math.max(0, ship.hitFlash - dt);
       // Carry the fraction of a tick after reload into a shot fired this tick only.
       if (ship.cooldown > 0) ship.cooldown -= dt;
+      if (ship.tailCooldown > 0) ship.tailCooldown -= dt;
       ship.heat = Math.max(0, ship.heat - (ship.config.cooling ?? 0) * dt);
       if (ship.health.destroyed || ship.transferring) continue;
       const controlled = this.fleet.control(this, ship, dt);
-      if (!controlled && ship.team === 'hostile') {
+      if (!controlled && ship.team === 'hostile' && !commands?.has(ship.id)) {
         let target = this.player;
         let distance = Infinity;
         for (const candidate of this.ships.values()) {
